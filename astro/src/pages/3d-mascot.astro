@@ -62,8 +62,13 @@ const STAT_PIG_SIZE = '0.2 MB';
 >
     <div class="mascot-3d-page"><section id="mascot-style-studio" style="margin:2rem auto;padding:1rem;max-width:760px;border:1px solid #888;border-radius:16px">
 <h2>角色風格工作室</h2>
-<p>原始角色參考圖與風格素材展示。新風格圖片尚待匯入。</p>
-<img src="/img/mascot-reference-sheet.png" alt="角色原始三視圖" style="width:100%;height:auto;border-radius:12px" loading="lazy"/>
+<p>原圖即時色彩效果預覽（非 AI 重繪）。</p>
+<label for="mascot-effect">預覽效果</label>
+<select id="mascot-effect"><option value="none">原始角色</option><option value="grayscale(1)">黑白</option><option value="sepia(1)">復古</option><option value="saturate(1.8)">鮮豔</option><option value="contrast(1.5)">高對比</option><option value="hue-rotate(45deg)">暖色變奏</option><option value="hue-rotate(180deg)">互補色</option><option value="brightness(1.2)">明亮</option><option value="brightness(.7)">暗色</option><option value="sepia(.6) contrast(1.3)">懷舊</option><option value="grayscale(1) contrast(2)">墨色效果</option></select>
+<img id="mascot-effect-image" src="/img/mascot-reference-sheet.png" alt="角色原始三視圖" style="width:100%;height:auto;border-radius:12px" loading="lazy"/>
+<script is:inline>
+(function(){const s=document.getElementById('mascot-effect'),i=document.getElementById('mascot-effect-image');if(!s||!i)return;try{const v=localStorage.getItem('mascot-effect');if(Array.from(s.options).some(o=>o.value===v))s.value=v;}catch(e){}function apply(){i.style.filter=s.value;try{localStorage.setItem('mascot-effect',s.value)}catch(e){}}s.addEventListener('change',apply);apply();})();
+</script>
 </section>
         <header class="mascot-3d-head">
             <h1 id="charTitle">🍄 香菇柯基 · 真 3D 模型</h1>
