@@ -11,7 +11,7 @@ $('download').href='https://files.rcsb.org/download/'+id+'.pdb';
 $('fasta').href='https://www.rcsb.org/fasta/entry/'+id+'/display';
 status.textContent='載入結構中…';
 const aa={ALA:'A',ARG:'R',ASN:'N',ASP:'D',CYS:'C',GLU:'E',GLN:'Q',GLY:'G',HIS:'H',ILE:'I',LEU:'L',LYS:'K',MET:'M',PHE:'F',PRO:'P',SER:'S',THR:'T',TRP:'W',TYR:'Y',VAL:'V',MSE:'M'};
-async function get(url,type='json'){const r=await fetch(url);if(!r.ok)throw Error('HTTP '+r.status);return type==='json'?r.json():r.text();}
+async function get(url,type='json'){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),12000);try{const r=await fetch(url,{signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);return await (type==='json'?r.json():r.text());}catch(e){if(e.name==='AbortError')throw Error('資料載入逾時（12 秒）');throw e;}finally{clearTimeout(timer);}}
 try{
 if(!window.$3Dmol)throw Error('3D 引擎載入失敗');
 const pdb=await get($('download').href,'text');
