@@ -2,9 +2,13 @@
 const $=id=>document.getElementById(id), status=$('annotation-status');
 const pdbSelect = $('annotation-pdb');
 const requestedId = (new URLSearchParams(location.search).get('pdb') || '').trim().toUpperCase();
-if (Array.from(pdbSelect.options).some(option => option.value === requestedId)) {
+const custom = document.getElementById('custom-pdb');
+if (requestedId && !/^[1-9][A-Z0-9]{3}$/.test(requestedId)) { status.textContent='PDB ID 格式錯誤，請輸入四碼 ID。'; return; }
+if (requestedId) {
+  if (!Array.from(pdbSelect.options).some(option => option.value === requestedId)) pdbSelect.add(new Option(requestedId,requestedId));
   pdbSelect.value = requestedId;
 }
+if(custom) custom.form.addEventListener('submit',e=>{const v=custom.value.trim().toUpperCase();if(!v)return;e.preventDefault();if(!/^[1-9][A-Z0-9]{3}$/.test(v)){status.textContent='PDB ID 格式錯誤，請輸入四碼 ID。';return;}const u=new URL(location.href);u.searchParams.set('pdb',v);location.href=u.href;});
 const id = pdbSelect.value;
 $('annotation-source').href='https://www.rcsb.org/3d-sequence/'+id;
 $('download').href='https://files.rcsb.org/download/'+id+'.pdb';
