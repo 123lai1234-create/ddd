@@ -76,7 +76,7 @@
         for (const candidate of candidates) {
             for (const probePath of probePaths) {
                 try {
-                    const response = await fetch(`${candidate}${probePath}`);
+                    const response = await fetch(`${candidate}${probePath}`, { signal: AbortSignal.timeout(8000), cache: 'no-store' });
                     if (!response.ok) {
                         continue;
                     }
@@ -92,7 +92,7 @@
             }
         }
 
-        resolutionCache.set(cacheKey, '');
+        // Do not cache transient backend failures; allow the next request to retry.
         return '';
     };
 
