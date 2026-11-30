@@ -34,6 +34,7 @@
   .rSR{background:#254a6b;color:#c2e2ff}
   .rR{background:#2c5237;color:#c6f0d2}
   .rN{background:#3a3f49;color:#cfd6e2}
+  .rPJ{background:#6e2f45;color:#ffd9e6}
   .obj{font-size:10px;background:#4a3a1c;color:#f0dcb0;border-radius:5px;padding:1px 5px;margin-left:5px}
   #modal{position:fixed;inset:0;background:rgba(8,10,14,.88);display:none;z-index:50;
     align-items:center;justify-content:center;padding:24px}
@@ -59,9 +60,10 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>監獄逃脫 51 角色 · 3D 檢視鑑摩</h1>
+    <h1>監獄逃脫 51 角色＋睡衣四隻 · 3D 檢視鑑摩</h1>
     <p class="sub">
-      《禁閉逃殺：文字獄》全部 51 隻角色的<b>三視圖設計稿</b>與<b>可旋轉 3D 模型</b>對照瀏覽。<br>
+      《禁閉逃殺：文字獄》全部 51 隻角色的<b>三視圖設計稿</b>與<b>可旋轉 3D 模型</b>對照瀏覽，
+      另加 Nuralif Taher〈Dance nobody pajama version〉的<b>睡衣四隻</b>（粉紅豬、灰條紋貓、棕熊、綠青蛙）。<br>
       設計稿為「左側角色主視覺 + 右側正面／側面／背面」版面；點卡片可切換檢視。
     </p>
   </header>
@@ -73,6 +75,7 @@
     <button class="chip" data-f="R">R</button>
     <button class="chip" data-f="N">N 物件</button>
     <button class="chip" data-f="obj">只看物件角色</button>
+    <button class="chip" data-f="PJ">睡衣</button>
     <span class="cnt" id="cnt"></span>
   </div>
 
@@ -106,7 +109,7 @@
 </div>
 
 <script>
-const ROSTER = [{"id": "arsonist", "num": 1, "name": "縱火犯", "r": "R", "rc": "rR", "kind": "角色", "cls": "🔮 術士"}, {"id": "ashen", "num": 2, "name": "阿燼", "r": "SSR", "rc": "rSSR", "kind": "角色", "cls": "⚔ 戰士"}, {"id": "assassin", "num": 3, "name": "刺客", "r": "SR", "rc": "rSR", "kind": "角色", "cls": "🗡 刺客"}, {"id": "bartender", "num": 4, "name": "飲品師", "r": "R", "rc": "rR", "kind": "角色", "cls": "✚ 輔助"}, {"id": "berserker", "num": 5, "name": "狂戰士", "r": "SSR", "rc": "rSSR", "kind": "角色", "cls": "⚔ 戰士"}, {"id": "bodyguard", "num": 6, "name": "保鑣", "r": "SR", "rc": "rSR", "kind": "角色", "cls": "🛡 坦克"}, {"id": "bomb", "num": 7, "name": "橡膠人", "r": "SR", "rc": "rSR", "kind": "角色", "cls": "🛡 坦克"}, {"id": "boss", "num": 8, "name": "黑社會老大", "r": "SSR", "rc": "rSSR", "kind": "角色", "cls": "✚ 輔助"}, {"id": "butcher", "num": 9, "name": "屠夫", "r": "SSR", "rc": "rSSR", "kind": "角色", "cls": "⚔ 戰士"}, {"id": "chair", "num": 10, "name": "斷腿椅子", "r": "N", "rc": "rN", "kind": "物件", "cls": ""}, {"id": "chef", "num": 11, "name": "廚師", "r": "R", "rc": "rR", "kind": "角色", "cls": "✚ 輔助"}, {"id": "chemist", "num": 12, "name": "化學家", "r": "SR", "rc": "rSR", "kind": "角色", "cls": "🔮 術士"}, {"id": "climber", "num": 13, "name": "攀岩者", "r": "R", "rc": "rR", "kind": "角色", "cls": "🗡 刺客"}, {"id": "courier", "num": 14, "name": "郵差", "r": "R", "rc": "rR", "kind": "角色", "cls": "✚ 輔助"}, {"id": "detective", "num": 15, "name": "私家偵探", "r": "R", "rc": "rR", "kind": "角色", "cls": "🎯 射手"}, {"id": "diver", "num": 16, "name": "潛水員", "r": "R", "rc": "rR", "kind": "角色", "cls": "🗡 刺客"}, {"id": "exorcist", "num": 17, "name": "還魂師", "r": "SSR", "rc": "rSSR", "kind": "角色", "cls": "✚ 輔助"}, {"id": "fatty", "num": 18, "name": "肥宅", "r": "SR", "rc": "rSR", "kind": "角色", "cls": "🛡 坦克"}, {"id": "fatty2", "num": 19, "name": "肥宅", "r": "SSR", "rc": "rSSR", "kind": "角色", "cls": "🛡 坦克"}, {"id": "gambler", "num": 20, "name": "賭徒", "r": "R", "rc": "rR", "kind": "角色", "cls": "⚔ 戰士"}, {"id": "geneFreak", "num": 21, "name": "基因怪人", "r": "SR", "rc": "rSR", "kind": "角色", "cls": "⚔ 戰士"}, {"id": "gourmet", "num": 22, "name": "老饕", "r": "R", "rc": "rR", "kind": "角色", "cls": "🛡 坦克"}, {"id": "hacker", "num": 23, "name": "黑客", "r": "R", "rc": "rR", "kind": "角色", "cls": "🔮 術士"}, {"id": "herbalist", "num": 24, "name": "草藥師", "r": "R", "rc": "rR", "kind": "角色", "cls": "✚ 輔助"}, {"id": "hunter", "num": 25, "name": "獵人", "r": "SR", "rc": "rSR", "kind": "角色", "cls": "🎯 射手"}, {"id": "janitor", "num": 26, "name": "清潔工", "r": "R", "rc": "rR", "kind": "角色", "cls": "✚ 輔助"}, {"id": "leader", "num": 27, "name": "團長", "r": "SR", "rc": "rSR", "kind": "角色", "cls": "✚ 輔助"}, {"id": "locker", "num": 28, "name": "空的鐵櫃", "r": "N", "rc": "rN", "kind": "物件", "cls": ""}, {"id": "lucky", "num": 29, "name": "幸運兒", "r": "R", "rc": "rR", "kind": "角色", "cls": "🎯 射手"}, {"id": "medic", "num": 30, "name": "醫官", "r": "SR", "rc": "rSR", "kind": "角色", "cls": "✚ 輔助"}, {"id": "mediocre", "num": 31, "name": "庸才", "r": "R", "rc": "rR", "kind": "角色", "cls": "⚔ 戰士"}, {"id": "merc", "num": 32, "name": "雇傭兵", "r": "SR", "rc": "rSR", "kind": "角色", "cls": "🎯 射手"}, {"id": "miner", "num": 33, "name": "礦工", "r": "R", "rc": "rR", "kind": "角色", "cls": "⚔ 戰士"}, {"id": "paramedic", "num": 34, "name": "急救員", "r": "SR", "rc": "rSR", "kind": "角色", "cls": "✚ 輔助"}, {"id": "qing", "num": 35, "name": "晴", "r": "SSR", "rc": "rSSR", "kind": "角色", "cls": "✚ 輔助"}, {"id": "quilt", "num": 36, "name": "發霉棉被", "r": "N", "rc": "rN", "kind": "物件", "cls": ""}, {"id": "runner", "num": 37, "name": "馬拉松跑者", "r": "R", "rc": "rR", "kind": "角色", "cls": "🗡 刺客"}, {"id": "scavenger", "num": 38, "name": "拾荒者", "r": "R", "rc": "rR", "kind": "角色", "cls": "🎯 射手"}, {"id": "sentinel", "num": 39, "name": "哨兵", "r": "R", "rc": "rR", "kind": "角色", "cls": "🛡 坦克"}, {"id": "shade", "num": 40, "name": "暗影使者", "r": "SSR", "rc": "rSSR", "kind": "角色", "cls": "🗡 刺客"}, {"id": "sniper", "num": 41, "name": "狙擊手", "r": "SR", "rc": "rSR", "kind": "角色", "cls": "🎯 射手"}, {"id": "sock", "num": 42, "name": "一雙襪子", "r": "N", "rc": "rN", "kind": "物件", "cls": ""}, {"id": "survivor", "num": 43, "name": "求生教官", "r": "R", "rc": "rR", "kind": "角色", "cls": "🛡 坦克"}, {"id": "tamer", "num": 44, "name": "馴獸師", "r": "SR", "rc": "rSR", "kind": "角色", "cls": "🔮 術士"}, {"id": "tin", "num": 45, "name": "過期罐頭", "r": "N", "rc": "rN", "kind": "物件", "cls": ""}, {"id": "torch", "num": 46, "name": "壞掉的手電筒", "r": "N", "rc": "rN", "kind": "物件", "cls": ""}, {"id": "trucker", "num": 47, "name": "貨車司機", "r": "R", "rc": "rR", "kind": "角色", "cls": "🛡 坦克"}, {"id": "tycoon", "num": 48, "name": "富豪", "r": "R", "rc": "rR", "kind": "角色", "cls": "🔮 術士"}, {"id": "vampire", "num": 49, "name": "吸血鬼", "r": "SSR", "rc": "rSSR", "kind": "角色", "cls": "⚔ 戰士"}, {"id": "veteran", "num": 50, "name": "鐵血老兵", "r": "SR", "rc": "rSR", "kind": "角色", "cls": "⚔ 戰士"}, {"id": "witch", "num": 51, "name": "女巫", "r": "SR", "rc": "rSR", "kind": "角色", "cls": "🔮 術士"}];
+const ROSTER = [{"id": "arsonist", "num": 1, "name": "縱火犯", "r": "R", "rc": "rR", "kind": "角色", "cls": "🔮 術士"}, {"id": "ashen", "num": 2, "name": "阿燼", "r": "SSR", "rc": "rSSR", "kind": "角色", "cls": "⚔ 戰士"}, {"id": "assassin", "num": 3, "name": "刺客", "r": "SR", "rc": "rSR", "kind": "角色", "cls": "🗡 刺客"}, {"id": "bartender", "num": 4, "name": "飲品師", "r": "R", "rc": "rR", "kind": "角色", "cls": "✚ 輔助"}, {"id": "berserker", "num": 5, "name": "狂戰士", "r": "SSR", "rc": "rSSR", "kind": "角色", "cls": "⚔ 戰士"}, {"id": "bodyguard", "num": 6, "name": "保鑣", "r": "SR", "rc": "rSR", "kind": "角色", "cls": "🛡 坦克"}, {"id": "bomb", "num": 7, "name": "橡膠人", "r": "SR", "rc": "rSR", "kind": "角色", "cls": "🛡 坦克"}, {"id": "boss", "num": 8, "name": "黑社會老大", "r": "SSR", "rc": "rSSR", "kind": "角色", "cls": "✚ 輔助"}, {"id": "butcher", "num": 9, "name": "屠夫", "r": "SSR", "rc": "rSSR", "kind": "角色", "cls": "⚔ 戰士"}, {"id": "chair", "num": 10, "name": "斷腿椅子", "r": "N", "rc": "rN", "kind": "物件", "cls": ""}, {"id": "chef", "num": 11, "name": "廚師", "r": "R", "rc": "rR", "kind": "角色", "cls": "✚ 輔助"}, {"id": "chemist", "num": 12, "name": "化學家", "r": "SR", "rc": "rSR", "kind": "角色", "cls": "🔮 術士"}, {"id": "climber", "num": 13, "name": "攀岩者", "r": "R", "rc": "rR", "kind": "角色", "cls": "🗡 刺客"}, {"id": "courier", "num": 14, "name": "郵差", "r": "R", "rc": "rR", "kind": "角色", "cls": "✚ 輔助"}, {"id": "detective", "num": 15, "name": "私家偵探", "r": "R", "rc": "rR", "kind": "角色", "cls": "🎯 射手"}, {"id": "diver", "num": 16, "name": "潛水員", "r": "R", "rc": "rR", "kind": "角色", "cls": "🗡 刺客"}, {"id": "exorcist", "num": 17, "name": "還魂師", "r": "SSR", "rc": "rSSR", "kind": "角色", "cls": "✚ 輔助"}, {"id": "fatty", "num": 18, "name": "肥宅", "r": "SR", "rc": "rSR", "kind": "角色", "cls": "🛡 坦克"}, {"id": "fatty2", "num": 19, "name": "肥宅", "r": "SSR", "rc": "rSSR", "kind": "角色", "cls": "🛡 坦克"}, {"id": "gambler", "num": 20, "name": "賭徒", "r": "R", "rc": "rR", "kind": "角色", "cls": "⚔ 戰士"}, {"id": "geneFreak", "num": 21, "name": "基因怪人", "r": "SR", "rc": "rSR", "kind": "角色", "cls": "⚔ 戰士"}, {"id": "gourmet", "num": 22, "name": "老饕", "r": "R", "rc": "rR", "kind": "角色", "cls": "🛡 坦克"}, {"id": "hacker", "num": 23, "name": "黑客", "r": "R", "rc": "rR", "kind": "角色", "cls": "🔮 術士"}, {"id": "herbalist", "num": 24, "name": "草藥師", "r": "R", "rc": "rR", "kind": "角色", "cls": "✚ 輔助"}, {"id": "hunter", "num": 25, "name": "獵人", "r": "SR", "rc": "rSR", "kind": "角色", "cls": "🎯 射手"}, {"id": "janitor", "num": 26, "name": "清潔工", "r": "R", "rc": "rR", "kind": "角色", "cls": "✚ 輔助"}, {"id": "leader", "num": 27, "name": "團長", "r": "SR", "rc": "rSR", "kind": "角色", "cls": "✚ 輔助"}, {"id": "locker", "num": 28, "name": "空的鐵櫃", "r": "N", "rc": "rN", "kind": "物件", "cls": ""}, {"id": "lucky", "num": 29, "name": "幸運兒", "r": "R", "rc": "rR", "kind": "角色", "cls": "🎯 射手"}, {"id": "medic", "num": 30, "name": "醫官", "r": "SR", "rc": "rSR", "kind": "角色", "cls": "✚ 輔助"}, {"id": "mediocre", "num": 31, "name": "庸才", "r": "R", "rc": "rR", "kind": "角色", "cls": "⚔ 戰士"}, {"id": "merc", "num": 32, "name": "雇傭兵", "r": "SR", "rc": "rSR", "kind": "角色", "cls": "🎯 射手"}, {"id": "miner", "num": 33, "name": "礦工", "r": "R", "rc": "rR", "kind": "角色", "cls": "⚔ 戰士"}, {"id": "paramedic", "num": 34, "name": "急救員", "r": "SR", "rc": "rSR", "kind": "角色", "cls": "✚ 輔助"}, {"id": "qing", "num": 35, "name": "晴", "r": "SSR", "rc": "rSSR", "kind": "角色", "cls": "✚ 輔助"}, {"id": "quilt", "num": 36, "name": "發霉棉被", "r": "N", "rc": "rN", "kind": "物件", "cls": ""}, {"id": "runner", "num": 37, "name": "馬拉松跑者", "r": "R", "rc": "rR", "kind": "角色", "cls": "🗡 刺客"}, {"id": "scavenger", "num": 38, "name": "拾荒者", "r": "R", "rc": "rR", "kind": "角色", "cls": "🎯 射手"}, {"id": "sentinel", "num": 39, "name": "哨兵", "r": "R", "rc": "rR", "kind": "角色", "cls": "🛡 坦克"}, {"id": "shade", "num": 40, "name": "暗影使者", "r": "SSR", "rc": "rSSR", "kind": "角色", "cls": "🗡 刺客"}, {"id": "sniper", "num": 41, "name": "狙擊手", "r": "SR", "rc": "rSR", "kind": "角色", "cls": "🎯 射手"}, {"id": "sock", "num": 42, "name": "一雙襪子", "r": "N", "rc": "rN", "kind": "物件", "cls": ""}, {"id": "survivor", "num": 43, "name": "求生教官", "r": "R", "rc": "rR", "kind": "角色", "cls": "🛡 坦克"}, {"id": "tamer", "num": 44, "name": "馴獸師", "r": "SR", "rc": "rSR", "kind": "角色", "cls": "🔮 術士"}, {"id": "tin", "num": 45, "name": "過期罐頭", "r": "N", "rc": "rN", "kind": "物件", "cls": ""}, {"id": "torch", "num": 46, "name": "壞掉的手電筒", "r": "N", "rc": "rN", "kind": "物件", "cls": ""}, {"id": "trucker", "num": 47, "name": "貨車司機", "r": "R", "rc": "rR", "kind": "角色", "cls": "🛡 坦克"}, {"id": "tycoon", "num": 48, "name": "富豪", "r": "R", "rc": "rR", "kind": "角色", "cls": "🔮 術士"}, {"id": "vampire", "num": 49, "name": "吸血鬼", "r": "SSR", "rc": "rSSR", "kind": "角色", "cls": "⚔ 戰士"}, {"id": "veteran", "num": 50, "name": "鐵血老兵", "r": "SR", "rc": "rSR", "kind": "角色", "cls": "⚔ 戰士"}, {"id": "witch", "num": 51, "name": "女巫", "r": "SR", "rc": "rSR", "kind": "角色", "cls": "🔮 術士"}, {"id": "pig", "num": 0, "name": "睡衣豬", "r": "睡衣", "rc": "rPJ", "kind": "睡衣", "cls": "🐷 粉紅豬", "pj": true, "mv": "https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v11/models/pajama/pig.glb", "target": "0m 0.6m 0m"}, {"id": "cat", "num": 0, "name": "睡衣貓", "r": "睡衣", "rc": "rPJ", "kind": "睡衣", "cls": "🐱 灰條紋貓", "pj": true, "mv": "https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v11/models/pajama/cat.glb", "target": "0m 0.6m 0m"}, {"id": "bear", "num": 0, "name": "睡衣熊", "r": "睡衣", "rc": "rPJ", "kind": "睡衣", "cls": "🐻 棕熊", "pj": true, "mv": "https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v11/models/pajama/bear.glb", "target": "0m 0.6m 0m"}, {"id": "frog", "num": 0, "name": "睡衣蛙", "r": "睡衣", "rc": "rPJ", "kind": "睡衣", "cls": "🐸 綠青蛙", "pj": true, "mv": "https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v11/models/pajama/frog.glb", "target": "0m 0.6m 0m"}];
 // ⚠️ 站台 trailingSlash=false，/3d-gallery/ 會被 308 轉成 /3d-gallery，
 // 相對路徑因此從「根目錄」解析（thumbs/xxx 會變成 /thumbs/xxx → 404）。
 // 所以這頁所有資源路徑一律用絕對路徑。
@@ -122,6 +125,7 @@ function match(c){
   if(FILTER==="all") return true;
   if(FILTER==="obj") return c.kind==="物件";
   if(FILTER==="N") return c.r==="N";
+  if(FILTER==="PJ") return c.kind==="睡衣";
   return c.r===FILTER;
 }
 function render(){
@@ -160,17 +164,23 @@ function openM(id){
   CUR = c;
   document.getElementById("mname").innerHTML =
     `<span class="r ${c.rc}">${c.r}</span>${c.name}`;
-  document.getElementById("sheetimg").src = SHEET_BASE + c.id + ".webp";
-  document.getElementById("sheetimg").alt = c.name + " 三視圖設計稿";
+  // 睡衣四隻沒有三視圖設計稿：隱藏該分頁與遊戲連結
+  document.getElementById("tabv").style.display = c.pj ? "none" : "";
+  document.getElementById("gamelink").style.display = c.pj ? "none" : "";
+  if(!c.pj){
+    document.getElementById("sheetimg").src = SHEET_BASE + c.id + ".webp";
+    document.getElementById("sheetimg").alt = c.name + " 三視圖設計稿";
+  }
   document.getElementById("gamelink").href = "/games/confinement-escape";
   document.getElementById("modal").classList.add("on");
   showTab("3d");
   mvLoad().then(()=>{
     const wrap = document.querySelector("#pane3d .mvwrap");
     if(!wrap || CUR.id!==id) return;
-    var ver = 'v10';
-    wrap.innerHTML = '<model-viewer src="https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@'+ver+'/models/'+id+'.glb"'
-      + ' alt="'+c.name+' 3D" camera-controls camera-orbit="0deg 82deg 5.2m" camera-target="0m 1.0m 0m"'
+    var src = c.mv || ("https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v10/models/" + id + ".glb");
+    var target = c.target || "0m 1.0m 0m";
+    wrap.innerHTML = '<model-viewer src="'+src+'"'
+      + ' alt="'+c.name+' 3D" camera-controls camera-orbit="0deg 82deg 5.2m" camera-target="'+target+'"'
       + ' field-of-view="30deg" exposure="0.85" shadow-intensity="0.7" interaction-prompt="none" ar-modes="none"></model-viewer>';
     wrap.querySelector("model-viewer").addEventListener("error",()=>{
       if(document.querySelector("#pane3d .mvwrap")===wrap)
