@@ -10139,6 +10139,7 @@ async function rebuiltIntradayQuote(request, code) {
 }
 
 const TABLE = [
+  ["GET", /^\/intraday_check\/?$/, (request) => rebuiltIntradayQuote(request, new URL(request.url).searchParams.get("code") || "")],
   ["GET", /^\/intraday_check\/([^/]+)\/?$/, rebuiltIntradayQuote],
   // [method, path-regex, handler]
   ["GET",  /^\/healthz\/?$/,                healthz],
