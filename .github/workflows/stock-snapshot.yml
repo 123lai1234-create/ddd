@@ -1,0 +1,22 @@
+name: Stock indicator snapshot
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '30 9 * * 1-5'
+permissions:
+  contents: read
+concurrency:
+  group: stock-snapshot
+  cancel-in-progress: false
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Calculate and persist indicators
+        run: |
+          test -n "$DATABASE_URL" || { echo "DATABASE_URL secret required"; exit 1; }
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/stock_snapshot.sql
