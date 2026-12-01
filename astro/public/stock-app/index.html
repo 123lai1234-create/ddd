@@ -13,7 +13,7 @@
     var _f = window.fetch;
     var _RENDER = 'https://donttalk-catchall.onrender.com';
     window.fetch = function(r, i){
-      if (typeof r === 'string' && /^\/api\/(stocks|healthz)(?:\?|$)/.test(r) && (!i || !i.method || i.method.toUpperCase() === 'GET')) {
+      if (typeof r === 'string' && /^\/api\/(stocks(?:\?|$)|healthz(?:\?|$)|intraday_check\/)/.test(r) && (!i || !i.method || i.method.toUpperCase() === 'GET')) {
         return _f.call(this, r, i);
       }
       if (typeof r === 'string' && r.indexOf('/api/') === 0) {
