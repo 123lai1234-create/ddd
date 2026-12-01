@@ -3115,7 +3115,7 @@ function loadMarketGaps() {
 // 個股清單
 // ══════════════════════════════════════════
 function loadStockList() {
-  fetch("/api/stocks")
+  fetch("https://donttalk.vercel.app/api/stocks")
     .then(function(r){ return r.json(); })
     .then(function(d){
       stockListData = d;
