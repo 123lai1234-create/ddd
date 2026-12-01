@@ -10130,7 +10130,14 @@ async function storedStockIndicators(request) {
  return rows.length?json({ok:true,source:"db",data:rows[0]}):json({ok:false,error:"No calculated snapshot"},{status:404});
  } catch(e){return json({ok:false,error:"Indicator snapshot unavailable"},{status:503});}
 }
+async function intradayStoredStatus(request) {
+ try {
+ const {rows}=await q("SELECT max(quoted_at) AS last_run FROM market_intraday_quotes");
+ return json({ok:true,enabled:false,source:"db",last_run:rows[0]?.last_run||null,message:"Collector activation pending"});
+ } catch {return json({ok:false,enabled:false,message:"Intraday collector not initialized"},{status:503});}
+}
 const TABLE = [
+  ["GET", /^\/intraday_status\/?$/, intradayStoredStatus],
   ["GET", /^\/stock_indicators\/?$/, storedStockIndicators],
   // [method, path-regex, handler]
   ["GET",  /^\/healthz\/?$/,                healthz],
