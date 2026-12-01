@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "installCommand": "node ./vercel-install.mjs",
+  "installCommand": "echo API-only deployment",
   "buildCommand": "node -e \"require('fs').mkdirSync('backend-dist',{recursive:true});require('fs').writeFileSync('backend-dist/index.html','Backend API')\"",
   "outputDirectory": "backend-dist",
   "cleanUrls": true,
