@@ -10138,7 +10138,16 @@ async function rebuiltIntradayQuote(request, code) {
   }catch(e){return reply({error:"Market data unavailable"},502);}
 }
 
+async function storedStockIndicators(request) {
+ const code=new URL(request.url).searchParams.get("code")||"";
+ if(!/^[0-9]{4,6}[A-Z]?$/.test(code)) return json({error:"Invalid stock code"},{status:400});
+ try {
+ const {rows}=await q("SELECT symbol,trade_date,close_price,ma5,ma20,ma60,sample_count,calculated_at FROM stock_technical_indicators WHERE symbol=$1 ORDER BY trade_date DESC LIMIT 1",[code]);
+ return rows.length?json({ok:true,source:"db",data:rows[0]}):json({ok:false,error:"No calculated snapshot"},{status:404});
+ } catch(e){return json({ok:false,error:"Indicator snapshot unavailable"},{status:503});}
+}
 const TABLE = [
+  ["GET", /^\/stock_indicators\/?$/, storedStockIndicators],
   ["GET", /^\/intraday_check\/?$/, (request) => rebuiltIntradayQuote(request, new URL(request.url).searchParams.get("code") || "")],
   ["GET", /^\/intraday_check\/([^/]+)\/?$/, rebuiltIntradayQuote],
   // [method, path-regex, handler]
