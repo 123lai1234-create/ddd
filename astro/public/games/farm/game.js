@@ -55,18 +55,32 @@
   var RARITY_GOLD = { common: 5, uncommon: 12, rare: 30, legendary: 80 };
 
   /* 10 種台灣魚 */
+  /* model：Nachat's Aquarium（CC0）對應的 3D 模型 id（Light 版 GLB）。
+     4 種完全對得上（鯉魚→錦鯉、鯽魚→銀鯽、石斑→赤點石斑、香魚→香魚）；
+     溪哥→淡色鱲（同為溪流鱲屬，近親）；其餘 5 種無同種模型，以外形最接近者代替：
+     吳郭魚→奧斯卡（同為慈鯛科、深身形）、草魚→鰍鮀（同為長身鯉科）、
+     鰻魚→帶魚（長條銀身、鰻形輪廓；園鰻是直立沙中型態不適合）、
+     虱目魚→烏鯔（同為銀灰沿岸魚）、台灣鯛→淡色鱲雌魚（素銀淡水魚；
+     台灣鯛本就是吳郭魚的育種名，模型與吳郭魚分開用不同隻避免重複）。 */
   var FISH = [
-    { id: 'tilapia', name: '吳郭魚', emoji: '🐟', rarity: 'common', diff: 1, price: 18 },
-    { id: 'carp', name: '鯉魚', emoji: '🐟', rarity: 'common', diff: 2, price: 25 },
-    { id: 'crucian', name: '鯽魚', emoji: '🐟', rarity: 'common', diff: 2, price: 22 },
-    { id: 'grasscarp', name: '草魚', emoji: '🐟', rarity: 'uncommon', diff: 3, price: 40 },
-    { id: 'eel', name: '鰻魚', emoji: '🐟', rarity: 'rare', diff: 4, price: 90 },
-    { id: 'grouper', name: '石斑', emoji: '🐟', rarity: 'rare', diff: 4, price: 110 },
-    { id: 'milkfish', name: '虱目魚', emoji: '🐟', rarity: 'uncommon', diff: 3, price: 55 },
-    { id: 'taiwandia', name: '台灣鯛', emoji: '🐟', rarity: 'common', diff: 2, price: 28 },
-    { id: 'shiner', name: '溪哥', emoji: '🐟', rarity: 'uncommon', diff: 3, price: 48 },
-    { id: 'ayu', name: '香魚', emoji: '🐟', rarity: 'legendary', diff: 5, price: 180 }
+    { id: 'tilapia', name: '吳郭魚', emoji: '🐟', rarity: 'common', diff: 1, price: 18, model: 'oscar' },
+    { id: 'carp', name: '鯉魚', emoji: '🐟', rarity: 'common', diff: 2, price: 25, model: 'koi_kohaku' },
+    { id: 'crucian', name: '鯽魚', emoji: '🐟', rarity: 'common', diff: 2, price: 22, model: 'ginbuna' },
+    { id: 'grasscarp', name: '草魚', emoji: '🐟', rarity: 'uncommon', diff: 3, price: 40, model: 'kamatsuka' },
+    { id: 'eel', name: '鰻魚', emoji: '🐟', rarity: 'rare', diff: 4, price: 90, model: 'tachiuo' },
+    { id: 'grouper', name: '石斑', emoji: '🐟', rarity: 'rare', diff: 4, price: 110, model: 'kijihata' },
+    { id: 'milkfish', name: '虱目魚', emoji: '🐟', rarity: 'uncommon', diff: 3, price: 55, model: 'bora' },
+    { id: 'taiwandia', name: '台灣鯛', emoji: '🐟', rarity: 'common', diff: 2, price: 28, model: 'oikawa_female' },
+    { id: 'shiner', name: '溪哥', emoji: '🐟', rarity: 'uncommon', diff: 3, price: 48, model: 'oikawa_male' },
+    { id: 'ayu', name: '香魚', emoji: '🐟', rarity: 'legendary', diff: 5, price: 180, model: 'ayu' }
   ];
+  /* 3D 魚模型位置：本機分支先放站內 /models/fish/（Light GLB＋封面 webp 共 4.4MB）。
+     上線 hosting 建議：把這批檔案推到 ddd-models repo 打 tag（如 v14），再把
+     FISH_MODEL_BASE 改成 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v14/models/fish/'，
+     走 jsDelivr（與人偶同一套做法）；本站 dist 已近 Vercel 100MB 上限，不宜長期塞模型進站內。 */
+  var FISH_MODEL_BASE = '/models/fish/';
+  /* 注意：魚 GLB 是標準 Y 朝上（長 X、高 Y、厚 Z），model-viewer 可直接顯示，
+     不用加 orientation；先前誤以為 Z 朝上而加 -90deg 會把魚轉成直的，已拿掉。 */
   var FISH_BY_ID = {};
   FISH.forEach(function (f) { FISH_BY_ID[f.id] = f; });
 
@@ -398,7 +412,10 @@
     var fishHtml = FISH.map(function (f) {
       var n = state.fishCounts[f.id] || 0;
       var got = n > 0;
-      return '<div class="fm-dex-item' + (got ? '' : ' locked') + '"><span class="fm-dex-emoji">' + (got ? f.emoji : '❓') + '</span>' +
+      var thumb = got
+        ? '<img class="fm-dex-thumb" src="' + FISH_MODEL_BASE + f.model + '_cover.webp" alt="' + esc(f.name) + '" loading="lazy">'
+        : '<span class="fm-dex-emoji">❓</span>';
+      return '<div class="fm-dex-item' + (got ? '' : ' locked') + '"' + (got ? ' data-fish3d="' + f.id + '" role="button" title="點開看 3D"' : '') + '>' + thumb +
         (got ? esc(f.name) + ' ×' + n : '???') + '<br><span class="fm-rarity' + (f.rarity === 'rare' || f.rarity === 'legendary' ? ' ' + f.rarity : '') + '">' +
         RARITY_LABEL[f.rarity] + '・售價 ' + f.price + ' 金</span></div>';
     }).join('');
@@ -517,6 +534,38 @@
     save(); renderAll();
   }
 
+  /* ---------- 3D 魚檢視（model-viewer，點開才載入） ---------- */
+  var MV_BASE = '/games/confinement-escape/';
+  var MV_READY = null;
+  function loadModelViewer() {
+    if (MV_READY) return MV_READY;
+    var existing = null;
+    try { existing = customElements.get('model-viewer'); } catch (e) {}
+    if (existing) { MV_READY = Promise.resolve(); return MV_READY; }
+    MV_READY = import(MV_BASE + 'model-viewer.min.js').catch(function (e) { MV_READY = null; throw e; });
+    return MV_READY;
+  }
+  function fishViewerHtml(fish, poster) {
+    var src = FISH_MODEL_BASE + fish.model + '_lo.glb';
+    return '<model-viewer class="fm-fish3d" src="' + src + '"' +
+      (poster ? ' poster="' + poster + '"' : '') +
+      ' alt="' + esc(fish.name) + ' 3D" camera-controls auto-rotate auto-rotate-delay="1000" rotation-per-second="20deg"' +
+      ' field-of-view="30deg" shadow-intensity="0.5" exposure="1"></model-viewer>';
+  }
+  function showFish3D(fish) {
+    var n = state.fishCounts[fish.id] || 0;
+    var poster = FISH_MODEL_BASE + fish.model + '_cover.webp';
+    openModal('<h2>🎣 ' + esc(fish.name) + '</h2>' +
+      '<p class="fm-sub">' + RARITY_LABEL[fish.rarity] + '・已釣到 ×' + n + '・售價 ' + fish.price + ' 金</p>' +
+      '<div class="fm-fish3d-wrap">' + fishViewerHtml(fish, poster) + '</div>' +
+      '<p class="fm-sub">可以拖著轉，看看牠的真面目 🐟</p>' +
+      '<div class="fm-row"><button type="button" class="fm-btn" data-action="close-modal">收起來</button></div>');
+    loadModelViewer().catch(function () {
+      var wrap = document.querySelector('.fm-fish3d-wrap');
+      if (wrap) wrap.innerHTML = '<div class="fm-fishwait">3D 檢視器載入失敗，請檢查網路後重試。</div>';
+    });
+  }
+
   /* ---------- 釣魚 ---------- */
   function stopFishingTimers() {
     clearTimeout(fishing.waitTimer);
@@ -563,6 +612,7 @@
       state.gold += fish.price;
       addXp(fish.rarity === 'legendary' ? 15 : fish.rarity === 'rare' ? 10 : 5);
       toast('釣到' + fish.name + '！賣了 ' + fish.price + ' 金幣 🎣' + (fish.rarity === 'legendary' ? '（傳說！）' : ''));
+      showFish3D(fish);
     } else {
       toast('魚跑掉了……再試一次！🐟');
     }
@@ -774,8 +824,9 @@
       b.addEventListener('click', function () { switchTab(b.getAttribute('data-tab')); });
     });
     $('main').addEventListener('click', function (e) {
-      var t = e.target.closest('[data-plot],[data-seed],[data-action],[data-bug],[data-dig],[data-talk],[data-task]');
+      var t = e.target.closest('[data-plot],[data-seed],[data-action],[data-bug],[data-dig],[data-talk],[data-task],[data-fish3d]');
       if (!t) return;
+      if (t.hasAttribute('data-fish3d')) { var ff = FISH_BY_ID[t.getAttribute('data-fish3d')]; if (ff) showFish3D(ff); return; }
       if (t.hasAttribute('data-plot')) { plotClick(parseInt(t.getAttribute('data-plot'), 10)); return; }
       if (t.hasAttribute('data-seed')) {
         selectedSeed = t.getAttribute('data-seed');
@@ -809,7 +860,7 @@
     state: function () { return state; },
     CROPS: CROPS, BUGS: BUGS, FISH: FISH,
     switchTab: switchTab, plotClick: plotClick, catchBug: catchBug,
-    startFishing: startFishing, reelIn: reelIn, digSpot: digSpot,
+    startFishing: startFishing, reelIn: reelIn, showFish3D: showFish3D, digSpot: digSpot,
     completeTask: completeTask, enterContest: enterContest,
     endDay: endDay, rollEvent: rollEvent, spawnBugs: spawnBugs,
     fishing: function () { return fishing; }
