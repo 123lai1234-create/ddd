@@ -46,7 +46,12 @@
                                     ]
                     }
                 ],
-    "rewrites":  [],
+    "rewrites":  [
+                    {
+                        "source":  "/chat-service",
+                        "destination":  "https://donttalk-chat-bot.onrender.com/chat"
+                    }
+                ],
     "redirects":  [
                       {
                           "source":  "/stock",
