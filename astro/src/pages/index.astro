@@ -1734,6 +1734,15 @@ html {
         function mvLoad() {
             if (MV_READY) return MV_READY;
             try { self.ModelViewerElement = Object.assign(self.ModelViewerElement || {}, { dracoDecoderLocation: MV_BASE + 'draco/' }); } catch (e) {}
+            var existing = null;
+            try { existing = customElements.get('model-viewer'); } catch (e) {}
+            if (existing) {
+                // 首頁聊天機器人已從 Google CDN 載入 model-viewer 3.5.0 並註冊過；
+                // 再 import 本機 3.3.3 會因重複 customElements.define 拋錯，直接沿用已註冊的那顆。
+                if (existing.setDRACODecoderLocation) { try { existing.setDRACODecoderLocation(MV_BASE + 'draco/'); } catch (e) {} }
+                MV_READY = Promise.resolve();
+                return MV_READY;
+            }
             MV_READY = import(MV_BASE + 'model-viewer.min.js').then(function () {
                 var MV = customElements.get('model-viewer');
                 if (MV && MV.setDRACODecoderLocation) MV.setDRACODecoderLocation(MV_BASE + 'draco/');
