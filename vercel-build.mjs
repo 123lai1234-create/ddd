@@ -75,6 +75,7 @@ console.log('[build] applying exclude list to dist...');
     let freed = 0;
     let remaining = 0;
     let bytes = 0;
+    const largest = [];
 
     const walk = (dir) => {
         for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -89,7 +90,9 @@ console.log('[build] applying exclude list to dist...');
                     removed += 1;
                 } else {
                     remaining += 1;
-                    bytes += statSync(full).size;
+                    const size = statSync(full).size;
+                    bytes += size;
+                    largest.push({ rel, size });
                 }
             }
         }
@@ -99,6 +102,11 @@ console.log('[build] applying exclude list to dist...');
     console.log('[build] exclude list: removed %d file(s), freed %.1f MB', removed, freed / 1048576);
     console.log('[build] dist after exclude: %d file(s), %.1f MB (Vercel Hobby limit 100MB)',
         remaining, bytes / 1048576);
+    console.log('[build] Largest retained files (MiB):');
+    for (const item of largest.sort((a,b) => b.size-a.size).slice(0,60)) {
+        console.log(`${(item.size/1048576).toFixed(3)} MiB ${item.rel}`);
+    }
+    if (bytes > 80 * 1048576) console.warn('[build] Above 80 MiB optimization target');
     if (bytes > 100 * 1048576) {
         console.warn('[build] WARNING: dist still exceeds the upload limit — tail files will be dropped');
     }
