@@ -46,7 +46,10 @@ execSync('npx --no-install pagefind --site dist --output-path dist/pagefind', { 
 //    否則 push 觸發的自動部署會把 prebuilt 的成果洗掉。
 //
 //    必須在 pagefind 之後跑：Pagefind 自己的輸出不在清單裡，但先刪再索引順序容易出問題。
+const CDN_BASE = 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd@main/astro/public/';
+const cdnAssets = [];
 const EXCLUDE = [
+    (rel) => rel === 'music/lyric-book.pdf' || rel.startsWith('games/confinement-escape/music/'),
     // 只有舊版 ImmersiveBackground 用過的背景影片
     (rel) => /^bg[^/]*\.mp4$/.test(rel),
     // 備份檔
@@ -85,6 +88,7 @@ console.log('[build] applying exclude list to dist...');
             } else {
                 const rel = path.relative(distDir, full).split(path.sep).join('/');
                 if (EXCLUDE.some((test) => test(rel))) {
+                    if (rel === 'music/lyric-book.pdf' || rel.startsWith('games/confinement-escape/music/')) cdnAssets.push({rel, size:statSync(full).size});
                     freed += statSync(full).size;
                     unlinkSync(full);
                     removed += 1;
@@ -99,6 +103,16 @@ console.log('[build] applying exclude list to dist...');
     };
 
     walk(distDir);
+    // Fail preview rather than publish broken external asset routes.
+    for (let i=0;i<cdnAssets.length;i+=8) {
+        await Promise.all(cdnAssets.slice(i,i+8).map(async ({rel,size}) => {
+            const url=CDN_BASE+rel.split('/').map(encodeURIComponent).join('/');
+            const response=await fetch(url,{method:'HEAD',signal:AbortSignal.timeout(15000)});
+            const length=Number(response.headers.get('content-length'));
+            if (!response.ok || length!==size || length<256) throw new Error(`CDN asset verification failed: ${rel} (${response.status}, ${length}/${size})`);
+        }));
+    }
+    console.log('[build] Verified CDN assets:',cdnAssets.length);
     console.log('[build] exclude list: removed %d file(s), freed %.1f MB', removed, freed / 1048576);
     console.log('[build] dist after exclude: %d file(s), %.1f MB (Vercel Hobby limit 100MB)',
         remaining, bytes / 1048576);
