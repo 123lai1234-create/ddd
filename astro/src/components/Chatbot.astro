@@ -860,11 +860,8 @@
         //    fall back to non-stream if server doesn't support it (production).
         if (!reply) {
             try {
-                const apiBase = (typeof window.APP_CONFIG_UTILS?.resolveApiBase === 'function')
-                    ? await window.APP_CONFIG_UTILS.resolveApiBase({ cacheKey: 'chatbot' })
-                    : '';
-                const endpoint = apiBase ? `${apiBase}/api/chat` : '/api/chat';
-                const streamUrl = `${endpoint}?stream=1`;
+                const endpoint = '/chat-service';
+                const streamUrl = endpoint;
 
                 // Create a placeholder bot message we'll update as tokens arrive
                 const msgEl = document.createElement('div');
@@ -882,7 +879,7 @@
                     const res = await fetch(streamUrl, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json', 'Accept': 'text/event-stream' },
-                        body: JSON.stringify({ system: SYSTEM, messages: history.slice(-10) }),
+                        body: JSON.stringify({ message: text, history: history.slice(0, -1).slice(-10) }),
                         signal: AbortSignal.timeout(60_000),
                     });
                     if (!res.ok || !res.body) {
@@ -901,9 +898,9 @@
                                 if (done) break;
                                 buf += decoder.decode(value, { stream: true });
                                 let sep;
-                                while ((sep = buf.indexOf('\n\n')) >= 0) {
-                                    const frame = buf.slice(0, sep);
-                                    buf = buf.slice(sep + 2);
+                                while ((sep = /\r?\n\r?\n/.exec(buf))) {
+                                    const frame = buf.slice(0, sep.index);
+                                    buf = buf.slice(sep.index + sep[0].length);
                                     const ev = parseSseFrame(frame);
                                     if (!ev) continue;
                                     if (ev.event === 'rag') {
@@ -911,8 +908,8 @@
                                     } else if (ev.event === 'token') {
                                         try {
                                             const t = JSON.parse(ev.data);
-                                            if (t.text) {
-                                                streamed += t.text;
+                                            if (t.text || t.content) {
+                                                streamed += t.text || t.content;
                                                 msgEl.innerHTML = renderStreamingText(streamed) + '<span class="chat-stream-cursor">▍</span>';
                                                 msgs.scrollTop = msgs.scrollHeight;
                                                 gotAny = true;
@@ -946,36 +943,8 @@
                     return; // success path done
                 }
 
-                // Stream failed → fall back to non-stream
+                // Dedicated backend supports SSE only; do not duplicate paid requests.
                 msgEl.remove();
-                const res = await fetch(endpoint, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ system: SYSTEM, messages: history.slice(-10) }),
-                    signal: AbortSignal.timeout(20_000),
-                });
-                if (res.ok) {
-                    const data = await res.json();
-                    const fromApi = data.reply ?? data.content?.[0]?.text ?? null;
-                    const cleaned = fromApi ? stripThink(fromApi) : null;
-                    if (cleaned) {
-                        reply = cleaned;
-                        if (data.cache === 'hit') {
-                            reply += '\n\n_(伺服器快取回覆，不消耗 LLM token)_';
-                        }
-                        const rag = data.rag;
-                        if (rag && Array.isArray(rag.hits) && rag.hits.length) {
-                            const cites = rag.hits.map((h, i) =>
-                                `[${i + 1}] ${h.path} (${h.score})`
-                            ).join(' · ');
-                            reply += `\n\n📎 引用 ${rag.hits.length} 筆 · ${rag.ms}ms\n${cites}`;
-                        } else if (rag && rag.enabled && rag.error === 'no_hits_above_threshold') {
-                            reply += '\n\n_(站內資料無相關命中)_';
-                        }
-                        saveLocalCacheEntry(text, cleaned);
-                        history.push({ role: 'assistant', content: cleaned });
-                    }
-                }
             } catch (_) {}
         }
 
