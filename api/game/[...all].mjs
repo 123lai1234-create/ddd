@@ -59,6 +59,37 @@ function json(body, init = {}) {
   });
 }
 
+// ── CORS（靜態站已搬 Cloudflare Pages，API 仍在 Vercel）───────────────
+// 瀏覽器從 https://donttalk.pages.dev 跨來源呼叫本站 API 時需要這些標頭；
+// 同源呼叫（Vercel 上）不受影響（沒 Origin 或 Origin 不符就不加標頭）。
+// Pages 專案若取了別的名字，同步改這裡的 origin（共 4 檔：本檔、
+// api/[...catchall].mjs、facility2-server/vercel.mjs、kitchen-server/vercel.mjs）
+// 與 Render 聊天服務的 allowlist（見 MIGRATION.md）。
+const CORS_ALLOWED_ORIGIN = 'https://donttalk.pages.dev';
+const CORS_ALLOW_METHODS = 'GET, POST, OPTIONS';
+const CORS_ALLOW_HEADERS = 'Content-Type, Authorization, X-Sync-Secret';
+function corsHeaders(request) {
+  const origin = request?.headers?.get?.('origin') || '';
+  if (origin !== CORS_ALLOWED_ORIGIN) return {};
+  return { 'Access-Control-Allow-Origin': origin, 'Vary': 'Origin' };
+}
+function withCors(request, res) {
+  const h = corsHeaders(request);
+  for (const [k, v] of Object.entries(h)) { try { res.headers.set(k, v); } catch {} }
+  return res;
+}
+function preflightResponse(request) {
+  const origin = request?.headers?.get?.('origin') || '';
+  const headers = {
+    'Access-Control-Allow-Methods': CORS_ALLOW_METHODS,
+    'Access-Control-Allow-Headers': CORS_ALLOW_HEADERS,
+    'Access-Control-Max-Age': '600',
+    'Vary': 'Origin',
+  };
+  if (origin === CORS_ALLOWED_ORIGIN) headers['Access-Control-Allow-Origin'] = origin;
+  return new Response(null, { status: 204, headers });
+}
+
 let _gameScoresReady = false;
 let _gameScoreInserts = 0;
 
@@ -187,15 +218,16 @@ async function gameLeaderboardHandler(request) {
 async function handleGameRequest(request) {
   try {
     const u = new URL(request.url);
+    if (request.method === "OPTIONS") return preflightResponse(request);
     // /api/game/score 與 /api/game/leaderboard → 取最後一段
     const seg = (u.pathname.replace(/^\/api\/?/, "").replace(/\/+$/, "") || "").split("/").pop() || "";
-    if (seg === "score" && request.method === "POST") return await gameScoreHandler(request);
-    if (seg === "leaderboard" && request.method === "GET") return await gameLeaderboardHandler(request);
-    if (seg === "score") return json({ ok: false, error: "POST only" }, { status: 405 });
-    if (seg === "leaderboard") return json({ ok: false, error: "GET only" }, { status: 405 });
-    return json({ ok: false, error: "not found", path: u.pathname }, { status: 404 });
+    if (seg === "score" && request.method === "POST") return withCors(request, await gameScoreHandler(request));
+    if (seg === "leaderboard" && request.method === "GET") return withCors(request, await gameLeaderboardHandler(request));
+    if (seg === "score") return withCors(request, json({ ok: false, error: "POST only" }, { status: 405 }));
+    if (seg === "leaderboard") return withCors(request, json({ ok: false, error: "GET only" }, { status: 405 }));
+    return withCors(request, json({ ok: false, error: "not found", path: u.pathname }, { status: 404 }));
   } catch (e) {
-    return json({ ok: false, error: (e && e.message) || "伺服器錯誤" }, { status: 500 });
+    return withCors(request, json({ ok: false, error: (e && e.message) || "伺服器錯誤" }, { status: 500 }));
   }
 }
 

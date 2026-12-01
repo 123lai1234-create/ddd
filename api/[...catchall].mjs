@@ -115,6 +115,38 @@ function json(body, init = {}) {
   });
 }
 function urlOf(request) { return new URL(request.url); }
+
+// ── CORS（靜態站已搬 Cloudflare Pages，API 仍在 Vercel）───────────────
+// 瀏覽器從 https://donttalk.pages.dev 跨來源呼叫本站 API 時需要這些標頭；
+// 同源呼叫（Vercel 上）不受影響（沒 Origin 或 Origin 不符就不加標頭）。
+// Pages 專案若取了別的名字，同步改這裡的 origin（共 4 檔：本檔、
+// api/game/[...all].mjs、facility2-server/vercel.mjs、kitchen-server/vercel.mjs）
+// 與 Render 聊天服務的 allowlist（見 MIGRATION.md）。
+// /chat-service 不走這裡：它是 Vercel rewrite 到 Render，CORS 由 Render 端控制。
+const CORS_ALLOWED_ORIGIN = 'https://donttalk.pages.dev';
+const CORS_ALLOW_METHODS = 'GET, POST, OPTIONS';
+const CORS_ALLOW_HEADERS = 'Content-Type, Authorization, X-Sync-Secret';
+function corsHeaders(request) {
+  const origin = request?.headers?.get?.('origin') || '';
+  if (origin !== CORS_ALLOWED_ORIGIN) return {};
+  return { 'Access-Control-Allow-Origin': origin, 'Vary': 'Origin' };
+}
+function withCors(request, res) {
+  const h = corsHeaders(request);
+  for (const [k, v] of Object.entries(h)) { try { res.headers.set(k, v); } catch {} }
+  return res;
+}
+function preflightResponse(request) {
+  const origin = request?.headers?.get?.('origin') || '';
+  const headers = {
+    'Access-Control-Allow-Methods': CORS_ALLOW_METHODS,
+    'Access-Control-Allow-Headers': CORS_ALLOW_HEADERS,
+    'Access-Control-Max-Age': '600',
+    'Vary': 'Origin',
+  };
+  if (origin === CORS_ALLOWED_ORIGIN) headers['Access-Control-Allow-Origin'] = origin;
+  return new Response(null, { status: 204, headers });
+}
 async function readJson(request) {
   try { return await request.json(); } catch { return {}; }
 }
@@ -10459,6 +10491,7 @@ function maybeCacheHeaders(path, method, response) {
 async function handleWebRequest(request) {
   try {
     const u = new URL(request.url);
+    if (request.method === "OPTIONS") return preflightResponse(request);
     const raw = u.pathname || "";
     // 統一處理 path：raw 可能是 "/api/healthz"（從 /api/ 進來）或 "/api//og"（從 route rule 進來）
     // 目標是產出 "healthz" 或 "og" 之類的純 path，後面再 normalize 加回前綴 /
@@ -10473,7 +10506,7 @@ async function handleWebRequest(request) {
     const normFullPath = "/" + normPath;
     // DEBUG: return 200 for ALL requests to see if function is invoked
     if (normPath === "debug-all-200") {
-      return new Response("DEBUG: function invoked for path: " + raw, { status: 200 });
+      return withCors(request, new Response("DEBUG: function invoked for path: " + raw, { status: 200 }));
     }
     for (const [method, re, fn] of TABLE) {
       if (method !== request.method) continue;
@@ -10481,12 +10514,12 @@ async function handleWebRequest(request) {
       if (m) {
         const args = m.slice(1);
         const res = await fn(request, ...args);
-        return maybeCacheHeaders(normPath, request.method, res);
+        return withCors(request, maybeCacheHeaders(normPath, request.method, res));
       }
     }
-    return json({ ok: false, error: "not found", path: raw, method: request.method }, { status: 404 });
+    return withCors(request, json({ ok: false, error: "not found", path: raw, method: request.method }, { status: 404 }));
   } catch (e) {
-    return json({ ok: false, error: e?.message, stack: e?.stack }, { status: 500 });
+    return withCors(request, json({ ok: false, error: e?.message, stack: e?.stack }, { status: 500 }));
   }
 }
 

@@ -14,7 +14,7 @@ import Base from '../layouts/Base.astro';
     (async () => {
       const el = document.getElementById('world-list'); if (!el) return;
       try {
-        const res = await fetch('/api/games/world'); const data = await res.json();
+        const res = await fetch('https://donttalk.vercel.app/api/games/world'); const data = await res.json();
         if (!res.ok) throw new Error(data.error || '載入失敗');
         const rooms = data.rooms || [];
         if (!rooms.length) { el.textContent = '目前沒有公開房間，去遊戲頁建一間吧。'; return; }

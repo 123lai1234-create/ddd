@@ -1,0 +1,26 @@
+# Cloudflare Pages redirects — 1:1 移植自根 vercel.json 的 redirects（21 條）。
+# 靜態站搬到 Cloudflare Pages 後，轉址改由這檔負責；Vercel 端設定不動。
+# 格式：<來源路徑> <目標> <狀態碼>（一行一條；來源不支援 regex，可用 * 與 :name）。
+# 注意：Pages 的尾斜線方向與 Vercel 相反——/about 會 308 轉 /about/，
+# /x.html 會 308 轉 /x；站內連結多一次 308 但最終都 200，見 MIGRATION.md。
+/stock /stock-app 301
+/stock/ /stock-app 301
+/about_me.html /about 301
+/about_me /about 301
+/works.html /works 301
+/gene_ai.html /gene-ai 301
+/gene_ai /gene-ai 301
+/ngs.html /ngs 301
+/report.html /report 301
+/thesis.html /thesis 301
+/protein_mpnn.html /protein-mpnn 301
+/protein_mpnn /protein-mpnn 301
+/interview_prep.html /interview 301
+/interview_prep /interview 301
+/index.html / 301
+/stem_cell.html /stem-cell 301
+/stem_cell /stem-cell 301
+/music.html /music 301
+/demo_notebook.ipynb https://cdn.jsdelivr.net/gh/123lai1234-create/ddd@main/astro/public/demo_notebook.ipynb 301
+/protein-mpnn/demo_notebook.ipynb https://cdn.jsdelivr.net/gh/123lai1234-create/ddd@main/astro/public/protein-mpnn/demo_notebook.ipynb 301
+/report/demo_notebook.ipynb https://cdn.jsdelivr.net/gh/123lai1234-create/ddd@main/astro/public/report/demo_notebook.ipynb 301

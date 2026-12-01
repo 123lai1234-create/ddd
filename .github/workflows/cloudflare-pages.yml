@@ -1,0 +1,71 @@
+# Deploy the static site to Cloudflare Pages (free plan, no billing).
+# The Vercel deployment stays as the permanent API backend — this workflow
+# only ships the static files in astro/dist to Pages. Vercel still auto-deploys
+# from main on its own GitHub integration; both deploy from the same push.
+#
+# Required GitHub secrets (repo Settings → Secrets and variables → Actions):
+#   CLOUDFLARE_API_TOKEN  — API token with Account / Cloudflare Pages / Edit
+#                            + Account / Account Settings / Read
+#   CLOUDFLARE_ACCOUNT_ID — Account ID from the Cloudflare dashboard
+# Optional repo variable (same place, "Variables" tab):
+#   CLOUDFLARE_PROJECT_NAME — Pages project name; defaults to "donttalk"
+#                             (→ https://donttalk.pages.dev). If the project is
+#                             created under another name, set this AND update the
+#                             CORS origin in the 4 API files + the Render chatbot
+#                             allowlist (see MIGRATION.md).
+name: Deploy to Cloudflare Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'astro/**'
+      - 'frontend/**'
+      - 'vercel-build.mjs'
+      - '.github/workflows/cloudflare-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-pages
+  cancel-in-progress: false
+
+env:
+  CLOUDFLARE_PROJECT_NAME: ${{ vars.CLOUDFLARE_PROJECT_NAME || 'donttalk' }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: astro/package-lock.json
+
+      - name: Install dependencies
+        run: cd astro && npm ci
+
+      - name: Build static site
+        run: node ./vercel-build.mjs
+
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy astro/dist --project-name=${{ env.CLOUDFLARE_PROJECT_NAME }}
+
+      - name: Smoke check
+        run: |
+          sleep 20
+          curl -fsSI "https://${{ env.CLOUDFLARE_PROJECT_NAME }}.pages.dev/about" | head -n 1
+          curl -fsS "https://donttalk.vercel.app/api/healthz" | head -c 200
+          echo

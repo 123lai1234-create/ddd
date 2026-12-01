@@ -1,0 +1,28 @@
+# Cloudflare Pages headers — 1:1 移植自根 vercel.json 的 headers（4 組）。
+# 靜態站搬到 Cloudflare Pages 後，快取規則改由這檔負責；Vercel 端設定不動。
+# 格式：[路徑樣式] 換行後縮排寫標頭（* 可跨 / 匹配；不支援 regex，
+# 所以 confinement-escape 的媒體副檔名拆成 10 條規則，語義與 vercel.json 相同）。
+/games/confinement-escape/*.webp
+  Cache-Control: public, max-age=31536000, immutable
+/games/confinement-escape/*.png
+  Cache-Control: public, max-age=31536000, immutable
+/games/confinement-escape/*.jpg
+  Cache-Control: public, max-age=31536000, immutable
+/games/confinement-escape/*.svg
+  Cache-Control: public, max-age=31536000, immutable
+/games/confinement-escape/*.mp3
+  Cache-Control: public, max-age=31536000, immutable
+/games/confinement-escape/*.wav
+  Cache-Control: public, max-age=31536000, immutable
+/games/confinement-escape/*.mp4
+  Cache-Control: public, max-age=31536000, immutable
+/games/confinement-escape/*.woff2
+  Cache-Control: public, max-age=31536000, immutable
+/games/confinement-escape/*.json
+  Cache-Control: public, max-age=31536000, immutable
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+/stock/*
+  Cache-Control: no-store, must-revalidate
+/stock-app/*
+  Cache-Control: no-store, must-revalidate

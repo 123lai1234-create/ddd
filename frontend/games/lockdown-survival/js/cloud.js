@@ -2,15 +2,17 @@
  * 禁閉逃殺 Lockdown Survival — 雲端成績（可選，失敗自動降級）
  * ---------------------------------------------------------------------
  * 核心玩法完全不需要後端：這個檔案只是「成績層」。
- * 走同源 /api/game/*（站台自己的 Vercel function → Neon），
- * 沒有 CORS 問題；網路失敗 / 後端沒開 → 靜默退回本機紀錄，遊戲照玩。
+ * 打 Vercel 絕對網址（站台自己的 Vercel function → Neon）：
+ * 靜態站已搬 Cloudflare Pages、API 仍在 Vercel，在 Vercel 同源、
+ * 在 Pages 跨來源（Vercel 端已加 CORS，見 MIGRATION.md）；
+ * 網路失敗 / 後端沒開 → 靜默退回本機紀錄，遊戲照玩。
  * ===================================================================== */
 (function (global) {
     'use strict';
 
     const LS = (global.LS = global.LS || {});
-    const SCORE_URL = '/api/game/score';
-    const BOARD_URL = '/api/game/leaderboard?limit=20';
+    const SCORE_URL = 'https://donttalk.vercel.app/api/game/score';
+    const BOARD_URL = 'https://donttalk.vercel.app/api/game/leaderboard?limit=20';
     const LOCAL_KEY = 'lockdown-survival-scores';
     const MAX_LOCAL = 30;
     const TIMEOUT = 6000;

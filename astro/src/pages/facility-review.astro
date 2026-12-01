@@ -15,7 +15,7 @@ import Base from '../layouts/Base.astro';
     document.getElementById('btn-rec').onclick = async () => {
       const id = document.getElementById('acc-id').value.trim(); const el = document.getElementById('rec');
       if (!id) { el.textContent = '請先輸入帳號 ID'; return; }
-      try { const res = await fetch('/api/games/records?accountId=' + encodeURIComponent(id)); const data = await res.json(); const r = data.record || {};
+      try { const res = await fetch('https://donttalk.vercel.app/api/games/records?accountId=' + encodeURIComponent(id)); const data = await res.json(); const r = data.record || {};
         el.innerHTML = '<p>對局 ' + (r.games || 0) + '　勝 ' + (r.wins || 0) + '　負 ' + (r.losses || 0) + '　最佳生命 ' + (r.best_final_hp || 0) + '</p><p>成就：' + ((r.achievements || []).join('、') || '尚無') + '</p>';
       } catch (e) { el.textContent = '查詢失敗'; }
     };

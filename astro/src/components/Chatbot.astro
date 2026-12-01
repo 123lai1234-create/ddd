@@ -1082,9 +1082,12 @@
         }
 
         // 3) Stream replies through the dedicated Render chat service.
+        // 靜態站已搬 Cloudflare Pages、API 仍在 Vercel：寫絕對網址，
+        // 在 Vercel 同源、在 Pages 跨來源（見 MIGRATION.md；Render 端
+        // CORS allowlist 也要加 Pages 網域，否則聊天會被 preflight 擋下）。
         if (!reply) {
             try {
-                const endpoint = '/chat-service';
+                const endpoint = 'https://donttalk.vercel.app/chat-service';
                 const streamUrl = endpoint;
 
                 // Create a placeholder bot message we'll update as tokens arrive

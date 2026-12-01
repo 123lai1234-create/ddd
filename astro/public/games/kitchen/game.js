@@ -1,11 +1,12 @@
 /* 不說廚房 — 多人合作料理遊戲（前端）
-   純前端、零對外請求（只打本站 /api/games/kitchen）。
+   靜態站已搬 Cloudflare Pages、API 仍在 Vercel：打絕對網址，
+   在 Vercel 同源、在 Pages 跨來源（Vercel 端已加 CORS，見 MIGRATION.md）。
    玩法為原創實作，角色與菜色皆為本站自有（香菇柯基主廚＋台灣家常菜）。
    同步方式：輪詢 GET 房間狀態（1.5 秒），動作用 POST，計時以伺服器時間戳為準。 */
 (function () {
   'use strict';
 
-  var API = '/api/games/kitchen';
+  var API = 'https://donttalk.vercel.app/api/games/kitchen';
   var LS_TOKEN = 'kitchenTokenV1';
   var LS_ACCOUNT = 'kitchenAccountV1';
   var LS_ROOM = 'kitchenRoomV1';
