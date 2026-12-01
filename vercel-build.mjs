@@ -70,6 +70,30 @@ const EXCLUDE = [
     (rel) => rel.startsWith('music/cards/'),
 ];
 
+// Compress deployed media in place, preserving URLs and original repository assets.
+import { spawnSync } from 'node:child_process';
+import { renameSync } from 'node:fs';
+const mediaRoot = path.join(astroDir,'dist');
+const ff = spawnSync('ffmpeg',['-version'],{stdio:'ignore'});
+if (ff.status === 0) {
+    let saved=0;
+    const compress = dir => {
+        for (const e of readdirSync(dir,{withFileTypes:true})) {
+            const p=path.join(dir,e.name);
+            if(e.isDirectory()){compress(p);continue;}
+            const rel=path.relative(mediaRoot,p).split(path.sep).join('/');
+            const size=statSync(p).size;
+            if(size<500000 || !/^games\/confinement-escape\/music\/.*\.mp3$/i.test(rel)) continue;
+            const tmp=p+'.optimized.mp3';
+            const r=spawnSync('ffmpeg',['-nostdin','-v','error','-y','-i',p,'-map','0:a:0','-c:a','libmp3lame','-b:a','64k',tmp],{stdio:'inherit'});
+            if(r.status===0 && existsSync(tmp) && statSync(tmp).size>1000 && statSync(tmp).size<size){
+                saved+=size-statSync(tmp).size;renameSync(tmp,p);
+            } else if(existsSync(tmp)) unlinkSync(tmp);
+        }
+    };
+    compress(mediaRoot);
+    console.log('[build] Audio compression savings MiB:',saved/1048576);
+} else console.warn('[build] ffmpeg unavailable; media unchanged');
 console.log('[build] applying exclude list to dist...');
 {
     const distDir = path.join(astroDir, 'dist');
