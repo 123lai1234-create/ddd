@@ -1493,6 +1493,7 @@
       <div>
         <span class="price-display" id="chartPrice">-</span>
         <span class="change-display" id="chartChange"></span>
+        <div class="sub" id="chartIntradayQuote" hidden></div>
       </div>
       <div class="timeframe-btns">
         <button data-days="60">2M</button>
@@ -3858,6 +3859,7 @@ function closeAddStockModal() {
 // ══════════════════════════════════════════
 function loadStock(code, days) {
   currentCode=code;
+  loadStoredIntradayQuote(code);
   if (days) currentDays=days;
   switchToStockMode();
   document.getElementById("loadingOverlay").style.display="flex";
@@ -8134,6 +8136,38 @@ function showTradeDetail() {
         btn.disabled = false;
         console.error("[監控] 切換 API 失敗:", e);
         showToast("❌ 切換失敗，請稍後重試", "sell");
+      });
+  }
+
+  var intradayQuoteRequest = 0;
+  function loadStoredIntradayQuote(code) {
+    var label = document.getElementById("chartIntradayQuote");
+    var request = ++intradayQuoteRequest;
+    label.hidden = true;
+    if (!/^[0-9]{4,6}[A-Z]?$/.test(code)) return;
+
+    fetch("https://donttalk.vercel.app/api/intraday_quote?code=" + encodeURIComponent(code), {
+      cache: "no-store"
+    })
+      .then(function(response) {
+        if (!response.ok) return null;
+        return response.json();
+      })
+      .then(function(data) {
+        if (request !== intradayQuoteRequest || currentCode !== code ||
+            !data || !data.ok || data.code !== code || !Number.isFinite(data.current_price)) return;
+        var quotedAt = new Date(data.quoted_at);
+        if (!data.quoted_at || !Number.isFinite(quotedAt.getTime())) return;
+        var timestamp = quotedAt.toLocaleString("zh-TW", {
+          timeZone: "Asia/Taipei", month: "2-digit", day: "2-digit",
+          hour: "2-digit", minute: "2-digit", hour12: false
+        });
+        label.textContent = (data.stale ? "最近盤中成交價" : "盤中成交價") +
+          " " + data.current_price + " · " + timestamp + "（台北）";
+        label.hidden = false;
+      })
+      .catch(function() {
+        if (request === intradayQuoteRequest) label.hidden = true;
       });
   }
 
