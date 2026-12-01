@@ -13,6 +13,9 @@
     var _f = window.fetch;
     var _RENDER = 'https://donttalk-catchall.onrender.com';
     window.fetch = function(r, i){
+      if (typeof r === 'string' && /^\/api\/(stocks|healthz)(?:\?|$)/.test(r) && (!i || !i.method || i.method.toUpperCase() === 'GET')) {
+        return _f.call(this, r, i);
+      }
       if (typeof r === 'string' && r.indexOf('/api/') === 0) {
         r = _RENDER + r;
       } else if (r && typeof r.url === 'string' && r.url.indexOf('/api/') === 0) {
@@ -41,8 +44,8 @@
   </script>
   <script src="https://unpkg.com/lightweight-charts@4.1.1/dist/lightweight-charts.standalone.production.js"></script>
   <!-- Favicon -->
-  <link rel="icon" type="image/svg+xml" href="static/favicon.svg">
-  <link rel="shortcut icon" href="static/favicon.svg">
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="shortcut icon" href="/static/favicon.svg">
 
   <style>
     :root{--bg:#0f0f23;--bg2:#1a1a3e;--bg3:#1e1e42;--txt:#e0e0ff;--txt2:#8888aa;
@@ -8028,7 +8031,8 @@ function showTradeDetail() {
    */
   function autoStartIntradayMonitor() {
     fetch("/api/intraday_scan/status")
-      .then(function(r) { return r.json(); })
+      .then(function(r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function(data) { if (!data || typeof data.enabled !== "boolean") throw new Error("監控狀態格式錯誤"); return data; })
       .then(function(data) {
         var enabled = !!(data && data.enabled);
         _applyIntradayMonitorButton(enabled);
@@ -8044,12 +8048,9 @@ function showTradeDetail() {
       })
       .catch(function(e) {
         console.error("[監控] 取得後端狀態失敗:", e);
-        // 退回原行為：預設視為啟用
-        if (isTradingHours()) {
-          _startMonitorIfNotRunning();
-        } else {
-          _scheduleNextCheck();
-        }
+        // 狀態未知時不啟動掃描，也不假設後端已停用。
+        var btn = document.getElementById("btnIntradayMonitor");
+        if (btn) { btn.textContent = "⚠ 監控連線異常（點擊重試）"; btn.style.background = "#b45309"; }
       });
   }
 
@@ -8068,7 +8069,8 @@ function showTradeDetail() {
     btn.disabled = true;
     // 先拉一次 /status 確認真實狀態（避免依賴 UI 推算造成方向錯誤）
     fetch("/api/intraday_scan/status")
-      .then(function(r) { return r.json(); })
+      .then(function(r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function(data) { if (!data || typeof data.enabled !== "boolean") throw new Error("監控狀態格式錯誤"); return data; })
       .then(function(s) {
         var currentEnabled = !!(s && s.enabled);
         var nextEnabled = !currentEnabled;
