@@ -72,6 +72,17 @@
   .note{color:var(--dim);font-size:13px;line-height:1.75;margin-top:26px;border-top:1px solid var(--line);padding-top:16px}
   .note b{color:var(--fg)}
   .hide{display:none}
+  /* P2-4：手機上 3D 視窗太小（.mvwrap 固定 3/2 時手機只有約 300×200px）。
+     直式改 4/5（不取 1/1：站立角色以高取景，4/5 的模型比 1/1 大約 25%，
+     且 667px 高手機上 390px 仍在 92vh 內）；max-height:60vh 擋橫屏手機
+     （寬 800px 時 4/5 會算出近 1000px 高、modal 被迫捲動）。 */
+  @media (max-width:640px){
+    #modal{padding:12px}
+    .mbox{padding:12px}
+    .mvwrap{aspect-ratio:4/5;max-height:60vh}
+    .wrap{padding:20px 12px 64px}
+    .grid{gap:12px}
+  }
 </style>
 <script type="application/ld+json">
 {
