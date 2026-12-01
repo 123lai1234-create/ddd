@@ -68,6 +68,22 @@ const EXCLUDE = [
     (rel) => rel.startsWith('music/cards/'),
 ];
 
+if (process.env.GITHUB_WORKFLOW === 'Deploy to Cloudflare Pages' || process.env.DEPLOY_TARGET === 'cloudflare') {
+    const dist = path.join(astroDir, 'dist');
+    let count = 0;
+    const oversized = [];
+    const scan = (dir) => {
+        for (const entry of readdirSync(dir, { withFileTypes: true })) {
+            const full = path.join(dir, entry.name);
+            if (entry.isDirectory()) scan(full);
+            else { count++; if (statSync(full).size > 25 * 1048576) oversized.push(path.relative(dist, full)); }
+        }
+    };
+    scan(dist);
+    console.log('[build] Cloudflare Pages: %d files; no Vercel exclusions', count);
+    if (count > 20000 || oversized.length) throw new Error('Cloudflare Pages limits exceeded: ' + oversized.join(', '));
+    process.exit(0);
+}
 console.log('[build] applying exclude list to dist...');
 {
     const distDir = path.join(astroDir, 'dist');
