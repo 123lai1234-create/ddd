@@ -16,6 +16,10 @@ jobs:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
     steps:
       - uses: actions/checkout@v4
+      - name: Validate database and initialize snapshot
+        run: |
+          test -n "$DATABASE_URL" || { echo "DATABASE_URL secret required"; exit 1; }
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/stock_snapshot.sql
       - name: Collect daily TWSE prices
         run: python3 scripts/sync_stock_daily.py
       - name: Calculate and persist indicators
