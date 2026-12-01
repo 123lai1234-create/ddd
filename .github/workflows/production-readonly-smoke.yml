@@ -1,0 +1,35 @@
+name: Production read-only smoke
+on:
+  push:
+    branches: [qa-http-smoke-20261202]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Probe public endpoints without model calls
+        shell: bash
+        run: |
+          set -u
+          failed=0
+          probe() {
+            local label="$1" url="$2" kind="$3" status
+            status=$(curl -sS -L --max-time 15 -o /tmp/probe-body -w '%{http_code}' "$url") || { echo "$label transport failure"; failed=1; return; }
+            echo "$label HTTP $status" | tee -a "$GITHUB_STEP_SUMMARY"
+            if [[ "$status" != 200 ]]; then failed=1; return; fi
+            if [[ "$kind" == health ]]; then
+              jq -e '.status == "ok" and .db == true' /tmp/probe-body >/dev/null || failed=1
+            elif [[ "$kind" == json ]]; then
+              jq -e 'type == "array" or (type == "object" and .ok != false and .error == null)' /tmp/probe-body >/dev/null || failed=1
+            elif [[ "$kind" == html ]]; then
+              grep -qi '<html' /tmp/probe-body || failed=1
+            fi
+          }
+          probe pages-home https://donttalk.pages.dev/ html
+          probe pages-about https://donttalk.pages.dev/about html
+          probe vercel-health https://donttalk.vercel.app/api/healthz health
+          probe stocks https://donttalk.vercel.app/api/stocks json
+          exit "$failed"
