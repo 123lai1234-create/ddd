@@ -74,27 +74,28 @@ const rides = [
 // 人偶展示區：16 隻卡片角色（使用者給的卡片圖，2026-12-01）＋主角香菇柯基
 // 大卡（data-glb 是本站本地 /models/mascot-3d.glb，3D 人偶頁同一來源）。
 // 卡面是從卡片圖裁下來的原圖（astro/public/images/dolls16/<id>.webp），
-// 顏色是卡片附的代表色。glb 是展示頁 51 隻裡對得上的 3D 模型 id；
-// 對不上的 10 隻沒有現成模型（51 隻裡根本沒有催眠師／狼人／魔術師／
-// 月老／啦啦隊員／煉金術士／長髮公主／慈善家／發明家／毒師），glb 留空，
-// 點開只看大圖＋「尚未製作」。不要憑空編一個 glb id。
+// 顏色是卡片附的代表色。glb 是 ddd-models 的模型 id；6 隻對得上展示頁
+// 51 隻（courier／climber／geneFreak／medic／lucky／tycoon），其餘 10 隻
+// 是 2026-12-01 新做的參數化模型（ddd-models v13：poison／hypnotist／
+// werewolf／magician／matchmaker／cheerleader／alchemist／princess／
+// philanthropist／inventor），16 隻全有 3D。不要憑空編一個 glb id。
 const dolls16 = [
     { id: 'courier',        name: '外送員',   color: '#E53935', glb: 'courier',  target: '0.00m 0.79m 0.02m',  orbit: 3.89 },
-    { id: 'poison',         name: '毒師',     color: '#76B900', glb: null },
-    { id: 'hypnotist',      name: '催眠師',   color: '#7E35C1', glb: null },
+    { id: 'poison',         name: '毒師',     color: '#76B900', glb: 'poison',        target: '0.00m 0.85m 0.00m', orbit: 4.21 },
+    { id: 'hypnotist',      name: '催眠師',   color: '#7E35C1', glb: 'hypnotist',     target: '0.00m 0.81m 0.00m', orbit: 4.00 },
     { id: 'highworker',     name: '高空作業員', color: '#2196F3', glb: 'climber', target: '0.00m 0.84m -0.02m', orbit: 4.18 },
     { id: 'genefreak',      name: '基因怪人', color: '#00BFA5', glb: 'geneFreak', target: '0.00m 0.90m -0.03m', orbit: 4.44 },
-    { id: 'werewolf',       name: '狼人',     color: '#D32F2F', glb: null },
+    { id: 'werewolf',       name: '狼人',     color: '#D32F2F', glb: 'werewolf',      target: '0.00m 0.81m 0.00m', orbit: 4.01 },
     { id: 'doctor',         name: '醫生',     color: '#00ACC1', glb: 'medic',   target: '0.00m 0.76m 0.00m',  orbit: 3.74 },
     { id: 'lucky',          name: '幸運兒',   color: '#8BC34A', glb: 'lucky',   target: '0.00m 0.87m 0.03m',  orbit: 4.32 },
-    { id: 'magician',       name: '魔術師',   color: '#9C27B0', glb: null },
-    { id: 'matchmaker',     name: '月老',     color: '#EC407A', glb: null },
-    { id: 'cheerleader',    name: '啦啦隊員', color: '#FF9800', glb: null },
-    { id: 'alchemist',      name: '煉金術士', color: '#C58B19', glb: null },
-    { id: 'princess',       name: '長髮公主', color: '#E879C5', glb: null },
-    { id: 'philanthropist', name: '慈善家',   color: '#4CAF50', glb: null },
+    { id: 'magician',       name: '魔術師',   color: '#9C27B0', glb: 'magician',      target: '0.00m 0.86m 0.00m', orbit: 4.24 },
+    { id: 'matchmaker',     name: '月老',     color: '#EC407A', glb: 'matchmaker',    target: '0.00m 0.86m 0.00m', orbit: 4.27 },
+    { id: 'cheerleader',    name: '啦啦隊員', color: '#FF9800', glb: 'cheerleader',   target: '0.00m 0.80m 0.00m', orbit: 3.98 },
+    { id: 'alchemist',      name: '煉金術士', color: '#C58B19', glb: 'alchemist',     target: '0.00m 0.77m 0.00m', orbit: 3.81 },
+    { id: 'princess',       name: '長髮公主', color: '#E879C5', glb: 'princess',      target: '0.00m 0.78m 0.00m', orbit: 3.87 },
+    { id: 'philanthropist', name: '慈善家',   color: '#4CAF50', glb: 'philanthropist', target: '0.00m 0.77m 0.00m', orbit: 3.80 },
     { id: 'tycoon',         name: '富豪',     color: '#D4A017', glb: 'tycoon',  target: '0.00m 0.76m -0.02m', orbit: 3.75 },
-    { id: 'inventor',       name: '發明家',   color: '#03A9F4', glb: null },
+    { id: 'inventor',       name: '發明家',   color: '#03A9F4', glb: 'inventor',      target: '0.00m 0.81m 0.00m', orbit: 4.04 },
 ];
 
 // Daily pick: 一年中的第幾天 % rides.length = 今日推薦
@@ -140,7 +141,7 @@ const pickIndex = dayOfYear % rides.length;
             <div class="dolls-head">
                 <p class="dolls-eyebrow">DOLLS · 人偶展示</p>
                 <h2 class="dolls-title">16 隻人偶，挑一隻看 3D</h2>
-                <p class="dolls-sub">主角香菇柯基在最上面；下面 16 隻點一隻開 3D 檢視，有 ▶ 3D 標記的 6 隻可以直接轉著看，其餘先看大圖。</p>
+                <p class="dolls-sub">主角香菇柯基在最上面；下面 16 隻點一隻開 3D 檢視，都可以直接轉著看。</p>
             </div>
             <!-- 主角卡：香菇柯基（網站吉祥物，2026-12-01 使用者說「柯基也一起放」） -->
             <button
@@ -1724,10 +1725,10 @@ html {
     // 人偶展示區 modal：點卡片才載入 model-viewer＋GLB（16 隻不一次全載）。
     // 做法沿用 3d-gallery：本機 model-viewer（/games/confinement-escape/）、
     // Draco 解碼器同目錄、frameModel() 依 bbox 動態取景、auto-rotate 20°/s、
-    // CC0 studio HDR 環境光。GLB 走 jsDelivr ddd-models @v12（展示頁同一來源）。
+    // CC0 studio HDR 環境光。GLB 走 jsDelivr ddd-models @v13（16 隻展示區用；展示頁仍走 @v12）。
     (function () {
         var MV_BASE = '/games/confinement-escape/';
-        var GLB_BASE = 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v12/models/';
+        var GLB_BASE = 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v13/models/';
         var HDR = '/3d-gallery/env/studio_small_09_1k.hdr';
         var MV_READY = null;
         function mvLoad() {
