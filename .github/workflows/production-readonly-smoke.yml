@@ -8,7 +8,7 @@ permissions:
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
       - name: Probe public endpoints without model calls
         shell: bash
@@ -32,4 +32,13 @@ jobs:
           probe pages-about https://donttalk.pages.dev/about html
           probe vercel-health https://donttalk.vercel.app/api/healthz health
           probe stocks https://donttalk.vercel.app/api/stocks json
+          probe scan-status https://donttalk.vercel.app/api/intraday_scan/status json
+          jq -e '.enabled == true and .source != "stub"' /tmp/probe-body >/dev/null || { echo "P0 scan unavailable or stub" | tee -a "$GITHUB_STEP_SUMMARY"; failed=1; }
+          probe notebook https://donttalk.pages.dev/demo_notebook.ipynb json
+          jq -e '(.cells | type == "array") and (.nbformat | type == "number")' /tmp/probe-body >/dev/null || failed=1
+          probe protein-page https://donttalk.pages.dev/protein-mpnn html
+          probe mascot-page https://donttalk.pages.dev/3d-mascot html
+          probe music-page https://donttalk.pages.dev/music html
+          probe search-index https://donttalk.pages.dev/pagefind/pagefind.js asset
+          echo "NOT TESTED: AI POST/SSE, WebGL, 51 character renders, audio playback, mobile interactions" >> "$GITHUB_STEP_SUMMARY"
           exit "$failed"
