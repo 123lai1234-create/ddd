@@ -150,6 +150,21 @@
       "source": "/music.html",
       "destination": "/music",
       "permanent": true
+    },
+    {
+      "source": "/demo_notebook.ipynb",
+      "destination": "https://cdn.jsdelivr.net/gh/123lai1234-create/ddd@23581d538cd724e88f6c9687134ac1e651b3f325/astro/public/demo_notebook.ipynb",
+      "permanent": false
+    },
+    {
+      "source": "/protein-mpnn/demo_notebook.ipynb",
+      "destination": "https://cdn.jsdelivr.net/gh/123lai1234-create/ddd@23581d538cd724e88f6c9687134ac1e651b3f325/astro/public/protein-mpnn/demo_notebook.ipynb",
+      "permanent": false
+    },
+    {
+      "source": "/report/demo_notebook.ipynb",
+      "destination": "https://cdn.jsdelivr.net/gh/123lai1234-create/ddd@23581d538cd724e88f6c9687134ac1e651b3f325/astro/public/report/demo_notebook.ipynb",
+      "permanent": false
     }
   ]
 }
