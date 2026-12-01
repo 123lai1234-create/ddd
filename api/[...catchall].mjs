@@ -1746,12 +1746,27 @@ async function indexEndpoint(request) {
 }
 
 async function intradayScanStatus(request) {
-  return json({ ok: true, enabled: false, source: "stub", last_run: null, message: "intraday scan disabled (Railway backend offline since 2026-07-01)" });
+  try {
+    const { rows } = await q(`SELECT COUNT(*)::int AS quote_count,
+      MAX(quoted_at) AS last_quote, MAX(fetched_at) AS last_run,
+      COUNT(*) FILTER (WHERE quoted_at >= now() - interval '30 minutes')::int AS fresh_count
+      FROM market_intraday_quotes`);
+    const row = rows[0] || {};
+    const fresh = Number(row.fresh_count || 0);
+    return json({ ok: true, enabled: fresh > 0, source: "neon_intraday_quotes",
+      last_run: row.last_run || null, last_quote: row.last_quote || null,
+      quote_count: Number(row.quote_count || 0), fresh_count: fresh,
+      message: fresh > 0 ? "Recent quotes available; signal scanning not verified" : "No recent quotes; market may be closed or ingestion delayed",
+      signal_scan_verified: false });
+  } catch {
+    return json({ ok: false, enabled: false, source: "neon_intraday_quotes",
+      message: "Intraday quote storage unavailable", signal_scan_verified: false }, { status: 503 });
+  }
 }
 async function intradayScanToggle(request) {
   const body = await readJson(request);
   if (!operatorOk(body?.password)) return json({ error: "密碼錯誤" }, { status: 403 });
-  return json({ ok: true, enabled: !!body?.enabled });
+  return json({ ok: false, message: "Ingestion is controlled by GitHub Actions; this API cannot toggle it" }, { status: 409 });
 }
 
 async function markersRecordImpl(request) {
