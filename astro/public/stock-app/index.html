@@ -41,8 +41,8 @@
   </script>
   <script src="https://unpkg.com/lightweight-charts@4.1.1/dist/lightweight-charts.standalone.production.js"></script>
   <!-- Favicon -->
-  <link rel="icon" type="image/svg+xml" href="static/favicon.svg">
-  <link rel="shortcut icon" href="static/favicon.svg">
+  <link rel="icon" type="image/svg+xml" href="/stock-app/favicon.svg">
+  <link rel="shortcut icon" href="/stock-app/favicon.svg">
 
   <style>
     :root{--bg:#0f0f23;--bg2:#1a1a3e;--bg3:#1e1e42;--txt:#e0e0ff;--txt2:#8888aa;
@@ -8030,6 +8030,14 @@ function showTradeDetail() {
     fetch("/api/intraday_scan/status")
       .then(function(r) { return r.json(); })
       .then(function(data) {
+        if (data && data.source === "stub") {
+          var btn = document.getElementById("btnIntradayMonitor");
+          if (btn) {
+            btn.textContent = "📡 盤中掃描服務暫停";
+            btn.disabled = true;
+          }
+          return;
+        }
         var enabled = !!(data && data.enabled);
         _applyIntradayMonitorButton(enabled);
 
@@ -8070,6 +8078,10 @@ function showTradeDetail() {
     fetch("/api/intraday_scan/status")
       .then(function(r) { return r.json(); })
       .then(function(s) {
+        if (s && s.source === "stub") {
+          btn.textContent = "📡 盤中掃描服務暫停";
+          return null;
+        }
         var currentEnabled = !!(s && s.enabled);
         var nextEnabled = !currentEnabled;
 
