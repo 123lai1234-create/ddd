@@ -63,6 +63,10 @@
     {
       "source": "/chat-service",
       "destination": "https://donttalk-chat-bot.onrender.com/chat"
+    },
+    {
+      "source": "/api/intraday_check/:code",
+      "destination": "/api/intraday-quote?code=:code"
     }
   ],
   "redirects": [
