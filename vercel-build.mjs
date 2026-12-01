@@ -1,4 +1,6 @@
 // Cross-platform build wrapper for Vercel CLI (runs from D:\project/astro)
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { readdirSync, statSync, unlinkSync, existsSync } from 'node:fs';
 import path from 'node:path';
@@ -76,6 +78,7 @@ console.log('[build] applying exclude list to dist...');
     let remaining = 0;
     let bytes = 0;
     const largest = [];
+    const hashes = new Map();
 
     const walk = (dir) => {
         for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -93,6 +96,11 @@ console.log('[build] applying exclude list to dist...');
                     const size = statSync(full).size;
                     bytes += size;
                     largest.push({ rel, size });
+                    if (size >= 4096) {
+                        const hash = createHash('sha256').update(readFileSync(full)).digest('hex');
+                        const group = hashes.get(hash) || [];
+                        group.push({rel,size}); hashes.set(hash,group);
+                    }
                 }
             }
         }
@@ -106,6 +114,9 @@ console.log('[build] applying exclude list to dist...');
     for (const item of largest.sort((a,b) => b.size-a.size).slice(0,60)) {
         console.log(`${(item.size/1048576).toFixed(3)} MiB ${item.rel}`);
     }
+    const duplicates = [...hashes.values()].filter(g=>g.length>1).sort((a,b)=>b[0].size*(b.length-1)-a[0].size*(a.length-1));
+    console.log('[build] Exact duplicate potential savings MiB:', (duplicates.reduce((n,g)=>n+g[0].size*(g.length-1),0)/1048576).toFixed(3));
+    for (const g of duplicates.slice(0,100)) console.log('[duplicate]',g[0].size,g.map(x=>x.rel).join(' | '));
     if (bytes > 80 * 1048576) console.warn('[build] Above 80 MiB optimization target');
     if (bytes > 100 * 1048576) {
         console.warn('[build] WARNING: dist still exceeds the upload limit — tail files will be dropped');
