@@ -10122,7 +10122,24 @@ async function gameLeaderboardHandler(request) {
 }
 
 // ── router ──────────────────────────────────────────────────────────
+async function rebuiltIntradayQuote(request, code) {
+  const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
+  if(!/^[0-9]{4,6}[A-Z]?$/.test(code)) return reply({error:"Invalid stock code"},400);
+  try {
+    const url=new URL("https://mis.twse.com.tw/stock/api/getStockInfo.jsp");
+    url.searchParams.set("ex_ch","tse_"+code+".tw|otc_"+code+".tw");
+    url.searchParams.set("json","1");url.searchParams.set("delay","0");
+    const r=await fetch(url,{signal:AbortSignal.timeout(10000),headers:{"User-Agent":"Mozilla/5.0","Referer":"https://mis.twse.com.tw/stock/index.jsp"}});
+    if(!r.ok) throw Error("TWSE HTTP "+r.status);
+    const j=await r.json();
+    const q=(j.msgArray||[]).find(x=>x.c===code && Number(x.z)>0);
+    if(!q) return reply({error:"No actual traded quote available",code},503);
+    return reply({code,current_price:Number(q.z),quote_date:q.d,quote_time:q.t,source:"TWSE MIS",signals:{intraday:{}},strategy_status:"not_configured"});
+  }catch(e){return reply({error:"Market data unavailable"},502);}
+}
+
 const TABLE = [
+  ["GET", /^\/intraday_check\/([^/]+)\/?$/, rebuiltIntradayQuote],
   // [method, path-regex, handler]
   ["GET",  /^\/healthz\/?$/,                healthz],
   ["POST", /^\/chat\/?$/,                   chatHandler],
