@@ -157,16 +157,6 @@
       "source": "/report/demo_notebook.ipynb",
       "destination": "https://cdn.jsdelivr.net/gh/123lai1234-create/ddd@main/astro/public/report/demo_notebook.ipynb",
       "permanent": true
-    },
-    {
-      "source": "/music/lyric-book.pdf",
-      "destination": "https://cdn.jsdelivr.net/gh/123lai1234-create/ddd@main/astro/public/music/lyric-book.pdf",
-      "permanent": false
-    },
-    {
-      "source": "/games/confinement-escape/music/:path*",
-      "destination": "https://cdn.jsdelivr.net/gh/123lai1234-create/ddd@main/astro/public/games/confinement-escape/music/:path*",
-      "permanent": false
     }
   ]
 }
