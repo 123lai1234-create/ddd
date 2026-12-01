@@ -1,11 +1,8 @@
 /* 東北角潛水頁 — 海洋生物 3D 檢視
-   模型：Nachat's Aquarium（CC0），Light 版 GLB，路徑 /models/fish/。
-   上線 hosting 建議：同農場，把模型推到 ddd-models repo 打 tag 後，
-   把 FISH_MODEL_BASE 改成 jsDelivr 網址（見下方註解）。 */
+   模型：Nachat's Aquarium（CC0），Light 版 GLB，ddd-models @v14 經 jsDelivr 提供。 */
 (function () {
   'use strict';
-  var FISH_MODEL_BASE = '/models/fish/';
-  /* 上線建議：'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v14/models/fish/' */
+  var FISH_MODEL_BASE = 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v14/models/fish/';
   var MV_BASE = '/games/confinement-escape/';
   /* 注意：魚 GLB 是標準 Y 朝上（長 X、高 Y、厚 Z），model-viewer 可直接顯示，
      不用加 orientation；先前誤以為 Z 朝上而加 -90deg 會把魚轉成直的，已拿掉。 */

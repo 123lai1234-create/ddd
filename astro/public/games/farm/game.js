@@ -74,11 +74,9 @@
     { id: 'shiner', name: '溪哥', emoji: '🐟', rarity: 'uncommon', diff: 3, price: 48, model: 'oikawa_male' },
     { id: 'ayu', name: '香魚', emoji: '🐟', rarity: 'legendary', diff: 5, price: 180, model: 'ayu' }
   ];
-  /* 3D 魚模型位置：本機分支先放站內 /models/fish/（Light GLB＋封面 webp 共 4.4MB）。
-     上線 hosting 建議：把這批檔案推到 ddd-models repo 打 tag（如 v14），再把
-     FISH_MODEL_BASE 改成 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v14/models/fish/'，
-     走 jsDelivr（與人偶同一套做法）；本站 dist 已近 Vercel 100MB 上限，不宜長期塞模型進站內。 */
-  var FISH_MODEL_BASE = '/models/fish/';
+  /* 3D 魚模型位置：ddd-models @v14，經 jsDelivr 提供（與人偶同一套做法），
+     本站不存模型檔。 */
+  var FISH_MODEL_BASE = 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v14/models/fish/';
   /* 注意：魚 GLB 是標準 Y 朝上（長 X、高 Y、厚 Z），model-viewer 可直接顯示，
      不用加 orientation；先前誤以為 Z 朝上而加 -90deg 會把魚轉成直的，已拿掉。 */
   var FISH_BY_ID = {};
