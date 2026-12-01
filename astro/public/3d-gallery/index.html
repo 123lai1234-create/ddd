@@ -728,7 +728,7 @@ function frameModel(mv){
   }catch(e){ /* 取景失敗時維持預設固定取景 */ }
 }
 
-function openM(id){
+function openM(id, isRetry){
   const c = ROSTER.find(x=>x.id===id); if(!c) return;
   CUR = c;
   document.getElementById("mname").innerHTML =
@@ -747,6 +747,10 @@ function openM(id){
     const wrap = document.querySelector("#pane3d .mvwrap");
     if(!wrap || CUR.id!==id) return;
     var src = c.mv || ("https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v12/models/" + id + ".glb");
+    // P2-5 重試注意：同一 session 內載入失敗過的 URL，model-viewer／THREE 不會再重抓
+    // （新 element 用同一 URL 也不發請求，實測確認）；重試時加 ?r= 時間戳強制重抓。
+    // jsDelivr 會忽略 query（實測 ?r= 回 200），不影響檔案本身。
+    if(isRetry) src += "?r=" + Date.now();
     var target = c.target || "0m 1.0m 0m";
     // 初始取景直接用 ROSTER 實測值（Blender 量測 55 隻 bbox 算出），手機再放寬 15%；
     // 載入後 frameModel() 會再依實際 bbox 核對一次（模型若換版會自動修正）。
@@ -767,18 +771,32 @@ function openM(id){
     const progEl = mvEl.querySelector('[slot="progress-bar"]');
     const fillEl = progEl ? progEl.querySelector(".fill") : null;
     const pctEl = progEl ? progEl.querySelector(".pct") : null;
+    // P2-5：載入失敗備援。主版 @v12 失敗時自動改抓舊標籤同名 GLB（51 隻 → @v10、
+    // 睡衣四隻 → @v11，皆為 P1-3 之前頁面實際在用的版本）；舊版也失敗才顯示重試按鈕。
+    var fbSrc = src.replace("@v12", c.pj ? "@v11" : "@v10");
+    var triedFb = false;
     const setProg = p=>{
       const pct = Math.round(Math.max(0, Math.min(1, p))*100);
       if(fillEl) fillEl.style.width = pct+"%";
-      if(pctEl) pctEl.textContent = "載入 3D 模型中… "+pct+"%";
+      if(pctEl) pctEl.textContent = (triedFb ? "備援版本載入中… " : "載入 3D 模型中… ")+pct+"%";
     };
     mvEl.addEventListener("progress", e=>{
       if(e.detail && typeof e.detail.totalProgress === "number") setProg(e.detail.totalProgress);
     });
     mvEl.addEventListener("load", ()=>{ setProg(1); if(progEl) progEl.style.display="none"; frameModel(mvEl); });
     mvEl.addEventListener("error",()=>{
-      if(document.querySelector("#pane3d .mvwrap")===wrap)
-        wrap.innerHTML='<div style="display:grid;place-items:center;height:100%;color:#ff8a8a">3D 模型載入失敗</div>';
+      if(document.querySelector("#pane3d .mvwrap")!==wrap) return;
+      if(!triedFb && fbSrc!==src){
+        triedFb = true;
+        if(pctEl) pctEl.textContent = "主版本載入失敗，改試備援版本…";
+        mvEl.src = fbSrc; // 同一顆 model-viewer 重載，progress-bar 會再跑一次
+        return;
+      }
+      wrap.innerHTML='<div style="display:grid;place-items:center;align-content:center;height:100%;gap:12px;color:#ff8a8a">'
+        +'<div>3D 模型載入失敗（已試過備援版本）</div>'
+        +'<button id="mvretry" style="padding:10px 18px;border-radius:10px;border:1px solid #888;background:#222;color:#fff;cursor:pointer;font-size:15px">重新載入</button></div>';
+      var rb = document.getElementById("mvretry");
+      if(rb) rb.onclick = ()=>openM(id, true); // 整個載入流程重跑一次（@v12 → 備援），帶 ?r= 強制重抓
     });
   }).catch(()=>{
     const el = document.querySelector("#mvload");
