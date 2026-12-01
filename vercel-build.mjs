@@ -107,9 +107,9 @@ console.log('[build] applying exclude list to dist...');
     for (let i=0;i<cdnAssets.length;i+=8) {
         await Promise.all(cdnAssets.slice(i,i+8).map(async ({rel,size}) => {
             const url=CDN_BASE+rel.split('/').map(encodeURIComponent).join('/');
-            const response=await fetch(url,{method:'HEAD',signal:AbortSignal.timeout(15000)});
-            const length=Number(response.headers.get('content-length'));
-            if (!response.ok || length!==size || length<256) throw new Error(`CDN asset verification failed: ${rel} (${response.status}, ${length}/${size})`);
+            const response=await fetch(url,{method:'GET',signal:AbortSignal.timeout(15000)});
+            const length=(await response.arrayBuffer()).byteLength;
+            if (!response.ok || length!==size) throw new Error(`CDN asset verification failed: ${rel} (${response.status}, ${length}/${size})`);
         }));
     }
     console.log('[build] Verified CDN assets:',cdnAssets.length);
