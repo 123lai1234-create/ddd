@@ -10136,7 +10136,18 @@ async function intradayStoredStatus(request) {
  return json({ok:true,enabled:false,source:"db",last_run:rows[0]?.last_run||null,message:"Collector activation pending"});
  } catch {return json({ok:false,enabled:false,message:"Intraday collector not initialized"},{status:503});}
 }
+async function storedIntradayQuote(request) {
+ const code=new URL(request.url).searchParams.get("code")||"";
+ if(!/^[0-9]{4,6}[A-Z]?$/.test(code)) return json({error:"Invalid code"},{status:400});
+ try {
+ const {rows}=await q("SELECT price,quoted_at, EXTRACT(EPOCH FROM (now()-quoted_at)) AS age_seconds FROM market_intraday_quotes WHERE symbol=$1",[code]);
+ if(!rows.length)return json({ok:false,error:"No collected quote"},{status:404});
+ const r=rows[0], fresh=Number(r.age_seconds)>=0&&Number(r.age_seconds)<=1200;
+ return json({ok:true,source:"db",code,current_price:Number(r.price),quoted_at:r.quoted_at,stale:!fresh,signals:{intraday:{}},strategy_status:"not_configured"});
+ }catch{return json({ok:false,error:"Quote database unavailable"},{status:503});}
+}
 const TABLE = [
+  ["GET", /^\/intraday_quote\/?$/, storedIntradayQuote],
   ["GET", /^\/intraday_status\/?$/, intradayStoredStatus],
   ["GET", /^\/stock_indicators\/?$/, storedStockIndicators],
   // [method, path-regex, handler]
