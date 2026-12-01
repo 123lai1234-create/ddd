@@ -635,6 +635,7 @@
     <div id="panev" class="hide"><img class="sheet" id="sheetimg" alt=""></div>
     <div class="mfoot">
       <button class="btn" onclick="closeM()">關閉</button>
+      <button class="btn" id="rotbtn" onclick="toggleRotate()">⏸ 停止旋轉</button>
       <a class="btn" id="gamelink" href="/games/confinement-escape">前往遊戲</a>
     </div>
   </div>
@@ -742,6 +743,9 @@ function openM(id, isRetry){
   }
   document.getElementById("gamelink").href = "/games/confinement-escape";
   document.getElementById("modal").classList.add("on");
+  // 每次開 modal 都是新 viewer，auto-rotate 預設開：按鈕文字回到「停止旋轉」。
+  const rb0 = document.getElementById("rotbtn");
+  if(rb0) rb0.textContent = "⏸ 停止旋轉";
   showTab("3d");
   mvLoad().then(()=>{
     const wrap = document.querySelector("#pane3d .mvwrap");
@@ -764,6 +768,12 @@ function openM(id, isRetry){
       + ' poster="'+THUMB_BASE+c.id+'.webp"'
       + ' alt="'+c.name+' 3D" camera-controls camera-orbit="0deg 82deg '+orbit+'m" camera-target="'+target+'"'
       + ' max-camera-orbit="12m"'
+      // 轉盤＋HDR（2026-12-01）：auto-rotate 慢速轉盤（20deg/s，整圈 18 秒），
+      // model-viewer 原生行為：使用者拖曳時暫停，放開後 auto-rotate-delay 再繼續；
+      // environment-image 用本機 CC0 studio HDR（Poly Haven Studio Small 09 1k），
+      // 只改光照／反射，不改背景（背景仍是 #0b0d11）。
+      + ' auto-rotate auto-rotate-delay="2000" rotation-per-second="20deg"'
+      + ' environment-image="/3d-gallery/env/studio_small_09_1k.hdr"'
       + ' field-of-view="30deg" exposure="0.85" shadow-intensity="0.7" interaction-prompt="none" ar-modes="none">'
       + '<div class="mvprog" slot="progress-bar"><span class="pct">載入 3D 模型中… 0%</span><div class="track"><div class="fill"></div></div></div>'
       + '</model-viewer>';
@@ -802,6 +812,15 @@ function openM(id, isRetry){
     const el = document.querySelector("#mvload");
     if(el) el.textContent = "3D 檢視器載入失敗，請檢查連線後再試一次。";
   });
+}
+// 轉盤開關：翻 model-viewer 的 autoRotate 屬性（屬性存在時預設開）。
+// 找不到 viewer（還沒開 modal）時什麼都不做。
+function toggleRotate(){
+  const mv = document.querySelector("#pane3d model-viewer");
+  if(!mv) return;
+  mv.autoRotate = !mv.autoRotate;
+  const b = document.getElementById("rotbtn");
+  if(b) b.textContent = mv.autoRotate ? "⏸ 停止旋轉" : "▶ 開始旋轉";
 }
 function showTab(t){
   const p3 = document.getElementById("pane3d"), pv = document.getElementById("panev");
