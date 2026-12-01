@@ -71,6 +71,31 @@ const rides = [
     },
 ];
 
+// 人偶展示區：16 隻卡片角色（使用者給的卡片圖，2026-12-01）。
+// 卡面是從卡片圖裁下來的原圖（astro/public/images/dolls16/<id>.webp），
+// 顏色是卡片附的代表色。glb 是展示頁 51 隻裡對得上的 3D 模型 id；
+// 對不上的 10 隻沒有現成模型（51 隻裡根本沒有催眠師／狼人／魔術師／
+// 月老／啦啦隊員／煉金術士／長髮公主／慈善家／發明家／毒師），glb 留空，
+// 點開只看大圖＋「尚未製作」。不要憑空編一個 glb id。
+const dolls16 = [
+    { id: 'courier',        name: '外送員',   color: '#E53935', glb: 'courier',  target: '0.00m 0.79m 0.02m',  orbit: 3.89 },
+    { id: 'poison',         name: '毒師',     color: '#76B900', glb: null },
+    { id: 'hypnotist',      name: '催眠師',   color: '#7E35C1', glb: null },
+    { id: 'highworker',     name: '高空作業員', color: '#2196F3', glb: 'climber', target: '0.00m 0.84m -0.02m', orbit: 4.18 },
+    { id: 'genefreak',      name: '基因怪人', color: '#00BFA5', glb: 'geneFreak', target: '0.00m 0.90m -0.03m', orbit: 4.44 },
+    { id: 'werewolf',       name: '狼人',     color: '#D32F2F', glb: null },
+    { id: 'doctor',         name: '醫生',     color: '#00ACC1', glb: 'medic',   target: '0.00m 0.76m 0.00m',  orbit: 3.74 },
+    { id: 'lucky',          name: '幸運兒',   color: '#8BC34A', glb: 'lucky',   target: '0.00m 0.87m 0.03m',  orbit: 4.32 },
+    { id: 'magician',       name: '魔術師',   color: '#9C27B0', glb: null },
+    { id: 'matchmaker',     name: '月老',     color: '#EC407A', glb: null },
+    { id: 'cheerleader',    name: '啦啦隊員', color: '#FF9800', glb: null },
+    { id: 'alchemist',      name: '煉金術士', color: '#C58B19', glb: null },
+    { id: 'princess',       name: '長髮公主', color: '#E879C5', glb: null },
+    { id: 'philanthropist', name: '慈善家',   color: '#4CAF50', glb: null },
+    { id: 'tycoon',         name: '富豪',     color: '#D4A017', glb: 'tycoon',  target: '0.00m 0.76m -0.02m', orbit: 3.75 },
+    { id: 'inventor',       name: '發明家',   color: '#03A9F4', glb: null },
+];
+
 // Daily pick: 一年中的第幾天 % rides.length = 今日推薦
 const now = new Date();
 const yearStart = new Date(now.getFullYear(), 0, 0);
@@ -109,7 +134,54 @@ const pickIndex = dayOfYear % rides.length;
             </div>
         </header>
 
-        <!-- Dolls playground: 六隻人偶在遊樂園玩耍，點一隻去 3D 頁 -->
+        <!-- 人偶展示區：16 隻卡片角色（卡片圖 4×4），點一隻看 3D -->
+        <section class="dolls-showcase" aria-label="16 隻人偶展示">
+            <div class="dolls-head">
+                <p class="dolls-eyebrow">DOLLS · 人偶展示</p>
+                <h2 class="dolls-title">16 隻人偶，挑一隻看 3D</h2>
+                <p class="dolls-sub">點一隻開 3D 檢視；有 ▶ 3D 標記的 6 隻可以直接轉著看，其餘先看大圖。</p>
+            </div>
+            <div class="dolls-grid">
+                {dolls16.map((d) => (
+                    <button
+                        type="button"
+                        class="doll-card"
+                        style={`--doll-color:${d.color};`}
+                        data-doll-id={d.id}
+                        data-name={d.name}
+                        data-color={d.color}
+                        data-img={`/images/dolls16/${d.id}.webp`}
+                        data-glb={d.glb ?? ''}
+                        data-target={d.target ?? ''}
+                        data-orbit={d.orbit ?? ''}
+                        aria-label={`${d.name} — ${d.glb ? '點開看 3D' : '點開看大圖'}`}
+                    >
+                        <span class="doll-art">
+                            <img src={`/images/dolls16/${d.id}.webp`} alt={d.name} loading="lazy" decoding="async" />
+                        </span>
+                        <span class="doll-name">{d.name}</span>
+                        {d.glb && <span class="doll-3d">▶ 3D</span>}
+                    </button>
+                ))}
+            </div>
+            <p class="dolls-more"><a href="/3d-gallery" class="dolls-more-link">看全部 55 隻 3D 人偶 →</a></p>
+        </section>
+
+        <!-- 人偶 3D 檢視 modal：點卡片才載入 model-viewer＋GLB（16 隻不一次全載） -->
+        <div class="dolls-modal" id="dolls-modal" role="dialog" aria-modal="true" aria-labelledby="dolls-modal-title">
+            <div class="dolls-panel">
+                <div class="dolls-modal-head">
+                    <h3 class="dolls-modal-title" id="dolls-modal-title"></h3>
+                    <button type="button" class="dolls-close" id="dolls-close" aria-label="關閉">✕</button>
+                </div>
+                <div class="dolls-stage" id="dolls-stage"></div>
+                <div class="dolls-prog" id="dolls-prog" aria-hidden="true"><span id="dolls-prog-fill"></span></div>
+                <div class="dolls-modal-foot">
+                    <button type="button" class="dolls-rotbtn" id="dolls-rotbtn">⏸ 停止旋轉</button>
+                    <a href="/3d-gallery" class="dolls-gallery-link">去 3D 人偶頁 →</a>
+                </div>
+            </div>
+        </div>
 
         <!-- Theme Park Map -->
         <section class="park-map" aria-label="7 個 app 入口設施">
@@ -976,6 +1048,171 @@ const pickIndex = dayOfYear % rides.length;
     .park-tree-left, .park-tree-right { display: none; }
 }
 
+/* ════════ 人偶展示區（16 隻卡片角色） ════════ */
+.dolls-showcase {
+    position: relative;
+    max-width: 1200px;
+    margin: 0 auto 32px;
+}
+.dolls-head { text-align: center; margin-bottom: 20px; }
+.dolls-eyebrow {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.75rem; letter-spacing: 0.18em;
+    color: #6a554a; margin: 0 0 6px; font-weight: 500;
+}
+.dolls-title {
+    font-family: "JetBrains Mono", monospace;
+    font-size: clamp(1.5rem, 3.2vw, 2.2rem);
+    font-weight: 800; margin: 0 0 8px; color: #2a201c; line-height: 1.2;
+}
+.dolls-sub { font-size: 0.9rem; color: #6a554a; margin: 0; }
+.dolls-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+}
+.doll-card {
+    position: relative;
+    display: block;
+    padding: 0;
+    background: var(--paper-card);
+    border: 2px solid var(--doll-color);
+    border-radius: 14px;
+    overflow: hidden;
+    cursor: pointer;
+    box-shadow: 3px 4px 0 var(--rule);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    font-family: inherit;
+    text-align: center;
+}
+.doll-card:hover {
+    transform: translate(-2px, -5px) rotate(-0.6deg);
+    box-shadow: 6px 9px 0 var(--rule), 0 16px 32px rgba(58, 47, 42, 0.2);
+}
+.doll-card:focus-visible { outline: 3px solid #c44536; outline-offset: 3px; }
+.doll-art { display: block; line-height: 0; background: #fff; }
+.doll-art img { width: 100%; height: auto; aspect-ratio: 212 / 308; object-fit: cover; display: block; }
+.doll-name {
+    display: block;
+    background: var(--doll-color);
+    color: #fff;
+    font-weight: 800;
+    font-size: 0.98rem;
+    letter-spacing: 0.06em;
+    padding: 7px 4px;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+.doll-3d {
+    position: absolute;
+    top: 8px; right: 8px;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.62rem; font-weight: 700; letter-spacing: 0.06em;
+    background: #2a201c; color: #faf6ec;
+    padding: 3px 7px; border-radius: 3px;
+    box-shadow: 2px 2px 0 rgba(58, 47, 42, 0.35);
+}
+.dolls-more { text-align: center; margin: 20px 0 0; }
+.dolls-more-link {
+    color: #2a201c; text-decoration: none;
+    border-bottom: 1px dashed #3a2f2a; padding-bottom: 1px;
+    font-family: "JetBrains Mono", monospace; font-size: 0.85rem;
+}
+.dolls-more-link:hover { color: #c44536; border-bottom-color: #c44536; }
+
+/* 3D 檢視 modal（沿用 3d-gallery 的做法：單顆 model-viewer、點了才載入） */
+.dolls-modal {
+    display: none;
+    position: fixed; inset: 0; z-index: 300;
+    align-items: center; justify-content: center;
+    background: rgba(58, 47, 42, 0.55);
+    padding: 16px;
+}
+.dolls-modal.on { display: flex; }
+.dolls-panel {
+    background: #faf6ec;
+    border: 1.6px solid #3a2f2a;
+    border-radius: 16px;
+    box-shadow: 6px 8px 0 #3a2f2a;
+    width: min(560px, 100%);
+    max-height: 92vh;
+    overflow: auto;
+    padding: 14px 14px 12px;
+}
+.dolls-modal-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin-bottom: 10px;
+}
+.dolls-modal-title {
+    display: flex; align-items: center; gap: 8px;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 1.15rem; font-weight: 800; color: #2a201c; margin: 0;
+}
+.dolls-chip {
+    width: 14px; height: 14px; border-radius: 50%;
+    border: 1.5px solid #3a2f2a; flex: none;
+}
+.dolls-close {
+    flex: none;
+    width: 34px; height: 34px;
+    background: #faf6ec; color: #2a201c;
+    border: 1.5px solid #3a2f2a; border-radius: 50%;
+    font-size: 0.95rem; cursor: pointer; line-height: 1;
+}
+.dolls-close:hover { background: #c44536; color: #faf6ec; }
+.dolls-stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    max-height: 62vh;
+    background: #0b0d11;
+    border: 1.5px solid #3a2f2a;
+    border-radius: 10px;
+    overflow: hidden;
+}
+.dolls-stage model-viewer { width: 100%; height: 100%; display: block; background: #0b0d11; --poster-color: #0b0d11; }
+.dolls-nomodel {
+    height: 100%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; padding: 20px; text-align: center;
+    background: #faf6ec; color: #2a201c;
+}
+.dolls-nomodel img {
+    width: min(220px, 60%); height: auto;
+    border: 2px solid var(--doll-color, #3a2f2a); border-radius: 10px;
+}
+.dolls-nomodel p { margin: 0; font-weight: 700; }
+.dolls-nomodel a { color: #c44536; font-family: "JetBrains Mono", monospace; font-size: 0.85rem; }
+.dolls-prog { height: 4px; background: rgba(58, 47, 42, 0.15); border-radius: 2px; margin-top: 10px; overflow: hidden; }
+.dolls-prog span { display: block; height: 100%; width: 0; background: #c44536; transition: width 0.2s ease; }
+.dolls-modal-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin-top: 10px;
+}
+.dolls-rotbtn {
+    font-family: "JetBrains Mono", monospace; font-size: 0.8rem;
+    background: #2a201c; color: #faf6ec;
+    border: 1.5px solid #3a2f2a; border-radius: 6px;
+    padding: 6px 12px; cursor: pointer;
+}
+.dolls-gallery-link {
+    color: #2a201c; font-family: "JetBrains Mono", monospace; font-size: 0.8rem;
+    text-decoration: none; border-bottom: 1px dashed #3a2f2a;
+}
+.dolls-gallery-link:hover { color: #c44536; }
+
+@media (max-width: 900px) {
+    .dolls-grid { grid-template-columns: repeat(3, 1fr); gap: 12px; }
+}
+@media (max-width: 600px) {
+    .dolls-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .dolls-showcase { margin-bottom: 24px; }
+    .doll-name { font-size: 0.9rem; padding: 6px 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .doll-card { transition: none; }
+    .doll-card:hover { transform: none; }
+}
+
 /* ════════ Footer info ════════ */
 .park-footer {
     max-width: 1200px;
@@ -1406,6 +1643,150 @@ html {
             delay: stagger(70, { start: 200 }),
             ease: 'outExpo',
             onComplete: function () { clearInline('.ride'); },
+        });
+    })();
+</script>
+
+<script is:inline>
+    // 人偶展示區 modal：點卡片才載入 model-viewer＋GLB（16 隻不一次全載）。
+    // 做法沿用 3d-gallery：本機 model-viewer（/games/confinement-escape/）、
+    // Draco 解碼器同目錄、frameModel() 依 bbox 動態取景、auto-rotate 20°/s、
+    // CC0 studio HDR 環境光。GLB 走 jsDelivr ddd-models @v12（展示頁同一來源）。
+    (function () {
+        var MV_BASE = '/games/confinement-escape/';
+        var GLB_BASE = 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v12/models/';
+        var HDR = '/3d-gallery/env/studio_small_09_1k.hdr';
+        var MV_READY = null;
+        function mvLoad() {
+            if (MV_READY) return MV_READY;
+            try { self.ModelViewerElement = Object.assign(self.ModelViewerElement || {}, { dracoDecoderLocation: MV_BASE + 'draco/' }); } catch (e) {}
+            MV_READY = import(MV_BASE + 'model-viewer.min.js').then(function () {
+                var MV = customElements.get('model-viewer');
+                if (MV && MV.setDRACODecoderLocation) MV.setDRACODecoderLocation(MV_BASE + 'draco/');
+            }).catch(function (e) { MV_READY = null; throw e; });
+            return MV_READY;
+        }
+        // P1-1 取景：依實際 bbox 算距離，模型佔畫面高約 75%，中心置中；手機放寬 15%。
+        function frameModel(mv) {
+            try {
+                var cx, cy, cz, sx, sy;
+                if (mv.getDimensions && mv.getBoundingBoxCenter) {
+                    var sz = mv.getDimensions();
+                    var c = mv.getBoundingBoxCenter();
+                    if (!sz || !c) return;
+                    cx = c.x; cy = c.y; cz = c.z; sx = sz.x; sy = sz.y;
+                }
+                if (sx === undefined || !(sx > 0) || !(sy > 0)) return;
+                var wrap = mv.parentElement;
+                var aspect = (wrap && wrap.clientHeight) ? wrap.clientWidth / wrap.clientHeight : 1.5;
+                var tanHalf = Math.tan(15 * Math.PI / 180);
+                var fill = 0.75;
+                var d = Math.max(sy / (2 * fill * tanHalf), sx / (2 * fill * tanHalf * aspect));
+                if (window.innerWidth < 640) d *= 1.15;
+                d = Math.min(Math.max(d, 1.0), 12);
+                mv.cameraTarget = cx.toFixed(2) + 'm ' + cy.toFixed(2) + 'm ' + cz.toFixed(2) + 'm';
+                mv.cameraOrbit = '0deg 82deg ' + d.toFixed(2) + 'm';
+                if (mv.jumpCameraToGoal) mv.jumpCameraToGoal();
+            } catch (e) { /* 取景失敗時維持預設取景 */ }
+        }
+        var modal = document.getElementById('dolls-modal');
+        var stage = document.getElementById('dolls-stage');
+        var titleEl = document.getElementById('dolls-modal-title');
+        var progEl = document.getElementById('dolls-prog');
+        var progFill = document.getElementById('dolls-prog-fill');
+        var rotBtn = document.getElementById('dolls-rotbtn');
+        var closeBtn = document.getElementById('dolls-close');
+        var curBtn = null;
+        var curGlb = null;
+        function setProg(p) {
+            if (!progFill) return;
+            progFill.style.width = Math.round(Math.max(0, Math.min(1, p)) * 100) + '%';
+        }
+        function closeModal() {
+            if (!modal) return;
+            modal.classList.remove('on');
+            document.body.style.overflow = '';
+            stage.innerHTML = '';
+            curBtn = null; curGlb = null;
+        }
+        function openDoll(btn) {
+            if (!modal || !stage) return;
+            curBtn = btn;
+            var name = btn.getAttribute('data-name') || '';
+            var color = btn.getAttribute('data-color') || '#3a2f2a';
+            var img = btn.getAttribute('data-img') || '';
+            var glb = btn.getAttribute('data-glb') || '';
+            var target = btn.getAttribute('data-target') || '0m 0.8m 0m';
+            var orbit = btn.getAttribute('data-orbit') || '4';
+            curGlb = glb || null;
+            titleEl.innerHTML = '<span class="dolls-chip" style="background:' + color + '"></span>' + name;
+            modal.classList.add('on');
+            document.body.style.overflow = 'hidden';
+            stage.style.setProperty('--doll-color', color);
+            stage.innerHTML = '';
+            if (!glb) {
+                if (rotBtn) rotBtn.style.display = 'none';
+                if (progEl) progEl.style.display = 'none';
+                stage.innerHTML = '<div class="dolls-nomodel">'
+                    + '<img src="' + img + '" alt="' + name + '">'
+                    + '<p>這隻的 3D 人偶尚未製作</p>'
+                    + '<a href="/3d-gallery">去 3D 人偶頁逛逛 →</a></div>';
+                if (closeBtn) closeBtn.focus();
+                return;
+            }
+            if (rotBtn) { rotBtn.style.display = ''; rotBtn.textContent = '⏸ 停止旋轉'; }
+            if (progEl) { progEl.style.display = ''; setProg(0); }
+            mvLoad().then(function () {
+                if (!curBtn || curGlb !== glb) return;
+                var src = GLB_BASE + glb + '.glb';
+                stage.innerHTML = '<model-viewer src="' + src + '" poster="' + img + '" alt="' + name + ' 3D"'
+                    + ' camera-target="' + target + '" camera-orbit="0deg 82deg ' + orbit + 'm"'
+                    + ' field-of-view="30deg" camera-controls'
+                    + ' auto-rotate auto-rotate-delay="2000" rotation-per-second="20deg"'
+                    + ' environment-image="' + HDR + '" shadow-intensity="0.7" exposure="0.9"></model-viewer>';
+                var mv = stage.querySelector('model-viewer');
+                if (!mv) return;
+                mv.addEventListener('load', function () {
+                    setProg(1);
+                    if (progEl) progEl.style.display = 'none';
+                    frameModel(mv);
+                });
+                mv.addEventListener('progress', function (e) {
+                    if (e.detail && typeof e.detail.totalProgress === 'number') setProg(e.detail.totalProgress);
+                });
+                mv.addEventListener('error', function () {
+                    if (!curBtn || curGlb !== glb) return;
+                    stage.innerHTML = '<div class="dolls-nomodel">'
+                        + '<p>3D 模型載入失敗</p>'
+                        + '<button type="button" class="dolls-rotbtn" id="dolls-retry">重試</button>'
+                        + ' <a href="/3d-gallery">去 3D 人偶頁 →</a></div>';
+                    var rb = document.getElementById('dolls-retry');
+                    if (rb) rb.addEventListener('click', function () { if (curBtn) openDoll(curBtn); });
+                });
+            }).catch(function () {
+                if (!curBtn || curGlb !== glb) return;
+                stage.innerHTML = '<div class="dolls-nomodel"><p>3D 檢視器載入失敗，請檢查網路後重試。</p></div>';
+            });
+            if (closeBtn) closeBtn.focus();
+        }
+        document.querySelectorAll('.doll-card').forEach(function (btn) {
+            btn.addEventListener('click', function () { openDoll(btn); });
+        });
+        if (closeBtn) closeBtn.addEventListener('click', closeModal);
+        if (modal) modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && modal && modal.classList.contains('on')) closeModal();
+        });
+        if (rotBtn) rotBtn.addEventListener('click', function () {
+            var mv = stage.querySelector('model-viewer');
+            if (!mv) return;
+            if (mv.hasAttribute('auto-rotate')) {
+                mv.removeAttribute('auto-rotate');
+                rotBtn.textContent = '▶ 開始旋轉';
+            } else {
+                mv.setAttribute('auto-rotate', '');
+                rotBtn.textContent = '⏸ 停止旋轉';
+            }
         });
     })();
 </script>
