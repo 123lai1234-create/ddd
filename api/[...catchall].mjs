@@ -6375,7 +6375,18 @@ async function loadMacroNews(request) {
       );
       const existingRows = existingRes?.rows || existingRes || [];
       const existingSet = new Set(existingRows.map((r) => r.record_url || r[0]));
-      const fresh = items.filter((it) => !existingSet.has(it.url));
+      // Dedupe within the batch too: the same article URL can appear in
+      // several queries' results, and the bulk INSERT would then fail the
+      // whole batch on the UNIQUE (record_type, source_name, source_id)
+      // constraint (source_id is a hash of the URL, so a repeated URL = a
+      // repeated source_id). The DB-side dedupe above only covers rows
+      // already in the table, not repeats inside this fetch.
+      const seenUrl = new Set();
+      const fresh = items.filter((it) => {
+        if (existingSet.has(it.url) || seenUrl.has(it.url)) return false;
+        seenUrl.add(it.url);
+        return true;
+      });
       inserted = fresh.length;
       if (fresh.length) {
         const titles = fresh.map((it) => it.title);
