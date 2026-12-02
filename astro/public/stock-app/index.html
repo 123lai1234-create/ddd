@@ -4473,12 +4473,22 @@ function showTradeDetail() {
       // ══════════════════════════════════════════
       // 掃描
       // ══════════════════════════════════════════
+  async function readScanResults(response) {
+    if (!response.ok) throw new Error("Scan HTTP " + response.status);
+    var data = await response.json();
+    var results = Array.isArray(data) ? data : data && data.results;
+    if (!Array.isArray(results) || data.ok === false) {
+      throw new Error("Invalid scan results");
+    }
+    return results;
+  }
+
   function scanAll() {
     showToast("🔍 掃描中，請稍候...","info");
 
     // ① 前端顯示訊號（原有邏輯）
     fetch("/api/scan")
-      .then(function(r){ return r.json(); })
+      .then(function(r){ return readScanResults(r); })
       .then(function(data){
         var count = 0;
         for (var i = 0; i < data.length; i++) {
@@ -4518,9 +4528,8 @@ function showTradeDetail() {
   function showScanModal() {
       document.getElementById("scanOverlay").classList.add("show");
       document.getElementById("scanContent").innerHTML='<div class="loading-text">掃描中...</div>';
-      fetch("/api/scan").then(function(r){ return r.json(); }).then(function(data){
-          // ★ 修正：從新格式中取出 results
-          scanData = data.results || data;  // 相容新舊格式
+      fetch("/api/scan").then(readScanResults).then(function(results){
+          scanData = results;
           scanSortCol = "combinedScore";
           scanSortDir = 1;
           renderScanTable();
@@ -8052,12 +8061,8 @@ function showTradeDetail() {
       })
       .catch(function(e) {
         console.error("[監控] 取得後端狀態失敗:", e);
-        // 退回原行為：預設視為啟用
-        if (isTradingHours()) {
-          _startMonitorIfNotRunning();
-        } else {
-          _scheduleNextCheck();
-        }
+        var btn = document.getElementById("btnIntradayMonitor");
+        if (btn) btn.textContent = "📡 無法取得盤中監控狀態";
       });
   }
 
