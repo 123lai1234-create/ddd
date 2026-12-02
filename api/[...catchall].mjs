@@ -10419,6 +10419,8 @@ const TABLE = [
   ["POST", /^\/admin\/load\/big_holders\/finmind\/?$/, loadBigHoldersFinMind],
   ["GET",  /^\/admin\/load\/financial_reports\/finmind\/?$/, loadFinancialReportsFinMind],
   ["POST", /^\/admin\/load\/financial_reports\/finmind\/?$/, loadFinancialReportsFinMind],
+  ["GET",  /^\/admin-load-financial-reports-finmind\/?$/, loadFinancialReportsFinMind],
+  ["POST", /^\/admin-load-financial-reports-finmind\/?$/, loadFinancialReportsFinMind],
   ["GET",  /^\/admin\/load\/issued_shares\/finmind\/?$/, loadIssuedSharesFinMind],
   ["POST", /^\/admin\/load\/issued_shares\/finmind\/?$/, loadIssuedSharesFinMind],
   // MOPS / TWSE reachability probe (deployment-time diagnostic)

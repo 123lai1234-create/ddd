@@ -68,6 +68,10 @@
                     {
                         "source":  "/chat-service",
                         "destination":  "https://donttalk-chat-bot.onrender.com/chat"
+                    },
+                    {
+                        "source": "/api/admin/load/financial_reports/finmind",
+                        "destination": "/api/admin-load-financial-reports-finmind"
                     }
                 ],
     "redirects":  [
