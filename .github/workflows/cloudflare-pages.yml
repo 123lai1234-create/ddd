@@ -69,3 +69,10 @@ jobs:
           curl -fsSI "https://${{ env.CLOUDFLARE_PROJECT_NAME }}.pages.dev/about" | head -n 1
           curl -fsS "https://donttalk.vercel.app/api/healthz" | head -c 200
           echo
+          notebook_headers=$(mktemp)
+          notebook_body=$(mktemp)
+          curl -fsS --max-time 20 -D "$notebook_headers" -o "$notebook_body" \
+            "https://${{ env.CLOUDFLARE_PROJECT_NAME }}.pages.dev/demo_notebook.ipynb?deploy=${{ github.sha }}"
+          grep -qiE '^content-disposition:[[:space:]]*attachment;.*filename="demo_notebook\.ipynb"' "$notebook_headers"
+          jq -e '.nbformat == 4 and (.cells | type == "array" and length > 0)' "$notebook_body" >/dev/null
+          echo 'Notebook attachment header and content verified'
