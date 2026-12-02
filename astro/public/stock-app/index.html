@@ -2298,45 +2298,7 @@ function toggleEventMarkers(){
   _mergeAndSetMarkers();
 }
 
-// ★ 把目前 K 線上所有 markers（交易訊號+事件）連同收盤/MA 寫入 DB
-//   data 來自 /api/stock 回應，含 candles 與 ma.ma5/10/20/60
-function recordMarkersToDB(code, data){
-  try {
-    if (!code || !data) return;
-    var candles = data.candles || [];
-    var ma = data.ma || {};
-    var closeMap = {}, m5 = {}, m10 = {}, m20 = {}, m60 = {};
-    for (var i=0;i<candles.length;i++) closeMap[candles[i].time] = candles[i].close;
-    function fill(arr, target){ for (var i=0;i<(arr||[]).length;i++) target[arr[i].time] = arr[i].value; }
-    fill(ma.ma5, m5); fill(ma.ma10, m10); fill(ma.ma20, m20); fill(ma.ma60, m60);
-    var base = (_baseMarkers||[]).map(function(m){ return Object.assign({}, m, {source:"trade"}); });
-    var evs  = (_eventMarkers||[]).map(function(m){ return Object.assign({}, m, {source:"event"}); });
-    var all = base.concat(evs);
-    if (!all.length) return;
-    var items = all.map(function(m){
-      var t = m.time;
-      return {
-        time: t,
-        text: m.text || "",
-        source: m.source,
-        position: m.position || "",
-        shape: m.shape || "",
-        color: m.color || "",
-        close: closeMap[t] != null ? closeMap[t] : null,
-        ma5:   m5[t]  != null ? m5[t]  : null,
-        ma10:  m10[t] != null ? m10[t] : null,
-        ma20:  m20[t] != null ? m20[t] : null,
-        ma60:  m60[t] != null ? m60[t] : null,
-      };
-    });
-    fetch("/api/markers/record", {
-      method: "POST",
-      headers: {"Content-Type":"application/json"},
-      body: JSON.stringify({code: code, items: items})
-    }).catch(function(e){ console.warn("recordMarkersToDB 失敗:", e); });
-  } catch(e) { console.warn("recordMarkersToDB 例外:", e); }
-}
-function loadStockEvents(code, days, stockData){
+function loadStockEvents(code, days){
   _eventMarkers = [];
   _eventsReqCode = code;
   _mergeAndSetMarkers();  // 立即清空舊事件，避免殘留
@@ -2369,13 +2331,9 @@ function loadStockEvents(code, days, stockData){
         }).filter(function(m){ return m !== null; });
         _mergeAndSetMarkers();
       }
-      // ★ 事件 + 交易訊號都到齊後寫入 DB（背景，失敗不影響）
-      if (stockData) recordMarkersToDB(code, stockData);
     })
     .catch(function(e){
       console.warn("loadStockEvents 失敗:", e);
-      // 事件失敗也至少寫交易訊號
-      if (stockData) recordMarkersToDB(code, stockData);
     });
 }
 
@@ -3919,7 +3877,7 @@ function loadStock(code, days) {
       _baseMarkers = data.markers || [];
       _lastMacdData = data.macd || null;
       _mergeAndSetMarkers();
-      loadStockEvents(code, currentDays, data);
+      loadStockEvents(code, currentDays);
 
       // ★ 繪製 / 更新 建議停利 / 停損 水平線
       drawTradePlanLines(data.tradePlan);
