@@ -10199,6 +10199,23 @@ async function storedIntradayQuote(request, routeCode) {
 // The Vercel rewrite shares this function with other single-segment routes.
 function stockLookup(request) {
   const ticker = urlOf(request).searchParams.get("routeTicker");
+  const detail = urlOf(request).searchParams.get("routeDetail");
+  if (ticker !== null && detail !== null) {
+    const handlers = {
+      events: stockEvents,
+      etf_membership: stockEtfMembership,
+      intro: stockIntro,
+      strategy_signals: strategySignals,
+      margin_burst: marginBurst,
+      institutional: institutionalByCode,
+      conference: conferenceByCode,
+      financial,
+    };
+    if (!Object.hasOwn(handlers, detail)) {
+      return json({ error: "invalid stock detail" }, { status: 404 });
+    }
+    return handlers[detail](request, ticker);
+  }
   return ticker === null
     ? stub("stock_index", { hint: "use /api/stock/<ticker>" })
     : stockKlines(request, ticker);

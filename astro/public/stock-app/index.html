@@ -9,7 +9,7 @@
     var originalFetch = window.fetch;
     var vercel = 'https://donttalk.vercel.app';
     var render = 'https://donttalk-catchall.onrender.com';
-    var vercelRoutes = /^\/api\/(?:market_gaps|macro_news|stock_industry|stock\/[a-z0-9]+)\/?$/i;
+    var vercelRoutes = /^\/api\/(?:market_gaps|macro_news|stock_industry|stock\/[a-z0-9]+(?:\/(?:events|etf_membership|intro))?|(?:strategy_signals|margin_burst|institutional|conference|financial)\/[a-z0-9]+)\/?$/i;
     window.fetch = function(resource, init){
       if (typeof resource === 'string' && resource.startsWith('/api/')) {
         var url = new URL(resource, location.origin);

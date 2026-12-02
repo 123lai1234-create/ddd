@@ -56,6 +56,8 @@
                     }
                 ],
     "rewrites":  [
+                    {"source":"/api/stock/:ticker/:detail(events|etf_membership|intro)","destination":"/api/stock?routeTicker=:ticker&routeDetail=:detail"},
+                    {"source":"/api/:detail(strategy_signals|margin_burst|institutional|conference|financial)/:ticker([a-zA-Z0-9]+)","destination":"/api/stock?routeTicker=:ticker&routeDetail=:detail"},
                     {"source":"/api/stock/:ticker","destination":"/api/stock?routeTicker=:ticker"},
                     {"source":"/api/intraday_scan/status","destination":"/api/intraday_status"},
                     {
