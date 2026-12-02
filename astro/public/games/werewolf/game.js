@@ -575,6 +575,11 @@
           '<div class="ww-actions"><button class="ww-btn primary" type="button" data-action="step-next">下一步</button></div>';
         break;
       case 'mechLearn':
+        if (G.mechLearned) {
+          h = '<div class="ww-step-result">學到了「' + esc(ROLES[G.mechLearned].name) + '」的技能。</div>' +
+            '<div class="ww-actions"><button class="ww-btn primary" type="button" data-action="step-next">下一步</button></div>';
+          break;
+        }
         h = '<p class="ww-step-hint">機械狼首夜要學一個人的技能：點一位玩家，學他的技能（上帝才看得到學到什麼）。</p>' +
           pickGridHtml(stepUI.picked != null ? [stepUI.picked] : [], '點一位玩家，學他的技能。');
         if (stepUI.picked != null) h += '<div class="ww-actions"><button class="ww-btn primary" type="button" data-action="step-confirm">確認學習</button></div>';
