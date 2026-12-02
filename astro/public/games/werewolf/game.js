@@ -207,6 +207,7 @@
   function log(text, label) {
     G.log.push({ label: label || ('第' + G.night + '夜'), text: text });
   }
+  function dayLabel() { return '第' + G.night + '天'; } /* 白天事件（投票、決鬥、自爆）的紀錄標籤 */
 
   /* ================= modal / toast ================= */
   var toastTimer = null;
@@ -1003,24 +1004,24 @@
   }
 
   /* ================= 白天：投票與出局 ================= */
-  function killSeatRaw(seat, cause) {
+  function killSeatRaw(seat, cause, label) {
     if (seat == null || !G.seats[seat] || !G.seats[seat].alive) return;
     G.seats[seat].alive = false;
-    log('💀 ' + (seat + 1) + ' 號 ' + seatName(seat) + '（' + ROLES[seatRole(seat)].name + '）出局：' + cause + '。');
+    log('💀 ' + (seat + 1) + ' 號 ' + seatName(seat) + '（' + ROLES[seatRole(seat)].name + '）出局：' + cause + '。', label);
   }
-  function applyChains() {
+  function applyChains(label) {
     var changed = true;
     while (changed) {
       changed = false;
       if (G.lovers) {
         var a = G.lovers[0], b = G.lovers[1];
-        if (!G.seats[a].alive && G.seats[b].alive) { killSeatRaw(b, '情侶殉情'); changed = true; }
-        if (!G.seats[b].alive && G.seats[a].alive) { killSeatRaw(a, '情侶殉情'); changed = true; }
+        if (!G.seats[a].alive && G.seats[b].alive) { killSeatRaw(b, '情侶殉情', label); changed = true; }
+        if (!G.seats[b].alive && G.seats[a].alive) { killSeatRaw(a, '情侶殉情', label); changed = true; }
       }
       if (G.charmed != null && G.seats[G.charmed].alive) {
         var beautyDead = false;
         for (var i = 0; i < 12; i++) if (!G.seats[i].alive && seatRole(i) === 'wolfbeauty') beautyDead = true;
-        if (beautyDead) { killSeatRaw(G.charmed, '陪狼美人一起出局'); changed = true; }
+        if (beautyDead) { killSeatRaw(G.charmed, '陪狼美人一起出局', label); changed = true; }
       }
     }
   }
@@ -1034,10 +1035,10 @@
     if (top.length === 1) { resolveExile(top[0]); return; }
     if (v.round === 1) {
       v.round = 2; v.tied = top; v.counts = {};
-      log('投票平票（' + top.map(function (i) { return (i + 1) + ' 號'; }).join('、') + ' 各 ' + max + ' 票），PK 再投。');
+      log('投票平票（' + top.map(function (i) { return (i + 1) + ' 號'; }).join('、') + ' 各 ' + max + ' 票），PK 再投。', dayLabel());
       saveGame(); render(); return;
     }
-    log('PK 再投還是平票，今天沒有人出局。');
+    log('PK 再投還是平票，今天沒有人出局。', dayLabel());
     G.dayData.exiled = null;
     G.dayData.noExileReason = '兩輪投票都平票，今天沒有人出局';
     G.phase = 'eulogy';
@@ -1047,7 +1048,7 @@
     var role = seatRole(seat);
     if (role === 'idiot' && !G.idiotSaved) {
       G.idiotSaved = true;
-      log('白痴被投票放逐，翻牌免死，繼續留在場上。');
+      log('白痴被投票放逐，翻牌免死，繼續留在場上。', dayLabel());
       G.dayData.exiled = null;
       G.dayData.noExileReason = '白痴翻牌免死，繼續留在場上';
       G.phase = 'eulogy';
@@ -1056,8 +1057,8 @@
     var boom = ((role === 'wolfking' || role === 'whitewolfking') && G.rules.wolfBoom) ||
       (role === 'mechwolf' && G.rules.doubleBoom);
     G.seats[seat].alive = false;
-    log('🗳️ ' + (seat + 1) + ' 號 ' + seatName(seat) + '（' + ROLES[role].name + '）被投票放逐。');
-    applyChains();
+    log('🗳️ ' + (seat + 1) + ' 號 ' + seatName(seat) + '（' + ROLES[role].name + '）被投票放逐。', dayLabel());
+    applyChains(dayLabel());
     G.dayData.exiled = seat;
     if (boom) {
       G.dayData.boomFor = seat;
@@ -1089,12 +1090,12 @@
     G.dayData.duelUsed = true;
     if (ROLES[seatRole(target)].side === 'wolf') {
       G.seats[target].alive = false;
-      log('⚔️ 騎士決鬥 ' + (target + 1) + ' 號 ' + seatName(target) + '：對方是狼人，出局！');
-      applyChains();
+      log('⚔️ 騎士決鬥 ' + (target + 1) + ' 號 ' + seatName(target) + '：對方是狼人，出局！', dayLabel());
+      applyChains(dayLabel());
     } else {
       G.seats[k].alive = false;
-      log('⚔️ 騎士決鬥 ' + (target + 1) + ' 號 ' + seatName(target) + '：對方是好人，騎士自己出局。');
-      applyChains();
+      log('⚔️ 騎士決鬥 ' + (target + 1) + ' 號 ' + seatName(target) + '：對方是好人，騎士自己出局。', dayLabel());
+      applyChains(dayLabel());
     }
     G.phase = 'day';
     saveGame();
@@ -1307,8 +1308,8 @@
       case 'boom-pick': G.dayData.boomPick = parseInt(t.getAttribute('data-seat'), 10); render(); break;
       case 'boom-confirm': {
         var bp = G.dayData.boomPick;
-        killSeatRaw(bp, '狼王自爆');
-        applyChains();
+        killSeatRaw(bp, '狼王自爆', dayLabel());
+        applyChains(dayLabel());
         G.phase = 'eulogy';
         saveGame(); render();
         break;
