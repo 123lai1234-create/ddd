@@ -106,7 +106,7 @@ const STAT_PIG_SIZE = '0.2 MB';
             <model-viewer
                 id="chibiViewer"
                 src={MODEL_URL}
-                alt="香菇柯基 mascot 真 3D 模型"
+                alt="🍄 香菇柯基 · 真 3D 模型"
                 camera-orbit="0deg 82deg 2.8m"
                 camera-target="0m 0m 0m"
                 camera-controls
@@ -270,6 +270,7 @@ const STAT_PIG_SIZE = '0.2 MB';
                 loading.hidden = false;
                 loading.classList.remove('is-error');
             }
+            viewer.setAttribute('alt', d.title);
             viewer.setAttribute('src', d.src);
             viewer.cameraOrbit = d.orbit;
             viewer.cameraTarget = d.target;
