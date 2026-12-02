@@ -57,6 +57,9 @@
                 ],
     "rewrites":  [
                     {"source":"/api/markers/history","destination":"/api/markers-history"},
+                    {"source":"/api/markers/export.csv","destination":"/api/markers-export-csv"},
+                    {"source":"/api/markers/batch_scan","destination":"/api/markers-batch-scan"},
+                    {"source":"/api/markers/batch_scan/status/:taskId","destination":"/api/markers-batch-scan-status/:taskId"},
                     {"source":"/api/stock/:ticker/:detail(events|etf_membership|intro)","destination":"/api/stock?routeTicker=:ticker&routeDetail=:detail"},
                     {"source":"/api/:detail(strategy_signals|margin_burst|institutional|conference|financial)/:ticker([a-zA-Z0-9]+)","destination":"/api/stock?routeTicker=:ticker&routeDetail=:detail"},
                     {"source":"/api/stock/:ticker","destination":"/api/stock?routeTicker=:ticker"},

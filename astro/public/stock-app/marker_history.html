@@ -4,7 +4,7 @@
   <script>
   (function(){
     var _f = window.fetch;
-    var vercelReads = /^\/api\/markers\/history(?:\?|$)/;
+    var vercelReads = /^\/api\/markers\/(history|batch_scan)(?:\?|\/|$)/;
     var _RENDER = 'https://donttalk-catchall.onrender.com';
     window.fetch = function(r, i){
       if (typeof r === 'string' && r.indexOf('/api/') === 0) {
@@ -158,7 +158,7 @@ function exportCSV(){
   if (to)   qs.append("to", to);
   qs.append("limit", 20000);
   qs.append("pwd", pwd);
-  window.location.href = "/api/markers/export.csv?" + qs.toString();
+  window.location.href = "https://donttalk.vercel.app/api/markers/export.csv?" + qs.toString();
 }
 function batchScan(){
   const pwd = prompt("確定批次掃描全部股票「事件 markers」？\n（交易訊號 markers 需逐檔瀏覽才會記錄）\n預計數分鐘，請輸入管理密碼：");

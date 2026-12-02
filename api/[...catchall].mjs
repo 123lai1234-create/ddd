@@ -10283,6 +10283,9 @@ const TABLE = [
   ["POST", /^\/markers-record\/?$/,         markersRecord],
   ["GET",  /^\/markers\/history\/?$/,        markersHistory],
   ["GET",  /^\/markers-history\/?$/,        markersHistory],
+  ["GET",  /^\/markers-export-csv\/?$/,    markersExport],
+  ["POST", /^\/markers-batch-scan\/?$/,    markersBatchScan],
+  ["GET",  /^\/markers-batch-scan-status\/([^/]+?)\/?$/, markersBatchScanStatus],
   // 2026-08-31 fix: 前端 marker_history.html batchScan() 用 POST，所以改 POST 註冊
   ["POST", /^\/markers\/batch_scan\/?$/,     markersBatchScan],
   // 2026-08-31 fix: 前端 pollBatch() 打 /batch_scan/status/<taskId>，regex 要抓 task id 才能 match
