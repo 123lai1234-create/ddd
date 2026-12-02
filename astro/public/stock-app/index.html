@@ -12,7 +12,11 @@
   (function(){
     var _f = window.fetch;
     var _RENDER = 'https://donttalk-catchall.onrender.com';
+    var stockScanUrl = 'https://donttalk.vercel.app/api/scan';
     window.fetch = function(r, i){
+      if (location.hostname === 'donttalk.pages.dev' && r === '/api/scan') {
+        return _f.call(this, stockScanUrl, i);
+      }
       if (typeof r === 'string' && r.indexOf('/api/') === 0) {
         r = _RENDER + r;
       } else if (r && typeof r.url === 'string' && r.url.indexOf('/api/') === 0) {
