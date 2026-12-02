@@ -181,6 +181,7 @@
       steps: [],
       nightData: freshNightData(),
       dayData: null,
+      sheriff: null,
       log: [],
       witchAntidote: true,
       witchPoison: true,
@@ -530,6 +531,7 @@
     if (G.phase === 'dawn') { main.innerHTML = dawnHtml(); return; }
     if (G.phase === 'day') { main.innerHTML = dayHtml(); return; }
     if (G.phase === 'duel') { main.innerHTML = duelHtml(); return; }
+    if (G.phase === 'sheriff-election') { main.innerHTML = voteHtml(); return; }
     if (G.phase === 'vote') { main.innerHTML = voteHtml(); return; }
     if (G.phase === 'boom') { main.innerHTML = boomHtml(); return; }
     if (G.phase === 'eulogy') { main.innerHTML = eulogyHtml(); return; }
@@ -873,6 +875,9 @@
     var h = '<div class="ww-status"><div class="ww-night">☀️ 第 ' + G.night + ' 天</div>' +
       '<div class="ww-phase">白天・發言與投票</div></div>' +
       seatsHtml(false);
+    if (G.sheriff != null && G.seats[G.sheriff].alive) {
+      h += '<div class="ww-card">⭐ 警長：' + (G.sheriff + 1) + ' 號 ' + esc(seatName(G.sheriff)) + '</div>';
+    }
     var knightSeat = seatByRole('knight');
     h += '<div class="ww-card"><h2>🗣️ 發言</h2><p class="ww-sub">活著的玩家輪流發言，說完就可以投票。' +
       (knightSeat >= 0 && !(G.dayData && G.dayData.duelUsed) ? '騎士還可以決鬥一次。' : '') + '</p>' +
@@ -881,16 +886,34 @@
       '<button class="ww-btn primary" type="button" data-action="to-vote">🗳️ 開始投票</button></div></div>';
     return h;
   }
+  function sheriffCanVote() {
+    return G.phase === 'vote' && G.sheriff != null && G.seats[G.sheriff].alive;
+  }
+  function voteTotals(v) {
+    var totals = Object.assign({}, v.counts);
+    if (sheriffCanVote()) {
+      var split = v.sheriffMode === 'split';
+      (v.sheriffPicks || []).forEach(function (seat, index, picks) {
+        if (split && picks.length !== 2) return;
+        totals[seat] = (totals[seat] || 0) + (split ? 0.5 : 1.5);
+      });
+    }
+    return totals;
+  }
   function voteHtml() {
     var v = G.dayData.vote;
-    var h = '<div class="ww-status"><div class="ww-night">🗳️ 投票放逐</div>' +
+    var election = G.phase === 'sheriff-election';
+    var totals = voteTotals(v);
+    var h = '<div class="ww-status"><div class="ww-night">' + (election ? '⭐ 上警・警長選舉' : '🗳️ 投票放逐') + '</div>' +
       '<div class="ww-phase">第 ' + G.night + ' 天' + (v.round === 2 ? '・平票 PK 再投' : '') + '</div></div>';
-    if (v.round === 2) h += '<div class="ww-card"><p class="ww-sub">上一輪平票，只投這幾位：<b>' + v.tied.map(function (i) { return (i + 1) + ' 號 ' + esc(seatName(i)); }).join('、') + '</b>。再平票就今天沒人出局。</p></div>';
-    else h += '<div class="ww-card"><p class="ww-sub">上帝代投：點一位玩家就記一票，點錯可以清除重投。</p></div>';
+    if (v.round === 2) h += '<div class="ww-card"><p class="ww-sub">上一輪平票，只投這幾位：<b>' + v.tied.map(function (i) { return (i + 1) + ' 號 ' + esc(seatName(i)); }).join('、') + '</b>。' + (election ? '再平票就不選警長。' : '再平票就今天沒人出局。') + '</p></div>';
+    else h += '<div class="ww-card"><p class="ww-sub">' + (election
+      ? '投給你認為是預言家的玩家，得票最高者當選警長。'
+      : '上帝代投：點一位玩家就記一張普通票。') + '</p></div>';
     var pickable = v.round === 2 ? v.tied : aliveSeats();
     h += '<div class="ww-seats">' + G.seats.map(function (s, i) {
       var canPick = s.alive && pickable.indexOf(i) >= 0;
-      var c = v.counts[i] || 0;
+      var c = totals[i] || 0;
       return '<div class="ww-seat' + (s.alive ? '' : ' dead') + (canPick ? ' pickable' : '') + '"' +
         (canPick ? ' data-action="vote-pick" data-seat="' + i + '"' : '') + '>' +
         '<div class="ww-seat-num">' + (i + 1) + ' 號' + (s.alive ? '' : ' 💀') + '</div>' +
@@ -898,6 +921,22 @@
         '<div class="ww-seat-role ' + (s.role ? ROLES[s.role].side : '') + '">' + (s.role ? ROLES[s.role].emoji + ' ' + esc(ROLES[s.role].name) : '') + '</div>' +
         (s.alive ? '<div class="ww-vote-count">' + c + ' 票</div>' : '') + '</div>';
     }).join('') + '</div>';
+    if (sheriffCanVote()) {
+      var picks = v.sheriffPicks || [];
+      h += '<div class="ww-card"><h2>⭐ 警長投票</h2><div class="ww-actions">' +
+        '<button class="ww-btn" type="button" data-action="sheriff-single" aria-pressed="' + (v.sheriffMode === 'single') + '">指定一人（1.5 票）</button>' +
+        '<button class="ww-btn" type="button" data-action="sheriff-split" aria-pressed="' + (v.sheriffMode === 'split') + '">分投兩人（各 0.5 票）</button>' +
+        '<button class="ww-btn ghost" type="button" data-action="sheriff-abstain">清除警長票／棄票</button></div>';
+      if (v.sheriffMode) {
+        h += '<div class="ww-actions">' + pickable.map(function (i) {
+          return '<button class="ww-btn" type="button" data-action="sheriff-pick" data-seat="' + i +
+            '" aria-pressed="' + (picks.indexOf(i) >= 0) + '">' + (picks.indexOf(i) >= 0 ? '✓ ' : '') +
+            (i + 1) + ' 號 ' + esc(seatName(i)) + '</button>';
+        }).join('') + '</div>';
+      }
+      h += '</div>';
+    }
+    if (election) h += '<button class="ww-btn ghost" type="button" data-action="sheriff-skip">略過上警</button>';
     h += '<div class="ww-actions"><button class="ww-btn ghost" type="button" data-action="vote-clear">清除重投</button>' +
       '<button class="ww-btn primary" type="button" data-action="vote-confirm">確認投票結果</button></div>';
     return h;
@@ -1034,19 +1073,36 @@
       }
     }
   }
+  function finishSheriffElection(seat) {
+    G.sheriff = seat;
+    G.dayData.vote = null;
+    G.phase = 'day';
+    log(seat == null ? '本局沒有選出警長。' : '⭐ ' + (seat + 1) + ' 號 ' + seatName(seat) + ' 當選警長。', dayLabel());
+    saveGame(); render();
+  }
   function confirmVote() {
     var v = G.dayData.vote;
+    var election = G.phase === 'sheriff-election';
+    if (sheriffCanVote() && v.sheriffMode && (v.sheriffPicks || []).length !== (v.sheriffMode === 'split' ? 2 : 1)) {
+      toast('請完成警長投票，或選擇棄票。'); return;
+    }
+    var counts = voteTotals(v);
     var max = 0;
-    Object.keys(v.counts).forEach(function (k) { if (v.counts[k] > max) max = v.counts[k]; });
+    Object.keys(counts).forEach(function (k) { if (counts[k] > max) max = counts[k]; });
     if (max === 0) { toast('還沒有人得票，先點座位投票。'); return; }
     var top = [];
-    Object.keys(v.counts).forEach(function (k) { if (v.counts[k] === max) top.push(parseInt(k, 10)); });
-    if (top.length === 1) { resolveExile(top[0]); return; }
+    Object.keys(counts).forEach(function (k) { if (counts[k] === max) top.push(parseInt(k, 10)); });
+    if (top.length === 1) {
+      if (election) finishSheriffElection(top[0]);
+      else resolveExile(top[0]);
+      return;
+    }
     if (v.round === 1) {
-      v.round = 2; v.tied = top; v.counts = {};
+      v.round = 2; v.tied = top; v.counts = {}; v.sheriffMode = null; v.sheriffPicks = [];
       log('投票平票（' + top.map(function (i) { return (i + 1) + ' 號'; }).join('、') + ' 各 ' + max + ' 票），PK 再投。', dayLabel());
       saveGame(); render(); return;
     }
+    if (election) { finishSheriffElection(null); return; }
     log('PK 再投還是平票，今天沒有人出局。', dayLabel());
     G.dayData.exiled = null;
     G.dayData.noExileReason = '兩輪投票都平票，今天沒有人出局';
@@ -1293,8 +1349,9 @@
       case 'to-day': {
         var w = checkWin();
         if (w) { endGame(w); break; }
-        G.phase = 'day';
+        G.phase = G.night === 1 ? 'sheriff-election' : 'day';
         G.dayData = { duelUsed: false, vote: null, exiled: null, noExileReason: '', boomFor: null, boomPick: null };
+        if (G.phase === 'sheriff-election') G.dayData.vote = { counts: {}, round: 1, tied: null };
         saveGame(); render();
         break;
       }
@@ -1309,10 +1366,32 @@
         var vs = parseInt(t.getAttribute('data-seat'), 10);
         var vc = G.dayData.vote.counts;
         vc[vs] = (vc[vs] || 0) + 1;
-        render();
+        saveGame(); render();
         break;
       }
-      case 'vote-clear': G.dayData.vote.counts = {}; render(); break;
+      case 'sheriff-skip': finishSheriffElection(null); break;
+      case 'sheriff-single':
+      case 'sheriff-split':
+      case 'sheriff-abstain':
+        G.dayData.vote.sheriffMode = a === 'sheriff-single' ? 'single' : a === 'sheriff-split' ? 'split' : null;
+        G.dayData.vote.sheriffPicks = [];
+        saveGame(); render(); break;
+      case 'sheriff-pick': {
+        var ballot = G.dayData.vote;
+        var seat = parseInt(t.getAttribute('data-seat'), 10);
+        var selected = ballot.sheriffPicks;
+        var existing = selected.indexOf(seat);
+        if (existing >= 0) selected.splice(existing, 1);
+        else if (ballot.sheriffMode === 'single') ballot.sheriffPicks = [seat];
+        else if (selected.length < 2) selected.push(seat);
+        else { toast('請先取消其中一個分票座位。'); break; }
+        saveGame(); render(); break;
+      }
+      case 'vote-clear':
+        G.dayData.vote.counts = {};
+        G.dayData.vote.sheriffMode = null;
+        G.dayData.vote.sheriffPicks = [];
+        saveGame(); render(); break;
       case 'vote-confirm': confirmVote(); break;
       case 'boom-pick': G.dayData.boomPick = parseInt(t.getAttribute('data-seat'), 10); render(); break;
       case 'boom-confirm': {
