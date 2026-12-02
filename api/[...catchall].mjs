@@ -3799,10 +3799,13 @@ async function conferenceByCode(request, code) {
        FROM knowledge_library
        WHERE record_type IN ('conference','earnings','research')
          AND query_term LIKE '%' || $1 || '%'
-         AND COALESCE(published_at, fetched_at)::date BETWEEN CURRENT_DATE - ($2::int - 1) AND CURRENT_DATE
-       ORDER BY COALESCE(published_at, fetched_at) DESC LIMIT 30`,
-      [code, days]
+         ORDER BY fetched_at DESC NULLS LAST LIMIT 30`,
+      [code]
     );
+    const today = new Intl.DateTimeFormat("fr-CA", { timeZone: "Asia/Taipei", year: "numeric", month: "2-digit", day: "2-digit" }).format();
+    const start = new Date(today + "T00:00:00Z");
+    start.setUTCDate(start.getUTCDate() - days + 1);
+    const from = start.toISOString().slice(0, 10);
     const data = rows.map((r) => ({
       meeting_date: r.published_at ? String(r.published_at).slice(0, 10) : (r.fetched_at ? String(r.fetched_at).slice(0, 10) : ""),
       meeting_time: "",
@@ -3811,7 +3814,7 @@ async function conferenceByCode(request, code) {
       title: r.title,
       url: r.record_url,
       source: "knowledge_library",
-    }));
+    })).filter(({ meeting_date }) => /^\d{4}-\d{2}-\d{2}$/.test(meeting_date) && meeting_date >= from && meeting_date <= today);
 
     return json({ ok: true, source: data[0]?.source || "db", count: data.length, data, conferences: data, items: data, code, days });
   } catch (e) {
