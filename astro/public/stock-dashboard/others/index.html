@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台股 AI 儀表板 · 其他 · 不說</title>
+<meta name="description" content="台股 AI 儀表板其他：籌碼風險、持倉警示、簡單均線規則回測、任務報告與下載。資料來自 Vercel 後端／Neon（日K、TWSE T86 法人、新聞庫）。">
+<link rel="stylesheet" href="/stock-dashboard/style.css">
+</head>
+<body>
+<div class="db db-others" id="app">
+  <aside class="db-side">
+    <div class="db-brand">
+      <div class="db-brand-name">台股 AI</div>
+      <div class="db-brand-sub">主力判讀台 · STOCK RADAR</div>
+    </div>
+    <nav class="db-nav" id="sideNav" aria-label="儀表板區段">
+      <button type="button" class="db-nav-item" data-sec="overview">總覽</button>
+      <button type="button" class="db-nav-item" data-sec="momentum">主力動能</button>
+      <button type="button" class="db-nav-item" data-sec="kline">K線工作台</button>
+      <button type="button" class="db-nav-item" data-sec="sector">產業星鏈</button>
+      <button type="button" class="db-nav-item" data-sec="fundamental">基本面</button>
+      <button type="button" class="db-nav-item" data-sec="valuation">財報估值</button>
+      <button type="button" class="db-nav-item" data-sec="news">新聞情緒</button>
+      <button type="button" class="db-nav-item active" data-sec="others">其他</button>
+    </nav>
+    <div class="db-side-foot">資料來源：日K／法人 Vercel 後端／Neon<br>本站不說 · 台股 AI 儀表板</div>
+  </aside>
+
+  <main class="db-main">
+    <header class="db-top">
+      <h1>台股 AI 儀表板 · 其他</h1>
+      <div class="db-ticker">
+        <input id="tickerInput" type="text" inputmode="numeric" autocomplete="off" maxlength="6" value="2330" aria-label="股票代號">
+        <span id="tickerName" class="db-ticker-name"></span>
+        <button id="analyzeBtn" type="button">分析</button>
+      </div>
+      <div class="db-src">資料來源：日K／法人 Vercel 後端／Neon</div>
+    </header>
+
+    <div id="statusLine" class="db-status" role="status">載入中…</div>
+
+    <section class="db-kpis" id="kpis" aria-label="關鍵指標">
+      <div class="kpi"><div class="kpi-label">今日收盤價</div><div class="kpi-value" id="kpiClose">--</div></div>
+      <div class="kpi"><div class="kpi-label">今日漲跌</div><div class="kpi-value" id="kpiChange">--</div></div>
+      <div class="kpi"><div class="kpi-label">今日漲幅</div><div class="kpi-value" id="kpiChangePct">--</div></div>
+      <div class="kpi"><div class="kpi-label">成交量（張）</div><div class="kpi-value" id="kpiVol">--</div></div>
+      <div class="kpi"><div class="kpi-label">開盤</div><div class="kpi-value" id="kpiOpen">--</div></div>
+      <div class="kpi"><div class="kpi-label">最高</div><div class="kpi-value" id="kpiHigh">--</div></div>
+      <div class="kpi"><div class="kpi-label">最低</div><div class="kpi-value" id="kpiLow">--</div></div>
+      <div class="kpi"><div class="kpi-label">最新交易日</div><div class="kpi-value" id="kpiDate">--</div></div>
+      <div class="kpi"><div class="kpi-label">資料筆數</div><div class="kpi-value" id="kpiCount">--</div></div>
+    </section>
+
+    <section class="db-panels">
+      <article class="panel panel-wide" aria-label="籌碼風險">
+        <div class="panel-head"><h2>籌碼風險</h2><span class="panel-sub">近 20 個交易日三大法人＋量能＋波動，由真實資料算出</span></div>
+        <div class="chip-nets">
+          <div class="chip-net"><div class="chip-net-label">法人近 20 日合計</div><div class="chip-net-val" id="rkNet20">--</div></div>
+          <div class="chip-net"><div class="chip-net-label">外資近 20 日</div><div class="chip-net-val" id="rkFor20">--</div></div>
+          <div class="chip-net"><div class="chip-net-label">今日量／20 日均量</div><div class="chip-net-val" id="rkVolRatio">--</div></div>
+        </div>
+        <dl class="ai-rows">
+          <div class="ai-row"><dt>外資近 20 日買賣超</dt><dd id="rkForeign">--</dd></div>
+          <div class="ai-row"><dt>投信近 20 日買賣超</dt><dd id="rkTrust">--</dd></div>
+          <div class="ai-row"><dt>自營商近 20 日買賣超</dt><dd id="rkDealer">--</dd></div>
+          <div class="ai-row"><dt>最新一日法人合計（<span id="rkInstDate">--</span>）</dt><dd id="rkLatest">--</dd></div>
+          <div class="ai-row"><dt>今日成交量 vs 20 日均量</dt><dd id="rkVol">--</dd></div>
+          <div class="ai-row"><dt>波動 ATR(14)／收盤價</dt><dd id="rkAtr">--</dd></div>
+          <div class="ai-row"><dt>近 20 日漲跌幅</dt><dd id="rkChg20">--</dd></div>
+        </dl>
+        <div class="chip-summary" id="rkFlags">載入中…</div>
+        <div class="panel-note">風險觀察項只列已觸發的事實與門檻（外資近 20 日淨賣超、量比 ≥1.5 倍或 ≤0.5 倍、ATR 佔收盤 ≥5%、距 60 日高回檔逾 10%、現價低於 MA60），不是評分、不是買賣建議。法人單位為張（TWSE T86 原始數值為股，÷1000）；法人資料最新交易日通常比 K 線晚一天（T86 隔日公布）。</div>
+        <div class="missing-box" style="margin-top:10px"><div class="missing-title">資料不足</div><p>融資融券：無來源（無融資融券 loader、無對應 API 端點）。主力分點：無來源（分點進出資料不在任何後端表裡）。這兩項無法計算、不編數字。</p></div>
+      </article>
+
+      <article class="panel" aria-label="持倉警示">
+        <div class="panel-head"><h2>持倉警示</h2><span class="panel-sub">股價相對位置，只陳述事實與門檻</span></div>
+        <dl class="ai-rows">
+          <div class="ai-row"><dt>現價 vs MA20</dt><dd id="hpMa20">--</dd></div>
+          <div class="ai-row"><dt>現價 vs MA60</dt><dd id="hpMa60">--</dd></div>
+          <div class="ai-row"><dt>距 60 日高回檔</dt><dd id="hpHigh60">--</dd></div>
+          <div class="ai-row"><dt>距 260 日高回檔（約 52 週）</dt><dd id="hpHigh260">--</dd></div>
+          <div class="ai-row"><dt>連漲／連跌天數</dt><dd id="hpStreak">--</dd></div>
+          <div class="ai-row"><dt>20 日漲跌幅</dt><dd id="hpChg20">--</dd></div>
+        </dl>
+        <div class="chip-summary" id="hpAlerts">載入中…</div>
+        <div class="panel-note">警示只陳述事實與門檻（低於 MA20／MA60、距 60 日高回檔逾 10%、連跌 ≥3 天），不給買賣建議。MA 由本頁日K現算；260 日約等於 52 週交易日。</div>
+      </article>
+
+      <article class="panel" aria-label="任務報告">
+        <div class="panel-head"><h2>任務報告</h2><span class="panel-sub">本儀表板各區資料狀態一覽</span></div>
+        <dl class="ai-rows">
+          <div class="ai-row"><dt>個股日K（/api/stock）</dt><dd id="tkStock">--</dd></div>
+          <div class="ai-row"><dt>三大法人（/api/institutional）</dt><dd id="tkInsti">--</dd></div>
+          <div class="ai-row"><dt>股票清單（/api/stocks）</dt><dd id="tkStocks">--</dd></div>
+          <div class="ai-row"><dt>新聞庫（/api/news）</dt><dd id="tkNews">--</dd></div>
+        </dl>
+        <div class="chip-summary" id="tkMissing">載入中…</div>
+        <div class="panel-note">數字由實際抓回的回應算出，不寫死。法人上限 60 筆、新聞庫取前 200 則。</div>
+      </article>
+
+      <article class="panel panel-wide" aria-label="策略回測">
+        <div class="panel-head"><h2>策略回測</h2><span class="panel-sub">簡單均線規則回測，非原版模型</span></div>
+        <canvas id="btChart" height="240" aria-label="回測淨值曲線（策略 vs 買進持有）"></canvas>
+        <div class="chart-legend"><span><i style="background:#ffd166"></i>策略（MA5／MA20 交叉）</span><span><i style="background:#9aa8ff"></i>買進持有</span></div>
+        <table class="val-table" id="btTable">
+          <thead><tr><th>項目</th><th>策略</th><th>買進持有</th></tr></thead>
+          <tbody>
+            <tr><td>期間報酬</td><td id="btRetS">--</td><td id="btRetB">--</td></tr>
+            <tr><td>勝率（已完成交易）</td><td id="btWin">--</td><td id="btWinB">--</td></tr>
+            <tr><td>交易次數</td><td id="btTrades">--</td><td id="btTradesB">--</td></tr>
+            <tr><td>最大回檔</td><td id="btMddS">--</td><td id="btMddB">--</td></tr>
+          </tbody>
+        </table>
+        <div class="panel-note" id="btNote">載入中…</div>
+        <div class="panel-note">規則：自第 20 根 K 線起，以前一日 MA5／MA20 交叉決定持倉——金叉持有、死叉空手（不放空、不計手續費與稅）；買進持有為同一期間自起點買入持有到底。報酬、勝率、最大回檔皆由本頁 260 日收盤價現算。原版的 AI 信心／命中率我方無模型、不冒充。</div>
+      </article>
+
+      <article class="panel panel-wide" aria-label="下載">
+        <div class="panel-head"><h2>下載</h2><span class="panel-sub">CSV／PNG／列印，由實際資料產生</span></div>
+        <div class="kl-toolbar">
+          <button type="button" class="kl-btn" id="dlCsv">下載 CSV（日K＋指標）</button>
+          <button type="button" class="kl-btn" id="dlPng">下載 PNG（回測圖）</button>
+          <button type="button" class="kl-btn" id="dlPrint">列印／存 PDF</button>
+        </div>
+        <div class="panel-note" id="dlNote">載入完成後可下載。CSV 為目前代號 260 日 K 線＋MA5／MA20／MA60／ATR(14)／策略持倉；PNG 為上方回測淨值曲線圖；列印用瀏覽器列印存 PDF。離線 HTML 匯出目前不提供（本頁需即時 API 才能算數，離線存檔會是空殼）。</div>
+      </article>
+    </section>
+
+    <footer class="db-foot">
+      本圖為 AI 技術分析整理，僅供參考，不構成投資建議；日資料非即時報價，請依實際成交與官方資訊為準。投資有風險，請審慎評估並自負盈虧。
+    </footer>
+  </main>
+</div>
+<div class="db-toast" id="toast" hidden></div>
+<script src="/stock-dashboard/others/others.js"></script>
+</body>
+</html>

@@ -400,3 +400,11 @@ body {
   .db-news .chip-nets { grid-template-columns: 1fr; }
   .news-title { flex-basis: 100%; }
 }
+
+/* ---- 其他（第 8 項） ---- */
+.db-others .panel { min-width: 0; }
+.db-others .chip-net-val { font-size: 17px; }
+.ai-row dd.up { color: #ff6b6b; }
+.ai-row dd.down { color: #3ecf6e; }
+.val-table td.up { color: #ff6b6b; }
+.val-table td.down { color: #3ecf6e; }
