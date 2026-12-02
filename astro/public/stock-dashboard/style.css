@@ -266,3 +266,43 @@ body {
   .rings { grid-template-columns: repeat(2, 1fr); }
   .chip-nets { grid-template-columns: 1fr; }
 }
+
+/* ---- K線工作台（面板 39） ---- */
+.kl-toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px;
+}
+.kl-group-label { font-size: 12px; color: #8f8fc0; }
+.kl-sep { width: 1px; height: 22px; background: #2b2b55; margin: 0 4px; }
+.kl-btn {
+  padding: 6px 12px; font-size: 13px; color: #c9c9ea;
+  background: #1d1d42; border: 1px solid #3a3a66; border-radius: 8px; cursor: pointer;
+}
+.kl-btn:hover { background: #26264a; }
+.kl-btn.on { background: #2c2c5e; border-color: #9aa8ff; color: #fff; font-weight: 700; }
+.kl-note { font-size: 12px; color: #8f8fc0; margin-bottom: 8px; }
+.kl-draw-hint { font-size: 12px; color: #ffd166; margin-top: 10px; }
+.chart-legend .lg-line { background: #ffd166; }
+.chart-legend .lg-pat { background: #ff5b5b; height: 8px; transform: rotate(45deg); }
+.chart-legend .lg-pdi { background: #ff5b5b; }
+.chart-legend .lg-mdi { background: #2fbf71; }
+.chart-legend .lg-adx { background: repeating-linear-gradient(90deg, #ffd166 0 4px, transparent 4px 7px); }
+.sub-val { font-size: 16px; font-weight: 800; margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+.sub-range { font-size: 11px; color: #8f8fc0; margin-top: 6px; }
+
+/* 型態清單 */
+.pat-list { display: flex; flex-direction: column; }
+.pat-row {
+  display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;
+  padding: 9px 2px; border-bottom: 1px solid #2b2b55;
+}
+.pat-row:last-child { border-bottom: 0; }
+.pat-date { font-size: 13px; color: #bdbdf0; font-variant-numeric: tabular-nums; }
+.pat-badge {
+  font-size: 11px; font-weight: 800; border-radius: 20px; padding: 2px 8px;
+}
+.pat-badge.pat-bull { color: #ff8f8f; background: rgba(255, 91, 91, .15); border: 1px solid #ff5b5b; }
+.pat-badge.pat-bear { color: #7be3a8; background: rgba(47, 191, 113, .15); border: 1px solid #2fbf71; }
+.pat-badge.pat-mid { color: #bdbdf0; background: #26264a; border: 1px solid #4a4a8f; }
+.pat-name { font-size: 14px; font-weight: 800; }
+.pat-note { font-size: 12px; color: #8f8fc0; }
+.pat-empty { font-size: 13px; color: #8a8ab0; padding: 8px 2px; }

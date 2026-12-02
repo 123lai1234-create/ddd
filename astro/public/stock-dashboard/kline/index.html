@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台股 AI 儀表板 · K線工作台 · 不說</title>
+<meta name="description" content="台股 AI 儀表板 K線工作台：日/週/月 K 線、均線與布林疊圖、ATR/OBV/DMI/乖離率副圖、畫線工具與 K 線型態辨識。資料來自 Vercel 後端／Neon 日K。">
+<link rel="stylesheet" href="/stock-dashboard/style.css">
+</head>
+<body>
+<div class="db" id="app">
+  <aside class="db-side">
+    <div class="db-brand">
+      <div class="db-brand-name">台股 AI</div>
+      <div class="db-brand-sub">主力判讀台 · STOCK RADAR</div>
+    </div>
+    <nav class="db-nav" id="sideNav" aria-label="儀表板區段">
+      <button type="button" class="db-nav-item" data-sec="overview">總覽</button>
+      <button type="button" class="db-nav-item" data-sec="momentum">主力動能</button>
+      <button type="button" class="db-nav-item active" data-sec="kline">K線工作台</button>
+      <button type="button" class="db-nav-item" data-sec="sector" disabled>產業星鏈 <span class="db-tag">開發中</span></button>
+      <button type="button" class="db-nav-item" data-sec="fundamental" disabled>基本面 <span class="db-tag">開發中</span></button>
+      <button type="button" class="db-nav-item" data-sec="valuation" disabled>財報估值 <span class="db-tag">開發中</span></button>
+      <button type="button" class="db-nav-item" data-sec="news" disabled>新聞情緒 <span class="db-tag">開發中</span></button>
+      <button type="button" class="db-nav-item" data-sec="others" disabled>其他 <span class="db-tag">開發中</span></button>
+    </nav>
+    <div class="db-side-foot">資料來源：日K Vercel 後端／Neon；週K／月K 由日K 本機聚合<br>本站不說 · 台股 AI 儀表板</div>
+  </aside>
+
+  <main class="db-main">
+    <header class="db-top">
+      <h1>台股 AI 儀表板 · K線工作台</h1>
+      <div class="db-ticker">
+        <input id="tickerInput" type="text" inputmode="numeric" autocomplete="off" maxlength="6" value="2330" aria-label="股票代號">
+        <span id="tickerName" class="db-ticker-name"></span>
+        <button id="analyzeBtn" type="button">分析</button>
+      </div>
+      <div class="db-src">資料來源：日K Vercel 後端／Neon；週K／月K 由日K 本機聚合</div>
+    </header>
+
+    <div id="statusLine" class="db-status" role="status">載入中…</div>
+
+    <section class="db-kpis" id="kpis" aria-label="關鍵指標">
+      <div class="kpi"><div class="kpi-label">今日收盤價</div><div class="kpi-value" id="kpiClose">--</div></div>
+      <div class="kpi"><div class="kpi-label">今日漲跌</div><div class="kpi-value" id="kpiChange">--</div></div>
+      <div class="kpi"><div class="kpi-label">今日漲幅</div><div class="kpi-value" id="kpiChangePct">--</div></div>
+      <div class="kpi"><div class="kpi-label">成交量（張）</div><div class="kpi-value" id="kpiVol">--</div></div>
+      <div class="kpi"><div class="kpi-label">開盤</div><div class="kpi-value" id="kpiOpen">--</div></div>
+      <div class="kpi"><div class="kpi-label">最高</div><div class="kpi-value" id="kpiHigh">--</div></div>
+      <div class="kpi"><div class="kpi-label">最低</div><div class="kpi-value" id="kpiLow">--</div></div>
+      <div class="kpi"><div class="kpi-label">最新交易日</div><div class="kpi-value" id="kpiDate">--</div></div>
+      <div class="kpi"><div class="kpi-label">資料筆數</div><div class="kpi-value" id="kpiCount">--</div></div>
+    </section>
+
+    <section class="db-panels">
+      <article class="panel panel-k" aria-label="主K線圖">
+        <div class="panel-head"><span class="panel-no">39</span><h2>主K線圖</h2><span class="panel-sub">日/週/月 K · 疊圖 · 畫線 · 型態標記</span></div>
+        <div class="kl-toolbar" role="group" aria-label="週期與疊圖">
+          <span class="kl-group-label">週期</span>
+          <button type="button" class="kl-btn on" id="tfD">日K</button>
+          <button type="button" class="kl-btn" id="tfW">週K</button>
+          <button type="button" class="kl-btn" id="tfM">月K</button>
+          <span class="kl-sep"></span>
+          <span class="kl-group-label">疊圖</span>
+          <button type="button" class="kl-btn on" id="ovMA5">MA5</button>
+          <button type="button" class="kl-btn on" id="ovMA10">MA10</button>
+          <button type="button" class="kl-btn on" id="ovMA20">MA20</button>
+          <button type="button" class="kl-btn on" id="ovMA60">MA60</button>
+          <button type="button" class="kl-btn on" id="ovBB">布林(20,2)</button>
+          <span class="kl-sep"></span>
+          <span class="kl-group-label">畫線</span>
+          <button type="button" class="kl-btn" id="drawTrend">趨勢線</button>
+          <button type="button" class="kl-btn" id="drawHline">水平線</button>
+          <button type="button" class="kl-btn" id="drawClear">清除畫線</button>
+        </div>
+        <div class="kl-note" id="tfNote">日K：原始日K，260 根</div>
+        <canvas id="kChart" height="380"></canvas>
+        <div class="chart-legend">
+          <span><i class="lg-k"></i>K線</span><span><i class="lg-ma5"></i>MA5</span><span><i class="lg-ma10"></i>MA10</span><span><i class="lg-ma20"></i>MA20</span><span><i class="lg-ma60"></i>MA60</span><span><i class="lg-bb"></i>布林(20,2)</span>
+          <span><i class="lg-line"></i>畫線</span><span><i class="lg-pat"></i>型態標記（多方紅菱／空方綠菱／中性灰菱）</span>
+        </div>
+        <div class="anno" id="annoBox">
+          <span>週期：--</span><span>壓力區：--</span><span>支撐區：--</span><span>成交均價：--</span>
+        </div>
+        <div class="kl-draw-hint" id="drawHint">畫線僅本頁有效，不存檔；切換週期或重新載入會清除。</div>
+        <div class="panel-note">顯示最近 120 根。均線與布林通道由目前週期的收盤價本機計算（週K／月K 無後端均線序列）。壓力／支撐為近 60 根最高／最低價，成交均價為 20 根 VWAP。</div>
+      </article>
+
+      <article class="panel" aria-label="ATR 副圖">
+        <div class="panel-head"><span class="panel-no">39a</span><h2>ATR（平均真實波幅）</h2><span class="panel-sub">14 · Wilder 平滑</span></div>
+        <div class="sub-val" id="atrVal">--</div>
+        <canvas id="atrChart" height="140"></canvas>
+        <div class="sub-range" id="atrRange">--</div>
+        <div class="panel-note">ATR(14) 衡量波動幅度（Wilder 平滑版，與總覽 02 簡單平均版口徑不同）。數值越大代表當期波動越大。</div>
+      </article>
+
+      <article class="panel" aria-label="OBV 副圖">
+        <div class="panel-head"><span class="panel-no">39b</span><h2>OBV（能量潮）</h2><span class="panel-sub">累積成交量 · 單位：張</span></div>
+        <div class="sub-val" id="obvVal">--</div>
+        <canvas id="obvChart" height="140"></canvas>
+        <div class="sub-range" id="obvRange">--</div>
+        <div class="panel-note">OBV＝累積量：收漲日加量、收跌日減量。只看走勢方向與轉折，不看絕對值（絕對值取決於累積起點）。</div>
+      </article>
+
+      <article class="panel" aria-label="DMI 副圖">
+        <div class="panel-head"><span class="panel-no">39c</span><h2>DMI（趨向指標）</h2><span class="panel-sub">+DI / -DI / ADX · 14</span></div>
+        <div class="sub-val" id="dmiVal">--</div>
+        <canvas id="dmiChart" height="140"></canvas>
+        <div class="chart-legend">
+          <span><i class="lg-pdi"></i>+DI（紅）</span><span><i class="lg-mdi"></i>-DI（綠）</span><span><i class="lg-adx"></i>ADX（黃虛線）</span>
+        </div>
+        <div class="sub-range" id="dmiRange">--</div>
+        <div class="panel-note">+DI 在 -DI 之上偏多、反之偏空；ADX 衡量趨勢強度（一般以 25 為強弱分界參考）。月K 僅 14 根，DMI 需 15 根以上，故顯示資料不足。</div>
+      </article>
+
+      <article class="panel" aria-label="乖離率副圖">
+        <div class="panel-head"><span class="panel-no">39d</span><h2>乖離率</h2><span class="panel-sub">收盤 vs MA5 / MA10 / MA20</span></div>
+        <div class="sub-val" id="biasVal">--</div>
+        <canvas id="biasChart" height="140"></canvas>
+        <div class="chart-legend">
+          <span><i class="lg-ma5"></i>乖離 5 日</span><span><i class="lg-ma10"></i>乖離 10 日</span><span><i class="lg-ma20"></i>乖離 20 日</span>
+        </div>
+        <div class="sub-range" id="biasRange">--</div>
+        <div class="panel-note">乖離率＝(收盤－MA)／MA×100%。正值在均線上方、負值在下方；偏離過大常伴隨拉回，僅供參考、非買賣訊號。</div>
+      </article>
+
+      <article class="panel panel-wide" aria-label="K 線型態辨識">
+        <div class="panel-head"><span class="panel-no">39e</span><h2>K 線型態辨識</h2><span class="panel-sub">規則版 · 僅辨形狀，不預測漲跌</span></div>
+        <div class="pat-list" id="patternList"><div class="pat-empty">載入中…</div></div>
+        <div class="panel-note" id="patternCount">--</div>
+        <div class="panel-note">辨識規則（見 REPORT.md）：錘子／倒錘子（影線 ≥ 2 倍實體）、十字星（實體 ≤ 10% 振幅）、看漲／看跌吞沒、烏雲蓋頂／刺透（收盤破前日實體中點）、晨星／暮星（三根組合）。型態只描述當根 K 線形狀，不代表未來走勢；多／空標籤是型態慣用解讀，不是建議。</div>
+      </article>
+
+      <article class="panel panel-wide" aria-label="開發中">
+        <div class="panel-head"><span class="panel-no">39f</span><h2>開發中</h2><span class="panel-sub">原版有、我方無來源的功能</span></div>
+        <div class="missing-box">
+          <div class="missing-title">預測路徑圖 — 資料不足</div>
+          <p>原版截圖 OCR 碎片出現「預測路徑圖」一詞（未經畫面實查確認），疑似為價格路徑預測面板。我方無預測模型，不編造預測路徑。</p>
+          <p>畫線目前僅支援趨勢線與水平線（本頁有效、不存檔）；原版若有其他畫線工具（如斐波那契、通道），以畫面實查為準再補。</p>
+          <p>參考對照：面板 39 的截圖未經畫面實查（facebook-cli 只回混合 OCR，逐張照片讀取 404；雲端／使用者瀏覽器實查未排上）。本頁依任務書功能清單建造，哪些與原版一致、哪些有出入，待實查後再對。詳見 REPORT.md。</p>
+        </div>
+      </article>
+    </section>
+
+    <footer class="db-foot">
+      本圖為 AI 技術分析整理，僅供參考，不構成投資建議；日資料非即時報價，請依實際成交與官方資訊為準。投資有風險，請審慎評估並自負盈虧。
+    </footer>
+  </main>
+</div>
+<div class="db-toast" id="toast" hidden></div>
+<script src="/stock-dashboard/kline/kline.js"></script>
+</body>
+</html>
