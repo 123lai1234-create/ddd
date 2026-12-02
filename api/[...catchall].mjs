@@ -10292,6 +10292,7 @@ const TABLE = [
   ["GET",  /^\/macro_yield2y_history\/?$/,   macroYield2yHistory],
 
   ["POST", /^\/markers\/record\/?$/,         markersRecord],
+  ["POST", /^\/markers-record\/?$/,         markersRecord],
   ["GET",  /^\/markers\/history\/?$/,        markersHistory],
   // 2026-08-31 fix: 前端 marker_history.html batchScan() 用 POST，所以改 POST 註冊
   ["POST", /^\/markers\/batch_scan\/?$/,     markersBatchScan],
