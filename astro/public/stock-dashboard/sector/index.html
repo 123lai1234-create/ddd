@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台股 AI 儀表板 · 產業星鏈 · 不說</title>
+<meta name="description" content="台股 AI 儀表板產業星鏈：全市場 137 檔星圖、市場總覽與對照表。API 無產業欄位，本頁為全市場對照。資料來自 Vercel 後端／Neon 日K。">
+<link rel="stylesheet" href="/stock-dashboard/style.css">
+</head>
+<body>
+<div class="db db-sector" id="app">
+  <aside class="db-side">
+    <div class="db-brand">
+      <div class="db-brand-name">台股 AI</div>
+      <div class="db-brand-sub">主力判讀台 · STOCK RADAR</div>
+    </div>
+    <nav class="db-nav" id="sideNav" aria-label="儀表板區段">
+      <button type="button" class="db-nav-item" data-sec="overview">總覽</button>
+      <button type="button" class="db-nav-item" data-sec="momentum">主力動能</button>
+      <button type="button" class="db-nav-item" data-sec="kline">K線工作台</button>
+      <button type="button" class="db-nav-item active" data-sec="sector">產業星鏈</button>
+      <button type="button" class="db-nav-item" data-sec="fundamental" disabled>基本面 <span class="db-tag">開發中</span></button>
+      <button type="button" class="db-nav-item" data-sec="valuation" disabled>財報估值 <span class="db-tag">開發中</span></button>
+      <button type="button" class="db-nav-item" data-sec="news" disabled>新聞情緒 <span class="db-tag">開發中</span></button>
+      <button type="button" class="db-nav-item" data-sec="others" disabled>其他 <span class="db-tag">開發中</span></button>
+    </nav>
+    <div class="db-side-foot">資料來源：日K Vercel 後端／Neon；同業各 90 日<br>本站不說 · 台股 AI 儀表板</div>
+  </aside>
+
+  <main class="db-main">
+    <header class="db-top">
+      <h1>台股 AI 儀表板 · 產業星鏈</h1>
+      <div class="db-ticker">
+        <input id="tickerInput" type="text" inputmode="numeric" autocomplete="off" maxlength="6" value="2330" aria-label="股票代號">
+        <span id="tickerName" class="db-ticker-name"></span>
+        <button id="analyzeBtn" type="button">分析</button>
+      </div>
+      <div class="db-src">資料來源：日K Vercel 後端／Neon；同業各 90 日</div>
+    </header>
+
+    <div id="statusLine" class="db-status" role="status">載入中…</div>
+
+    <section class="db-kpis" id="kpis" aria-label="關鍵指標">
+      <div class="kpi"><div class="kpi-label">今日收盤價</div><div class="kpi-value" id="kpiClose">--</div></div>
+      <div class="kpi"><div class="kpi-label">今日漲跌</div><div class="kpi-value" id="kpiChange">--</div></div>
+      <div class="kpi"><div class="kpi-label">今日漲幅</div><div class="kpi-value" id="kpiChangePct">--</div></div>
+      <div class="kpi"><div class="kpi-label">成交量（張）</div><div class="kpi-value" id="kpiVol">--</div></div>
+      <div class="kpi"><div class="kpi-label">開盤</div><div class="kpi-value" id="kpiOpen">--</div></div>
+      <div class="kpi"><div class="kpi-label">最高</div><div class="kpi-value" id="kpiHigh">--</div></div>
+      <div class="kpi"><div class="kpi-label">最低</div><div class="kpi-value" id="kpiLow">--</div></div>
+      <div class="kpi"><div class="kpi-label">最新交易日</div><div class="kpi-value" id="kpiDate">--</div></div>
+      <div class="kpi"><div class="kpi-label">資料筆數</div><div class="kpi-value" id="kpiCount">--</div></div>
+    </section>
+
+    <section class="db-panels">
+      <article class="panel panel-k" aria-label="產業星圖">
+        <div class="panel-head"><span class="panel-no">19</span><h2>產業星圖</h2><span class="panel-sub">全市場 137 檔 · X＝20 日漲幅 · Y＝20 日均量</span></div>
+        <div class="sub-val" id="peerProgress">同業資料載入中…</div>
+        <canvas id="starChart" height="380"></canvas>
+        <div class="chart-legend">
+          <span><i class="lg-star-sel"></i>選定股（金色）</span><span><i class="lg-star-up"></i>上漲（紅）</span><span><i class="lg-star-down"></i>下跌（綠）</span><span><i class="lg-chain"></i>星鏈（20 日漲幅最接近的 5 檔）</span>
+        </div>
+        <div class="panel-note" id="starNote">--</div>
+        <div class="panel-note">星圖以 20 日漲幅為橫軸、20 日均量（對數）為縱軸，星星大小代表最新成交量。API 沒有產業／類股欄位，本頁不編造類股分組，星圖與對照表是全市場對照，不是同業比較；產業歸屬見面板 19c。</div>
+      </article>
+
+      <article class="panel" aria-label="市場總覽">
+        <div class="panel-head"><span class="panel-no">19a</span><h2>市場總覽</h2><span class="panel-sub">近 20 個交易日 · 全市場</span></div>
+        <div class="chip-nets">
+          <div class="chip-net"><div class="chip-net-label">市場 20 日平均漲幅</div><div class="chip-net-val" id="mktMean">--</div></div>
+          <div class="chip-net"><div class="chip-net-label">市場 20 日中位數漲幅</div><div class="chip-net-val" id="mktMedian">--</div></div>
+          <div class="chip-net"><div class="chip-net-label">上漲／下跌檔數</div><div class="chip-net-val" id="mktUpDown">--</div></div>
+          <div class="chip-net"><div class="chip-net-label">市場總成交量（張）</div><div class="chip-net-val" id="mktVol">--</div></div>
+          <div class="chip-net"><div class="chip-net-label">選定股 20 日漲幅</div><div class="chip-net-val" id="mktSelChg">--</div></div>
+          <div class="chip-net"><div class="chip-net-label">選定股 20 日漲幅排名</div><div class="chip-net-val" id="mktSelRank">--</div></div>
+        </div>
+        <div class="panel-note" id="mktNote">--</div>
+        <div class="panel-note">平均與中位數為全市場 20 日漲幅的算術平均與中位數；總成交量為各檔最新一日成交量加總（張）。</div>
+      </article>
+
+      <article class="panel" aria-label="產業歸屬">
+        <div class="panel-head"><span class="panel-no">19c</span><h2>產業歸屬</h2><span class="panel-sub">類股／產業別</span></div>
+        <div class="missing-box">
+          <div class="missing-title">產業／類股 — 資料不足</div>
+          <p>股票清單（/api/stocks）與個股日K（/api/stock/&lt;代號&gt;）都沒有產業／類股欄位，無法判斷選定股屬於哪個產業、也無法列出真正的同業。本頁不編造類股分組。</p>
+          <p>星圖（19）與對照表（19b）是「全市場對照」：把選定股放在 137 檔全市場裡比 20 日漲幅與量，不是同業比較。</p>
+          <p>要做真正的產業星鏈，需先補產業分類資料來源（例如 FinMind 個股基本資料或 TWSE 產業別），再按產業分組。</p>
+        </div>
+      </article>
+
+      <article class="panel panel-wide" aria-label="全市場對照表">
+        <div class="panel-head"><span class="panel-no">19b</span><h2>全市場對照表</h2><span class="panel-sub">依 20 日漲幅排序 · 137 檔</span></div>
+        <div class="peer-wrap">
+          <table class="peer-table">
+            <thead><tr><th>排名</th><th>代號</th><th>名稱</th><th>收盤</th><th>20 日漲幅</th><th>60 日漲幅</th><th>成交量（張）</th><th>20 日均量（張）</th></tr></thead>
+            <tbody id="peerBody"><tr><td colspan="8" class="peer-empty">同業資料載入中…</td></tr></tbody>
+          </table>
+        </div>
+        <div class="panel-note" id="peerCount">共 0 檔</div>
+        <div class="panel-note">20 日漲幅＝（最新收盤／20 個交易日前收盤－1）×100%；60 日漲幅同理（需 61 根收盤價）。清單中有 2 檔中文名就是代號本身（1234、5347），API 未提供中文名。</div>
+      </article>
+    </section>
+
+    <footer class="db-foot">
+      本圖為 AI 技術分析整理，僅供參考，不構成投資建議；日資料非即時報價，請依實際成交與官方資訊為準。投資有風險，請審慎評估並自負盈虧。
+    </footer>
+  </main>
+</div>
+<div class="db-toast" id="toast" hidden></div>
+<script src="/stock-dashboard/sector/sector.js"></script>
+</body>
+</html>

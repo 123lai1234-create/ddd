@@ -306,3 +306,32 @@ body {
 .pat-name { font-size: 14px; font-weight: 800; }
 .pat-note { font-size: 12px; color: #8f8fc0; }
 .pat-empty { font-size: 13px; color: #8a8ab0; padding: 8px 2px; }
+
+/* ---- 產業星鏈（面板 19） ---- */
+.chart-legend .lg-star-sel { background: #ffd166; height: 8px; border-radius: 50%; }
+.chart-legend .lg-star-up { background: #ff5b5b; height: 8px; border-radius: 50%; }
+.chart-legend .lg-star-down { background: #2fbf71; height: 8px; border-radius: 50%; }
+.chart-legend .lg-chain { background: rgba(255, 209, 102, .55); }
+.peer-wrap { max-height: 440px; overflow: auto; border: 1px solid #2b2b55; border-radius: 10px; }
+.peer-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.peer-table th, .peer-table td { padding: 7px 10px; text-align: right; white-space: nowrap; }
+.peer-table th:nth-child(2), .peer-table td:nth-child(2),
+.peer-table th:nth-child(3), .peer-table td:nth-child(3) { text-align: left; }
+.peer-table thead th {
+  position: sticky; top: 0; z-index: 1;
+  background: #26264a; color: #bdbdf0; font-size: 12px; border-bottom: 1px solid #3a3a66;
+}
+.peer-table tbody tr { border-bottom: 1px solid #26264a; }
+.peer-table tbody tr:last-child { border-bottom: 0; }
+.peer-table tr.peer-sel { background: #2c2c5e; font-weight: 700; }
+.peer-table tr.peer-sel td { color: #fff; }
+.peer-up { color: #ff6b6b; }
+.peer-down { color: #3ecf6e; }
+.peer-empty { text-align: center !important; color: #8a8ab0; padding: 16px 10px !important; }
+/* 對照表 8 欄 nowrap 的 min-content 約 670px：grid 軌道 1fr 的最小值是 auto（取內容最小寬），
+   手機版會把軌道連同 viewport 一起撐寬。讓軌道與項目可縮到 0，表格改在 .peer-wrap 內橫向捲動。 */
+.db-sector .panel { min-width: 0; }
+.db-sector .db-panels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 820px) {
+  .db-sector .db-panels { grid-template-columns: minmax(0, 1fr); }
+}
