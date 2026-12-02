@@ -39,8 +39,16 @@ for i in range(0, len(codes), 10):
         continue
     for q in data.get("msgArray",[]):
         try:
-            price=Decimal(q["z"])
-            stamp=datetime.datetime.strptime(q["d"]+q["t"],"%Y%m%d%H:%M:%S").replace(tzinfo=datetime.timezone(datetime.timedelta(hours=8)))
+            price_text, trade_time = q.get("z"), q["t"]
+            if price_text in (None, "", "-"):
+                trade = q.get("trade") or {}
+                price_text, trade_time = trade.get("z"), trade.get("t")
+            if not price_text or not trade_time:
+                continue
+            price = Decimal(price_text)
+            stamp = datetime.datetime.strptime(q["d"] + trade_time, "%Y%m%d%H:%M:%S").replace(
+                tzinfo=datetime.timezone(datetime.timedelta(hours=8))
+            )
             if not price.is_finite() or price<=0 or stamp.date()!=datetime.datetime.now(stamp.tzinfo).date() or q["c"] not in codes: continue
             values.append("("+lit(q["c"])+","+str(price)+","+lit(stamp.isoformat())+")")
         except (KeyError,ValueError,ArithmeticError): continue
