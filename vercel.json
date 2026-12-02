@@ -76,6 +76,10 @@
                     {
                         "source": "/api/admin/load/institutional",
                         "destination": "/api/admin-load-institutional"
+                    },
+                    {
+                        "source": "/api/admin/load/macro_news",
+                        "destination": "/api/admin-load-macro-news"
                     }
                 ],
     "redirects":  [

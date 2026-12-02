@@ -10424,6 +10424,8 @@ const TABLE = [
   ["POST", /^\/admin\/load\/macro_fred\/?$/,    loadMacroFred],
   ["GET",  /^\/admin\/load\/macro_news\/?$/,    loadMacroNews],
   ["POST", /^\/admin\/load\/macro_news\/?$/,    loadMacroNews],
+  ["GET",  /^\/admin-load-macro-news\/?$/, loadMacroNews],
+  ["POST", /^\/admin-load-macro-news\/?$/, loadMacroNews],
   ["GET",  /^\/admin\/load\/index_institutional\/?$/, loadIndexInstitutional],
   ["POST", /^\/admin\/load\/index_institutional\/?$/, loadIndexInstitutional],
   ["GET",  /^\/admin\/load\/markers\/?$/,       loadMarkers],
