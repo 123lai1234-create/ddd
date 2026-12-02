@@ -11,8 +11,8 @@
  *     （2026-12-02 重抓 339 則後庫已新鮮；寫死會在重抓後與橫幅矛盾）。
  *   - /api/news/<代號> 在 Vercel 是平台 404（多段路徑無 rewrite）；本頁改抓單段
  *     /api/news 再本機過濾，結果比該端點的 query_term 比對更完整。
- *   - loader 查詢清單目前僅「台積電 2330」為個股查詢；其餘個股只靠大盤新聞標題
- *     偶然提及（聯發科 5 則、鴻海 0 則）。summary_text 為 RSS 連結雜訊，不顯示。
+ *   - loader 查詢清單已有 3 個個股查詢（台積電 2330、聯發科 2454、鴻海 2317，
+ *     2026-12-02 加）；其餘個股只靠大盤新聞標題偶然提及。summary_text 為 RSS 連結雜訊，不顯示。
  * 測試覆寫（僅供本機驗證）：?api=<API base>&stocksApi=<Vercel base>。
  * 規則：個股不 fallback Yahoo；回應須 d.code === ticker 且 count > 0（stock）；
  * 不編數字、不寫死標題。
@@ -249,7 +249,7 @@
     if (state.news) {
       $('nwLimits').textContent = '資料限制：新聞來自 knowledge_library（Google News RSS 由 loadMacroNews 抓回），本次載入 ' + all.length + ' 則' +
         (fetched ? '、最後抓取 ' + fetched.slice(0, 10) + (days == null ? '' : '（距今約 ' + days + ' 天）') : '、抓取時間不明') +
-        '；個股相關以標題或查詢詞含代號／中文名為準，loader 的查詢清單目前僅「台積電 2330」為個股查詢，其餘個股只靠台股大盤新聞標題偶然提及，覆蓋很薄。要新鮮的個股新聞，需重觸發 /api/admin/load/macro_news 並把個股查詢加入 loader 清單。另：/api/news/<代號> 在 Vercel 是平台 404（多段路徑無 rewrite），本頁改抓單段 /api/news 再本機過濾，結果比該端點的 query_term 比對更完整。';
+        '；個股相關以標題或查詢詞含代號／中文名為準，loader 的查詢清單已有 3 個個股查詢（台積電 2330、聯發科 2454、鴻海 2317），其餘個股只靠台股大盤新聞標題偶然提及，覆蓋較薄。要新鮮的個股新聞，需重觸發 /api/admin/load/macro_news。另：/api/news/<代號> 在 Vercel 是平台 404（多段路徑無 rewrite），本頁改抓單段 /api/news 再本機過濾，結果比該端點的 query_term 比對更完整。';
     }
     var set = function (id, txt, cls) {
       var el = $(id);
@@ -282,7 +282,7 @@
     set('nwJudge', judge, judge === '利多' ? 'up' : judge === '利空' ? 'down' : '');
     if (!rows.length) {
       bar.innerHTML = '<div class="news-bar-empty">無相關新聞</div>';
-      list.innerHTML = '<li class="peer-empty">此股票在新聞庫內無相關新聞（標題或查詢詞未提及代號／中文名）。新聞庫查詢清單目前僅「台積電 2330」為個股查詢，其餘個股覆蓋很薄；要補覆蓋需把個股查詢加入 loader 清單並重抓。</li>';
+      list.innerHTML = '<li class="peer-empty">此股票在新聞庫內無相關新聞（標題或查詢詞未提及代號／中文名）。新聞庫查詢清單已有 3 個個股查詢（台積電 2330、聯發科 2454、鴻海 2317），其餘個股覆蓋較薄；要補覆蓋需把個股查詢加入 loader 清單並重抓。</li>';
       $('nwNote').textContent = '相關新聞 0 則：標題或查詢詞皆未提及 ' + state.code + '／' + (state.name || state.code) + '，情緒無法判讀。';
       return;
     }
