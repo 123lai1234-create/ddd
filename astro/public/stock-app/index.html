@@ -2271,9 +2271,21 @@ var rollingLowLine=null;  // ⚡ V4 爆量低點（持有期最大量 K 的 Low�
 var _baseMarkers=[], _eventMarkers=[], _eventsReqCode=null;
 var _showEventMarkers = true;  // 預設顯示，可由 #btnEventToggle 切換
 var _macdDivMarkers = [];      // MACD 背離在主圖的 marker（MACD 關閉時清空）
+// 2026-12-02: 事件標籤縮短，免得被右側價格軸截斷（輕量圖表內建 marker 文字置中在
+// 最後一根 K 線上，右半會伸進價格軸）。只縮圖上顯示的文字，_eventMarkers 原文不動，
+// 免得 recordMarkersToDB 把短文字寫回 DB、又生出新 rows。
+function shortEventLabel(txt){
+  var s = String(txt || "").replace(/\([^)]*\)/g, "").replace(/\s+/g, " ").trim(); // 先拿掉括號價錢
+  var m = s.match(/^距\s*\d+\s*日高\s*([\d.]+)%\s*,\s*跌破\s*(MA\d+)$/);
+  if (m) return "跌破 " + m[2] + " " + m[1] + "%";
+  m = s.match(/^站上三均線\s*\+\s*\d+日\/\d+日漲幅\s*([\d.]+)%\/([\d.]+)%$/);
+  if (m) return "站上三均線 +" + m[1] + "%";
+  return s; // 其他形狀：只拿掉括號價錢
+}
 function _mergeAndSetMarkers(){
   if (!candleSeries) return;
   var ev = _showEventMarkers ? (_eventMarkers||[]) : [];
+  ev = ev.map(function(m){ var c = Object.assign({}, m); c.text = shortEventLabel(m.text || ""); return c; });
   var all = (_baseMarkers||[]).concat(ev).concat(_macdDivMarkers||[]);
   // ★ 防禦：marker.time 必填（UTCTimestamp number 或 BusinessDay 物件），缺/格式錯就丟掉
   all = all.filter(function(m){
