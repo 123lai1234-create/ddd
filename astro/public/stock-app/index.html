@@ -8008,8 +8008,7 @@ function showTradeDetail() {
       if (isTradingHours()) {
         clearInterval(_waitForOpenInterval);
         _waitForOpenInterval = null;
-        console.log("[監控] 進入交易時段，自動啟動監控");
-        _startMonitorIfNotRunning();
+        autoStartIntradayMonitor();
       }
     }, 60000);
   }
@@ -8035,135 +8034,70 @@ function showTradeDetail() {
     }
   }
 
-  /**
-   * 自動啟動盤中監控（頁面載入時呼叫）
-   * 後端旗標決定按鈕外觀；前端僅在交易時段啟動輪詢顯示即時訊號。
-   */
-  function autoStartIntradayMonitor() {
-    fetch("/api/intraday_scan/status")
-      .then(function(r) { return r.json(); })
-      .then(function(data) {
-        if (data && data.source === "stub") {
-          var btn = document.getElementById("btnIntradayMonitor");
-          if (btn) {
-            btn.textContent = "📡 盤中掃描服務暫停";
-            btn.disabled = true;
-          }
-          return;
-        }
-        var enabled = !!(data && data.enabled);
-        _applyIntradayMonitorButton(enabled);
+  var intradayApi = "https://donttalk.vercel.app/api";
+  var shownIntradaySignals = new Map();
 
-        if (enabled && isTradingHours()) {
+  function autoStartIntradayMonitor() {
+    fetch(intradayApi + "/intraday_status")
+      .then(function(response) {
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        return response.json();
+      })
+      .then(function(data) {
+        if (data.enabled && isTradingHours()) {
           _startMonitorIfNotRunning();
-        } else if (enabled) {
-          console.log("[監控] 後端已啟用，等待開盤自動輪詢...");
-          _scheduleNextCheck();
         } else {
-          console.log("[監控] 後端已手動停用，盤中即時掃描將不執行");
+          var btn = document.getElementById("btnIntradayMonitor");
+          if (btn) btn.textContent = "🕐 等待有效盤中報價";
+          _scheduleNextCheck();
         }
       })
-      .catch(function(e) {
-        console.error("[監控] 取得後端狀態失敗:", e);
+      .catch(function(error) {
+        console.error("[監控] 取得後端狀態失敗:", error);
         var btn = document.getElementById("btnIntradayMonitor");
         if (btn) btn.textContent = "📡 無法取得盤中監控狀態";
+        _scheduleNextCheck();
       });
   }
 
-
-  /**
-   * 手動切換按鈕：同步呼叫後端 API（DB 旗標，跨裝置一致）
-   * - 先讀 /status 拿到真實後端狀態，再決定要切到 ON/OFF（避免跨裝置 UI 漂移）
-   * - 需密碼（STOCK_MANAGE_PASSWORD），跟新增/刪股票同一把
-   * 後端 OFF 時：cron 不掃、不寄信；前端輪詢也一併停止
-   * 後端 ON 時：cron 恢復；交易時段內前端也立刻開始輪詢
-   */
   function toggleIntradayMonitor() {
-    var btn = document.getElementById("btnIntradayMonitor");
-    if (!btn) return;
-
-    btn.disabled = true;
-    // 先拉一次 /status 確認真實狀態（避免依賴 UI 推算造成方向錯誤）
-    fetch("/api/intraday_scan/status")
-      .then(function(r) { return r.json(); })
-      .then(function(s) {
-        if (s && s.source === "stub") {
-          btn.textContent = "📡 盤中掃描服務暫停";
-          return null;
-        }
-        var currentEnabled = !!(s && s.enabled);
-        var nextEnabled = !currentEnabled;
-
-        var pwd = prompt(
-          (nextEnabled ? "啟用" : "停用") + "盤中即時掃描\n請輸入管理密碼："
-        );
-        if (pwd === null || pwd === "") {
-          btn.disabled = false;
-          return null;
-        }
-
-        return fetch("/api/intraday_scan/toggle", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ password: pwd, enabled: nextEnabled })
-        });
-      })
-      .then(function(r) { return r ? r.json() : null; })
-      .then(function(data) {
-        if (data === null) return;  // 使用者取消密碼輸入
-        btn.disabled = false;
-        if (!data || data.status !== "ok") {
-          showToast("❌ 切換失敗：" + ((data && data.message) || "未知錯誤"), "sell");
-          return;
-        }
-        var enabled = !!data.enabled;
-        _applyIntradayMonitorButton(enabled);
-
-        if (enabled) {
-          if (isTradingHours()) {
-            _startMonitorIfNotRunning();
-          } else {
-            _scheduleNextCheck();
-          }
-          showToast("✅ 盤中即時掃描已啟用（後端 cron 將自動寄信）", "buy");
-        } else {
-          // 停止前端輪詢
-          if (intradayMonitorInterval) {
-            clearInterval(intradayMonitorInterval);
-            intradayMonitorInterval = null;
-          }
-          if (_waitForOpenInterval) {
-            clearInterval(_waitForOpenInterval);
-            _waitForOpenInterval = null;
-          }
-          showToast("⏸ 已停用盤中即時掃描（後端 cron 將不寄信）", "info");
-        }
-      })
-      .catch(function(e) {
-        btn.disabled = false;
-        console.error("[監控] 切換 API 失敗:", e);
-        showToast("❌ 切換失敗，請稍後重試", "sell");
-      });
+    if (intradayMonitorInterval) {
+      clearInterval(intradayMonitorInterval);
+      intradayMonitorInterval = null;
+      localStorage.removeItem("intradayMonitorEnabled");
+      _applyIntradayMonitorButton(false);
+      return;
+    }
+    if (_waitForOpenInterval) {
+      clearInterval(_waitForOpenInterval);
+      _waitForOpenInterval = null;
+    }
+    autoStartIntradayMonitor();
   }
 
   function checkIntradaySignal(code) {
-    fetch("/api/intraday_check/" + code)
-      .then(function(r) { return r.json(); })
-      .then(function(data) {
-        if (data.error) return;
-        var intraday = data.signals.intraday || {};
-        for (var key in intraday) {
-          var sig = intraday[key];
-          if (sig.triggered) {
-            var type = sig.message.indexOf("買") >= 0 ? "buy" : "sell";
-            showToast("⚡ " + sig.message + " (" + data.current_price + ")", type);
-          }
-        }
-        if (data.current_price) {
-          document.getElementById("chartPrice").textContent = data.current_price;
-        }
+    fetch(intradayApi + "/intraday_quote?code=" + encodeURIComponent(code))
+      .then(function(response) {
+        if (response.status === 404) return null;
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        return response.json();
       })
-      .catch(function(e) { console.error("盤中檢查失敗:", e); });
+      .then(function(data) {
+        if (!data || data.stale || code !== currentCode) return;
+        document.getElementById("chartPrice").textContent = data.current_price;
+        var date = new Date(data.quoted_at).toLocaleDateString("en-CA", {timeZone: "Asia/Taipei"});
+        Object.entries(data.signals.intraday).forEach(function(entry) {
+          var key = code + ":" + entry[0];
+          var signal = entry[1];
+          if (!signal.triggered) {
+            shownIntradaySignals.delete(key);
+          } else if (shownIntradaySignals.get(key) !== date) {
+            shownIntradaySignals.set(key, date);
+            showToast("⚡ " + signal.message + " (" + data.current_price + ")", entry[0].endsWith("_buy") ? "buy" : "sell");
+          }
+        });
+      })
+      .catch(function(error) { console.error("盤中檢查失敗:", error); });
   }
 
 
