@@ -3799,10 +3799,11 @@ async function conferenceByCode(request, code) {
        FROM knowledge_library
        WHERE record_type IN ('conference','earnings','research')
          AND query_term LIKE '%' || $1 || '%'
-       ORDER BY fetched_at DESC NULLS LAST LIMIT 30`,
-      [code]
+         AND COALESCE(published_at, fetched_at)::date BETWEEN CURRENT_DATE - ($2::int - 1) AND CURRENT_DATE
+       ORDER BY COALESCE(published_at, fetched_at) DESC LIMIT 30`,
+      [code, days]
     );
-    let data = rows.map((r) => ({
+    const data = rows.map((r) => ({
       meeting_date: r.published_at ? String(r.published_at).slice(0, 10) : (r.fetched_at ? String(r.fetched_at).slice(0, 10) : ""),
       meeting_time: "",
       location: "",
@@ -3811,23 +3812,6 @@ async function conferenceByCode(request, code) {
       url: r.record_url,
       source: "knowledge_library",
     }));
-
-    // Fallback: synthesize from sample data if DB returned 0 records.
-    if (data.length === 0) {
-      const match = SAMPLE_CONFERENCES.find((s) => s.code === code);
-      if (match) {
-        const enriched = _enrichSample(match);
-        data = [{
-          meeting_date: enriched.meeting_date,
-          meeting_time: enriched.meeting_time,
-          location: enriched.location,
-          ai: { sentiment: enriched.ai.sentiment, summary: enriched.ai.summary },
-          title: enriched.subject,
-          url: null,
-          source: "sample",
-        }];
-      }
-    }
 
     return json({ ok: true, source: data[0]?.source || "db", count: data.length, data, conferences: data, items: data, code, days });
   } catch (e) {
@@ -3926,7 +3910,8 @@ async function institutionalImpl(request, code) {
                FROM institutional`;
     const params = [];
     if (code) { params.push(code); sql += ` WHERE symbol = $${params.length}`; }
-    sql += ` ORDER BY trade_date DESC LIMIT ${code ? "60" : "500"}`;
+    const days = Math.min(60, Math.max(1, parseInt(urlOf(request).searchParams.get("days"), 10) || 60));
+    sql += ` ORDER BY trade_date DESC LIMIT ${code ? days : 500}`;
     const { rows } = await q(sql, params);
     // Frontend (etf.html / index.html renderInstitutional) wants:
     //   data.foreign: [{date, net, buy, sell, symbol}]
@@ -10294,6 +10279,7 @@ const TABLE = [
   ["POST", /^\/markers\/record\/?$/,         markersRecord],
   ["POST", /^\/markers-record\/?$/,         markersRecord],
   ["GET",  /^\/markers\/history\/?$/,        markersHistory],
+  ["GET",  /^\/markers-history\/?$/,        markersHistory],
   // 2026-08-31 fix: 前端 marker_history.html batchScan() 用 POST，所以改 POST 註冊
   ["POST", /^\/markers\/batch_scan\/?$/,     markersBatchScan],
   // 2026-08-31 fix: 前端 pollBatch() 打 /batch_scan/status/<taskId>，regex 要抓 task id 才能 match
