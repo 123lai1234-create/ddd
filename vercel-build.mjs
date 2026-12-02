@@ -61,11 +61,18 @@ const EXCLUDE = [
     // 站台音檔走 jsDelivr CDN（tracks.json 的 url 欄位），歌詞已內嵌在 tracks.json
     // 的 lyricsTimed —— 本地副本不需要部署。
     (rel) => /^music\/[^/]*\.(?:mp3|txt|lrc)$/.test(rel),
+    // 歌詞合輯 PDF（music/lyric-book.pdf，5.2MB）改走 jsDelivr（vercel.json redirect），
+    // 本地副本不需要部署。2026-12-02：部署瘦身（101MB → 80MB 以下）。
+    (rel) => rel === 'music/lyric-book.pdf',
     // 歌曲歌詞卡圖（music/cards/，53MB）改走 jsDelivr，頁面已改吃 CDN 連結 ——
     // 本地副本不需要部署。2026-11-26：排除後 dist 仍有 149.5MB，超過 Vercel Hobby
     // 100MB 上限，部署靜默掉檔（demo_notebook.ipynb ×3、pagefind zh-tw 13 檔）；
     // 移出 cards 後約 96.5MB。
     (rel) => rel.startsWith('music/cards/'),
+    // 2026-12-02：靜態站已全數在 Cloudflare Pages（donttalk.pages.dev），
+    // Vercel 只留 API 後端 —— 部署輸出不再包含任何靜態檔（只剩 api/ functions）。
+    // 此規則只影響 Vercel；Cloudflare 部署流程在前面就已 return，不受影響。
+    (rel) => true,
 ];
 
 if (process.env.GITHUB_WORKFLOW === 'Deploy to Cloudflare Pages' || process.env.DEPLOY_TARGET === 'cloudflare') {

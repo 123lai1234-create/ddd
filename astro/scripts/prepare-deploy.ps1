@@ -75,6 +75,11 @@ EXCLUDE = [
     'music/*.txt',               # legacy plain-text lyrics
     'music/*.lrc',               # timed lyrics are embedded in tracks.json (lyricsTimed field)
     'music/cards/**/*.jpg',      # song lyric-card images now served from jsDelivr (see vercel-build.mjs)
+    'music/lyric-book.pdf',      # lyric-book PDF now served from jsDelivr via vercel.json redirect (2026-12-02 deploy slimming)
+    # 2026-12-02: static site is fully on Cloudflare Pages; Vercel keeps only the
+    # API backend, so the prebuilt output excludes all static files (same as
+    # vercel-build.mjs catch-all). Keep both EXCLUDE lists in sync.
+    '**/*',
 ]
 
 def to_re(p):
