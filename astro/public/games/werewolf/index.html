@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>狼人殺上帝助手｜天黑請閉眼</title>
+<meta name="description" content="狼人殺上帝（主持人）助手：12 人局、12 種板子，夜晚流程一步一步帶，守護解藥毒藥、投票放逐、屠邊勝負全都幫你記。純前端、免登入，進行中的局存在你的瀏覽器裡。" />
+<meta name="theme-color" content="#0a0f1e" />
+<!-- 無尾斜線網址也會由 Vercel 回 index.html，沒有 base 時 ./style.css、./game.js
+     會被解析到 /games/ 下 404。跟農場同一招：base 釘死在遊戲資料夾。 -->
+<base href="/games/werewolf/" />
+<link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+<div class="ww-app" id="app">
+  <header class="ww-top">
+    <button class="ww-title" id="titleBtn" type="button" aria-label="狼人殺上帝助手 回首頁">
+      <span class="ww-title-icon">🌙🐺</span>
+      <span class="ww-title-name">狼人殺上帝助手</span>
+    </button>
+    <div class="ww-top-btns">
+      <button class="ww-icon-btn" id="logBtn" type="button" aria-label="對局紀錄">📜</button>
+      <button class="ww-icon-btn" id="helpBtn" type="button" aria-label="玩法說明">❓</button>
+      <button class="ww-icon-btn" id="homeBtn" type="button" aria-label="回首頁">🏠</button>
+    </div>
+  </header>
+  <main class="ww-main" id="main"></main>
+  <footer class="ww-foot">純前端小工具，不連網、不存帳號。上帝看到的全部身分，只留在你這台裝置。</footer>
+</div>
+
+<div class="ww-modal-root" id="modalRoot"></div>
+<div class="ww-toast" id="toast" role="status"></div>
+
+<script src="./game.js"></script>
+</body>
+</html>
