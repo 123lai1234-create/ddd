@@ -1749,18 +1749,19 @@ async function intradayScanStatus(request) {
   try {
     const { rows } = await q(`SELECT COUNT(*)::int AS quote_count,
       MAX(quoted_at) AS last_quote, MAX(fetched_at) AS last_run,
-      COUNT(*) FILTER (WHERE quoted_at >= now() - interval '30 minutes')::int AS fresh_count
+      COUNT(*) FILTER (WHERE quoted_at >= now() - interval '20 minutes' AND quoted_at <= now()
+        AND (quoted_at AT TIME ZONE 'Asia/Taipei')::date = (now() AT TIME ZONE 'Asia/Taipei')::date)::int AS fresh_count
       FROM market_intraday_quotes`);
     const row = rows[0] || {};
     const fresh = Number(row.fresh_count || 0);
     return json({ ok: true, enabled: fresh > 0, source: "neon_intraday_quotes",
       last_run: row.last_run || null, last_quote: row.last_quote || null,
       quote_count: Number(row.quote_count || 0), fresh_count: fresh,
-      message: fresh > 0 ? "Recent quotes available; signal scanning not verified" : "No recent quotes; market may be closed or ingestion delayed",
-      signal_scan_verified: false });
+      message: fresh > 0 ? "Recent quotes available for scan" : "No recent quotes; market may be closed or ingestion delayed",
+      strategy_configured: true });
   } catch {
     return json({ ok: false, enabled: false, source: "neon_intraday_quotes",
-      message: "Intraday quote storage unavailable", signal_scan_verified: false }, { status: 503 });
+      message: "Intraday quote storage unavailable", strategy_configured: true }, { status: 503 });
   }
 }
 async function intradayScanToggle(request) {
@@ -2229,29 +2230,6 @@ async function healthCheckHistory(request) {
   } catch (e) {
     return json({ ok: false, error: e?.message || String(e) }, { status: 500 });
   }
-}
-
-async function intradayCheck(request, code) {
-  if (!code) return json({ error: "missing code" }, { status: 400 });
-  try {
-    const { rows } = await q(
-      `SELECT close_price, change_value, trade_date
-       FROM market_price_bars WHERE symbol = $1 AND asset_type='stock' AND trade_date IS NOT NULL
-       ORDER BY trade_date DESC LIMIT 1`,
-      [code]
-    );
-    if (rows.length) {
-      const r = rows[0];
-      return json({
-        ok: true, source: "db", code,
-        current_price: Number(r.close_price),
-        change: Number(r.change_value) || 0,
-        date: toTwseStyleDate(String(r.trade_date).slice(0, 10)),
-        signals: { intraday: {} },
-      });
-    }
-  } catch {}
-  return json({ ok: true, source: "stub", code, current_price: null, signals: { intraday: {} } });
 }
 
 // ── new handlers: market_gaps, fibonacci, scan_and_email ────────────
@@ -10177,25 +10155,50 @@ async function storedStockIndicators(request) {
  return rows.length?json({ok:true,source:"db",data:rows[0]}):json({ok:false,error:"No calculated snapshot"},{status:404});
  } catch(e){return json({ok:false,error:"Indicator snapshot unavailable"},{status:503});}
 }
-async function intradayStoredStatus(request) {
- try {
- const {rows}=await q("SELECT max(quoted_at) AS last_run FROM market_intraday_quotes");
- return json({ok:true,enabled:false,source:"db",last_run:rows[0]?.last_run||null,message:"Collector activation pending"});
- } catch {return json({ok:false,enabled:false,message:"Intraday collector not initialized"},{status:503});}
+function evaluateIntradaySignals(price, completedCloses) {
+  if (completedCloses.length < 59) return null;
+  const closes = [...completedCloses, price];
+  const ma5 = sma(closes, 5);
+  const ma20 = sma(closes, 20);
+  const ma60 = sma(closes, 60);
+  return {
+    short_buy: { triggered: price > ma5 && ma5 > ma20 && ma20 > ma60, message: "短線買條件成立" },
+    bear_gate_sell: { triggered: ma20 < ma60, message: "BearGate 賣條件成立" },
+  };
 }
-async function storedIntradayQuote(request) {
- const code=new URL(request.url).searchParams.get("code")||"";
- if(!/^[0-9]{4,6}[A-Z]?$/.test(code)) return json({error:"Invalid code"},{status:400});
- try {
- const {rows}=await q("SELECT price,quoted_at, EXTRACT(EPOCH FROM (now()-quoted_at)) AS age_seconds FROM market_intraday_quotes WHERE symbol=$1",[code]);
- if(!rows.length)return json({ok:false,error:"No collected quote"},{status:404});
- const r=rows[0], fresh=Number(r.age_seconds)>=0&&Number(r.age_seconds)<=1200;
- return json({ok:true,source:"db",code,current_price:Number(r.price),quoted_at:r.quoted_at,stale:!fresh,signals:{intraday:{}},strategy_status:"not_configured"});
- }catch{return json({ok:false,error:"Quote database unavailable"},{status:503});}
+
+async function storedIntradayQuote(request, routeCode) {
+  const code = routeCode || new URL(request.url).searchParams.get("code") || "";
+  if (!/^[0-9]{4,6}[A-Z]?$/.test(code)) return json({ error: "Invalid code" }, { status: 400 });
+  try {
+    const { rows } = await q(`SELECT price, quoted_at,
+      (quoted_at BETWEEN now() - interval '20 minutes' AND now()
+       AND (quoted_at AT TIME ZONE 'Asia/Taipei')::date = (now() AT TIME ZONE 'Asia/Taipei')::date) AS fresh,
+      ((quoted_at AT TIME ZONE 'Asia/Taipei')::date)::text AS trade_day
+      FROM market_intraday_quotes WHERE symbol = $1`, [code]);
+    if (!rows.length) return json({ ok: false, error: "No collected quote" }, { status: 404 });
+    const quote = rows[0];
+    const price = Number(quote.price);
+    let intraday = null;
+    if (quote.fresh) {
+      const history = await q(`SELECT DISTINCT ON (trade_date) close_price
+        FROM market_price_bars
+        WHERE symbol = $1 AND asset_type IN ('stock', 'etf') AND market IN ('TWSE', 'TPEx')
+          AND trade_date < $2::date AND close_price > 0
+        ORDER BY trade_date DESC, (source_name = 'twse_STOCK_DAY_ALL') DESC, fetched_at DESC NULLS LAST
+        LIMIT 59`, [code, quote.trade_day]);
+      intraday = evaluateIntradaySignals(price, history.rows.reverse().map(row => Number(row.close_price)));
+    }
+    return json({ ok: true, source: "db", code, current_price: price, quoted_at: quote.quoted_at,
+      stale: !quote.fresh, signals: { intraday: intraday || {} },
+      strategy_status: quote.fresh ? (intraday ? "evaluated" : "insufficient_history") : "stale_quote" });
+  } catch {
+    return json({ ok: false, error: "Intraday data unavailable" }, { status: 503 });
+  }
 }
 const TABLE = [
   ["GET", /^\/intraday_quote\/?$/, storedIntradayQuote],
-  ["GET", /^\/intraday_status\/?$/, intradayStoredStatus],
+  ["GET", /^\/intraday_status\/?$/, intradayScanStatus],
   ["GET", /^\/stock_indicators\/?$/, storedStockIndicators],
   // [method, path-regex, handler]
   ["GET",  /^\/healthz\/?$/,                healthz],
@@ -10309,8 +10312,8 @@ const TABLE = [
   ["GET",  /^\/signal_filter\/all_strategy_hits\/?$/, signalFilter],
 
   ["GET",  /^\/intraday_check\/?$/,          stub.bind(null, "intraday_check", { hint: "use /api/intraday_check/<code>" })],
-  ["GET",  /^\/intraday_check\/([^/]+?)\/?$/, intradayCheck],
-  ["GET",  /^\/intraday_check\/status\/?$/,  stub.bind(null, "intraday_check_status", { enabled: false, message: "intraday scan disabled" })],
+  ["GET",  /^\/intraday_check\/(\d{4,6}[A-Z]?)\/?$/, storedIntradayQuote],
+  ["GET",  /^\/intraday_check\/status\/?$/,  intradayScanStatus],
 
   // ETF holdings
   ["GET",  /^\/etf_holdings\/snapshot\/?$/,  etfSnapshot],
