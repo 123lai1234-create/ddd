@@ -716,14 +716,18 @@
     var witchOk = witchSeat >= 0 && nd.feared !== witchSeat;
     if (nd.wolfKill != null) {
       var k = nd.wolfKill;
+      var guarded = guardOk && nd.guard === k;
+      var healed = witchOk && nd.witchSave;
+      var milkThrough = !nd.bloodmoonKill && guarded && healed;
       var saved = false, saveHow = '';
-      if (!nd.bloodmoonKill) {
-        if (guardOk && nd.guard === k) { saved = true; saveHow = '守衛守住了他'; }
-        else if (witchOk && nd.witchSave) { saved = true; saveHow = '女巫用解藥救了他'; }
+      if (!nd.bloodmoonKill && !milkThrough) {
+        if (guarded) { saved = true; saveHow = '守衛守住了他'; }
+        else if (healed) { saved = true; saveHow = '女巫用解藥救了他'; }
         else if (nd.dreamer === k) { saved = true; saveHow = '攝夢人讓他夢遊，刀沒有砍下去'; }
         else if (nd.mechGuard === k) { saved = true; saveHow = '機械狼用學到的守護技能保住了他'; }
       }
-      if (saved) log((k + 1) + ' 號 ' + seatName(k) + ' 今晚被刀，但是被救下來了（' + saveHow + '）。');
+      if (milkThrough) addDeath(k, '奶穿（守衛與女巫同守同救）');
+      else if (saved) log((k + 1) + ' 號 ' + seatName(k) + ' 今晚被刀，但是被救下來了（' + saveHow + '）。');
       else addDeath(k, nd.bloodmoonKill ? '血月使者刀殺（守衛與女巫都救不了）' : '狼人刀殺');
     }
     if (nd.witchPoison != null) {
