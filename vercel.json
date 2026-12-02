@@ -63,6 +63,15 @@
                     }
                 ],
     "redirects":  [
+                      {"source":"/games/:path+","has":[{"type":"host","value":"donttalk.vercel.app"}],"destination":"https://donttalk.pages.dev/games/:path","permanent":true},
+                      {"source":"/blog/:path+","has":[{"type":"host","value":"donttalk.vercel.app"}],"destination":"https://donttalk.pages.dev/blog/:path","permanent":true},
+                      {"source":"/works/:path+","has":[{"type":"host","value":"donttalk.vercel.app"}],"destination":"https://donttalk.pages.dev/works/:path","permanent":true},
+                      {"source":"/3d-gallery/:path+","has":[{"type":"host","value":"donttalk.vercel.app"}],"destination":"https://donttalk.pages.dev/3d-gallery/:path","permanent":true},
+                      {"source":"/3d-mascot/:path+","has":[{"type":"host","value":"donttalk.vercel.app"}],"destination":"https://donttalk.pages.dev/3d-mascot/:path","permanent":true},
+                      {"source":"/stock-app/:path+","has":[{"type":"host","value":"donttalk.vercel.app"}],"destination":"https://donttalk.pages.dev/stock-app/:path","permanent":true},
+                      {"source":"/music/:path+","has":[{"type":"host","value":"donttalk.vercel.app"}],"destination":"https://donttalk.pages.dev/music/:path","permanent":true},
+                      {"source":"/protein-mpnn/:path+","has":[{"type":"host","value":"donttalk.vercel.app"}],"destination":"https://donttalk.pages.dev/protein-mpnn/:path","permanent":true},
+                      {"source":"/report/:path+","has":[{"type":"host","value":"donttalk.vercel.app"}],"destination":"https://donttalk.pages.dev/report/:path","permanent":true},
                       {"source":"/","has":[{"type":"host","value":"donttalk.vercel.app"}],"destination":"https://donttalk.pages.dev/","permanent":true},
                       {"source":"/about","has":[{"type":"host","value":"donttalk.vercel.app"}],"destination":"https://donttalk.pages.dev/about","permanent":true},
                       {"source":"/works","has":[{"type":"host","value":"donttalk.vercel.app"}],"destination":"https://donttalk.pages.dev/works","permanent":true},
