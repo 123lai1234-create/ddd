@@ -378,9 +378,10 @@
       ctx.fillStyle = v >= 0 ? '#ff5b5b' : '#2fbf71';
       ctx.beginPath(); ctx.arc(x(i), y(v), 2.5, 0, Math.PI * 2); ctx.fill();
     });
-    /* X 軸日期 */
+    /* X 軸日期（最右標籤改右對齊，免得「12-01」被右緣截成「12-0」） */
     ctx.fillStyle = '#8f8fc0'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
     ctx.fillText(rows[rows.length - 1].date.slice(5), x(0), H - padB + 4);
+    ctx.textAlign = 'right';
     ctx.fillText(rows[0].date.slice(5), x(pts.length - 1), H - padB + 4);
   }
 
