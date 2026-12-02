@@ -1,19 +1,19 @@
 /* 台股 AI 儀表板 v1（總覽）— 純前端、零外部請求（除股票 API 外）、無第三方圖表庫。
- * 資料：日K 來自 Render 後端（Neon），股票清單來自 Vercel /api/stocks。
- * 測試覆寫（僅供本機驗證）：?api=<Render base>&stocksApi=<Vercel base>。
+ * 資料：日K 來自 Vercel 後端（Neon），股票清單來自 Vercel /api/stocks。
+ * 測試覆寫（僅供本機驗證）：?api=<API base>&stocksApi=<Vercel base>。
  * 規則：個股不 fallback Yahoo；回應須 d.code === ticker 且 count > 0；
  * 需要法人／財報的欄位一律顯示「資料不足」，不編數字、不拿 synth 假資料頂。
  */
 (function () {
   'use strict';
 
-  var RENDER = 'https://donttalk-catchall.onrender.com';
+  var API = 'https://donttalk.vercel.app';
   var VERCEL = 'https://donttalk.vercel.app';
   var DAYS = 260;
   var VISIBLE = 120; /* 主K線圖顯示最近幾根 */
 
   var qs = new URLSearchParams(location.search);
-  var apiBase = (qs.get('api') || RENDER).replace(/\/+$/, '');
+  var apiBase = (qs.get('api') || API).replace(/\/+$/, '');
   var stocksBase = (qs.get('stocksApi') || VERCEL).replace(/\/+$/, '');
   var startCode = (qs.get('code') || '2330').replace(/[^0-9]/g, '').slice(0, 6) || '2330';
 
@@ -149,7 +149,7 @@
         setStatus('資料時間 ' + d.candles[0].time_iso + ' ~ ' + d.latest.time_iso + '，共 ' + d.count + ' 個交易日');
       })
       .catch(function (e) {
-        setStatus('載入失敗：' + (e && e.name === 'AbortError' ? '後端逾時（Render 冷啟動請重試）' : e.message), true);
+        setStatus('載入失敗：' + (e && e.name === 'AbortError' ? '後端逾時，請重試' : e.message), true);
         throw e;
       })
       .finally(function () {
