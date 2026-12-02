@@ -508,17 +508,24 @@ async function stockKlines(request, ticker) {
     const maxPrevVol = volSoFar.length ? Math.max(...volSoFar) : 0;
     const isVolMax = last.volume > maxPrevVol;
     // 2026-08-14: 補 capital/financial/income 給右側 panel（股本/市值/每股淨值/EPS/本益比/ROE/ROA/毛利率/營益率/淨利率/殖利率）
-    // 從 financial_reports 拉最新一筆 (symbol, period, revenue, gross_profit, operating_income, net_income, eps)
+    // 從 financial_reports 拉最近 4 季 (symbol, period, revenue, gross_profit, operating_income, net_income, eps)
+    // 2026-12-02: PE 改 TTM 口徑 — 舊版只拿最新一季 EPS 算 PE 得到 78.49，
+    //   與原版 TTM PE 23.2 不符；改取最近 4 季 EPS 加總為 TTM EPS 再算 PE。
     let finLatest = null;
+    let epsTtm = null;
     try {
       const fr = await q(
         `SELECT period, revenue, gross_profit, operating_income, net_income, eps
          FROM financial_reports
          WHERE symbol = $1
-         ORDER BY period DESC LIMIT 1`,
+         ORDER BY period DESC LIMIT 4`,
         [ticker]
       );
-      if (fr.rows.length) finLatest = fr.rows[0];
+      if (fr.rows.length) {
+        finLatest = fr.rows[0];
+        const ttm = fr.rows.reduce((a, r) => a + (Number(r.eps) || 0), 0);
+        epsTtm = ttm > 0 ? r2(ttm) : null;
+      }
     } catch {}
     // 從 market_instruments.metadata_text 拉 shares_outstanding (元大/富果等來源會有)
     let sharesOutstanding = null;
@@ -541,7 +548,7 @@ async function stockKlines(request, ticker) {
     const grossMargin = rev && gp ? r2((gp / rev) * 100) : null;
     const operatingMargin = rev && opInc ? r2((opInc / rev) * 100) : null;
     const netMargin = rev && ni ? r2((ni / rev) * 100) : null;
-    const peRatio = epsVal && last.close ? r2(last.close / epsVal) : null;
+    const peRatio = epsTtm && last.close ? r2(last.close / epsTtm) : null;
     const marketCap = sharesOutstanding && last.close ? Math.round(sharesOutstanding * last.close / 1e8) : null;  // 億
     return json({
       ok: true, source: "db", code: ticker, strategy, strategy_profile: strategyProfile, count: candles.length, candles, volumes,
@@ -589,7 +596,8 @@ async function stockKlines(request, ticker) {
       valuation: {
         pe_ratio: peRatio,
         price: last.close,
-        eps: epsVal,
+        eps: epsTtm,
+        eps_ttm: epsTtm,
       },
     });
   } catch (e) {
@@ -961,14 +969,20 @@ async function stockIntro(request, code) {
     if (capital && lastClose) marketCap = Math.round(capital * lastClose);
 
     // 2026-08-14: 補 financial + valuation 給前端右側 panel（從 financial_reports 拉）
+    // 2026-12-02: PE 改 TTM 口徑（同 stockKlines）：取最近 4 季 EPS 加總為 TTM EPS。
     let finLatest = null;
+    let epsTtm = null;
     try {
       const fr = await q(
         `SELECT period, revenue, gross_profit, operating_income, net_income, eps
-         FROM financial_reports WHERE symbol = $1 ORDER BY period DESC LIMIT 1`,
+         FROM financial_reports WHERE symbol = $1 ORDER BY period DESC LIMIT 4`,
         [code]
       );
-      if (fr.rows.length) finLatest = fr.rows[0];
+      if (fr.rows.length) {
+        finLatest = fr.rows[0];
+        const ttm = fr.rows.reduce((a, r) => a + (Number(r.eps) || 0), 0);
+        epsTtm = ttm > 0 ? Math.round(ttm * 100) / 100 : null; // 不用 r2：stockIntro 的區域 r2 在此之後才宣告，用它會進 TDZ。
+      }
     } catch {}
     const r2 = (n) => (n == null ? null : Math.round(Number(n) * 100) / 100);
     const revenue = finLatest ? Number(finLatest.revenue) : null;
@@ -979,7 +993,7 @@ async function stockIntro(request, code) {
     const grossMarginPct = revenue && grossProfit ? r2((grossProfit / revenue) * 100) : null;
     const opMarginPct = revenue && opIncome ? r2((opIncome / revenue) * 100) : null;
     const netMarginPct = revenue && ni ? r2((ni / revenue) * 100) : null;
-    const peRatio = epsVal && lastClose ? r2(lastClose / epsVal) : null;
+    const peRatio = epsTtm && lastClose ? r2(lastClose / epsTtm) : null;
 
     return json({
       ok: true,
@@ -1011,7 +1025,7 @@ async function stockIntro(request, code) {
         operating_margin_pct: opMarginPct,
         net_margin_pct: netMarginPct,
       },
-      valuation: { pe_ratio: peRatio, price: lastClose, eps: epsVal },
+      valuation: { pe_ratio: peRatio, price: lastClose, eps: epsTtm, eps_ttm: epsTtm },
       metadata: meta,
       fetched_at: m.fetched_at,
     });
@@ -6686,7 +6700,7 @@ async function loadFinancialReportsFinMindForCode(code) {
     if (r.type === "Revenue") acc.revenue += Number(r.value) || 0;
     else if (r.type === "GrossProfit") acc.gross_profit += Number(r.value) || 0;
     else if (r.type === "OperatingIncome") acc.operating_income += Number(r.value) || 0;
-    else if (r.type === "NetIncome") acc.net_income += Number(r.value) || 0;
+    else if (r.type === "NetIncome" || r.type === "IncomeAfterTaxes") acc.net_income += Number(r.value) || 0; // 2026-12-02: FinMind TaiwanStockFinancialStatements 沒有 "NetIncome" 這個 type，淨利是 "IncomeAfterTaxes"（本期淨利）；舊版永遠對不上，net_income 恆為 0。
     else if (r.type === "EPS") acc.eps = Number(r.value) || 0;
   }
   for (const [period, acc] of byPeriod) {

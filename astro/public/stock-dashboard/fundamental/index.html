@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台股 AI 儀表板 · 基本面 · 不說</title>
+<meta name="description" content="台股 AI 儀表板基本面：月營收、PE/PB 河流圖、殖利率、外資持股。資料來自 Vercel 後端／Neon 與 MOPS 月營收。">
+<link rel="stylesheet" href="/stock-dashboard/style.css">
+</head>
+<body>
+<div class="db db-fund" id="app">
+  <aside class="db-side">
+    <div class="db-brand">
+      <div class="db-brand-name">台股 AI</div>
+      <div class="db-brand-sub">主力判讀台 · STOCK RADAR</div>
+    </div>
+    <nav class="db-nav" id="sideNav" aria-label="儀表板區段">
+      <button type="button" class="db-nav-item" data-sec="overview">總覽</button>
+      <button type="button" class="db-nav-item" data-sec="momentum">主力動能</button>
+      <button type="button" class="db-nav-item" data-sec="kline">K線工作台</button>
+      <button type="button" class="db-nav-item" data-sec="sector">產業星鏈</button>
+      <button type="button" class="db-nav-item active" data-sec="fundamental">基本面</button>
+      <button type="button" class="db-nav-item" data-sec="valuation" disabled>財報估值 <span class="db-tag">開發中</span></button>
+      <button type="button" class="db-nav-item" data-sec="news" disabled>新聞情緒 <span class="db-tag">開發中</span></button>
+      <button type="button" class="db-nav-item" data-sec="others" disabled>其他 <span class="db-tag">開發中</span></button>
+    </nav>
+    <div class="db-side-foot">資料來源：月營收 MOPS／財報 FinMind／日K Vercel 後端／Neon；法人 TWSE T86<br>本站不說 · 台股 AI 儀表板</div>
+  </aside>
+
+  <main class="db-main">
+    <header class="db-top">
+      <h1>台股 AI 儀表板 · 基本面</h1>
+      <div class="db-ticker">
+        <input id="tickerInput" type="text" inputmode="numeric" autocomplete="off" maxlength="6" value="2330" aria-label="股票代號">
+        <span id="tickerName" class="db-ticker-name"></span>
+        <button id="analyzeBtn" type="button">分析</button>
+      </div>
+      <div class="db-src">資料來源：月營收 MOPS／財報 FinMind／日K Vercel 後端／Neon</div>
+    </header>
+
+    <div id="statusLine" class="db-status" role="status">載入中…</div>
+
+    <section class="db-kpis" id="kpis" aria-label="關鍵指標">
+      <div class="kpi"><div class="kpi-label">今日收盤價</div><div class="kpi-value" id="kpiClose">--</div></div>
+      <div class="kpi"><div class="kpi-label">今日漲跌</div><div class="kpi-value" id="kpiChange">--</div></div>
+      <div class="kpi"><div class="kpi-label">今日漲幅</div><div class="kpi-value" id="kpiChangePct">--</div></div>
+      <div class="kpi"><div class="kpi-label">成交量（張）</div><div class="kpi-value" id="kpiVol">--</div></div>
+      <div class="kpi"><div class="kpi-label">開盤</div><div class="kpi-value" id="kpiOpen">--</div></div>
+      <div class="kpi"><div class="kpi-label">最高</div><div class="kpi-value" id="kpiHigh">--</div></div>
+      <div class="kpi"><div class="kpi-label">最低</div><div class="kpi-value" id="kpiLow">--</div></div>
+      <div class="kpi"><div class="kpi-label">最新交易日</div><div class="kpi-value" id="kpiDate">--</div></div>
+      <div class="kpi"><div class="kpi-label">資料筆數</div><div class="kpi-value" id="kpiCount">--</div></div>
+    </section>
+
+    <section class="db-panels">
+      <article class="panel panel-wide" aria-label="月營收">
+        <div class="panel-head"><span class="panel-no">24</span><h2>月營收</h2><span class="panel-sub">MOPS 月營收 · 單位：億（新台幣）</span></div>
+        <div class="chip-nets">
+          <div class="chip-net"><div class="chip-net-label">最新月營收</div><div class="chip-net-val" id="revLatest">--</div></div>
+          <div class="chip-net"><div class="chip-net-label">月增率（MoM）</div><div class="chip-net-val" id="revMom">--</div></div>
+          <div class="chip-net"><div class="chip-net-label">年增率（YoY）</div><div class="chip-net-val" id="revYoy">--</div></div>
+          <div class="chip-net"><div class="chip-net-label">今年累計營收</div><div class="chip-net-val" id="revYtd">--</div></div>
+          <div class="chip-net"><div class="chip-net-label">累計年增率</div><div class="chip-net-val" id="revYtdYoy">--</div></div>
+          <div class="chip-net"><div class="chip-net-label">資料月份</div><div class="chip-net-val" id="revMonths">--</div></div>
+        </div>
+        <canvas id="revChart" height="220"></canvas>
+        <div class="panel-note" id="revNote">--</div>
+        <div class="panel-note">月營收來自 MOPS（t21sc04），單位千元、此處換算為億。長條為每月營收，折線為年增率。資料每月更新，最新月份以資料庫為準（非即時）。</div>
+      </article>
+
+      <article class="panel panel-wide" aria-label="PE/PB 河流圖">
+        <div class="panel-head"><span class="panel-no">25</span><h2>PE / PB 河流圖</h2><span class="panel-sub">本益比（TTM）歷史走勢 · 淨值比</span></div>
+        <div class="chip-nets">
+          <div class="chip-net"><div class="chip-net-label">目前本益比（TTM）</div><div class="chip-net-val" id="peNow">--</div></div>
+          <div class="chip-net"><div class="chip-net-label">PE 百分位</div><div class="chip-net-val" id="pePct">--</div></div>
+          <div class="chip-net"><div class="chip-net-label">TTM EPS</div><div class="chip-net-val" id="epsTtm">--</div></div>
+          <div class="chip-net"><div class="chip-net-label">淨值比（PB）</div><div class="chip-net-val" id="pbNow">--</div></div>
+          <div class="chip-net"><div class="chip-net-label">PB 百分位</div><div class="chip-net-val" id="pbPct">--</div></div>
+          <div class="chip-net"><div class="chip-net-label">河流樣本</div><div class="chip-net-val" id="peSamples">--</div></div>
+        </div>
+        <canvas id="peChart" height="220"></canvas>
+        <div class="panel-note" id="peNote">--</div>
+        <div class="panel-note">本益比＝季底收盤價 ÷ 當季 TTM EPS（最近 4 季 EPS 加總）；河流圖每季一點。百分位＝目前 PE 在歷史季 PE 中的排名占比（樣本為可算出的季數）。淨值比需每股淨值（帳面價值），資料庫目前沒有，顯示資料不足。</div>
+      </article>
+
+      <article class="panel" aria-label="殖利率">
+        <div class="panel-head"><span class="panel-no">26</span><h2>殖利率</h2><span class="panel-sub">現金股利 ÷ 股價</span></div>
+        <div class="missing-box">
+          <div class="missing-title">殖利率 — 資料不足</div>
+          <p>殖利率＝年度現金股利 ÷ 目前股價，需要個股的年度股利資料。資料庫的 dividend_calendar 表雖有現金股利，但 Vercel 上沒有「查單一股票歷年股利」的端點（/api/exdiv/* 是平台 404），本頁無法取得該股的年度股利。</p>
+          <p>要顯示殖利率，需先補一個個股股利端點（讀 dividend_calendar 歷年現金股利），再以最近 4 季股利加總為年度股利除以股價。</p>
+        </div>
+      </article>
+
+      <article class="panel" aria-label="外資持股">
+        <div class="panel-head"><span class="panel-no">27</span><h2>外資持股</h2><span class="panel-sub">外資持股比重 · 外資買賣超動向</span></div>
+        <div class="chip-nets">
+          <div class="chip-net"><div class="chip-net-label">外資持股比重</div><div class="chip-net-val" id="fhPct">--</div></div>
+          <div class="chip-net"><div class="chip-net-label">最新一日外資淨買超</div><div class="chip-net-val" id="fhLatest">--</div></div>
+          <div class="chip-net"><div class="chip-net-label">近 20 日外資合計淨買超</div><div class="chip-net-val" id="fhSum20">--</div></div>
+        </div>
+        <canvas id="fhChart" height="180"></canvas>
+        <div class="panel-note" id="fhNote">--</div>
+        <div class="panel-note">外資持股比重＝外資總持股 ÷ 已發行股數，需要累計持股總量；法人資料（TWSE T86）只有每日買賣超、沒有持股總量，故比重顯示資料不足。下方為近 20 個交易日外資每日淨買超（張），紅買超、綠賣超。</div>
+      </article>
+    </section>
+
+    <footer class="db-foot">
+      本圖為 AI 技術分析整理，僅供參考，不構成投資建議；日資料非即時報價，請依實際成交與官方資訊為準。投資有風險，請審慎評估並自負盈虧。
+    </footer>
+  </main>
+</div>
+<div class="db-toast" id="toast" hidden></div>
+<script src="/stock-dashboard/fundamental/fundamental.js"></script>
+</body>
+</html>

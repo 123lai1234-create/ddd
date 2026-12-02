@@ -335,3 +335,14 @@ body {
 @media (max-width: 820px) {
   .db-sector .db-panels { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---- 基本面（面板 24–27） ---- */
+.db-fund .panel { min-width: 0; }
+.db-fund .chip-net-val { font-size: 17px; }
+.db-fund .chip-net-val:only-child { font-size: 17px; }
+@media (max-width: 820px) {
+  .db-fund .chip-nets { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 420px) {
+  .db-fund .chip-nets { grid-template-columns: 1fr; }
+}
