@@ -69,7 +69,7 @@
         <ul class="news-list" id="newsList"><li class="peer-empty">載入中…</li></ul>
         <div class="panel-note" id="nwNote">--</div>
         <div class="panel-note">情緒規則（標題關鍵字計分，非模型）：利多詞（漲／創新高／成長／回升／突破／強勁／利多／受惠／擴產／獲利／買超／看好／調升／上調／優於預期／漲停／大漲／飆漲／創高／走揚／攻頂／亮燈／領軍／拉抬／季增／年增／新高／強漲／收高）每中一詞 +1，利空詞（跌／下滑／衰退／利空／虧損／砍單／降價／疲弱／重挫／暴跌／跌停／看空／調降／下修／遜於預期／失守／破底／賣超／走弱／回檔／慘／挫）每中一詞 -1；得分 &gt;0 為利多、&lt;0 為利空、=0 為中性。研判＝利多則數多於利空則數為利多，反之為利空，相等或無相關新聞為中性。標題只做關鍵字比對，不讀內文、不代表新聞真實立場。</div>
-        <div class="panel-note">資料限制：新聞來自 knowledge_library（Google News RSS 由 loadMacroNews 抓回），目前庫內共 200 則、最後抓取 2026-10-01，未即時更新；個股相關以標題或查詢詞含代號／中文名為準，loader 的查詢清單目前僅「台積電 2330」為個股查詢，其餘個股只靠台股大盤新聞標題偶然提及，覆蓋很薄（聯發科僅 5 則、鴻海 0 則）。要新鮮的個股新聞，需重觸發 /api/admin/load/macro_news 並把個股查詢加入 loader 清單。另：/api/news/&lt;代號&gt; 在 Vercel 是平台 404（多段路徑無 rewrite），本頁改抓單段 /api/news 再本機過濾，結果比該端點的 query_term 比對更完整。</div>
+        <div class="panel-note" id="nwLimits">資料限制：載入中…</div>
       </article>
 
       <article class="panel panel-wide" aria-label="大盤新聞">

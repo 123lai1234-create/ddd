@@ -6,7 +6,9 @@
  *   33b 大盤新聞：同一新聞庫最新 10 則（依 published_at 排序，不分個股）。
  *   KPI：/api/stock/<代號>?days=5（收盤／漲跌／量／開高低／日期／筆數）。
  * 重要限制（見 REPORT.md 新聞情緒一節）：
- *   - 庫內共 200 則，最後抓取 2026-10-01（約 2 個月未更新），非即時新聞。
+ *   - 新聞庫由 loadMacroNews 抓回（/api/news?limit=200，本頁只取前 200 則）；
+ *     則數與最後抓取日由實際資料算出、顯示於橫幅與資料限制說明，不寫死
+ *     （2026-12-02 重抓 339 則後庫已新鮮；寫死會在重抓後與橫幅矛盾）。
  *   - /api/news/<代號> 在 Vercel 是平台 404（多段路徑無 rewrite）；本頁改抓單段
  *     /api/news 再本機過濾，結果比該端點的 query_term 比對更完整。
  *   - loader 查詢清單目前僅「台積電 2330」為個股查詢；其餘個股只靠大盤新聞標題
@@ -233,6 +235,7 @@
     if (!state.news) {
       warn.textContent = '新聞資料不足（/api/news 無法載入）。';
       warn.className = 'news-warn err';
+      $('nwLimits').textContent = '資料限制：新聞來自 knowledge_library（Google News RSS 由 loadMacroNews 抓回），目前無法載入（/api/news 失敗）。';
     } else if (fetched) {
       warn.textContent = '注意：新聞資料最後抓取 ' + fetched.slice(0, 10) + '（Google News RSS 存入 knowledge_library）' +
         (days == null ? '' : '，距今約 ' + days + ' 天未更新') + '；標題日期非即時新聞，判讀時請以日期為準。';
@@ -240,6 +243,13 @@
     } else {
       warn.textContent = '新聞資料抓取時間不明，請以各標題日期為準。';
       warn.className = 'news-warn';
+    }
+    // 資料限制說明：則數與抓取日期由實際載入的資料算出，不寫死（寫死會在重抓後
+    // 與橫幅矛盾，例如 2026-12-02 重抓後仍寫「200 則、2026-10-01」）。
+    if (state.news) {
+      $('nwLimits').textContent = '資料限制：新聞來自 knowledge_library（Google News RSS 由 loadMacroNews 抓回），本次載入 ' + all.length + ' 則' +
+        (fetched ? '、最後抓取 ' + fetched.slice(0, 10) + (days == null ? '' : '（距今約 ' + days + ' 天）') : '、抓取時間不明') +
+        '；個股相關以標題或查詢詞含代號／中文名為準，loader 的查詢清單目前僅「台積電 2330」為個股查詢，其餘個股只靠台股大盤新聞標題偶然提及，覆蓋很薄。要新鮮的個股新聞，需重觸發 /api/admin/load/macro_news 並把個股查詢加入 loader 清單。另：/api/news/<代號> 在 Vercel 是平台 404（多段路徑無 rewrite），本頁改抓單段 /api/news 再本機過濾，結果比該端點的 query_term 比對更完整。';
     }
     var set = function (id, txt, cls) {
       var el = $(id);
