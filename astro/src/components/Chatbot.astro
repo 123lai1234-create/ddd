@@ -678,15 +678,47 @@
         return window.innerWidth <= 640 ? 92 : 140;
     }
 
+    // 扇形按鈕是否會疊到人偶：按鈕是 56px 圓（半徑 28），人偶是 anchor 的矩形。
+    function fanHitsDoll(fx, fy, R) {
+        const r = anchor.getBoundingClientRect();
+        const pad = 4;
+        const dl = r.left - pad, dt = r.top - pad;
+        const dr = r.right + pad, db = r.bottom + pad;
+        for (let i = 0; i < CHARACTERS.length; i++) {
+            const a = (-90 + i * (360 / CHARACTERS.length)) * Math.PI / 180;
+            const x = fx + R * Math.cos(a), y = fy + R * Math.sin(a);
+            const nx = Math.max(dl, Math.min(x, dr));
+            const ny = Math.max(dt, Math.min(y, db));
+            if (Math.hypot(x - nx, y - ny) < 28) return true;
+        }
+        return false;
+    }
+
     function positionFan() {
         if (!fan) return;
         const r = anchor.getBoundingClientRect();
         const cx = r.left + r.width / 2;
         const cy = r.top + r.height / 2;
-        const R = fanRadius();
         const pad = 40; // 扇形按鈕半徑 28 + 名字標籤邊距
-        const fx = Math.max(R + pad, Math.min(window.innerWidth - R - pad, cx));
-        const fy = Math.max(R + pad, Math.min(window.innerHeight - R - pad, cy));
+        // 錨點在角落時，箝制後的圓心離人偶太近，右側按鈕會疊到人偶邊緣：
+        // 先把圓心沿「人偶中心 → 圓心」方向推開，推不開再縮小半徑，直到按鈕離開人偶範圍。
+        let R = fanRadius();
+        let fx = cx, fy = cy;
+        for (let shrink = 0; shrink < 4 && R >= 56; shrink++) {
+            fx = Math.max(R + pad, Math.min(window.innerWidth - R - pad, cx));
+            fy = Math.max(R + pad, Math.min(window.innerHeight - R - pad, cy));
+            const dx = fx - cx, dy = fy - cy;
+            const d = Math.hypot(dx, dy);
+            const ux = d > 1 ? dx / d : -0.707, uy = d > 1 ? dy / d : -0.707;
+            let clear = false;
+            for (let step = 0; step < 15; step++) {
+                if (!fanHitsDoll(fx, fy, R)) { clear = true; break; }
+                fx = Math.max(R + pad, Math.min(window.innerWidth - R - pad, fx + ux * 20));
+                fy = Math.max(R + pad, Math.min(window.innerHeight - R - pad, fy + uy * 20));
+            }
+            if (clear || !fanHitsDoll(fx, fy, R)) break;
+            R -= 20;
+        }
         fanItems.forEach((b, i) => {
             const a = (-90 + i * (360 / CHARACTERS.length)) * Math.PI / 180;
             b.style.left = `${(fx + R * Math.cos(a)).toFixed(1)}px`;
