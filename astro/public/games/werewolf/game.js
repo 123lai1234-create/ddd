@@ -528,7 +528,7 @@
         seatsHtml(false) + renderStepHtml();
       return;
     }
-    if (G.phase !== 'end' && G.phase !== 'night' && G.sheriff != null && !G.seats[G.sheriff].alive) {
+    if (G.phase !== 'end' && G.phase !== 'night' && G.phase !== 'dawn' && G.sheriff != null && !G.seats[G.sheriff].alive) {
       main.innerHTML = '<div class="ww-card"><h2>⭐ 警徽交接</h2><p>警長出局。請選擇接任座位，或撕掉警徽。</p>' +
         electionButtons(aliveSeats(), [], 'badge-pass') +
         '<button class="ww-btn ghost" type="button" data-action="badge-tear">撕掉警徽</button></div>';
@@ -764,8 +764,7 @@
       }
       if (G.charmed != null && G.seats[G.charmed].alive &&
           deaths.some(function (d) { return seatRole(d.seat) === 'wolfbeauty'; })) {
-        addDeath(G.charmed, '陪狼美人一起出局');
-        changed = true;
+        if (addDeath(G.charmed, '陪狼美人一起出局')) changed = true;
       }
     }
     deaths.forEach(function (d) {
@@ -780,6 +779,7 @@
     var kingDead = deaths.some(function (d) { return seatRole(d.seat) === 'wolfking' || seatRole(d.seat) === 'whitewolfking'; });
     if (kingDead && G.rules.nightShot) nd.dawnQueue.push({ kind: 'boom', done: false, pick: null });
     G.phase = 'dawn';
+    if (G.night === 1) startSheriffElection('dawn');
     if (!deaths.length) log('昨晚是平安夜，沒有人出局。');
     saveGame();
     render();
@@ -901,11 +901,13 @@
   }
   function electionHtml() {
     var v = G.dayData.vote;
-    var heading = '<div class="ww-card"><h2>⭐ 上警・警長選舉</h2>';
+    var stage = { signup: '上警報名', speeches: '競選發言與退水', ballot: v.round === 2 ? 'PK 投票' : '警下投票', 'pk-speeches': '平票 PK 發言' }[v.stage];
+    var heading = '<div class="ww-status"><div class="ww-night">⭐ 首日警長競選</div><div class="ww-phase">' + stage +
+      '</div></div><div class="ww-card">';
     var skip = '<button class="ww-btn ghost" type="button" data-action="sheriff-skip">結束競選，本局無警長</button>';
     var h;
     if (v.stage === 'signup') {
-      h = '<p>請主持人點選所有舉手上警的座位。</p>' + electionButtons(aliveSeats(), v.candidates, 'election-signup') +
+      h = '<p>請主持人點選所有舉手上警的座位。</p>' + electionButtons(electionSeats(v), v.candidates, 'election-signup') +
         '<button class="ww-btn primary" type="button" data-action="election-speeches"' + (v.candidates.length ? '' : ' disabled') + '>確認上警名單</button>';
     } else if (v.stage === 'speeches' || v.stage === 'pk-speeches') {
       var pk = v.stage === 'pk-speeches';
@@ -1107,10 +1109,18 @@
       }
     }
   }
+  function electionSeats(v) {
+    // 首夜死訊尚未公布時，所有座位仍可參與。
+    return v.returnPhase === 'dawn' ? G.seats.map(function (_, i) { return i; }) : aliveSeats();
+  }
+  function startSheriffElection(returnPhase) {
+    G.dayData = { vote: { returnPhase: returnPhase, stage: 'signup', candidates: [], withdrawn: [], counts: {}, round: 1, tied: null } };
+    G.phase = 'sheriff-election';
+  }
   function finishSheriffElection(seat) {
     G.sheriff = seat;
+    G.phase = G.dayData.vote.returnPhase || 'day';
     G.dayData.vote = null;
-    G.phase = 'day';
     log(seat == null ? '本局沒有選出警長。' : '⭐ ' + (seat + 1) + ' 號 ' + seatName(seat) + ' 當選警長。', dayLabel());
     saveGame(); render();
   }
@@ -1220,7 +1230,7 @@
       '3．身分可以「首夜邊叫邊記」，也可以「開局先輸入」。<br>' +
       '4．夜晚照板子的順序一步一步走：每個角色睜眼時，上帝點座位記下他的選擇。<br>' +
       '5．天亮公布出局，獵人／狼王夜裡出局可以先開槍／自爆。<br>' +
-      '6．白天發言、投票放逐、遺言，再進下一夜。<br>' +
+      '6．首夜結束先選警長，再公布死訊。白天發言、放逐投票、遺言後進下一夜。<br>' +
       '7．勝負是屠邊制：狼人殺光全部神民或全部平民就狼人勝，好人殺光全部狼人就好人勝；同時達成算狼人勝。<br>' +
       '8．進行中的局會自動存在這台裝置，關掉再開可以繼續。</p>' +
       '<p class="ww-sub">注意：這是主持工具，不是玩家用的 App。所有身分都只有上帝看得到，不要把手機拿給玩家看。</p>';
@@ -1385,9 +1395,8 @@
       case 'to-day': {
         var w = checkWin();
         if (w) { endGame(w); break; }
-        G.phase = G.night === 1 ? 'sheriff-election' : 'day';
+        G.phase = 'day';
         G.dayData = { duelUsed: false, vote: null, exiled: null, noExileReason: '', boomFor: null, boomPick: null };
-        if (G.phase === 'sheriff-election') G.dayData.vote = { stage: 'signup', candidates: [], withdrawn: [], counts: {}, round: 1, tied: null };
         saveGame(); render();
         break;
       }
@@ -1421,7 +1430,7 @@
         if (election.withdrawn.length === election.candidates.length) { finishSheriffElection(null); break; }
         election.stage = 'ballot';
         election.voterIndex = 0;
-        election.voters = aliveSeats().filter(function (i) { return election.candidates.indexOf(i) < 0; });
+        election.voters = electionSeats(election).filter(function (i) { return election.candidates.indexOf(i) < 0; });
         saveGame(); render(); break;
       }
       case 'election-cast':
