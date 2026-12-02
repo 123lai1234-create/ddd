@@ -409,7 +409,8 @@
     if (btn.dataset.sec === 'kline') { location.href = '/stock-dashboard/kline'; return; }
     if (btn.dataset.sec === 'sector') { location.href = '/stock-dashboard/sector'; return; }
     if (btn.dataset.sec === 'fundamental') { location.href = '/stock-dashboard/fundamental'; return; }
-    if (btn.disabled) { toast('「' + btn.textContent.replace('開發中', '').trim() + '」開發中，v1 只有總覽、主力動能、K線工作台、產業星鏈、基本面與財報估值'); return; }
+    if (btn.dataset.sec === 'news') { location.href = '/stock-dashboard/news'; return; }
+    if (btn.disabled) { toast('「' + btn.textContent.replace('開發中', '').trim() + '」開發中，v1 只有總覽、主力動能、K線工作台、產業星鏈、基本面、財報估值與新聞情緒'); return; }
     document.querySelectorAll('.db-nav-item').forEach(function (b) { b.classList.remove('active'); });
     btn.classList.add('active');
   });
