@@ -2372,9 +2372,18 @@ function loadStockEvents(code, days, stockData){
             color: e.color || "#ff9800"
           };
         }).filter(function(m){ return m !== null; });
-        // 去重：同一文字只留第一筆（事件端回傳的是 date DESC, id DESC，第一筆就是最新的。
-        var _seenTxt = {};
-        _eventMarkers = _eventMarkers.filter(function(m){ if (_seenTxt[m.text]) return false; _seenTxt[m.text] = 1; return true; });
+        // 2026-12-02: 按「條件」去重，只留每種條件最新一筆。
+        // 事件全是當天掃描的，同一條件會因數值不同重複出現
+        // （如「距 60 日高 6.38%, 跌破 MA20 (2438.25)」與「... (2475)」），
+        // 把括號價錢與百分比數值拿掉當 key，
+        // MA20／60 日高這種條件編號保留，免得
+        // 「跌破 MA20」與「跌破 MA60」被誤併。
+        // 第一筆就是最新的（事件端回傳 date DESC, id DESC）。
+        var _seenType = {};
+        _eventMarkers = _eventMarkers.filter(function(m){
+          var key = m.text.replace(/\([^)]*\)/g, "").replace(/[\d.]+%/g, "").replace(/\s+/g, " ").trim();
+          if (_seenType[key]) return false; _seenType[key] = 1; return true;
+        });
         _mergeAndSetMarkers();
       }
       // ★ 事件 + 交易訊號都到齊後寫入 DB（背景，失敗不影響）
