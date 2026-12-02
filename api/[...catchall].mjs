@@ -10196,6 +10196,14 @@ async function storedIntradayQuote(request, routeCode) {
     return json({ ok: false, error: "Intraday data unavailable" }, { status: 503 });
   }
 }
+// The Vercel rewrite shares this function with other single-segment routes.
+function stockLookup(request) {
+  const ticker = urlOf(request).searchParams.get("routeTicker");
+  return ticker === null
+    ? stub("stock_index", { hint: "use /api/stock/<ticker>" })
+    : stockKlines(request, ticker);
+}
+
 const TABLE = [
   ["GET", /^\/intraday_quote\/?$/, storedIntradayQuote],
   ["GET", /^\/intraday_status\/?$/, intradayScanStatus],
@@ -10225,7 +10233,7 @@ const TABLE = [
   ["GET",  /^\/stocks\/?$/,                  listStocks],
   ["GET",  /^\/stocks\/remove\/?$/,          stub.bind(null, "stocks_remove_list", { hint: "use DELETE/POST /api/stocks/remove/<code>" })],
   ["POST", /^\/stocks\/add\/?$/,             addStock],
-  ["GET",  /^\/stock\/?$/,                   stub.bind(null, "stock_index", { hint: "use /api/stock/<ticker>" })],
+  ["GET",  /^\/stock\/?$/,                   stockLookup],
   ["DELETE", /^\/stocks\/remove\/([^/]+?)\/?$/, removeStock],
   ["POST",    /^\/stocks\/remove\/([^/]+?)\/?$/, removeStock],
   ["GET",   /^\/stock\/([^/]+?)\/?$/,        stockKlines],

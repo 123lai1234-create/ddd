@@ -56,6 +56,7 @@
                     }
                 ],
     "rewrites":  [
+                    {"source":"/api/stock/:ticker","destination":"/api/stock?routeTicker=:ticker"},
                     {"source":"/api/intraday_scan/status","destination":"/api/intraday_status"},
                     {
                         "source":  "/chat-service",
