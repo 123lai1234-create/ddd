@@ -26,3 +26,5 @@
   Cache-Control: no-store, must-revalidate
 /stock-app/*
   Cache-Control: no-store, must-revalidate
+/demo_notebook.ipynb
+  Content-Disposition: attachment; filename="demo_notebook.ipynb"
