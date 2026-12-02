@@ -346,3 +346,25 @@ body {
 @media (max-width: 420px) {
   .db-fund .chip-nets { grid-template-columns: 1fr; }
 }
+
+/* ---- 財報估值（面板 34–35） ---- */
+.db-val .panel { min-width: 0; }
+.db-val .chip-net-val { font-size: 17px; }
+.db-val .chip-net-val:only-child { font-size: 17px; }
+.val-calc { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 12px 0 4px; padding: 10px 12px; background: #1e1e42; border: 1px solid #2e2e5c; border-radius: 10px; }
+.val-calc label { font-size: 13px; color: #bdbdf0; }
+.val-calc input { width: 110px; padding: 7px 10px; font-size: 15px; font-weight: 700; text-align: center; color: #fff; background: #14142e; border: 1px solid #45457e; border-radius: 8px; outline: none; }
+.val-calc input:focus { border-color: #8f8ff0; }
+.val-calc button { padding: 7px 14px; font-size: 13px; font-weight: 700; color: #14142e; background: linear-gradient(90deg, #9aa8ff, #b79aff); border: 0; border-radius: 8px; cursor: pointer; }
+.val-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; margin-top: 10px; }
+.val-table th, .val-table td { padding: 7px 10px; text-align: right; border-bottom: 1px solid #26264a; }
+.val-table th:first-child, .val-table td:first-child { text-align: left; }
+.val-table thead th { background: #26264a; color: #bdbdf0; font-size: 12px; }
+.val-table tr.val-sel { background: #2c2c5e; font-weight: 700; }
+.val-table tr.val-sel td { color: #fff; }
+@media (max-width: 820px) {
+  .db-val .chip-nets { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 420px) {
+  .db-val .chip-nets { grid-template-columns: 1fr; }
+}

@@ -343,7 +343,7 @@
     if (!s) return;
     var ctx = s.ctx, W = s.w, H = s.h;
     ctx.clearRect(0, 0, W, H);
-    var padL = 52, padR = 16, padT = 14, padB = 28;
+    var padL = 52, padR = 34, padT = 14, padB = 28; /* padR 34：最右季標籤置中會向右伸約 23px，16 會被右緣切掉「3」（同 valuation.js 修法） */
     var pts = river.points;
     var n = pts.length;
     var X = function (i) { return padL + (n === 1 ? (W - padL - padR) / 2 : i / (n - 1) * (W - padL - padR)); };
@@ -468,7 +468,8 @@
     if (btn.dataset.sec === 'momentum') { location.href = '/stock-dashboard/momentum'; return; }
     if (btn.dataset.sec === 'kline') { location.href = '/stock-dashboard/kline'; return; }
     if (btn.dataset.sec === 'sector') { location.href = '/stock-dashboard/sector'; return; }
-    if (btn.disabled) { toast('「' + btn.textContent.replace('開發中', '').trim() + '」開發中，v1 只有總覽、主力動能、K線工作台、產業星鏈與基本面'); return; }
+    if (btn.dataset.sec === 'valuation') { location.href = '/stock-dashboard/valuation'; return; }
+    if (btn.disabled) { toast('「' + btn.textContent.replace('開發中', '').trim() + '」開發中，v1 只有總覽、主力動能、K線工作台、產業星鏈、基本面與財報估值'); return; }
     document.querySelectorAll('.db-nav-item').forEach(function (b) { b.classList.remove('active'); });
     btn.classList.add('active');
   });
