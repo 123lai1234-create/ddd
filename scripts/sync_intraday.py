@@ -1,16 +1,39 @@
-import os, subprocess, urllib.request, urllib.parse, json, datetime, time
+import os, subprocess, urllib.parse, json, datetime, time
 from decimal import Decimal
 def psql(query):
-    return subprocess.check_output(["psql",os.environ["DATABASE_URL"],"-X","-A","-t","-v","ON_ERROR_STOP=1"],input=query,text=True)
+    database_url = os.environ.get("DATABASE_URL")
+    if not database_url:
+        raise RuntimeError("DATABASE_URL secret is required")
+    return subprocess.check_output(
+        ["psql", "-X", "-A", "-t", "-v", "ON_ERROR_STOP=1"],
+        input=query, text=True, env={**os.environ, "PGDATABASE": database_url}
+    )
 def lit(v): return "'" + str(v).replace("'","''") + "'"
 psql("CREATE TABLE IF NOT EXISTS market_intraday_quotes (symbol text PRIMARY KEY, price numeric NOT NULL, quoted_at timestamptz NOT NULL, fetched_at timestamptz NOT NULL DEFAULT now());")
 codes=psql("SELECT DISTINCT code FROM watchlist ORDER BY code").splitlines()
-values=[]
-for i in range(0,len(codes),20):
-    channels="|".join(m+"_"+c+".tw" for c in codes[i:i+20] for m in ("tse","otc"))
-    url="https://mis.twse.com.tw/stock/api/getStockInfo.jsp?"+urllib.parse.urlencode({"ex_ch":channels,"json":1,"delay":0})
-    req=urllib.request.Request(url,headers={"User-Agent":"Mozilla/5.0","Referer":"https://mis.twse.com.tw/stock/index.jsp"})
-    with urllib.request.urlopen(req,timeout=25) as r: data=json.load(r)
+values = []
+failed_batches = 0
+for i in range(0, len(codes), 10):
+    channels = "|".join(m + "_" + code + ".tw" for code in codes[i:i + 10] for m in ("tse", "otc"))
+    url = "https://mis.twse.com.tw/stock/api/getStockInfo.jsp?" + urllib.parse.urlencode(
+        {"ex_ch": channels, "json": 1, "delay": 0}
+    )
+    try:
+        body = subprocess.check_output([
+            "curl", "--fail", "--silent", "--show-error", "--http1.1",
+            "--connect-timeout", "5", "--max-time", "12", "--retry", "1",
+            "--retry-all-errors", "--retry-delay", "1",
+            "--user-agent", "Mozilla/5.0",
+            "--referer", "https://mis.twse.com.tw/stock/index.jsp",
+            url,
+        ], text=True)
+        data = json.loads(body)
+        if data.get("rtcode") != "0000" or not isinstance(data.get("msgArray"), list):
+            raise ValueError("unexpected TWSE response")
+    except (subprocess.CalledProcessError, ValueError) as error:
+        failed_batches += 1
+        print(f"TWSE batch {i // 10 + 1} failed: {type(error).__name__}", flush=True)
+        continue
     for q in data.get("msgArray",[]):
         try:
             price=Decimal(q["z"])
@@ -19,7 +42,10 @@ for i in range(0,len(codes),20):
             values.append("("+lit(q["c"])+","+str(price)+","+lit(stamp.isoformat())+")")
         except (KeyError,ValueError,ArithmeticError): continue
     time.sleep(1)
-if not values: raise RuntimeError("No valid current-day quotes")
+if not values:
+    raise RuntimeError(f"No valid current-day quotes; {failed_batches} request batches failed")
 # Deduplicate symbols before upsert.
 psql("INSERT INTO market_intraday_quotes(symbol,price,quoted_at) SELECT DISTINCT ON(symbol) symbol,price::numeric,quoted_at::timestamptz FROM (VALUES "+",".join(values)+") AS v(symbol,price,quoted_at) ORDER BY symbol,quoted_at::timestamptz DESC ON CONFLICT(symbol) DO UPDATE SET price=excluded.price,quoted_at=excluded.quoted_at,fetched_at=now() WHERE excluded.quoted_at>=market_intraday_quotes.quoted_at")
-print("Validated quotes:",len(values))
+print("Validated quotes:", len(values))
+if failed_batches:
+    print("TWSE request batches failed:", failed_batches)
