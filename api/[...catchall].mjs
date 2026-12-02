@@ -10377,6 +10377,8 @@ const TABLE = [
   ["GET",  /^\/admin\/logs\/([^/]+?)\/?$/,   adminLogs],
   ["GET",  /^\/admin\/load\/institutional\/?$/, loadInstitutional],
   ["POST", /^\/admin\/load\/institutional\/?$/, loadInstitutional],
+  ["GET",  /^\/admin-load-institutional\/?$/, loadInstitutional],
+  ["POST", /^\/admin-load-institutional\/?$/, loadInstitutional],
   ["GET",  /^\/admin\/load\/exdiv\/?$/,      loadExdiv],
   ["POST", /^\/admin\/load\/exdiv\/?$/,      loadExdiv],
   ["POST", /^\/admin\/load\/all\/?$/,        loadAll],

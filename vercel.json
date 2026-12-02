@@ -72,6 +72,10 @@
                     {
                         "source": "/api/admin/load/financial_reports/finmind",
                         "destination": "/api/admin-load-financial-reports-finmind"
+                    },
+                    {
+                        "source": "/api/admin/load/institutional",
+                        "destination": "/api/admin-load-institutional"
                     }
                 ],
     "redirects":  [
