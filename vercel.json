@@ -1,167 +1,175 @@
 {
-    "$schema":  "https://openapi.vercel.sh/vercel.json",
-    "installCommand":  "node ./vercel-install.mjs",
-    "buildCommand":  "node ./vercel-build.mjs",
-    "outputDirectory":  "astro/dist",
-    "cleanUrls":  true,
-    "trailingSlash":  false,
-    "env":  {
-                "API_PROXY_TARGET":  "https://vercel-edge-function"
-            },
-    "headers":  [
-                    {
-                        "source": "/demo_notebook.ipynb",
-                        "headers": [
-                            {
-                                "key": "Content-Disposition",
-                                "value": "attachment; filename=\"demo_notebook.ipynb\""
-                            }
-                        ]
-                    },
-                    {
-                        "source":  "/games/confinement-escape/(.*)\\.(webp|png|jpg|svg|mp3|wav|mp4|woff2|json)",
-                        "headers":  [
-                                        {
-                                            "key":  "Cache-Control",
-                                            "value":  "public, max-age=31536000, immutable"
-                                        }
-                                    ]
-                    },
-                    {
-                        "source":  "/_astro/(.*)",
-                        "headers":  [
-                                        {
-                                            "key":  "Cache-Control",
-                                            "value":  "public, max-age=31536000, immutable"
-                                        }
-                                    ]
-                    },
-                    {
-                        "source":  "/stock/(.*)",
-                        "headers":  [
-                                        {
-                                            "key":  "Cache-Control",
-                                            "value":  "no-store, must-revalidate"
-                                        }
-                                    ]
-                    },
-                    {
-                        "source":  "/stock-app/(.*)",
-                        "headers":  [
-                                        {
-                                            "key":  "Cache-Control",
-                                            "value":  "no-store, must-revalidate"
-                                        }
-                                    ]
-                    }
-                ],
-    "rewrites":  [
-                    {"source":"/api/intraday_scan/status","destination":"/api/intraday_status"},
-                    {
-                        "source":  "/chat-service",
-                        "destination":  "https://donttalk-chat-bot.onrender.com/chat"
-                    }
-                ],
-    "redirects":  [
-                      {
-                          "source":  "/stock",
-                          "destination":  "/stock-app",
-                          "permanent":  true
-                      },
-                      {
-                          "source":  "/stock/",
-                          "destination":  "/stock-app",
-                          "permanent":  true
-                      },
-                      {
-                          "source":  "/about_me.html",
-                          "destination":  "/about",
-                          "permanent":  true
-                      },
-                      {
-                          "source":  "/about_me",
-                          "destination":  "/about",
-                          "permanent":  true
-                      },
-                      {
-                          "source":  "/works.html",
-                          "destination":  "/works",
-                          "permanent":  true
-                      },
-                      {
-                          "source":  "/gene_ai.html",
-                          "destination":  "/gene-ai",
-                          "permanent":  true
-                      },
-                      {
-                          "source":  "/gene_ai",
-                          "destination":  "/gene-ai",
-                          "permanent":  true
-                      },
-                      {
-                          "source":  "/ngs.html",
-                          "destination":  "/ngs",
-                          "permanent":  true
-                      },
-                      {
-                          "source":  "/report.html",
-                          "destination":  "/report",
-                          "permanent":  true
-                      },
-                      {
-                          "source":  "/thesis.html",
-                          "destination":  "/thesis",
-                          "permanent":  true
-                      },
-                      {
-                          "source":  "/protein_mpnn.html",
-                          "destination":  "/protein-mpnn",
-                          "permanent":  true
-                      },
-                      {
-                          "source":  "/protein_mpnn",
-                          "destination":  "/protein-mpnn",
-                          "permanent":  true
-                      },
-                      {
-                          "source":  "/interview_prep.html",
-                          "destination":  "/interview",
-                          "permanent":  true
-                      },
-                      {
-                          "source":  "/interview_prep",
-                          "destination":  "/interview",
-                          "permanent":  true
-                      },
-                      {
-                          "source":  "/index.html",
-                          "destination":  "/",
-                          "permanent":  true
-                      },
-                      {
-                          "source":  "/stem_cell.html",
-                          "destination":  "/stem-cell",
-                          "permanent":  true
-                      },
-                      {
-                          "source":  "/stem_cell",
-                          "destination":  "/stem-cell",
-                          "permanent":  true
-                      },
-                      {
-                          "source":  "/music.html",
-                          "destination":  "/music",
-                          "permanent":  true
-                      },
-                      {
-                          "source":  "/protein-mpnn/demo_notebook.ipynb",
-                          "destination":  "https://cdn.jsdelivr.net/gh/123lai1234-create/ddd@main/astro/public/protein-mpnn/demo_notebook.ipynb",
-                          "permanent":  true
-                      },
-                      {
-                          "source":  "/report/demo_notebook.ipynb",
-                          "destination":  "https://cdn.jsdelivr.net/gh/123lai1234-create/ddd@main/astro/public/report/demo_notebook.ipynb",
-                          "permanent":  true
-                      }
-                  ]
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "node ./vercel-install.mjs",
+  "buildCommand": "node -e \"const fs=require('node:fs');fs.mkdirSync('vercel-api-dist',{recursive:true});fs.writeFileSync('vercel-api-dist/.keep','');console.log('API-only static output: 0 bytes')\"",
+  "outputDirectory": "vercel-api-dist",
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "env": {
+    "API_PROXY_TARGET": "https://vercel-edge-function"
+  },
+  "headers": [
+    {
+      "source": "/demo_notebook.ipynb",
+      "headers": [
+        {
+          "key": "Content-Disposition",
+          "value": "attachment; filename=\"demo_notebook.ipynb\""
+        }
+      ]
+    },
+    {
+      "source": "/games/confinement-escape/(.*)\\.(webp|png|jpg|svg|mp3|wav|mp4|woff2|json)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/_astro/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/stock/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/stock-app/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, must-revalidate"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/intraday_scan/status",
+      "destination": "/api/intraday_status"
+    },
+    {
+      "source": "/chat-service",
+      "destination": "https://donttalk-chat-bot.onrender.com/chat"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/stock",
+      "destination": "https://donttalk.pages.dev/stock-app",
+      "permanent": false
+    },
+    {
+      "source": "/stock/",
+      "destination": "https://donttalk.pages.dev/stock-app",
+      "permanent": false
+    },
+    {
+      "source": "/about_me.html",
+      "destination": "https://donttalk.pages.dev/about",
+      "permanent": false
+    },
+    {
+      "source": "/about_me",
+      "destination": "https://donttalk.pages.dev/about",
+      "permanent": false
+    },
+    {
+      "source": "/works.html",
+      "destination": "https://donttalk.pages.dev/works",
+      "permanent": false
+    },
+    {
+      "source": "/gene_ai.html",
+      "destination": "https://donttalk.pages.dev/gene-ai",
+      "permanent": false
+    },
+    {
+      "source": "/gene_ai",
+      "destination": "https://donttalk.pages.dev/gene-ai",
+      "permanent": false
+    },
+    {
+      "source": "/ngs.html",
+      "destination": "https://donttalk.pages.dev/ngs",
+      "permanent": false
+    },
+    {
+      "source": "/report.html",
+      "destination": "https://donttalk.pages.dev/report",
+      "permanent": false
+    },
+    {
+      "source": "/thesis.html",
+      "destination": "https://donttalk.pages.dev/thesis",
+      "permanent": false
+    },
+    {
+      "source": "/protein_mpnn.html",
+      "destination": "https://donttalk.pages.dev/protein-mpnn",
+      "permanent": false
+    },
+    {
+      "source": "/protein_mpnn",
+      "destination": "https://donttalk.pages.dev/protein-mpnn",
+      "permanent": false
+    },
+    {
+      "source": "/interview_prep.html",
+      "destination": "https://donttalk.pages.dev/interview",
+      "permanent": false
+    },
+    {
+      "source": "/interview_prep",
+      "destination": "https://donttalk.pages.dev/interview",
+      "permanent": false
+    },
+    {
+      "source": "/index.html",
+      "destination": "https://donttalk.pages.dev/",
+      "permanent": false
+    },
+    {
+      "source": "/stem_cell.html",
+      "destination": "https://donttalk.pages.dev/stem-cell",
+      "permanent": false
+    },
+    {
+      "source": "/stem_cell",
+      "destination": "https://donttalk.pages.dev/stem-cell",
+      "permanent": false
+    },
+    {
+      "source": "/music.html",
+      "destination": "https://donttalk.pages.dev/music",
+      "permanent": false
+    },
+    {
+      "source": "/protein-mpnn/demo_notebook.ipynb",
+      "destination": "https://cdn.jsdelivr.net/gh/123lai1234-create/ddd@main/astro/public/protein-mpnn/demo_notebook.ipynb",
+      "permanent": false
+    },
+    {
+      "source": "/report/demo_notebook.ipynb",
+      "destination": "https://cdn.jsdelivr.net/gh/123lai1234-create/ddd@main/astro/public/report/demo_notebook.ipynb",
+      "permanent": false
+    },
+    {
+      "source": "/:path((?!api(?:/|$)|chat-service(?:/|$)).*)",
+      "destination": "https://donttalk.pages.dev/:path",
+      "permanent": false
+    }
+  ]
 }
