@@ -77,6 +77,9 @@
   /* 3D 魚模型位置：ddd-models @v14，經 jsDelivr 提供（與人偶同一套做法），
      本站不存模型檔。 */
   var FISH_MODEL_BASE = 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v14/models/fish/';
+  /* 村民人偶模型位置：ddd-models @v15，經 jsDelivr 提供（與 3D 魚同一套做法），
+     本站不存模型檔。 */
+  var DOLL_MODEL_BASE = 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v15/models/';
   /* 注意：魚 GLB 是標準 Y 朝上（長 X、高 Y、厚 Z），model-viewer 可直接顯示，
      不用加 orientation；先前誤以為 Z 朝上而加 -90deg 會把魚轉成直的，已拿掉。 */
   var FISH_BY_ID = {};
@@ -96,7 +99,7 @@
         doneText: '阿婆笑著收下白菜：「好新鮮！這是給你的謝禮。」' }
     },
     {
-      id: 'aming', name: '阿明', avatar: '🎣', role: '池塘邊的釣魚達人',
+      id: 'aming', name: '阿明', avatar: '🎣', role: '池塘邊的釣魚達人', model: 'aming',
       lines: [
         '釣魚要等浮標沉下去、心裡數到三再收竿，太急魚就跑了。',
         '吳郭魚最不挑，池塘裡到處都是，練手就釣牠。',
@@ -381,6 +384,7 @@
         '<div class="fm-npc-body"><h3>' + esc(n.name) + '</h3><div class="fm-role">' + esc(n.role) + '</div>' +
         '<div class="fm-npc-say">「' + esc(n.lines[idx % n.lines.length]) + '」</div>' +
         '<div class="fm-row"><button type="button" class="fm-btn ghost small" data-talk="' + n.id + '">💬 聊天</button>' +
+        (n.model ? '<button type="button" class="fm-btn ghost small" data-npc3d="' + n.id + '">🧍 看 3D</button>' : '') +
         '<button type="button" class="fm-btn small" data-task="' + n.id + '" ' + (done || !canDo ? 'disabled' : '') + '>' +
         (done ? '✅ 今天已完成' : '🎁 ' + esc(n.task.label) + '（獎勵 ' + n.task.gold + ' 金）') + '</button></div>' +
         '</div></div></div>';
@@ -557,6 +561,28 @@
       '<p class="fm-sub">' + RARITY_LABEL[fish.rarity] + '・已釣到 ×' + n + '・售價 ' + fish.price + ' 金</p>' +
       '<div class="fm-fish3d-wrap">' + fishViewerHtml(fish, poster) + '</div>' +
       '<p class="fm-sub">可以拖著轉，看看牠的真面目 🐟</p>' +
+      '<div class="fm-row"><button type="button" class="fm-btn" data-action="close-modal">收起來</button></div>');
+    loadModelViewer().catch(function () {
+      var wrap = document.querySelector('.fm-fish3d-wrap');
+      if (wrap) wrap.innerHTML = '<div class="fm-fishwait">3D 檢視器載入失敗，請檢查網路後重試。</div>';
+    });
+  }
+
+  /* ---------- 村民 3D 檢視（model-viewer，阿明的人偶在 ddd-models @v15） ---------- */
+  var NPC_BY_ID = {};
+  NPCS.forEach(function (n) { NPC_BY_ID[n.id] = n; });
+  function npcViewerHtml(npc) {
+    var src = DOLL_MODEL_BASE + npc.model + '.glb';
+    return '<model-viewer class="fm-fish3d" src="' + src + '"' +
+      ' alt="' + esc(npc.name) + ' 3D" camera-controls auto-rotate auto-rotate-delay="1000" rotation-per-second="20deg"' +
+      ' field-of-view="30deg" shadow-intensity="0.5" exposure="1" camera-target="0m 0.85m 0m"></model-viewer>';
+  }
+  function showNpc3D(npc) {
+    if (!npc || !npc.model) return;
+    openModal('<h2>🧍 ' + esc(npc.name) + '</h2>' +
+      '<p class="fm-sub">' + esc(npc.role) + '</p>' +
+      '<div class="fm-fish3d-wrap">' + npcViewerHtml(npc) + '</div>' +
+      '<p class="fm-sub">可以拖著轉，看看他的真面目 🧍</p>' +
       '<div class="fm-row"><button type="button" class="fm-btn" data-action="close-modal">收起來</button></div>');
     loadModelViewer().catch(function () {
       var wrap = document.querySelector('.fm-fish3d-wrap');
@@ -822,9 +848,10 @@
       b.addEventListener('click', function () { switchTab(b.getAttribute('data-tab')); });
     });
     $('main').addEventListener('click', function (e) {
-      var t = e.target.closest('[data-plot],[data-seed],[data-action],[data-bug],[data-dig],[data-talk],[data-task],[data-fish3d]');
+      var t = e.target.closest('[data-plot],[data-seed],[data-action],[data-bug],[data-dig],[data-talk],[data-task],[data-fish3d],[data-npc3d]');
       if (!t) return;
       if (t.hasAttribute('data-fish3d')) { var ff = FISH_BY_ID[t.getAttribute('data-fish3d')]; if (ff) showFish3D(ff); return; }
+      if (t.hasAttribute('data-npc3d')) { var nn = NPC_BY_ID[t.getAttribute('data-npc3d')]; if (nn) showNpc3D(nn); return; }
       if (t.hasAttribute('data-plot')) { plotClick(parseInt(t.getAttribute('data-plot'), 10)); return; }
       if (t.hasAttribute('data-seed')) {
         selectedSeed = t.getAttribute('data-seed');
@@ -858,7 +885,7 @@
     state: function () { return state; },
     CROPS: CROPS, BUGS: BUGS, FISH: FISH,
     switchTab: switchTab, plotClick: plotClick, catchBug: catchBug,
-    startFishing: startFishing, reelIn: reelIn, showFish3D: showFish3D, digSpot: digSpot,
+    startFishing: startFishing, reelIn: reelIn, showFish3D: showFish3D, showNpc3D: showNpc3D, digSpot: digSpot,
     completeTask: completeTask, enterContest: enterContest,
     endDay: endDay, rollEvent: rollEvent, spawnBugs: spawnBugs,
     fishing: function () { return fishing; }
