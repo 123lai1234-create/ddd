@@ -4448,14 +4448,6 @@ async function overseas(request) {
 }
 
 async function marginBurst(request, codeFromPath) {
-  // /api/margin_burst/<code> is the per-stock shape used by index.html loadMarginBurst().
-  // Frontend (loadMarginBurst) renders metrics.* including:
-  //   is_g7, fail_reasons, avg_cost_est, cost_premium_pct, margin_burst_ratio,
-  //   vol_ratio, ma60_slope_pct, rsi14
-  // We don't have margin_balance data (TWSE doesn't publish per-stock), so margin
-  // fields are stubs; but we DO have market_price_bars, so vol_ratio, ma60_slope_pct,
-  // rsi14 can be computed for real. That way the right panel shows real numbers for
-  // what we have, and "融資資料尚未建立" badge for the rest.
   if (codeFromPath) {
     let volRatio = 0, ma60SlopePct = 0, rsi14 = 0;
     try {
@@ -4487,29 +4479,28 @@ async function marginBurst(request, codeFromPath) {
         rsi14 = avgL > 0 ? Math.round((100 - 100 / (1 + rs)) * 100) / 100 : 50;
       }
     } catch (_) { /* fall through with zeros */ }
-    return json({
-      ok: true,
-      source: "stub",
-      code: codeFromPath,
-      metrics: {
-        code: codeFromPath,
-        is_g7: false,
-        fail_reasons: ["融資餘額資料未建立（margin_balance 表為空，TWSE 無 per-stock 公開 source）"],
-        // margin fields (no data → 0 / null)
-        avg_cost_est: 0,
-        cost_premium_pct: 0,
-        margin_burst_ratio: 0,
-        margin_change_1d: 0,
-        margin_change_5d: 0,
-        short_change_1d: 0,
-        // market-derived fields (real)
-        vol_ratio: volRatio,
-        ma60_slope_pct: ma60SlopePct,
-        rsi14: rsi14,
-        score: 0,
-      },
-      error: "no margin data; market fields computed from market_price_bars",
-    });
+    const metrics = { code: codeFromPath, vol_ratio: volRatio, ma60_slope_pct: ma60SlopePct, rsi14 };
+    try {
+      const { rows } = await q(
+        "SELECT trade_date, margin_balance, short_balance FROM twse_margin_daily WHERE symbol=$1 ORDER BY trade_date DESC LIMIT 2",
+        [codeFromPath]
+      );
+      if (rows.length) {
+        const latest = rows[0];
+        return json({
+          ok: true, source: "twse_MI_MARGN", code: codeFromPath, metrics,
+          balance: {
+            trade_date: String(latest.trade_date).slice(0, 10),
+            margin: Number(latest.margin_balance),
+            short: Number(latest.short_balance),
+            margin_change: rows[1] ? Number(latest.margin_balance) - Number(rows[1].margin_balance) : null,
+          },
+        });
+      }
+    } catch (error) {
+      console.error("TWSE margin balance lookup failed", error.message);
+    }
+    return json({ ok: true, source: "unavailable", code: codeFromPath, metrics, balance: null });
   }
   try {
     // surge = margin_balance grew > 5% day-over-day

@@ -4210,6 +4210,16 @@ function updatePerfPanel(perf) {
           }
           return;
         }
+        if (d.source === "twse_MI_MARGN" || d.source === "unavailable") {
+          if (box) {
+            var balance = d.balance;
+            box.textContent = balance
+              ? balance.trade_date + " · 融資 " + balance.margin.toLocaleString("zh-TW") +
+                " 張 · 融券 " + balance.short.toLocaleString("zh-TW") + " 張。G7 尚未計算。"
+              : "查無已同步的個股融資融券餘額";
+          }
+          return;
+        }
         var m = d.metrics;
         // 結構化快取給一鍵複製使用（加 code key 防跨股污染）
         window._lastMarginBurstCache = { code: code, m: m };
