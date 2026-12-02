@@ -1599,7 +1599,18 @@ async function newsListImpl(request, { recordType = "news", limit = 20, tag = nu
        LIMIT $2`,
       [recordType, lim]
     );
-    return json({ ok: true, source: "db", count: rows.length, news: rows, items: rows });
+    // Dedupe by exact title, keeping the newest (rows arrive fetched_at
+    // DESC): the same headline can arrive under different Google News
+    // URLs and from different loader runs, so loader-side dedupe cannot
+    // catch every case. DB rows are kept intact; only the read is deduped.
+    const seenTitle = new Set();
+    const deduped = rows.filter((r) => {
+      const t = String(r.title || "").trim();
+      if (!t || seenTitle.has(t)) return false;
+      seenTitle.add(t);
+      return true;
+    });
+    return json({ ok: true, source: "db", count: deduped.length, news: deduped, items: deduped });
   } catch (e) {
     return json({ ok: true, source: "stub", count: 0, news: [], items: [] });
   }
@@ -6305,7 +6316,7 @@ async function loadMacroNews(request) {
   }
   // Default queries: 台股 + 國際
   const queries = (body?.queries && body.queries.length) ? body.queries
-    : ["台股 加權指數", "台積電 2330", "美股 標普", "美聯準會 利率", "台股 法人"];
+    : ["台股 加權指數", "台積電 2330", "聯發科 2454", "鴻海 2317", "美股 標普", "美聯準會 利率", "台股 法人"];
   const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0 Safari/537.36";
   const all = [];
   for (const q of queries) {
@@ -6381,10 +6392,18 @@ async function loadMacroNews(request) {
       // constraint (source_id is a hash of the URL, so a repeated URL = a
       // repeated source_id). The DB-side dedupe above only covers rows
       // already in the table, not repeats inside this fetch.
+      // Same headline, different Google News URL: one article can be
+      // republished/updated under a new article URL, so URL dedupe alone
+      // cannot catch it (e.g. the same TSMC headline arrived twice in one
+      // fetch, 04:06 and 08:00). Dedupe by exact title within the batch.
+      // No DB-wide title block: recurring daily series reuse a title.
       const seenUrl = new Set();
+      const seenTitle = new Set();
       const fresh = items.filter((it) => {
         if (existingSet.has(it.url) || seenUrl.has(it.url)) return false;
+        if (seenTitle.has(it.title)) return false;
         seenUrl.add(it.url);
+        seenTitle.add(it.title);
         return true;
       });
       inserted = fresh.length;
