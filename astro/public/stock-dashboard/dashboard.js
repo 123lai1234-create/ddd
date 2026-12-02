@@ -491,7 +491,8 @@
   $('sideNav').addEventListener('click', function (e) {
     var btn = e.target.closest('.db-nav-item');
     if (!btn) return;
-    if (btn.disabled) { toast('「' + btn.textContent.replace('開發中', '').trim() + '」開發中，v1 只有總覽'); return; }
+    if (btn.dataset.sec === 'momentum') { location.href = '/stock-dashboard/momentum'; return; }
+    if (btn.disabled) { toast('「' + btn.textContent.replace('開發中', '').trim() + '」開發中，v1 只有總覽與主力動能'); return; }
     document.querySelectorAll('.db-nav-item').forEach(function (b) { b.classList.remove('active'); });
     btn.classList.add('active');
   });

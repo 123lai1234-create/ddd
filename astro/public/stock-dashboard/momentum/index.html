@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台股 AI 儀表板 · 主力動能 · 不說</title>
+<meta name="description" content="台股 AI 儀表板主力動能頁：多空能量、健康度、動能信號、個股情緒、籌碼異動、買賣力分布、多空強度。資料來自 Vercel 後端／Neon 日K與 TWSE 三大法人。">
+<link rel="stylesheet" href="/stock-dashboard/style.css">
+</head>
+<body>
+<div class="db" id="app">
+  <aside class="db-side">
+    <div class="db-brand">
+      <div class="db-brand-name">台股 AI</div>
+      <div class="db-brand-sub">主力判讀台 · STOCK RADAR</div>
+    </div>
+    <nav class="db-nav" id="sideNav" aria-label="儀表板區段">
+      <button type="button" class="db-nav-item" data-sec="overview">總覽</button>
+      <button type="button" class="db-nav-item active" data-sec="momentum">主力動能</button>
+      <button type="button" class="db-nav-item" data-sec="kline" disabled>K線工作台 <span class="db-tag">開發中</span></button>
+      <button type="button" class="db-nav-item" data-sec="sector" disabled>產業星鏈 <span class="db-tag">開發中</span></button>
+      <button type="button" class="db-nav-item" data-sec="fundamental" disabled>基本面 <span class="db-tag">開發中</span></button>
+      <button type="button" class="db-nav-item" data-sec="valuation" disabled>財報估值 <span class="db-tag">開發中</span></button>
+      <button type="button" class="db-nav-item" data-sec="news" disabled>新聞情緒 <span class="db-tag">開發中</span></button>
+      <button type="button" class="db-nav-item" data-sec="others" disabled>其他 <span class="db-tag">開發中</span></button>
+    </nav>
+    <div class="db-side-foot">資料來源：日K Vercel 後端／Neon；法人 TWSE 三大法人<br>本站不說 · 台股 AI 儀表板</div>
+  </aside>
+
+  <main class="db-main">
+    <header class="db-top">
+      <h1>台股 AI 儀表板 · 主力動能</h1>
+      <div class="db-ticker">
+        <input id="tickerInput" type="text" inputmode="numeric" autocomplete="off" maxlength="6" value="2330" aria-label="股票代號">
+        <span id="tickerName" class="db-ticker-name"></span>
+        <button id="analyzeBtn" type="button">分析</button>
+      </div>
+      <div class="db-src">資料來源：日K Vercel 後端／Neon；法人 TWSE 三大法人</div>
+    </header>
+
+    <div id="statusLine" class="db-status" role="status">載入中…</div>
+
+    <section class="db-kpis" id="kpis" aria-label="關鍵指標">
+      <div class="kpi"><div class="kpi-label">今日收盤價</div><div class="kpi-value" id="kpiClose">--</div></div>
+      <div class="kpi"><div class="kpi-label">今日漲跌</div><div class="kpi-value" id="kpiChange">--</div></div>
+      <div class="kpi"><div class="kpi-label">今日漲幅</div><div class="kpi-value" id="kpiChangePct">--</div></div>
+      <div class="kpi"><div class="kpi-label">成交量（張）</div><div class="kpi-value" id="kpiVol">--</div></div>
+      <div class="kpi"><div class="kpi-label">開盤</div><div class="kpi-value" id="kpiOpen">--</div></div>
+      <div class="kpi"><div class="kpi-label">最高</div><div class="kpi-value" id="kpiHigh">--</div></div>
+      <div class="kpi"><div class="kpi-label">最低</div><div class="kpi-value" id="kpiLow">--</div></div>
+      <div class="kpi"><div class="kpi-label">最新交易日</div><div class="kpi-value" id="kpiDate">--</div></div>
+      <div class="kpi"><div class="kpi-label">資料筆數</div><div class="kpi-value" id="kpiCount">--</div></div>
+    </section>
+
+    <section class="db-panels">
+      <article class="panel" aria-label="AI 多空能量條">
+        <div class="panel-head"><span class="panel-no">10</span><h2>AI 多空能量條</h2><span class="panel-sub">近 20 日漲日量／跌日量</span></div>
+        <div class="energy-bar" id="energyBar"><div class="energy-long" id="energyLong"></div><div class="energy-short" id="energyShort"></div></div>
+        <div class="energy-labels">
+          <span>多方能量 <b id="energyLongPct">--</b></span>
+          <span>空方能量 <b id="energyShortPct">--</b></span>
+          <span>多空比 <b id="energyRatio">--</b></span>
+        </div>
+        <div class="energy-days" id="energyDays">--</div>
+        <div class="panel-note">多空比＝多方能量／空方能量；以近 20 個交易日的漲日成交量與跌日成交量計算。</div>
+      </article>
+
+      <article class="panel" aria-label="健康度綜合評估表">
+        <div class="panel-head"><span class="panel-no">11</span><h2>健康度綜合評估表</h2><span class="panel-sub">環形指標</span></div>
+        <div class="rings" id="healthRings">
+          <div class="ring-wrap"><div class="ring" id="ringTech"><span class="ring-val" id="ringTechVal">--</span></div><div class="ring-label">技術結構度</div><div class="ring-sub" id="ringTechSub">價量代理版</div></div>
+          <div class="ring-wrap"><div class="ring ring-miss"><span class="ring-val">--</span></div><div class="ring-label">籌碼健康度</div><div class="ring-sub">資料不足</div></div>
+          <div class="ring-wrap"><div class="ring ring-miss"><span class="ring-val">--</span></div><div class="ring-label">未確認項目</div><div class="ring-sub">原版標籤被遮擋</div></div>
+          <div class="ring-wrap"><div class="ring ring-miss"><span class="ring-val">--</span></div><div class="ring-label">未確認項目</div><div class="ring-sub">原版標籤被遮擋</div></div>
+        </div>
+        <div class="panel-note">技術結構度＝均線分（收盤／MA20，見 REPORT.md）；籌碼健康度需籌碼數據，目前未接。原版另有兩項環形指標，標籤被浮水印遮擋無法辨讀，不編造。</div>
+      </article>
+
+      <article class="panel" aria-label="AI 主力動能信號">
+        <div class="panel-head"><span class="panel-no">12</span><h2>AI 主力動能信號</h2><span class="panel-sub">紅綠燈 · 規則版</span></div>
+        <dl class="sig-rows" id="sigRows">
+          <div class="sig-row"><dt><i class="sig-dot" id="sigTrendDot"></i>趨勢</dt><dd id="sigTrend">--</dd></div>
+          <div class="sig-row"><dt><i class="sig-dot" id="sigChipDot"></i>籌碼</dt><dd class="missing" id="sigChip">資料不足</dd></div>
+          <div class="sig-row"><dt><i class="sig-dot" id="sigMomDot"></i>動能</dt><dd id="sigMom">--</dd></div>
+          <div class="sig-row"><dt><i class="sig-dot" id="sigRiskDot"></i>風險</dt><dd id="sigRisk">--</dd></div>
+        </dl>
+        <div class="panel-note">趨勢＝5 日漲幅＋收盤／MA20；動能＝RSI(14)；風險＝ATR(14)%；籌碼需籌碼數據。規則見 REPORT.md。</div>
+      </article>
+
+      <article class="panel" aria-label="個股情緒評分">
+        <div class="panel-head"><span class="panel-no">13</span><h2>個股情緒評分（規則）</h2><span class="panel-sub">近 20 日法人淨買超佔比</span></div>
+        <dl class="emo-rows" id="emoRows">
+          <div class="emo-row"><dt>散戶情緒</dt><dd class="missing" id="emoRetail">資料不足</dd></div>
+          <div class="emo-row"><dt>法人情緒</dt><dd id="emoInst">--</dd></div>
+          <div class="emo-row"><dt>主力情緒</dt><dd id="emoMain">--</dd></div>
+        </dl>
+        <div class="emo-bars">
+          <div class="emo-bar"><span class="emo-bar-label">法人情緒</span><div class="emo-track"><div class="emo-fill" id="emoInstBar"></div></div><span class="emo-bar-val" id="emoInstBarVal">--</span></div>
+          <div class="emo-bar"><span class="emo-bar-label">主力情緒</span><div class="emo-track"><div class="emo-fill" id="emoMainBar"></div></div><span class="emo-bar-val" id="emoMainBarVal">--</span></div>
+        </div>
+        <div class="panel-note">自有規則代理版：情緒＝50＋50×（淨買超／買賣總量），法人＝外資、主力＝三大法人合計，皆取近 20 個交易日。散戶情緒無來源（原版顯示 NaN）。定義見 REPORT.md。</div>
+      </article>
+
+      <article class="panel" aria-label="AI 信心維度">
+        <div class="panel-head"><span class="panel-no">14</span><h2>AI 信心維度</h2><span class="panel-sub">模型／回測指標</span></div>
+        <dl class="ai-rows">
+          <div class="ai-row"><dt>AI CONFIDENCE</dt><dd class="missing">資料不足</dd></div>
+          <div class="ai-row"><dt>區間回測命中率</dt><dd class="missing">資料不足</dd></div>
+          <div class="ai-row"><dt>資料完整度</dt><dd class="missing">資料不足</dd></div>
+          <div class="ai-row"><dt>訊號穩定度</dt><dd class="missing">資料不足</dd></div>
+          <div class="ai-row"><dt>策略適用度</dt><dd class="missing">資料不足</dd></div>
+        </dl>
+        <div class="panel-note">五項皆為原版模型／回測產出的指標，我方無此模型與回測，不編數字。</div>
+      </article>
+
+      <article class="panel" aria-label="籌碼異動摘要">
+        <div class="panel-head"><span class="panel-no">15</span><h2>籌碼異動摘要</h2><span class="panel-sub">三大法人買賣超 · TWSE T86</span></div>
+        <div class="chip-nets">
+          <div class="chip-net"><div class="chip-net-label">外資（最新一日）</div><div class="chip-net-val" id="chipForeign">--</div></div>
+          <div class="chip-net"><div class="chip-net-label">投信（最新一日）</div><div class="chip-net-val" id="chipTrust">--</div></div>
+          <div class="chip-net"><div class="chip-net-label">自營商（最新一日）</div><div class="chip-net-val" id="chipDealer">--</div></div>
+        </div>
+        <canvas id="chipChart" height="150"></canvas>
+        <div class="chip-summary" id="chipSummary">--</div>
+        <div class="panel-note">買賣超單位為張（股數÷1000）。資張／信張（融資／融券）目前無資料。折線圖為三大法人合計淨買超（近 20 個交易日）。</div>
+      </article>
+
+      <article class="panel" aria-label="買賣力分布圖">
+        <div class="panel-head"><span class="panel-no">16</span><h2>買賣力分布圖｜法人與非法人</h2><span class="panel-sub">近 20 日平均 · 環形占比</span></div>
+        <div class="rings" id="flowRings">
+          <div class="ring-wrap"><div class="ring" id="ringInstBuy"><span class="ring-val" id="ringInstBuyVal">--</span></div><div class="ring-label">法人買進占比</div><div class="ring-sub">三大法人買進／總量</div></div>
+          <div class="ring-wrap"><div class="ring" id="ringNonBuy"><span class="ring-val" id="ringNonBuyVal">--</span></div><div class="ring-label">非法人買進占比</div><div class="ring-sub">其餘買進／總量</div></div>
+          <div class="ring-wrap"><div class="ring" id="ringInstSell"><span class="ring-val" id="ringInstSellVal">--</span></div><div class="ring-label">法人賣出占比</div><div class="ring-sub">三大法人賣出／總量</div></div>
+          <div class="ring-wrap"><div class="ring" id="ringNonSell"><span class="ring-val" id="ringNonSellVal">--</span></div><div class="ring-label">非法人賣出占比</div><div class="ring-sub">其餘賣出／總量</div></div>
+        </div>
+        <div class="panel-note" id="flowNote">以近 20 個交易日的三大法人買賣超與總成交量計算（見 REPORT.md）。</div>
+      </article>
+
+      <article class="panel" aria-label="多空強度分布">
+        <div class="panel-head"><span class="panel-no">17</span><h2>多空強度分布</h2><span class="panel-sub">價量代理版</span></div>
+        <div class="str-bars">
+          <div class="str-bar"><span class="str-label">多方強度</span><div class="str-track"><div class="str-fill str-long" id="strLongBar"></div></div><span class="str-val" id="strLong">--</span></div>
+          <div class="str-bar"><span class="str-label">空方強度</span><div class="str-track"><div class="str-fill str-short" id="strShortBar"></div></div><span class="str-val" id="strShort">--</span></div>
+          <div class="str-bar"><span class="str-label">量能強度</span><div class="str-track"><div class="str-fill str-vol" id="strVolBar"></div></div><span class="str-val" id="strVol">--</span></div>
+        </div>
+        <div class="str-grade">信號等級：<b id="strGrade">--</b><span class="str-grade-note" id="strGradeNote">--</span></div>
+        <div class="panel-note">多方／空方強度＝近 20 日漲日量／跌日量占比；量能強度與多方強度同為近 20 日買方量能占比（原版兩者皆為 47%）。等級依綜合評分（總覽 03 同公式）。</div>
+      </article>
+
+      <article class="panel panel-wide" aria-label="主力追蹤總評判">
+        <div class="panel-head"><span class="panel-no">18</span><h2>主力追蹤總評判（MLP-AI）</h2><span class="panel-sub">模型總評</span></div>
+        <div class="missing-box">
+          <div class="missing-title">資料不足</div>
+          <p>主力追蹤總評判需 MLP-AI 模型（法人行為綜合研判＋主力語意生成），我方無此模型，不編造總評與語意。</p>
+          <p>可用的相關數據請見本頁其他面板：法人買賣超（面板 15）、買賣力分布（面板 16）、個股情緒（面板 13）。</p>
+        </div>
+      </article>
+    </section>
+
+    <footer class="db-foot">
+      本圖為 AI 技術分析整理，僅供參考，不構成投資建議；日資料非即時報價，請依實際成交與官方資訊為準。投資有風險，請審慎評估並自負盈虧。
+    </footer>
+  </main>
+</div>
+<div class="db-toast" id="toast" hidden></div>
+<script src="/stock-dashboard/momentum/momentum.js"></script>
+</body>
+</html>
