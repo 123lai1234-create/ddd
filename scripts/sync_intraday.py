@@ -4,10 +4,13 @@ def psql(query):
     database_url = os.environ.get("DATABASE_URL")
     if not database_url:
         raise RuntimeError("DATABASE_URL secret is required")
-    return subprocess.check_output(
-        ["psql", "-X", "-A", "-t", "-v", "ON_ERROR_STOP=1"],
-        input=query, text=True, env={**os.environ, "PGDATABASE": database_url}
+    result = subprocess.run(
+        ["psql", "--dbname", database_url, "-X", "-A", "-t", "-v", "ON_ERROR_STOP=1"],
+        input=query, text=True, capture_output=True
     )
+    if result.returncode:
+        raise RuntimeError(f"PostgreSQL command failed with exit code {result.returncode}")
+    return result.stdout
 def lit(v): return "'" + str(v).replace("'","''") + "'"
 psql("CREATE TABLE IF NOT EXISTS market_intraday_quotes (symbol text PRIMARY KEY, price numeric NOT NULL, quoted_at timestamptz NOT NULL, fetched_at timestamptz NOT NULL DEFAULT now());")
 codes=psql("SELECT DISTINCT code FROM watchlist ORDER BY code").splitlines()
