@@ -83,10 +83,21 @@
     return peerMetrics(state.code, state.name || state.code, state.data);
   }
   function allRows() {
-    var rows = [];
-    Object.keys(state.peers).forEach(function (code) { rows.push(state.peers[code]); });
+    /* 以 /api/stocks 完整清單為準：每檔恰好一列（2026-12-02 修復切換代號重複／缺列 bug）。
+     * 舊做法是「同業快取＋選定股」：同業快取在首次載入時排除舊選定股（2330），且切換後不重抓，
+     * 切到 2454 時 2454 同時在快取與選定股（重複兩列）、2330 兩邊都沒有（消失）。
+     * 新做法：先把同業快取與選定股（260 日資料，覆蓋同業快取）併成 code→列，再按清單順序取一次，
+     * 選定股永遠用 260 日資料、其餘用快取的 90 日資料；清單未載入時退回舊做法再以 code 去重。 */
+    var byCode = {};
+    Object.keys(state.peers).forEach(function (code) { byCode[code] = state.peers[code]; });
     var sel = selectedMetrics();
-    if (sel) rows.push(sel);
+    if (sel) byCode[sel.code] = sel;
+    var rows = [];
+    if (state.codes && state.codes.length) {
+      state.codes.forEach(function (item) { if (byCode[item.code]) rows.push(byCode[item.code]); });
+    } else {
+      Object.keys(byCode).forEach(function (code) { rows.push(byCode[code]); });
+    }
     return rows.filter(function (r) { return r.chg20 != null && isFinite(r.chg20); });
   }
 
@@ -127,6 +138,11 @@
         if (!d || d.ok !== true) throw new Error('後端回應異常');
         if (d.code !== code) throw new Error('後端回應代號不符（' + String(d.code) + '）');
         if (!d.count || !d.candles || !d.candles.length || !d.latest) throw new Error('此股票尚無 K 線資料');
+        /* 切換代號時把舊選定股的指標存進同業快取（2026-12-02 線上 bug 的另一半）。
+         * 同業快取在首次載入時排除了舊選定股（2330），若不存，舊選定股換掉後就無處可取，
+         * allRows 按清單取列時會找不到它而缺列；存進快取後它以 260 日指標繼續留在表內。 */
+        var prev = selectedMetrics();
+        if (prev) state.peers[prev.code] = prev;
         state.code = code;
         state.data = d;
         state.name = (state.list && state.list[code]) || d.latest.name || code;
