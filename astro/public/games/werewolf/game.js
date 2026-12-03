@@ -743,6 +743,9 @@
             var selfKill = kill === witchSeat;
             var canSave = !selfKill || G.rules.witchSelfSave;
             h += '<button class="ww-btn primary" type="button" data-action="witch-save"' + (canSave ? '' : ' disabled') + '>🧪 用解藥救他</button>';
+            if (canSave && !nd.bloodmoonKill && nd.guard === kill && nd.feared !== seatByRole('guard')) {
+              h += '<p class="ww-step-hint">這個座位已被守衛守護。若女巫也用解藥，天亮會判定奶穿出局。</p>';
+            }
             if (selfKill && !canSave) h += '<p class="ww-step-hint">女巫被刀了，但這局不開放女巫自救，解藥不能用在自己身上。</p>';
           }
           if (G.witchPoison) h += '<button class="ww-btn danger" type="button" data-action="witch-poison">☠️ 用毒藥</button>';
@@ -1134,6 +1137,15 @@
         log('通靈師查驗了 ' + (p2 + 1) + ' 號（結果：' + ROLES[seatRole(p2)].name + '）。');
         saveGame(); render(); return;
       }
+      case 'witch': {
+        var poisonTarget = stepUI.picked;
+        if (stepUI.witchMode !== 'poison' || !G.witchPoison || poisonTarget == null ||
+            !G.seats[poisonTarget] || !G.seats[poisonTarget].alive) return;
+        nd.witchPoison = poisonTarget;
+        G.witchPoison = false;
+        log('女巫對 ' + (poisonTarget + 1) + ' 號 ' + seatName(poisonTarget) + ' 使用毒藥（天亮結算）。');
+        break;
+      }
       case 'hunt':
         nd.demonhunt = stepUI.picked;
         log('獵魔人今晚獵殺 ' + (nd.demonhunt + 1) + ' 號 ' + seatName(nd.demonhunt) + '。');
@@ -1458,7 +1470,7 @@
       case 'witch-save':
         G.nightData.witchSave = true;
         G.witchAntidote = false;
-        log('女巫用解藥救了 ' + (G.nightData.wolfKill + 1) + ' 號 ' + seatName(G.nightData.wolfKill) + '。');
+        log('女巫對 ' + (G.nightData.wolfKill + 1) + ' 號 ' + seatName(G.nightData.wolfKill) + ' 使用解藥（天亮結算）。');
         advanceStep();
         break;
       case 'witch-poison': stepUI.witchMode = 'poison'; render(); break;
