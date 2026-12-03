@@ -383,8 +383,9 @@
       ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
       ctx.fillText((v - 100 >= 0 ? '+' : '') + (v - 100).toFixed(0) + '%', padL - 6, y + 4);
     }
-    ctx.textAlign = 'center';
+    ctx.textAlign = 'left';
     ctx.fillText(b.startDate, padL + 4, h - 6);
+    ctx.textAlign = 'right';
     ctx.fillText(b.endDate, w - padR - 4, h - 6);
     var line = function (arr, color) {
       ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath();
