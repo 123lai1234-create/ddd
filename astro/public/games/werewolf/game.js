@@ -353,7 +353,7 @@
       '<div class="ww-field"><label>身分怎麼記錄</label><div class="ww-seg">' +
       '<button class="ww-seg-btn' + (G.roleMode === 'night' ? ' active' : '') + '" type="button" data-action="role-mode" data-id="night">🌙 首夜邊叫邊記</button>' +
       '<button class="ww-seg-btn' + (G.roleMode === 'setup' ? ' active' : '') + '" type="button" data-action="role-mode" data-id="setup">📝 開局先輸入</button>' +
-      '</div><p class="ww-sub">' + (G.roleMode === 'night' ? '第一夜開始前，上帝邊叫角色邊記下誰坐哪個身分。' : '現在就把 12 個身分指定到座位上，開始後直接照流程走。') + '</p></div></div>' +
+      '</div><p class="ww-sub">' + (G.roleMode === 'night' ? '首夜叫角色睜眼時輸入座位，確認後直接使用技能。' : '現在就把 12 個身分指定到座位上，開始後直接照流程走。') + '</p></div></div>' +
       '<div class="ww-card"><h2>玩家名稱</h2>' +
       '<div class="ww-name-grid">' +
       G.names.map(function (n, i) {
@@ -375,7 +375,7 @@
   }
 
   /* 身分指派區：每張牌一個 row，選座位（盜賊板可選底牌）。
-     供「開局先輸入」與「首夜邊叫邊記」共用。 */
+     供「開局先輸入」與舊版座位登記存檔使用。 */
   function assignBlockHtml() {
     var b = BOARD_BY_ID[G.boardId];
     var isThief = boardHas(b, 'thief');
@@ -434,8 +434,8 @@
       G.steps = buildNightSteps();
       G.stepIndex = 0;
     } else {
-      /* 首夜邊叫邊記：先進指派畫面 */
-      G.phase = 'assign';
+      if (boardHas(b, 'thief')) G.phase = 'first-night-bottom';
+      else beginLiveFirstNight(b.comp);
     }
     log('上帝「' + G.godName + '」開局，板子：' + b.name + '。', '開局');
     saveGame();
@@ -446,12 +446,36 @@
   /* ================= 夜晚流程 ================= */
   var stepUI = { picked: null, picked2: null, result: '', witchMode: null, witchPoisonPick: false };
 
+  function beginLiveFirstNight(deck) {
+    G.firstNightDeck = deck.slice();
+    G.phase = 'night';
+    G.stepIndex = 0;
+    G.nightData = freshNightData();
+    G.steps = buildNightSteps();
+    var scheduled = [];
+    G.steps.forEach(function (step) {
+      step.rolesToRegister = deck.filter(function (role) {
+        if (role === 'folk' || scheduled.indexOf(role) >= 0) return false;
+        if (step.kind === 'wolf') return ROLES[role].side === 'wolf';
+        if (step.role === 'wolfbro') return role === 'wolfbro' || role === 'wolfsis';
+        return role === step.role;
+      });
+      scheduled = scheduled.concat(step.rolesToRegister);
+    });
+    var extra = deck.filter(function (role) { return role !== 'folk' && scheduled.indexOf(role) < 0; });
+    var beforeCheck = G.steps.findIndex(function (step) { return step.kind === 'seer' || step.kind === 'psychic' || step.kind === 'hunt'; });
+    G.steps.splice.apply(G.steps, [beforeCheck < 0 ? G.steps.length : beforeCheck, 0].concat(extra.map(function (role) {
+      return { kind: 'confirm', role: role, rolesToRegister: [role] };
+    })));
+  }
   function buildNightSteps() {
     var b = BOARD_BY_ID[G.boardId];
     var first = G.night === 1;
     var steps = [];
-    function alive(role) { return seatByRole(role) >= 0; }
-    function wolvesAlive() { return G.seats.some(function (s) { return s.alive && s.role && ROLES[s.role].side === 'wolf'; }); }
+    var liveDeck = first && G.firstNightDeck;
+    function alive(role) { return liveDeck ? liveDeck.indexOf(role) >= 0 || G.bottomCards.indexOf(role) >= 0 : seatByRole(role) >= 0; }
+    function wolvesAlive() { return liveDeck ? liveDeck.concat(G.bottomCards).some(function (role) { return ROLES[role].side === 'wolf'; })
+      : G.seats.some(function (s) { return s.alive && s.role && ROLES[s.role].side === 'wolf'; }); }
     if (boardHas(b, 'mechwolf')) {
       if (first) {
         if (alive('mechwolf')) steps.push({ kind: 'mechLearn', role: 'mechwolf' });
@@ -522,6 +546,7 @@
   }
   function renderGame() {
     var main = $('main');
+    if (G.phase === 'first-night-bottom') { main.innerHTML = firstNightBottomHtml(); return; }
     if (G.phase === 'assign') { main.innerHTML = assignHtml(); return; }
     if (G.phase === 'night') {
       main.innerHTML = statusHtml('夜晚進行中・第 ' + (G.stepIndex + 1) + '／' + G.steps.length + ' 步') +
@@ -544,6 +569,15 @@
     if (G.phase === 'end') { main.innerHTML = endHtml(); return; }
     main.innerHTML = homeHtml();
   }
+  function firstNightBottomHtml() {
+    var options = Object.keys(compCounts(BOARD_BY_ID[G.boardId])).filter(function (role) { return role !== 'thief'; })
+      .map(function (role) { return '<option value="' + role + '">' + esc(ROLES[role].name) + '</option>'; }).join('');
+    return '<div class="ww-card"><h2>盜賊底牌</h2><p>先記下兩張底牌，玩家座位等角色睜眼時再記。</p>' +
+      [1, 2].map(function (n) {
+        return '<label for="ww-bottom-' + n + '">底牌 ' + n + '</label> <select class="ww-seat-sel" id="ww-bottom-' + n +
+          '"><option value="">請選擇</option>' + options + '</select>';
+      }).join(' ') + '<div class="ww-actions"><button class="ww-btn primary" type="button" data-action="live-bottom-done">開始第一夜</button></div></div>';
+  }
   function assignHtml() {
     var b = BOARD_BY_ID[G.boardId];
     return '<div class="ww-card"><h2>🌙 首夜記身分</h2>' +
@@ -556,12 +590,42 @@
     var r = ROLES[step.role];
     return r.emoji + ' ' + r.name + '請睜眼';
   }
+  function registerStepHtml(step) {
+    var options = '<option value="">請選座位</option>' + G.seats.map(function (seat, i) {
+      return seat.role ? '' : '<option value="' + i + '">' + (i + 1) + ' 號 ' + esc(seat.name) + '</option>';
+    }).join('');
+    return '<p class="ww-step-hint">角色睜眼後，記下座位，再繼續同一個步驟。</p>' + step.rolesToRegister.map(function (role, i) {
+      return '<div class="ww-assign-row"><label for="ww-live-seat-' + i + '">' + esc(ROLES[role].name) + '</label>' +
+        '<select class="ww-seat-sel" id="ww-live-seat-' + i + '" data-live-seat>' + options + '</select></div>';
+    }).join('') + '<div class="ww-actions"><button class="ww-btn primary" type="button" data-action="live-seats-done">確認座位</button></div>';
+  }
+  function recordNightSeats(step) {
+    var picks = Array.from(document.querySelectorAll('[data-live-seat]'), function (input) { return input.value; });
+    if (picks.length !== step.rolesToRegister.length || picks.some(function (pick) { return pick === '' || !G.seats[pick] || G.seats[pick].role; }) ||
+        new Set(picks).size !== picks.length) {
+      toast('請為每個角色選擇不同的空座位。'); return;
+    }
+    picks.forEach(function (pick, i) { G.seats[pick].role = step.rolesToRegister[i]; });
+    step.rolesToRegister = [];
+    step.liveRegistered = true;
+    if (!G.steps.slice(G.stepIndex + 1).some(function (next) { return next.rolesToRegister.length; })) {
+      G.seats.forEach(function (seat) { if (!seat.role) seat.role = 'folk'; });
+    }
+    saveGame(); render();
+  }
   function renderStepHtml() {
     var step = G.steps[G.stepIndex];
     if (!step) return '<div class="ww-card">夜晚流程走完了。</div>';
     var actor = stepActorSeat(step);
     var actorText = actor >= 0 ? '（' + (actor + 1) + ' 號・' + esc(seatName(actor)) + '）' : '';
-    var h = '<div class="ww-step"><div class="ww-step-title">' + stepTitle(step) + actorText + '</div>';
+    var title = step.role === 'wolfbro' ? '🐺 狼兄、狼弟請睜眼' : stepTitle(step);
+    if (step.rolesToRegister && step.rolesToRegister.length) return '<div class="ww-step"><div class="ww-step-title">' +
+      title + '</div>' + registerStepHtml(step) + '</div>';
+    if (step.liveRegistered) title = title.replace('請睜眼', '');
+    var h = '<div class="ww-step"><div class="ww-step-title">' + title + actorText + '</div>';
+    if (G.firstNightDeck && G.night === 1 && step.kind !== 'wolf' && actor < 0) {
+      return h + '<p>本局沒有這個角色。</p><button class="ww-btn primary" type="button" data-action="step-next">下一步</button></div>';
+    }
     if (stepFeared(step)) {
       h += '<p class="ww-step-hint">😈 這名玩家今晚被夢魘恐懼，無法使用技能，直接下一步。</p>' +
         '<div class="ww-actions"><button class="ww-btn primary" type="button" data-action="step-next">下一步</button></div></div>';
@@ -579,7 +643,7 @@
     var h = '';
     switch (step.kind) {
       case 'confirm':
-        h = '<p class="ww-step-hint">' + esc(step.text || '請睜眼，確認你的身分。') + '</p>' +
+        h = '<p class="ww-step-hint">' + esc(step.liveRegistered ? '座位已記錄。' : (step.text || '請睜眼，確認你的身分。')) + '</p>' +
           '<div class="ww-actions"><button class="ww-btn primary" type="button" data-action="step-next">下一步</button></div>';
         break;
       case 'mechLearn':
@@ -592,11 +656,14 @@
           pickGridHtml(stepUI.picked != null ? [stepUI.picked] : [], '點一位玩家，學他的技能。');
         if (stepUI.picked != null) h += '<div class="ww-actions"><button class="ww-btn primary" type="button" data-action="step-confirm">確認學習</button></div>';
         break;
-      case 'mechInform':
+      case 'mechInform': {
+        var target = nd.mechLearnTarget;
+        var learnedRole = target == null ? G.mechLearned : seatRole(target);
         h = '<p class="ww-step-hint">上帝請告訴機械狼：他學到的身分是</p>' +
-          '<div class="ww-step-result">' + (G.mechLearned ? ROLES[G.mechLearned].emoji + ' ' + esc(ROLES[G.mechLearned].name) : '（還沒學到技能）') + '</div>' +
+          '<div class="ww-step-result">' + (learnedRole ? ROLES[learnedRole].emoji + ' ' + esc(ROLES[learnedRole].name) : '（還沒學到技能）') + '</div>' +
           '<div class="ww-actions"><button class="ww-btn primary" type="button" data-action="step-next">告知完畢，下一步</button></div>';
         break;
+      }
       case 'mechMode':
         h = '<p class="ww-step-hint">機械狼今晚要刀人，還是使用學到的技能？' + (G.mechLearned ? '（學到：' + esc(ROLES[G.mechLearned].name) + '）' : '') + '</p>' +
           '<div class="ww-actions"><button class="ww-btn danger" type="button" data-action="mech-mode" data-id="kill">🐺 今晚刀人</button>' +
@@ -1004,6 +1071,10 @@
 
   /* ================= 步驟結算 ================= */
   function advanceStep() {
+    var previous = G.steps[G.stepIndex];
+    if (previous.kind === 'mechInform' && G.nightData.mechLearnTarget != null) {
+      G.mechLearned = seatRole(G.nightData.mechLearnTarget);
+    }
     stepUI = { picked: null, picked2: null, result: '', witchMode: null, witchPoisonPick: false };
     G.stepIndex++;
     if (G.stepIndex >= G.steps.length) { resolveNight(); return; }
@@ -1017,6 +1088,10 @@
       case 'mechLearn': {
         var t = stepUI.picked;
         var role = seatRole(t);
+        if (!role) {
+          G.nightData.mechLearnTarget = t;
+          advanceStep(); return;
+        }
         G.mechLearned = role;
         log('機械狼學習了 ' + (t + 1) + ' 號 ' + seatName(t) + ' 的技能（' + ROLES[role].name + '）。');
         stepUI.result = '學到了「' + ROLES[role].name + '」的技能。';
@@ -1046,7 +1121,8 @@
       case 'seer': {
         var s = stepUI.picked;
         nd.seerCheck = s;
-        var isWolf = ROLES[seatRole(s)].side === 'wolf';
+        var checkedRole = seatRole(s);
+        var isWolf = checkedRole && ROLES[checkedRole].side === 'wolf';
         stepUI.result = (s + 1) + ' 號 ' + seatName(s) + ' 是「' + (isWolf ? '狼人' : '好人') + '」。';
         log('預言家查驗了 ' + (s + 1) + ' 號（結果：' + (isWolf ? '狼人' : '好人') + '）。');
         saveGame(); render(); return;
@@ -1302,6 +1378,19 @@
         startGameFromSetup();
         break;
       }
+      case 'live-bottom-done': {
+        var deck = BOARD_BY_ID[G.boardId].comp.slice();
+        var bottom = [$('ww-bottom-1').value, $('ww-bottom-2').value];
+        for (var card = 0; card < bottom.length; card++) {
+          var cardIndex = deck.indexOf(bottom[card]);
+          if (cardIndex < 0 || bottom[card] === 'thief') { toast('請選兩張符合板子牌數的底牌。'); return; }
+          deck.splice(cardIndex, 1);
+        }
+        G.bottomCards = bottom;
+        beginLiveFirstNight(deck);
+        saveGame(); render(); break;
+      }
+      case 'live-seats-done': recordNightSeats(G.steps[G.stepIndex]); break;
       case 'assign-done': {
         var res = collectAssign(document);
         if (res.error) { toast(res.error); break; }
