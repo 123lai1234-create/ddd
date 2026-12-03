@@ -472,7 +472,23 @@ export function createApp(store, opts = {}) {
     if (now() - r.createdAt > ROOM_TTL_MS) return null;
     return r;
   }
-  async function save(room) { await store.saveRoom(room); }
+  async function save(room) { await persistRecords(room); await store.saveRoom(room); }
+  // B1 一半：對局結束時把戰績寫進 facility_records（之前 finish() 只算 endRecords，
+  // 從未呼叫 saveRecord，回顧頁永遠是 0）。掛在 save() 單一點：所有結算路徑最後都會
+  // 經 save() 存房；recordsSaved 旗標先寫進房內再存檔，下一輪載入看到旗標就不再重算，
+  // 避免重複請求把 games 累加兩次。機器人（accountId bot-*）不寫入。
+  async function persistRecords(room) {
+    if (room.phase !== 'finished' || room.recordsSaved || !Array.isArray(room.endRecords) || !room.endRecords.length) return;
+    try {
+      for (const rec of room.endRecords) {
+        if (!rec.accountId || String(rec.accountId).startsWith('bot-')) continue;
+        const prev = (await store.getRecord(rec.accountId)) || { account_id: rec.accountId, games: 0, wins: 0, losses: 0, best_final_hp: 0, achievements: [] };
+        const achievements = [...new Set([...(prev.achievements || []), ...(rec.achievements || [])])];
+        await store.saveRecord({ account_id: rec.accountId, games: (prev.games || 0) + 1, wins: (prev.wins || 0) + (rec.win ? 1 : 0), losses: (prev.losses || 0) + (rec.win ? 0 : 1), best_final_hp: Math.max(prev.best_final_hp || 0, rec.hp ?? 0), achievements });
+      }
+      room.recordsSaved = true;
+    } catch (e) { console.error('persistRecords failed', e && e.message ? e.message : e); }
+  }
   async function handle(method, pathname, query, body, headers) {
     try {
       const path = pathname.replace(/^\/api\/games\/?/, '').replace(/\/$/, '');
@@ -762,5 +778,5 @@ export function createApp(store, opts = {}) {
       return { status: 500, json: { error: String(e && e.message ? e.message : e) } };
     }
   }
-  return { handle, publicRoom, spectateView, playerView, ROOMS, ADJ, settleForTest: settle, applyTimeoutsForTest: applyTimeouts, validatePathForTest: validatePath, botActionForTest: botAction };
+  return { handle, publicRoom, spectateView, playerView, ROOMS, ADJ, settleForTest: settle, applyTimeoutsForTest: applyTimeouts, validatePathForTest: validatePath, botActionForTest: botAction, persistRecordsForTest: persistRecords };
 }

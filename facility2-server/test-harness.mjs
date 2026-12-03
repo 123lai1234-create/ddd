@@ -23,7 +23,8 @@ function memoryStore() {
 }
 let pass = 0, fail = 0;
 function check(name, cond, extra = '') { if (cond) { pass++; console.log(`PASS ${name}`); } else { fail++; console.log(`FAIL ${name} ${extra}`); } }
-const app = createApp(memoryStore());
+const store = memoryStore();
+const app = createApp(store);
 const H = tok => ({ authorization: 'Bearer ' + tok });
 const call = (method, path, body, tok) => app.handle(method, '/api/games/' + path, {}, body || {}, tok ? H(tok) : {});
 const get = (path, tok) => app.handle('GET', '/api/games/' + path, {}, {}, tok ? H(tok) : {});
@@ -203,6 +204,74 @@ const mkS = (o) => Object.assign({ hp: 10, alive: true, shadow: false, shadowHp:
   const h = Object.fromEntries(room.players.map(p => [p.name, p.hp]));
   // B102 has no gun: Strong 6 vs Weak 2 -> Weak takes 4. B201 has a gun: Bystander attack 0, takes Gunner 6 -> hp 4.
   check('gun suppression per-room only', h.Strong === 10 && h.Weak === 6 && h.Gunner === 10 && h.Bystander === 4, JSON.stringify(h));
+}
+// 21 B1: full game to finish persists records via saveRecord (games/wins/losses/best HP/achievements), bots skipped, second save does not double-count
+{
+  const me1 = await call('POST', 'accounts', { action: 'me' }, t1);
+  const me2 = await call('POST', 'accounts', { action: 'me' }, t2);
+  const id1 = me1.json.account.id, id2 = me2.json.account.id;
+  const cr5 = await call('POST', 'rooms', { roomType: 'casual' }, t1);
+  const code5 = cr5.json.room.code;
+  await call('POST', `rooms/${code5}`, { action: 'join' }, t2);
+  await call('POST', `rooms/${code5}`, { action: 'allocate', genes: { might: 4, weight: 3, speed: 3 }, spawn: '103' }, t1);
+  await call('POST', `rooms/${code5}`, { action: 'allocate', genes: { might: 4, weight: 3, speed: 3 }, spawn: 'B402' }, t2);
+  await call('POST', `rooms/${code5}`, { action: 'start' }, t1);
+  let room = null, iters = 0;
+  for (let guard = 0; guard < 80; guard++) {
+    iters = guard;
+    const v = await get(`rooms/${code5}`, t1);
+    room = v.json.room;
+    if (!room || room.phase === 'finished') break;
+    if (room.phase === 'action') {
+      for (const tok of [t1, t2]) {
+        const vv = await get(`rooms/${code5}`, tok);
+        const m = vv.json.room?.me;
+        if (m && m.alive && !m.shadow && !m.submitted) {
+          const ba = botActionForTest(vv.json.room, m);
+          if (ba && Array.isArray(ba.path) && ba.path.length) await call('POST', `rooms/${code5}`, { action: 'action', path: ba.path, vote: ba.vote }, tok);
+        }
+      }
+      const v2 = await get(`rooms/${code5}`, t1);
+      if (v2.json.room.phase === 'action' && v2.json.room.day === room.day) {
+        const stored = await store.getRoom(code5);
+        stored.actionDeadline = Date.now() - 1;
+        await store.saveRoom(stored);
+        await get(`rooms/${code5}`, t1);
+      }
+    } else if (room.phase === 'keep') {
+      for (const tok of [t1, t2]) {
+        const vv = await get(`rooms/${code5}`, tok);
+        if (vv.json.room?.me?.pendingKeep?.length) await call('POST', `rooms/${code5}`, { action: 'keep', keep: [] }, tok);
+      }
+      const v2 = await get(`rooms/${code5}`, t1);
+      if (v2.json.room.phase === 'keep') {
+        const stored = await store.getRoom(code5);
+        stored.keepDeadline = Date.now() - 1;
+        await store.saveRoom(stored);
+        await get(`rooms/${code5}`, t1);
+      }
+    } else if (room.phase === 'free') {
+      // freeDone 無存活檢查：暗影／出局的真人也能按；推進條件只看存活者（全是 AI 時即成立）。
+      // 兩個真人都陣亡時若不按，房間會永遠卡在 free（生產環境同理，但那是另一筆問題）。
+      for (const tok of [t1, t2]) {
+        const vv = await get(`rooms/${code5}`, tok);
+        if (vv.json.room?.me) await call('POST', `rooms/${code5}`, { action: 'freeDone' }, tok);
+      }
+    } else break;
+  }
+  check('B1 full game reaches finished', room && room.phase === 'finished', `phase=${room?.phase} day=${room?.day} iters=${iters}`);
+  const end = (room && room.endRecords) || [];
+  const e1 = end.find(r => r.accountId === id1), e2 = end.find(r => r.accountId === id2);
+  const rec1 = await store.getRecord(id1), rec2 = await store.getRecord(id2);
+  check('B1 records saved for both humans', !!rec1 && !!rec2 && rec1.games === 1 && rec2.games === 1, JSON.stringify([rec1, rec2]));
+  check('B1 wins/losses add up', !!rec1 && !!rec2 && (rec1.wins + rec1.losses) === 1 && (rec2.wins + rec2.losses) === 1, JSON.stringify([rec1, rec2]));
+  check('B1 best HP matches endRecords', !!e1 && !!e2 && rec1.best_final_hp === e1.hp && rec2.best_final_hp === e2.hp, JSON.stringify({ rec1, rec2, e1, e2 }));
+  check('B1 achievements include survivor/finisher (+champion iff win)', !!rec1 && !!rec2 && (rec1.achievements.includes('survivor') || rec1.achievements.includes('finisher')) && (rec2.achievements.includes('survivor') || rec2.achievements.includes('finisher')) && (rec1.achievements.includes('champion') === !!e1.win) && (rec2.achievements.includes('champion') === !!e2.win), JSON.stringify([rec1?.achievements, rec2?.achievements]));
+  check('B1 bots have no records', (await store.getRecord('bot-1')) === null && (await store.getRecord('bot-2')) === null);
+  await get(`rooms/${code5}`, t1);
+  await get(`rooms/${code5}`, t2);
+  const rec1b = await store.getRecord(id1), rec2b = await store.getRecord(id2);
+  check('B1 second save does not double-count', rec1b?.games === 1 && rec2b?.games === 1, JSON.stringify([rec1b, rec2b]));
 }
 console.log(`\nHARNESS ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
