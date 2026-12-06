@@ -7,8 +7,6 @@ can fetch current information even when no direct RAG index is available.
 
 from __future__ import annotations
 
-from typing import Any
-
 from site_api.llm_stack.tools.base import Tool, ToolResult
 
 
