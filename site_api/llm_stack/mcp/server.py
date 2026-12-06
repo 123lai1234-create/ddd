@@ -22,6 +22,7 @@ import asyncio
 import json
 import logging
 import sys
+from contextlib import suppress
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -179,10 +180,8 @@ def main() -> None:
     """Entry point: `python -m site_api.llm_stack.mcp.server`."""
     logging.basicConfig(level=logging.INFO)
     server = MCPServer()
-    try:
+    with suppress(KeyboardInterrupt):
         asyncio.run(server.run_stdio())
-    except KeyboardInterrupt:
-        pass
 
 
 if __name__ == "__main__":  # pragma: no cover
