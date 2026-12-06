@@ -14,7 +14,6 @@ import logging
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request, status
-from pydantic import BaseModel
 
 from site_api.llm_stack.mcp.server import MCPServer, PROTOCOL_VERSION
 

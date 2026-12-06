@@ -28,6 +28,7 @@ ignore = [
 ]
 
 [lint.per-file-ignores]
+"site_api/llm_stack/__test_smoke.py" = ["T201"] # CLI smoke output
 "tests/*" = ["T20", "S101"]           # allow print and assert in tests
 "src/*" = ["T20", "UP", "B", "E402", "F401", "F541", "F841", "N812", "SIM", "RUF059", "W605"]  # research scripts: relaxed rules
 

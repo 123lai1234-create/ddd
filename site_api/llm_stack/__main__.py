@@ -30,7 +30,7 @@ def cmd_providers() -> None:
     from site_api.llm_stack import list_providers
 
     for p in list_providers():
-        print(f"  {p['name']:12s} configured={p['configured']!s:5s} default={p['default_model']}")
+        print(f"  {p['name']:12s} configured={p['configured']!s:5s} default={p['default_model']}")  # noqa: T201
 
 
 def main() -> None:
