@@ -65,6 +65,22 @@ TRELLIS 產出的 49 隻角色／睡衣模型都含一顆 `1.90 × 2.00 × 2.00 
 - **化學家 chemist**：頭部貼圖在 Blender 端不投貼（臉呈空白），護目鏡位置仍偏。
 - **基因怪人 geneFreak**：雙眼不對稱（一綠一紫）、五官貼圖橫向拖曳。
 
+### 3. jsDelivr 的 50 MB 套件上限（已解）
+
+jsDelivr 對 GitHub CDN 的單一 ref 有 **50 MB 套件大小上限**，超過後位於檔案清單尾端的檔案
+會回 `403 Package size exceeded the configured limit of 50 MB`（字母越靠後越先被擋）。
+
+`ddd-models` 主分支的樹原本 54.1 MB（`models/` 非 dance 版約 25 MB ＋ `models/dance/` 約 28 MB
+＋ fish），在把 45 隻 dance 模型重匯出後變成 54.6 MB，於是 `bomb`／`gourmet`／`veteran`
+等尾段檔案開始 403 —— 這是原本就存在的潛在問題，不是本次修改造成，但本次重匯出讓它更早發生。
+
+解法：`ddd-models` 新增 **`gallery` 分支 / `gallery-v1` tag**，只帶 `models/dance/*.glb`
+（24.3 MB），檢視器頁的 42 個 CDN URL 改指這個 ref。實測 45 隻全數 200。
+`@v12`（23.4 MB）仍作為頁面載入失敗時的備援，維持可用。
+
+> 注意：`ddd-models` 主分支仍為 54.6 MB，`@main` 的尾段檔案在 jsDelivr 仍會 403；
+> 若要恢復 `@main` 全部可用，需把主分支的模型控制在 50 MB 內（例如移除已被 tag 取代的舊版非 dance 模型）。
+
 ## 對照基準（已驗證）
 
 - **正面角**：model-viewer `θ=0` = 角色正面（Blender 的 −Y 面 = glTF +Z 面）。已用
