@@ -31,7 +31,7 @@ class CalculatorTool(Tool):
         safe_globals = {"__builtins__": {}, "math": math}
         try:
             # Restricted eval — no attribute access, no name lookups.
-            result = eval(expression, safe_globals, {})  # noqa: S307 — controlled input
+            result = eval(expression, safe_globals, {})
         except Exception as e:
             return ToolResult(success=False, content="", error=f"eval failed: {e}")
         return ToolResult(success=True, content=str(result), data={"result": result})
@@ -49,9 +49,9 @@ class CurrentDateTimeTool(Tool):
         return "Return the current date and time in ISO 8601 format (UTC) and the local server timezone."
 
     async def run(self, **kwargs: Any) -> ToolResult:
-        from datetime import datetime, timezone
+        from datetime import UTC, datetime
 
-        now = datetime.now(tz=timezone.utc)
+        now = datetime.now(tz=UTC)
         return ToolResult(
             success=True,
             content=now.isoformat(),
