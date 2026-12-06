@@ -60,7 +60,7 @@ class Retriever:
             return 0
         # Embed in one batch.
         vectors = await self.embedding.embed_batch([c.content for c in chunks])
-        for c, v in zip(chunks, vectors):
+        for c, v in zip(chunks, vectors, strict=True):
             c.embedding = v
         self.store.add_many(chunks)
         return len(chunks)
