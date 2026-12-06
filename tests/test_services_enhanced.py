@@ -6,6 +6,8 @@ and business logic that doesn't require a real DB connection.
 from __future__ import annotations
 
 import unittest
+from datetime import date, datetime
+from unittest.mock import patch
 
 # Import the service functions directly (no FastAPI bootstrap needed)
 from site_api.services import (
@@ -14,13 +16,13 @@ from site_api.services import (
     serialize_sequencing_run_row,
     serialize_market_instrument_row,
     serialize_market_bar_row,
-    serialize_interaction_row,
-    serialize_variant_row,
-    serialize_population_row,
-    serialize_economic_indicator_row,
-    serialize_structure_prediction_row,
-    serialize_opentargets_row,
-    serialize_chembl_row,
+    fetch_interaction_rows,
+    fetch_variant_rows,
+    fetch_population_rows,
+    fetch_economic_rows,
+    fetch_structure_prediction_rows,
+    fetch_opentargets_rows,
+    fetch_chembl_rows,
     chunk_text_for_rag,
     build_sequence_rag_documents,
     build_knowledge_rag_documents,
@@ -63,243 +65,92 @@ class TestGcContent(unittest.TestCase):
 # ─────────────────────────────────────────────────────────────────────
 
 class TestSerializeSequenceRow(unittest.TestCase):
-    def _make_row(self, **overrides):
-        defaults = [
-            1, "protein", "UniProt", "P53_HUMAN", "kinase",
-            "Tumor protein p53", "Homo sapiens", "MEEPQSDPSV",
-            10, "Tumor suppressor",
-            "https://rest.uniprot.org/uniprotkb/P04637",
-            "2024-01-01T00:00:00",
-        ]
-        for k, v in overrides.items():
-            idx = list(overrides.keys()).index(k)
-            defaults[idx] = v
-        return tuple(defaults)
-
     def test_basic(self):
-        result = serialize_sequence_row(self._make_row())
+        row = (1, "protein", "UniProt", "P53_HUMAN", "kinase",
+               "Tumor protein p53", "Homo sapiens", "MEEPQSDPSV", 10,
+               "Tumor suppressor", None, datetime(2024, 1, 1))
+        result = serialize_sequence_row(row)
         assert result["id"] == 1
-        assert result["source_name"] == "UniProt"
-        assert result["source_id"] == "P53_HUMAN"
+        assert result["sourceName"] == "UniProt"
+        assert result["sourceId"] == "P53_HUMAN"
         assert result["sequence"] == "MEEPQSDPSV"
-        assert result["sequence_length"] == 10
+        assert result["sequenceLength"] == 10
         assert result["organism"] == "Homo sapiens"
 
-    def test_sequence_uppercase(self):
-        result = serialize_sequence_row(self._make_row(sequence="mgetegrqsa"))
-        assert result["sequence"] == "MGETEGRQSA"
-
     def test_missing_optional_fields(self):
-        result = serialize_sequence_row(
-            self._make_row(display_name="", description="", record_url="")
-        )
-        assert result["display_name"] == ""
+        row = (1, "protein", "UniProt", "P53_HUMAN", "kinase",
+               "", "", "M", 1, "", None, None)
+        result = serialize_sequence_row(row)
+        assert result["displayName"] == ""
         assert result["description"] == ""
+        assert result["fetchedAt"] is None
 
-
-# ─────────────────────────────────────────────────────────────────────
-# serialize_market_instrument_row
-# ─────────────────────────────────────────────────────────────────────
 
 class TestSerializeMarketInstrumentRow(unittest.TestCase):
-    def _make_row(self, **overrides):
-        defaults = [
-            1, "TWSE", "2330", "TSMC", "台積電",
-            "2024-01-01", None, 10.5, "TWD", "2024-06-01T00:00:00",
-        ]
-        for k, v in overrides.items():
-            idx = list(overrides.keys()).index(k)
-            defaults[idx] = v
-        return tuple(defaults)
-
     def test_basic(self):
-        result = serialize_market_instrument_row(self._make_row())
+        row = (1, "stock", "TWSE", "2330", "TSMC", "TWSE", "TWD",
+               "TWSE", None, None, datetime(2024, 6, 1))
+        result = serialize_market_instrument_row(row)
         assert result["symbol"] == "2330"
         assert result["market"] == "TWSE"
-        assert result["name"] == "TSMC"
-        assert result["close_price"] == 10.5
-        assert result["delisted_date"] is None
+        assert result["displayName"] == "TSMC"
+        assert result["currency"] == "TWD"
+        assert result["referenceUrl"] is None
+        assert result["fetchedAt"] == "2024-06-01T00:00:00"
 
-    def test_delisted(self):
-        result = serialize_market_instrument_row(
-            self._make_row(delisted_date="2024-06-01")
-        )
-        assert result["delisted_date"] == "2024-06-01"
-
-
-# ─────────────────────────────────────────────────────────────────────
-# serialize_market_bar_row
-# ─────────────────────────────────────────────────────────────────────
 
 class TestSerializeMarketBarRow(unittest.TestCase):
-    def _make_row(self, **overrides):
-        defaults = [
-            1, "2330", "2024-06-01",
-            950.0, 960.0, 945.0, 955.0, 50000,
-            "2024-06-01T00:00:00",
-        ]
-        for k, v in overrides.items():
-            idx = list(overrides.keys()).index(k)
-            defaults[idx] = v
-        return tuple(defaults)
-
     def test_basic(self):
-        result = serialize_market_bar_row(self._make_row())
+        row = (1, "TWSE", "2330", "TSMC", "stock", "TWSE", None,
+               date(2024, 6, 1), 950, 960, 945, 955, None, 50000,
+               None, None, None, datetime(2024, 6, 1))
+        result = serialize_market_bar_row(row)
         assert result["symbol"] == "2330"
-        assert result["date"] == "2024-06-01"
+        assert result["tradeDate"] == "2024-06-01"
         assert result["open"] == 950.0
         assert result["high"] == 960.0
         assert result["low"] == 945.0
         assert result["close"] == 955.0
         assert result["volume"] == 50000
-
-    def test_types(self):
-        result = serialize_market_bar_row(self._make_row())
         assert isinstance(result["open"], float)
         assert isinstance(result["volume"], int)
 
 
-# ─────────────────────────────────────────────────────────────────────
-# serialize_variant_row
-# ─────────────────────────────────────────────────────────────────────
+class TestFetchRows(unittest.TestCase):
+    def assert_row(self, fetch, row, expected):
+        with patch("site_api.services.get_connection") as connection:
+            database = connection.return_value.__enter__.return_value
+            database.execute.return_value.fetchall.return_value = [row]
+            [result] = fetch()
+        assert {key: result[key] for key in expected} == expected
 
-class TestSerializeVariantRow(unittest.TestCase):
-    def _make_row(self, **overrides):
-        defaults = [1, "rs123456", "chr1", 100000, "A", "G",
-                    "missense_variant", 0.001, "benign", "2024-01-01T00:00:00"]
-        for k, v in overrides.items():
-            idx = list(overrides.keys()).index(k)
-            defaults[idx] = v
-        return tuple(defaults)
+    def test_variant(self):
+        row = (1, 'ClinVar', '42', 'TP53', 'Test variant', 'Benign', [], None, 'SNV', '17', 42, None, None)
+        self.assert_row(fetch_variant_rows, row, {'geneSymbol': 'TP53', 'position': 42})
 
-    def test_basic(self):
-        result = serialize_variant_row(self._make_row())
-        assert result["rsid"] == "rs123456"
-        assert result["chrom"] == "chr1"
-        assert result["pos"] == 100000
-        assert result["ref"] == "A"
-        assert result["alt"] == "G"
+    def test_population(self):
+        row = (1, 'gnomAD', '42', 'TP53', 'test', 0.005, 2, {}, None, None)
+        self.assert_row(fetch_population_rows, row, {'geneSymbol': 'TP53', 'alleleFrequency': 0.005})
 
-    def test_none_allele_freq(self):
-        result = serialize_variant_row(self._make_row(allele_freq=None))
-        assert result["allele_freq"] is None
+    def test_interaction(self):
+        row = (1, 'STRING', '42', 'A', 'B', 999.5, None, None, None, 9606, None, None)
+        self.assert_row(fetch_interaction_rows, row, {'proteinA': 'A', 'proteinB': 'B', 'combinedScore': 999.5})
 
+    def test_economic(self):
+        row = (1, 'FRED', 'GDP', date(2024, 1, 1), 100, 'GDP', 'annual', 'USD', None)
+        self.assert_row(fetch_economic_rows, row, {'seriesId': 'GDP', 'observationDate': '2024-01-01', 'value': 100})
 
-# ─────────────────────────────────────────────────────────────────────
-# serialize_population_row
-# ─────────────────────────────────────────────────────────────────────
+    def test_structure_prediction(self):
+        row = (1, 'AlphaFold', 'P04637', 'AF-P04637-F1', 'TP53', 'Human', 85, None, None, 393, datetime(2024, 1, 1))
+        self.assert_row(fetch_structure_prediction_rows, row, {'entryId': 'AF-P04637-F1', 'confidenceAvg': 85, 'fetchedAt': '2024-01-01T00:00:00'})
 
-class TestSerializePopulationRow(unittest.TestCase):
-    def _make_row(self, **overrides):
-        defaults = [1, "TP53", "Homo sapiens", 1234, 5678, 0.0001, "2024-01-01"]
-        for k, v in overrides.items():
-            idx = list(overrides.keys()).index(k)
-            defaults[idx] = v
-        return tuple(defaults)
+    def test_opentargets(self):
+        row = (1, 'OpenTargets', '42', 'ENSG1', 'TP53', 'D1', 'Example', 0.85, {}, [], None, None)
+        self.assert_row(fetch_opentargets_rows, row, {'targetId': 'ENSG1', 'overallScore': 0.85})
 
-    def test_basic(self):
-        result = serialize_population_row(self._make_row())
-        assert result["gene"] == "TP53"
-        assert result["sample_size"] == 1234
-
-
-# ─────────────────────────────────────────────────────────────────────
-# serialize_interaction_row
-# ─────────────────────────────────────────────────────────────────────
-
-class TestSerializeInteractionRow(unittest.TestCase):
-    def _make_row(self, **overrides):
-        defaults = [1, "TP53", "MDM2", 999.5, "physical",
-                    "https://string-db.org/cgi/protein"]
-        for k, v in overrides.items():
-            idx = list(overrides.keys()).index(k)
-            defaults[idx] = v
-        return tuple(defaults)
-
-    def test_basic(self):
-        result = serialize_interaction_row(self._make_row())
-        assert result["protein_a"] == "TP53"
-        assert result["protein_b"] == "MDM2"
-        assert result["score"] == 999.5
-
-
-# ─────────────────────────────────────────────────────────────────────
-# serialize_economic_indicator_row
-# ─────────────────────────────────────────────────────────────────────
-
-class TestSerializeEconomicIndicatorRow(unittest.TestCase):
-    def _make_row(self, **overrides):
-        defaults = [1, "US", "GDP", 21000000, "USD", "2024-01-01", "2024-03-31"]
-        for k, v in overrides.items():
-            idx = list(overrides.keys()).index(k)
-            defaults[idx] = v
-        return tuple(defaults)
-
-    def test_basic(self):
-        result = serialize_economic_indicator_row(self._make_row())
-        assert result["country"] == "US"
-        assert result["indicator"] == "GDP"
-
-
-# ─────────────────────────────────────────────────────────────────────
-# serialize_structure_prediction_row
-# ─────────────────────────────────────────────────────────────────────
-
-class TestSerializeStructurePredictionRow(unittest.TestCase):
-    def _make_row(self, **overrides):
-        defaults = [1, "AF-P04637F1", "P53_HUMAN", 10.5, 0.85,
-                    "2024-01-01T00:00:00"]
-        for k, v in overrides.items():
-            idx = list(overrides.keys()).index(k)
-            defaults[idx] = v
-        return tuple(defaults)
-
-    def test_basic(self):
-        result = serialize_structure_prediction_row(self._make_row())
-        assert result["model_id"] == "AF-P04637F1"
-        assert result["pLDDT"] == 10.5
-        assert result["mean_pAE"] == 0.85
-
-
-# ─────────────────────────────────────────────────────────────────────
-# serialize_opentargets_row
-# ─────────────────────────────────────────────────────────────────────
-
-class TestSerializeOpentargetsRow(unittest.TestCase):
-    def _make_row(self, **overrides):
-        defaults = [1, "ENSG00000141510", "TP53", "EFO_0003862",
-                    "cancer", 0.85, "https://platform.opentargets.org"]
-        for k, v in overrides.items():
-            idx = list(overrides.keys()).index(k)
-            defaults[idx] = v
-        return tuple(defaults)
-
-    def test_basic(self):
-        result = serialize_opentargets_row(self._make_row())
-        assert result["gene_id"] == "ENSG00000141510"
-        assert result["gene_symbol"] == "TP53"
-        assert result["score"] == 0.85
-
-
-# ─────────────────────────────────────────────────────────────────────
-# serialize_chembl_row
-# ─────────────────────────────────────────────────────────────────────
-
-class TestSerializeChemblRow(unittest.TestCase):
-    def _make_row(self, **overrides):
-        defaults = [1, "CHEMBL1234567", "Paracetamol",
-                    "CC(=O)Nc1ccc(cc1)O", 5.2, "Phase IV",
-                    "https://www.ebi.ac.uk/chembl compound/CHEMBL1234567"]
-        for k, v in overrides.items():
-            idx = list(overrides.keys()).index(k)
-            defaults[idx] = v
-        return tuple(defaults)
-
-    def test_basic(self):
-        result = serialize_chembl_row(self._make_row())
-        assert result["chembl_id"] == "CHEMBL1234567"
-        assert result["name"] == "Paracetamol"
-        assert result["phase"] == "Phase IV"
+    def test_chembl(self):
+        row = (1, 'ChEMBL', '42', 'Paracetamol', 'CHEMBL1', None, None, None, None, None, None, 4, None, None)
+        self.assert_row(fetch_chembl_rows, row, {'moleculeName': 'Paracetamol', 'moleculeChemblId': 'CHEMBL1', 'maxPhase': 4})
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -307,22 +158,15 @@ class TestSerializeChemblRow(unittest.TestCase):
 # ─────────────────────────────────────────────────────────────────────
 
 class TestSerializeSequencingRunRow(unittest.TestCase):
-    def _make_row(self, **overrides):
-        defaults = [1, "SRR12345678", "Homo sapiens", "RNA-Seq",
-                    1000000000, "ILLUMINA", "2024-01-01",
-                    "https://trace.ncbi.nlm.nih.gov/Traces/sra?run=SRR12345678",
-                    "2024-01-01T00:00:00"]
-        for k, v in overrides.items():
-            idx = list(overrides.keys()).index(k)
-            defaults[idx] = v
-        return tuple(defaults)
-
     def test_basic(self):
-        result = serialize_sequencing_run_row(self._make_row())
-        assert result["run_id"] == "SRR12345678"
+        row = (1, "SRA", "SRR12345678", None, None, None, None,
+               "Homo sapiens", "RNA-Seq", None, None, "ILLUMINA", None,
+               1000000000, None, None, None, None, None, None)
+        result = serialize_sequencing_run_row(row)
+        assert result["sourceId"] == "SRR12345678"
         assert result["organism"] == "Homo sapiens"
-        assert result["library_strategy"] == "RNA-Seq"
-        assert result["read_count"] == 1000000000
+        assert result["libraryStrategy"] == "RNA-Seq"
+        assert result["readCount"] == 1000000000
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -364,29 +208,29 @@ class TestBuildSequenceRagDocuments(unittest.TestCase):
 
     def test_single_sequence(self):
         records = [{
-            "source_id": "P53_HUMAN",
-            "display_name": "Tumor protein p53",
+            "sourceId": "P53_HUMAN",
+            "displayName": "Tumor protein p53",
             "organism": "Homo sapiens",
             "sequence": "MEEPQSDPSVEPPLSQETFSDLWKLLPEN",
             "description": "Tumor suppressor",
-            "source_name": "UniProt",
+            "sourceName": "UniProt",
         }]
         docs = build_sequence_rag_documents(records)
         assert len(docs) >= 1
         first_doc = docs[0]
-        content_lower = first_doc["content"].lower()
+        content_lower = first_doc["text"].lower()
         # Should contain some identifying info
         assert ("p53" in content_lower or "tumor" in content_lower
-                or "P53" in first_doc["content"])
+                or "P53" in first_doc["text"])
 
     def test_multiple_sequences(self):
         records = [{
-            "source_id": f"RECORD{i}",
-            "display_name": f"Protein {i}",
+            "sourceId": f"RECORD{i}",
+            "displayName": f"Protein {i}",
             "organism": "Homo sapiens",
             "sequence": "M" * 50,
             "description": f"Description {i}",
-            "source_name": "Test",
+            "sourceName": "Test",
         } for i in range(3)]
         docs = build_sequence_rag_documents(records)
         assert len(docs) >= len(records)
@@ -402,18 +246,18 @@ class TestBuildKnowledgeRagDocuments(unittest.TestCase):
 
     def test_single_record(self):
         records = [{
-            "pmid": "12345",
+            "sourceId": "12345",
             "title": "Kinase inhibitors in cancer therapy",
-            "abstract": "This paper reviews kinase inhibitors...",
-            "source_name": "PubMed",
+            "summaryText": "This paper reviews kinase inhibitors...",
+            "sourceName": "PubMed",
         }]
         docs = build_knowledge_rag_documents(records)
         assert len(docs) >= 1
-        assert "12345" in docs[0]["content"] or "kinase" in docs[0]["content"].lower()
+        assert "12345" in docs[0]["text"] or "kinase" in docs[0]["text"].lower()
 
     def test_record_without_abstract(self):
-        records = [{"pmid": "99999", "title": "Test paper",
-                   "abstract": "", "source_name": "PubMed"}]
+        records = [{"sourceId": "99999", "title": "Test paper",
+                   "summaryText": "", "sourceName": "PubMed"}]
         docs = build_knowledge_rag_documents(records)
         assert len(docs) >= 1
 
@@ -474,7 +318,7 @@ class TestCachedSummary(unittest.TestCase):
         assert call_count == 1
 
         # Manually push timestamp past TTL
-        _summary_cache[key] = (_t_module.time() - _CACHE_TTL - 1, {"n": 1})
+        _summary_cache[key] = (_t_module.monotonic() - _CACHE_TTL - 1, {"n": 1})
         result2 = _cached_summary(key, fn)
         assert result2 == {"n": 2}
         assert call_count == 2

@@ -98,7 +98,7 @@ def list_tools() -> dict[str, Any]:
                 "description": t.description,
                 "parameters": t.parameters_schema(),
             }
-            for t in registry._tools.values()  # noqa: SLF001 — internal
+            for t in registry._tools.values()
         ],
     }
 

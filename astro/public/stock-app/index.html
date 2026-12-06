@@ -4530,7 +4530,7 @@ function showTradeDetail() {
     if (!response.ok) throw new Error("Scan HTTP " + response.status);
     var data = await response.json();
     var results = Array.isArray(data) ? data : data && data.results;
-    if (!Array.isArray(results) || data.ok === false) {
+    if (!Array.isArray(results) || data.ok === false || data.source === "stub" || data.error) {
       throw new Error("Invalid scan results");
     }
     return results;

@@ -11,6 +11,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field
+from site_api.llm_stack.tools import ToolRegistry
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/llm/lc", tags=["LangChain"])
@@ -81,7 +82,6 @@ class RetrievalQAResponse(BaseModel):
 @router.get("/status")
 def lc_status() -> dict[str, Any]:
     """Return info about the LangChain layer."""
-    from site_api.llm_stack.langchain_layer import LLMChain, RetrievalQA, ReActAgent, SequentialChain
 
     try:
         import langchain  # noqa: F401
@@ -156,7 +156,6 @@ async def sequential_chain(request: SequentialChainRequest) -> SequentialChainRe
 async def agent(request: AgentRequest) -> AgentResponse:
     """Run a ReAct agent with the configured tools."""
     from site_api.llm_stack.langchain_layer import ReActAgent
-    from site_api.llm_stack.tools import ToolRegistry
 
     try:
         # Restrict tool registry if requested.
@@ -228,7 +227,6 @@ async def retrieval_qa(request: RetrievalQARequest) -> RetrievalQAResponse:
 
 def _default_toolset() -> ToolRegistry:
     """Build a temporary ToolRegistry with all built-in tools."""
-    from site_api.llm_stack.tools import ToolRegistry
     from site_api.llm_stack.tools.builtin.math_tools import (
         CalculatorTool,
         CurrentDateTimeTool,

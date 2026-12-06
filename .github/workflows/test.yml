@@ -2,7 +2,7 @@ name: Tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, fix/production-acceptance-20261206]
   pull_request:
     branches: [main]
 

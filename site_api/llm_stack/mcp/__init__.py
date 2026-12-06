@@ -18,7 +18,7 @@ __all__ = [
     "MCPTool",
     "MCPToolset",
     "default_toolset",
-    "tool_to_mcp",
     "function_to_mcp",
     "mcp_main",
+    "tool_to_mcp",
 ]
