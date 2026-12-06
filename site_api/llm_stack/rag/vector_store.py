@@ -10,7 +10,6 @@ implementation that uses the existing `pgvector` extension when available.
 from __future__ import annotations
 
 import logging
-import math
 from typing import Any
 
 from site_api.llm_stack.rag.document import Chunk
