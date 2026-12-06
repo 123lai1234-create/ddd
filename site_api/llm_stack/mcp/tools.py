@@ -10,7 +10,8 @@ from __future__ import annotations
 
 import inspect
 from dataclasses import dataclass, field
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from site_api.llm_stack.tools.base import Tool
 from site_api.llm_stack.tools.registry import ToolRegistry
