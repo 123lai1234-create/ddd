@@ -16,7 +16,6 @@ import logging
 from dataclasses import dataclass, field
 from typing import Any
 
-from site_api.llm_stack.providers.factory import get_configured_provider
 from site_api.llm_stack.rag.retriever import RetrievalResult, Retriever
 from site_api.llm_stack.types import LLMMessage, LLMResponse
 
