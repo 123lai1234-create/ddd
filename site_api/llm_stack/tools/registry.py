@@ -11,7 +11,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from site_api.llm_stack.tools.base import Tool, ToolResult, parse_tool_arguments
+from site_api.llm_stack.tools.base import Tool, parse_tool_arguments
 from site_api.llm_stack.types import ToolDefinition
 
 logger = logging.getLogger(__name__)
