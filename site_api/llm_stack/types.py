@@ -47,15 +47,15 @@ class LLMMessage:
         return out
 
     @classmethod
-    def system(cls, content: str) -> "LLMMessage":
+    def system(cls, content: str) -> LLMMessage:
         return cls(role="system", content=content)
 
     @classmethod
-    def user(cls, content: str) -> "LLMMessage":
+    def user(cls, content: str) -> LLMMessage:
         return cls(role="user", content=content)
 
     @classmethod
-    def assistant(cls, content: str, tool_calls: list[dict[str, Any]] | None = None) -> "LLMMessage":
+    def assistant(cls, content: str, tool_calls: list[dict[str, Any]] | None = None) -> LLMMessage:
         return cls(role="assistant", content=content, tool_calls=tool_calls)
 
 
