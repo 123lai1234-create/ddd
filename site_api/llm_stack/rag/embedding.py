@@ -118,7 +118,7 @@ class OpenAIEmbeddingModel(EmbeddingModel):
             client = AsyncOpenAI(api_key=self._api_key)
             resp = await client.embeddings.create(model=self._model, input=texts)
             return [item.embedding for item in resp.data]
-        except ImportError:
+        except ImportError as err:
             # Fallback to httpx
             import httpx
 
@@ -129,7 +129,7 @@ class OpenAIEmbeddingModel(EmbeddingModel):
                     "https://api.openai.com/v1/embeddings", json=payload, headers=headers
                 )
             if resp.status_code >= 400:
-                raise RuntimeError(f"OpenAI embeddings error {resp.status_code}: {resp.text}")
+                raise RuntimeError(f"OpenAI embeddings error {resp.status_code}: {resp.text}") from err
             data = resp.json()
             return [d["embedding"] for d in data["data"]]
 
@@ -166,7 +166,7 @@ def cosine_similarity(a: list[float], b: list[float]) -> float:
     """Compute cosine similarity between two equal-length vectors."""
     if not a or not b or len(a) != len(b):
         return 0.0
-    dot = sum(x * y for x, y in zip(a, b))
+    dot = sum(x * y for x, y in zip(a, b, strict=True))
     na = math.sqrt(sum(x * x for x in a)) or 1e-12
     nb = math.sqrt(sum(y * y for y in b)) or 1e-12
     return dot / (na * nb)
