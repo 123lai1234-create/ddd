@@ -14,8 +14,8 @@ workflows can be ported with minimal changes.
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass, field
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from site_api.llm_stack.langgraph_layer.state import GraphState
 
@@ -40,19 +40,19 @@ class StateGraph:
 
     # ── Builder API ──────────────────────────────────────────────────────────
 
-    def add_node(self, name: str, fn: Node) -> "StateGraph":
+    def add_node(self, name: str, fn: Node) -> StateGraph:
         if name in self._nodes:
             raise ValueError(f"Node {name!r} already added")
         self._nodes[name] = fn
         return self
 
-    def set_entry_point(self, name: str) -> "StateGraph":
+    def set_entry_point(self, name: str) -> StateGraph:
         if name not in self._nodes:
             raise ValueError(f"Unknown entry node: {name}")
         self._entry = name
         return self
 
-    def add_edge(self, src: str, dst: str) -> "StateGraph":
+    def add_edge(self, src: str, dst: str) -> StateGraph:
         if src not in self._nodes:
             raise ValueError(f"Unknown source node: {src}")
         self._edges[src] = dst
@@ -63,13 +63,13 @@ class StateGraph:
         src: str,
         router: ConditionalEdge,
         branches: dict[str, str],
-    ) -> "StateGraph":
+    ) -> StateGraph:
         if src not in self._nodes:
             raise ValueError(f"Unknown source node: {src}")
         self._conditional_edges[src] = (router, branches)
         return self
 
-    def set_finish_point(self, name: str) -> "StateGraph":
+    def set_finish_point(self, name: str) -> StateGraph:
         if name not in self._nodes:
             raise ValueError(f"Unknown finish node: {name}")
         self._finish_nodes.add(name)
