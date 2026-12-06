@@ -56,9 +56,10 @@ $blender = 'C:\Users\USER\tools\blender-4.5.17-windows-x64\blender.exe'
 
 頭部是用一張 2D 臉卡投影（material `CardProj` / `FaceBlend`，FLAT 投影 + head 的 UV）貼上去的，
 臉卡本身已經畫好墨鏡、護目鏡、五官。但部分模型額外做了一份 3D 配件放在臉前，兩者尺寸與位置
-對不上，就變成糊住五官的色塊。掃過全部 55 隻、逐一比對「有／無 3D 配件」的渲染後，
-確認只有四隻有此問題：chemist、gambler、boss、medic。修法一律是**刪掉 3D 那份，保留臉卡**，
-而不是去微調 3D 配件的位置。
+對不上，就變成糊住五官的色塊。逐一比對「有／無 3D 配件」的渲染後確認，
+**55 隻模型中有臉卡投影的 46 隻**只有下列四隻有此問題：chemist、gambler、boss、medic。
+（chef 是廚具場景、diver 是潛水裝具、sentinel 的頭部網格名為 `Face`、10 隻手作物件與睡衣四隻沒有頭部，
+皆不適用此檢查。）修法一律是**刪掉 3D 那份，保留臉卡**，而不是去微調 3D 配件的位置。
 
 同理，晴 qing 的 4 塊 `HairShade` ＋ 3 片 `Fringe` 也是懸在臉卡前的重複部件，刪掉即可露出五官。
 
