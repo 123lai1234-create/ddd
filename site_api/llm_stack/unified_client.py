@@ -34,13 +34,13 @@ from site_api.llm_stack.types import (
 
 # Re-export so callers can do `from site_api.llm_stack import LLMMessage`.
 __all__ = [
-    "UnifiedLLMClient",
-    "llm",
-    "chat",
-    "stream_chat",
-    "LLMResponse",
     "LLMMessage",
+    "LLMResponse",
+    "UnifiedLLMClient",
+    "chat",
     "list_providers",
+    "llm",
+    "stream_chat",
 ]
 
 logger = logging.getLogger(__name__)
@@ -66,7 +66,7 @@ class UnifiedLLMClient:
         if name:
             try:
                 return get_provider(name)
-            except KeyError as e:
+            except KeyError:
                 logger.warning("Unknown provider %s, falling back to auto-select", name)
         chosen = get_configured_provider()
         if chosen is None:
