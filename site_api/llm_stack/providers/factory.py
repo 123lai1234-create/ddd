@@ -10,8 +10,7 @@ Use `register_provider(name, cls)` to register a custom provider alias.
 from __future__ import annotations
 
 import logging
-import os
-from typing import Any, Type
+from typing import Any
 
 from site_api.llm_stack.providers.base import BaseLLMProvider
 
@@ -20,11 +19,11 @@ logger = logging.getLogger(__name__)
 
 # ── Registry ──────────────────────────────────────────────────────────────────
 
-_REGISTRY: dict[str, Type[BaseLLMProvider]] = {}
+_REGISTRY: dict[str, type[BaseLLMProvider]] = {}
 _INSTANCES: dict[str, BaseLLMProvider] = {}
 
 
-def register_provider(name: str, cls: Type[BaseLLMProvider]) -> None:
+def register_provider(name: str, cls: type[BaseLLMProvider]) -> None:
     """Register a provider class under the given name (lowercase)."""
     _REGISTRY[name.lower()] = cls
 
