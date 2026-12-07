@@ -7,10 +7,52 @@ These are examples that show how to expose existing project functions
 
 from __future__ import annotations
 
+import ast
 import math
+import operator
 from typing import Any
 
 from site_api.llm_stack.tools.base import Tool, ToolResult
+
+
+_BINARY = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
+           ast.Div: operator.truediv, ast.Pow: operator.pow, ast.Mod: operator.mod,
+           ast.FloorDiv: operator.floordiv}
+_FUNCTIONS = {name: getattr(math, name) for name in (
+    "sqrt", "sin", "cos", "tan", "log", "log10", "exp", "ceil", "floor", "fabs"
+)}
+
+
+def _calculate(expression: str) -> int | float:
+    if len(expression) > 512:
+        raise ValueError("expression too long")
+    tree = ast.parse(expression.strip(), mode="eval")
+    if sum(1 for _ in ast.walk(tree)) > 100:
+        raise ValueError("expression too complex")
+
+    def visit(node: ast.AST) -> int | float:
+        if isinstance(node, ast.Constant) and type(node.value) in (int, float):
+            value = node.value
+        elif isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
+            value = visit(node.operand)
+            if isinstance(node.op, ast.USub):
+                value = -value
+        elif isinstance(node, ast.BinOp) and type(node.op) in _BINARY:
+            left, right = visit(node.left), visit(node.right)
+            if isinstance(node.op, ast.Pow) and abs(right) > 100:
+                raise ValueError("exponent too large")
+            value = _BINARY[type(node.op)](left, right)
+        elif isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == "math" and node.attr in ("pi", "e", "tau"):
+            value = getattr(math, node.attr)
+        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "math" and node.func.attr in _FUNCTIONS and not node.keywords:
+            value = _FUNCTIONS[node.func.attr](*(visit(arg) for arg in node.args))
+        else:
+            raise ValueError("unsupported expression")
+        if type(value) not in (int, float) or abs(value) > 1e100 or not math.isfinite(value):
+            raise ValueError("result outside numeric limits")
+        return value
+
+    return visit(tree.body)
 
 
 class CalculatorTool(Tool):
@@ -27,13 +69,10 @@ class CalculatorTool(Tool):
     async def run(self, *, expression: str) -> ToolResult:
         if not expression or not expression.strip():
             return ToolResult(success=False, content="", error="expression is empty")
-        # Whitelist the builtins we expose.
-        safe_globals = {"__builtins__": {}, "math": math}
         try:
-            # Restricted eval — no attribute access, no name lookups.
-            result = eval(expression, safe_globals, {})
+            result = _calculate(expression)
         except Exception as e:
-            return ToolResult(success=False, content="", error=f"eval failed: {e}")
+            return ToolResult(success=False, content="", error=f"calculation failed: {e}")
         return ToolResult(success=True, content=str(result), data={"result": result})
 
 
