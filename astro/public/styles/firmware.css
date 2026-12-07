@@ -501,3 +501,26 @@ body[data-page="firmware"] > * { position: relative; z-index: 1; }
   .fw-mem-row .name { min-width: 120px; }
   .fw-timing-readout { grid-template-columns: 1fr 1fr; }
 }
+
+/* ── TFT blit simulator (section 18) ─────────── */
+.fw-sim { display: grid; grid-template-columns: 300px 1fr; gap: 24px; align-items: start; }
+.fw-sim-screen { padding: 16px; border-radius: 14px; background: var(--fw-panel); border: 1px solid var(--fw-border); }
+.fw-sim-screen canvas { width: 100%; height: auto; display: block; image-rendering: pixelated; border-radius: 8px; background: #000; border: 1px solid var(--fw-border); }
+.fw-sim-status { margin-top: 12px; font-family: 'JetBrains Mono', monospace; font-size: .78rem; color: var(--fw-cyan); line-height: 1.6; min-height: 2.4em; }
+.fw-sim-panel { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.fw-sim-controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.fw-sim-reset { padding: 6px 14px; background: rgba(255,255,255,.04); border: 1px solid var(--fw-border); border-radius: 6px; color: var(--fw-ink-2); cursor: pointer; font-family: 'JetBrains Mono', monospace; font-size: .74rem; transition: background .15s, color .15s; }
+.fw-sim-reset:hover { color: var(--fw-ink); background: rgba(255,255,255,.08); }
+.fw-sim-speed { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.fw-sim-label { font-family: 'JetBrains Mono', monospace; font-size: .76rem; color: var(--fw-ink-2); }
+.fw-sim-reads { border-top: 1px dashed rgba(255,255,255,.08); }
+.fw-sim-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px dashed rgba(255,255,255,.06); font-size: .83rem; color: var(--fw-ink-2); }
+.fw-sim-row b { font-family: 'JetBrains Mono', monospace; font-size: .82rem; color: var(--fw-ink); font-weight: 600; }
+.fw-sim-call { display: block; padding: 2px 8px; margin: 0 -8px; border-left: 2px solid transparent; }
+.fw-sim-call.active { background: rgba(34,255,167,.12); border-left-color: var(--fw-mint); }
+.fw-sim-note { font-size: .82rem; color: var(--fw-ink-3); line-height: 1.7; margin: 0; }
+.fw-sim .fw-calc-toggle button:disabled, .fw-sim-reset:disabled { opacity: .45; cursor: default; }
+@media (max-width: 720px) {
+  .fw-sim { grid-template-columns: 1fr; }
+  .fw-sim-screen { max-width: 340px; }
+}
