@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360" role="img" aria-label="墨野封面">
+  <defs>
+    <pattern id="hatch" width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="0" x2="0" y2="7" stroke="#3a3128" stroke-width="1" opacity="0.28"/>
+    </pattern>
+    <pattern id="grain" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="4" cy="6" r="1" fill="#3a3128" opacity="0.05"/>
+      <circle cx="18" cy="16" r="1.2" fill="#3a3128" opacity="0.04"/>
+      <circle cx="10" cy="22" r="0.8" fill="#3a3128" opacity="0.05"/>
+    </pattern>
+  </defs>
+  <rect width="640" height="360" fill="#f6f0e1"/>
+  <rect width="640" height="360" fill="url(#grain)"/>
+  <rect x="10" y="10" width="620" height="340" fill="none" stroke="#3a3128" stroke-width="2.5"/>
+  <rect x="16" y="16" width="608" height="328" fill="none" stroke="#3a3128" stroke-width="1" opacity="0.5"/>
+  <circle cx="520" cy="78" r="34" fill="none" stroke="#3a3128" stroke-width="2.5"/>
+  <g stroke="#3a3128" stroke-width="2" stroke-linecap="round">
+    <line x1="520" y1="28" x2="520" y2="16"/><line x1="520" y1="128" x2="520" y2="140"/>
+    <line x1="470" y1="78" x2="458" y2="78"/><line x1="570" y1="78" x2="582" y2="78"/>
+    <line x1="485" y1="43" x2="477" y2="35"/><line x1="555" y1="43" x2="563" y2="35"/>
+    <line x1="485" y1="113" x2="477" y2="121"/><line x1="555" y1="113" x2="563" y2="121"/>
+  </g>
+  <g stroke="#3a3128" stroke-width="2" fill="none" stroke-linecap="round">
+    <path d="M120 66 q8 -8 16 0 q8 -8 16 0"/>
+    <path d="M170 88 q6 -6 12 0 q6 -6 12 0"/>
+  </g>
+  <path d="M0 190 Q160 140 320 182 T640 176 V360 H0 Z" fill="url(#hatch)" opacity="0.5"/>
+  <path d="M0 190 Q160 140 320 182 T640 176" fill="none" stroke="#3a3128" stroke-width="2.5"/>
+  <path d="M0 250 Q200 210 360 246 T640 238 V360 H0 Z" fill="#efe7d2"/>
+  <path d="M0 250 Q200 210 360 246 T640 238" fill="none" stroke="#3a3128" stroke-width="2.5"/>
+  <g stroke="#3a3128" stroke-width="1.5" opacity="0.35" stroke-linecap="round">
+    <line x1="80" y1="262" x2="130" y2="256"/><line x1="90" y1="278" x2="150" y2="270"/>
+    <line x1="420" y1="258" x2="480" y2="252"/><line x1="430" y1="274" x2="500" y2="266"/>
+    <line x1="520" y1="290" x2="580" y2="282"/>
+  </g>
+  <path d="M320 360 Q330 300 300 262 Q278 232 292 210" fill="none" stroke="#3a3128" stroke-width="2" stroke-dasharray="7 6" opacity="0.7"/>
+  <g stroke="#3a3128" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M96 240 L96 190"/>
+    <path d="M96 210 L66 236 M96 210 L126 236"/>
+    <path d="M96 196 L74 220 M96 196 L118 220"/>
+    <path d="M96 182 L82 202 M96 182 L110 202"/>
+  </g>
+  <g stroke="#3a3128" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="300" cy="238" r="7"/>
+    <path d="M300 245 L300 268 M300 252 L284 262 M300 252 L316 260 M300 268 L290 288 M300 268 L310 288"/>
+    <path d="M316 260 L330 244"/>
+  </g>
+  <g stroke="#3a3128" stroke-width="1.5" stroke-linecap="round">
+    <path d="M40 330 l4 -12 M48 330 l0 -14 M56 330 l-4 -12"/>
+    <path d="M580 330 l4 -12 M588 330 l0 -14 M596 330 l-4 -12"/>
+  </g>
+  <text x="320" y="72" font-size="58" font-weight="bold" text-anchor="middle" fill="#3a3128" font-family="Georgia,'Times New Roman','Noto Serif TC',serif" letter-spacing="10">墨野</text>
+  <text x="320" y="104" font-size="16" text-anchor="middle" fill="#6b6154" font-family="Georgia,'Times New Roman','Noto Serif TC',serif" letter-spacing="4">鋼筆素描風開放世界・程序生成野外</text>
+</svg>
