@@ -284,7 +284,27 @@ const STAT_PIG_SIZE = '0.2 MB';
             infos.forEach((el) => { el.hidden = el.dataset.char !== d.id; });
         }
 
-        buttons.forEach((btn) => btn.addEventListener('click', () => select(btn)));
+        buttons.forEach((btn) => btn.addEventListener('click', () => {
+            select(btn);
+            // 讓網址跟著角色走，重新整理／分享都會停在同一隻
+            try {
+                const url = new URL(location.href);
+                url.searchParams.set('char', btn.dataset.id);
+                history.replaceState(null, '', url.toString());
+            } catch (_) {}
+        }));
+
+        /* 支援 ?char=<id>：右下角聊天面板的角色泡泡會帶這個參數連過來。
+         * 等 model-viewer 升級完再選角，cameraOrbit / cameraTarget 屬性才吃得到。 */
+        try {
+            const wanted = new URLSearchParams(location.search).get('char');
+            const target = wanted ? buttons.find((b) => b.dataset.id === wanted) : null;
+            if (target) {
+                const pick = () => select(target);
+                if (window.customElements && customElements.get('model-viewer')) pick();
+                else if (window.customElements) customElements.whenDefined('model-viewer').then(pick);
+            }
+        } catch (_) {}
     })();
     </script>
 </Base>

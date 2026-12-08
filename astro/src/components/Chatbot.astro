@@ -14,13 +14,14 @@
 <!-- 香菇柯基 真 3D（model-viewer，輕量減面版）
      * 按住拖曳狗（或右上角「拖我移動」標籤）= 移動整個按鈕位置，滾輪/雙指 = 縮放
      * 點狗 = 循環反應（跳、轉一圈、揮手）+ 開關聊天面板
-     * 點左上角 🔄 或面板標題旁 🔄 = 開／關環形換人偶選單（七隻圓形扇開，點一隻直接換）
+     * 點左上角 🔄 或面板標題旁 🔄 = 開／關環形角色選單（七隻圓形扇開，
+       點一隻 = 前往 /3d-mascot?char=<id>，由該頁切到那隻，不在這頁換造型）
      * state change -> setView('front'|'side'|'back') 改 camera-orbit 角度 -->
 <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
 <div id="chatbot-anchor" aria-label="香菇柯基 3D（可拖曳移動）" role="button" tabindex="0">
   <div class="kawaii-stage" id="kawaii-stage">
     <model-viewer id="kawaii-canvas" src="/models/mascot-3d-chat.glb" poster="/images/chibi-hero.png" alt="香菇柯基 3D" camera-orbit="0deg 82deg 2.8m" camera-target="0m 0m 0m" field-of-view="30deg" exposure="0.85" shadow-intensity="0.7" camera-controls interaction-prompt="none" ar-modes="none"></model-viewer>
-    <button class="char-switch-hint" id="char-switch-btn" aria-label="換人偶" title="換人偶">🔄</button>
+    <button class="char-switch-hint" id="char-switch-btn" aria-label="選角色" title="選角色：前往 3D 模型頁">🔄</button>
     <span class="char-drag-hint" id="char-drag-handle" aria-hidden="true">✥ 拖我移動</span>
   </div>
 
@@ -31,7 +32,7 @@
         <h4>元嬰不說</h4>
       </div>
       <div class="chatbot-actions">
-        <button class="chatbot-switch" id="chatbot-switch" aria-label="換人偶" title="換人偶">🔄</button>
+        <button class="chatbot-switch" id="chatbot-switch" aria-label="選角色" title="選角色：前往 3D 模型頁">🔄</button>
         <button class="chatbot-reset" aria-label="重新開始" title="重新開始對話">↻</button>
         <button class="chatbot-close" aria-label="關閉">✕</button>
       </div>
@@ -55,9 +56,10 @@
   </div>
 </div>
 
-<!-- 環形換人偶選單：人偶居中、七隻圓形扇開（參考 murdergentle.com/hosts）。
+<!-- 環形角色選單：人偶居中、七隻圓形扇開（參考 murdergentle.com/hosts）。
+     點一隻 = 前往 /3d-mascot?char=<id>（不在本頁換造型）。
      放在 anchor 外面，因為 anchor 有 drop-shadow filter，會變成 fixed 後代的定位基準。 -->
-<div id="char-fan" role="menu" aria-label="換人偶"></div>
+<div id="char-fan" role="menu" aria-label="前往 3D 模型頁"></div>
 
 <style is:global>
   /* === Floating kawaii character anchor === */
@@ -301,7 +303,7 @@
     font-style: italic;
   }
 
-  /* === 環形換人偶選單（參考 murdergentle.com/hosts：人偶居中、選項圓形扇開） === */
+  /* === 環形角色選單（參考 murdergentle.com/hosts：人偶居中、選項圓形扇開） === */
   #char-fan {
     position: fixed;
     left: 0;
@@ -328,6 +330,8 @@
     cursor: pointer;
     pointer-events: auto;
     padding: 0;
+    text-decoration: none;
+    color: inherit;
     transform: scale(0);
     transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
@@ -644,7 +648,8 @@
         setTimeout(() => viewer.classList.remove('kawaii-bounce'), 550);
     }
 
-    /* ── 環形換人偶選單（參考 murdergentle.com/hosts：人偶居中、選項圓形扇開） ──
+    /* ── 環形角色選單（參考 murdergentle.com/hosts：人偶居中、選項圓形扇開） ──
+     * 泡泡是連到 /3d-mascot?char=<id> 的連結，點下去換頁、不在這頁換造型。
      * #char-fan 放在 anchor 外（fixed 定位），因為 anchor 有 drop-shadow filter，
      * 會變成 fixed 後代的定位基準。圓心 = 人偶中心，半徑依視窗縮放並箝制在視窗內。 */
     const fan = document.getElementById('char-fan');
@@ -652,19 +657,18 @@
     let suppressTapUntil = 0; // 點人偶關扇形選單時，短時間內不觸發同一按壓的開面板
 
     const fanItems = CHARACTERS.map((c, i) => {
-        const b = document.createElement('button');
-        b.type = 'button';
+        // 泡泡是連結不是按鈕：點下去直接去 /3d-mascot?char=<id>（該頁會自動切到這隻），
+        // 不在目前這頁換造型。用 <a> 讓中鍵／Ctrl+點擊也能開新分頁。
+        const b = document.createElement('a');
         b.className = 'char-fan-item';
         b.setAttribute('role', 'menuitem');
-        b.setAttribute('aria-label', `換成人偶：${c.name}`);
+        b.setAttribute('aria-label', `前往 3D 模型頁：${c.name}`);
+        b.href = `/3d-mascot?char=${encodeURIComponent(c.id)}`;
         b.dataset.index = String(i);
         b.innerHTML = `<span aria-hidden="true">${c.emoji}</span><span class="fan-name">${c.short}</span>`;
         b.addEventListener('click', (e) => {
             e.stopPropagation();
-            applyCharacter(i);
-            bounceViewer();
-            markFanCurrent();
-            closeFan();
+            closeFan(); // 不 preventDefault，瀏覽器照 href 走
         });
         fan?.appendChild(b);
         return b;
@@ -1045,7 +1049,7 @@
         peekView('back', 1200);
     });
 
-    // 換人偶：面板標題旁 🔄 + 人偶左上角 🔄，都是開／關環形選單
+    // 選角色：面板標題旁 🔄 + 人偶左上角 🔄，都是開／關環形選單
     document.getElementById('chatbot-switch')?.addEventListener('click', (e) => {
         e.stopPropagation();
         toggleFan();
