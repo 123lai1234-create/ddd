@@ -14,13 +14,15 @@
 <!-- 香菇柯基 真 3D（model-viewer，輕量減面版）
      * 按住拖曳狗（或右上角「拖我移動」標籤）= 移動整個按鈕位置，滾輪/雙指 = 縮放
      * 點狗 = 循環反應（跳、轉一圈、揮手）+ 開關聊天面板
-     * 點面板標題旁的 🔄 = 開／關環形人偶選單（七隻圓形扇開，
-       點一隻 = 原地把浮動人偶換成那隻，不跳頁）
+     * 點面板標題旁的 🔄 = 隨機換一隻玩偶（不重複目前這隻）
+     * 點人偶左上角的 🔄 = 開／關環形選單（七隻圓形扇開，
+       點一隻 = 前往該角色對應的導覽列主題頁（c.page，每隻不同頁））
      * state change -> setView('front'|'side'|'back') 改 camera-orbit 角度 -->
 <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
 <div id="chatbot-anchor" aria-label="香菇柯基 3D（可拖曳移動）" role="button" tabindex="0">
   <div class="kawaii-stage" id="kawaii-stage">
     <model-viewer id="kawaii-canvas" src="/models/mascot-3d-chat.glb" poster="/images/chibi-hero.png" alt="香菇柯基 3D" camera-orbit="0deg 82deg 2.8m" camera-target="0m 0m 0m" field-of-view="30deg" exposure="0.85" shadow-intensity="0.7" camera-controls interaction-prompt="none" ar-modes="none"></model-viewer>
+    <button class="char-switch-hint" id="char-switch-btn" aria-label="選主題" title="選主題：前往各角色頁面">🔄</button>
     <span class="char-drag-hint" id="char-drag-handle" aria-hidden="true">✥ 拖我移動</span>
   </div>
 
@@ -55,10 +57,10 @@
   </div>
 </div>
 
-<!-- 環形人偶選單：人偶居中、七隻圓形扇開（參考 murdergentle.com/hosts）。
-     點一隻 = 原地把浮動人偶換成那隻（不跳頁）。
+<!-- 環形選單：人偶居中、七隻圓形扇開（參考 murdergentle.com/hosts）。
+     由人偶左上角的 🔄 開／關；點一隻 = 前往該角色對應的導覽列主題頁（c.page，不在本頁換造型）。
      放在 anchor 外面，因為 anchor 有 drop-shadow filter，會變成 fixed 後代的定位基準。 -->
-<div id="char-fan" role="menu" aria-label="選人偶"></div>
+<div id="char-fan" role="menu" aria-label="前往各角色頁面"></div>
 
 <style is:global>
   /* === Floating kawaii character anchor === */
@@ -189,7 +191,37 @@
   }
   #chatbot-anchor.dragging .char-drag-hint { opacity: 0; }
 
-  /* 換人偶鈕（聊天面板標題旁，跟 ↻ 同款幽靈按鈕） */
+  /* 選主題鈕（人偶左上角，hover 才出現，跟右上角拖曳標籤對稱） */
+  .char-switch-hint {
+    position: absolute;
+    top: -10px;
+    left: -10px;
+    width: 22px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.7);
+    color: #fff;
+    font-size: 11px;
+    border: none;
+    border-radius: 50%;
+    opacity: 0;
+    transform: scale(0.8);
+    transition: opacity 0.2s, transform 0.2s;
+    pointer-events: auto;
+    cursor: pointer;
+    white-space: nowrap;
+    z-index: 2;
+    padding: 0;
+  }
+  #chatbot-anchor:hover .char-switch-hint {
+    opacity: 1;
+    transform: scale(1);
+  }
+  #chatbot-anchor.dragging .char-switch-hint { opacity: 0; }
+
+  /* 隨機換人偶鈕（聊天面板標題旁，跟 ↻ 同款幽靈按鈕） */
   .chatbot-switch {
     background: none;
     border: none;
@@ -575,15 +607,18 @@
      * 其餘六隻用 Draco 壓縮版（0.04–0.7 MB，比柯基輕量版還小），
      * 2 公尺高、腳在 y=0，所以相機要拉遠到 5.2m、目標改到 y=1.0m。
      * 選擇存在 localStorage，換頁、重開瀏覽器都記得。
-     * short = 環形選單泡泡下方小標籤要顯示的名字（= name 的簡稱）。 */
+     * short = 角色名簡稱。
+     * page = 環形選單那顆泡泡點下去要去的頁面（對應導覽列的主題，每隻不同頁），
+     * topic = 該頁在導覽列上的名稱（含 emoji，滑鼠停在泡泡上會顯示），
+     * label = 泡泡下方小標籤要顯示的字（= 主題名，不含 emoji，因為泡泡本身已有角色 emoji）。 */
     const CHARACTERS = [
-        { id: 'corgi',       name: '香菇柯基', short: '香菇柯基', emoji: '🍄', src: '/models/mascot-3d-chat.glb',      poster: '/images/chibi-hero.png', radius: 2.8, targetY: 0,   alt: '香菇柯基 3D' },
-        { id: 'robot',       name: '綠機器人', short: '綠機器人', emoji: '🤖', src: '/models/character-robot.glb',      poster: null,                     radius: 5.2, targetY: 1.0, alt: '綠機器人 3D' },
-        { id: 'philosopher', name: '哲學家',   short: '哲學家',   emoji: '📜', src: '/models/character-philosopher.glb', poster: null,                     radius: 5.2, targetY: 1.0, alt: '哲學家 3D' },
-        { id: 'cat',         name: '黑貓',     short: '黑貓',     emoji: '🐈‍⬛', src: '/models/character-cat.glb',         poster: null,                     radius: 5.2, targetY: 1.0, alt: '黑貓 3D' },
-        { id: 'crystal',     name: '水晶怪',   short: '水晶怪',   emoji: '💎', src: '/models/character-crystal.glb',     poster: null,                     radius: 5.2, targetY: 1.0, alt: '水晶怪 3D' },
-        { id: 'pig',         name: '小豬',     short: '小豬',     emoji: '🐷', src: '/models/character-pig.glb',         poster: null,                     radius: 5.2, targetY: 1.0, alt: '小豬 3D' },
-        { id: 'boss',        name: '老大（重建測試）', short: '老大', emoji: '🎩', src: '/models/character-boss-v1.glb',   poster: null,                     radius: 5.2, targetY: 1.0, alt: '老大 3D 重建測試版' },
+        { id: 'corgi',       name: '香菇柯基', short: '香菇柯基', emoji: '🍄', page: '/3d-mascot?char=corgi', topic: '🧊 3D 模型',      label: '3D 模型',    src: '/models/mascot-3d-chat.glb',      poster: '/images/chibi-hero.png', radius: 2.8, targetY: 0,   alt: '香菇柯基 3D' },
+        { id: 'robot',       name: '綠機器人', short: '綠機器人', emoji: '🤖', page: '/firmware',              topic: '🔌 韌體',          label: '韌體',        src: '/models/character-robot.glb',      poster: null,                     radius: 5.2, targetY: 1.0, alt: '綠機器人 3D' },
+        { id: 'philosopher', name: '哲學家',   short: '哲學家',   emoji: '📜', page: '/about',                 topic: 'About Me',          label: 'About Me',   src: '/models/character-philosopher.glb', poster: null,                     radius: 5.2, targetY: 1.0, alt: '哲學家 3D' },
+        { id: 'cat',         name: '黑貓',     short: '黑貓',     emoji: '🐈‍⬛', page: '/games',                 topic: '🎮 遊戲',          label: '遊戲',        src: '/models/character-cat.glb',         poster: null,                     radius: 5.2, targetY: 1.0, alt: '黑貓 3D' },
+        { id: 'crystal',     name: '水晶怪',   short: '水晶怪',   emoji: '💎', page: '/gene-ai',               topic: '🧬 基因 AI',        label: '基因 AI',     src: '/models/character-crystal.glb',     poster: null,                     radius: 5.2, targetY: 1.0, alt: '水晶怪 3D' },
+        { id: 'pig',         name: '小豬',     short: '小豬',     emoji: '🐷', page: '/protein-mpnn',          topic: 'ProteinMPNN',       label: 'ProteinMPNN', src: '/models/character-pig.glb',         poster: null,                     radius: 5.2, targetY: 1.0, alt: '小豬 3D' },
+        { id: 'boss',        name: '老大（重建測試）', short: '老大', emoji: '🎩', page: '/works', topic: '作品總覽', label: '作品總覽', src: '/models/character-boss-v1.glb',   poster: null,                     radius: 5.2, targetY: 1.0, alt: '老大 3D 重建測試版' },
     ];
     const CHAR_STORE_KEY = 'chatbot_character_v1';
     let charIndex = 0;
@@ -621,8 +656,8 @@
         setTimeout(() => viewer.classList.remove('kawaii-bounce'), 550);
     }
 
-    /* ── 環形人偶選單（參考 murdergentle.com/hosts：人偶居中、選項圓形扇開） ──
-     * 泡泡是按鈕：點一隻 = 原地把浮動人偶換成那隻（不跳頁），選單接著關起來。
+    /* ── 環形選單（參考 murdergentle.com/hosts：人偶居中、選項圓形扇開） ──
+     * 泡泡是連到 c.page 的連結（每隻不同頁），點下去換頁、不在這頁換造型。
      * #char-fan 放在 anchor 外（fixed 定位），因為 anchor 有 drop-shadow filter，
      * 會變成 fixed 後代的定位基準。圓心 = 人偶中心，半徑依視窗縮放並箝制在視窗內。 */
     const fan = document.getElementById('char-fan');
@@ -630,22 +665,19 @@
     let suppressTapUntil = 0; // 點人偶關扇形選單時，短時間內不觸發同一按壓的開面板
 
     const fanItems = CHARACTERS.map((c, i) => {
-        // 用 <button> 不是 <a>：點下去只在這頁換人偶，沒有目的地頁面。
-        const b = document.createElement('button');
-        b.type = 'button';
+        // 泡泡是連結不是按鈕：點下去直接去 c.page（每隻不同頁），不在這頁換造型。
+        // 用 <a> 讓中鍵／Ctrl+點擊也能開新分頁。
+        const b = document.createElement('a');
         b.className = 'char-fan-item';
         b.setAttribute('role', 'menuitem');
-        b.setAttribute('aria-label', `換成人偶：${c.name}`);
-        b.title = `換成 ${c.name}`;
+        b.setAttribute('aria-label', `${c.name}：前往 ${c.topic}`);
+        b.title = `前往 ${c.topic}`;
+        b.href = c.page;
         b.dataset.index = String(i);
-        b.innerHTML = `<span aria-hidden="true">${c.emoji}</span><span class="fan-name">${c.short}</span>`;
+        b.innerHTML = `<span aria-hidden="true">${c.emoji}</span><span class="fan-name">${c.label}</span>`;
         b.addEventListener('click', (e) => {
             e.stopPropagation();
-            e.preventDefault();
-            applyCharacter(i);
-            bounceViewer();
-            closeFan();
-            setView(currentView); // applyCharacter 會把鏡頭轉回正面；面板開著時要維持側臉
+            closeFan(); // 不 preventDefault，瀏覽器照 href 走
         });
         fan?.appendChild(b);
         return b;
@@ -993,7 +1025,7 @@
         if (!fanOpen) return;
         const t = e.target;
         if (!t || !t.closest) return;
-        if (t.closest('#char-fan, #chatbot-switch')) return;
+        if (t.closest('#char-fan, #char-switch-btn, #chatbot-switch')) return;
         closeFan();
         // 只壓住「同一按壓」的放開（點按放開通常在 250ms 內）；之後再點人偶要能正常開面板
         if (t.closest('#chatbot-anchor')) suppressTapUntil = performance.now() + 250;
@@ -1026,8 +1058,7 @@
         peekView('back', 1200);
     });
 
-    // 面板標題旁 🔄：隨機換一隻玩偶（不重複目前這隻），不開選單。
-    // 泡泡仍是原地換人偶；選單沒有別的入口，所以這裡順手把它關掉。
+    // 面板標題旁 🔄：隨機換一隻玩偶（不重複目前這隻），不開選單；選單若開著順手關掉。
     document.getElementById('chatbot-switch')?.addEventListener('click', (e) => {
         e.stopPropagation();
         let next = charIndex;
@@ -1039,6 +1070,13 @@
         markFanCurrent();
         closeFan();
         setView(currentView); // applyCharacter 會把鏡頭轉回正面；面板開著時要維持側臉
+    });
+
+    // 人偶左上角 🔄：開／關環形選單（泡泡 = 前往各角色對應的主題頁）
+    document.getElementById('char-switch-btn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        toggleFan();
     });
 
     // Hover → side peek
