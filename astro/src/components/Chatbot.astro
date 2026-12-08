@@ -603,15 +603,16 @@
      * 其餘六隻用 Draco 壓縮版（0.04–0.7 MB，比柯基輕量版還小），
      * 2 公尺高、腳在 y=0，所以相機要拉遠到 5.2m、目標改到 y=1.0m。
      * 選擇存在 localStorage，換頁、重開瀏覽器都記得。
-     * page = 環形選單那顆泡泡點下去要去的頁面（每隻不同頁）。 */
+     * page = 環形選單那顆泡泡點下去要去的頁面（對應導覽列的主題，每隻不同頁），
+     * topic = 該頁在導覽列上的名稱，滑鼠停在泡泡上會顯示。 */
     const CHARACTERS = [
-        { id: 'corgi',       name: '香菇柯基', short: '香菇柯基', emoji: '🍄', page: '/3d-mascot?char=corgi', src: '/models/mascot-3d-chat.glb',      poster: '/images/chibi-hero.png', radius: 2.8, targetY: 0,   alt: '香菇柯基 3D' },
-        { id: 'robot',       name: '綠機器人', short: '綠機器人', emoji: '🤖', page: '/firmware',              src: '/models/character-robot.glb',      poster: null,                     radius: 5.2, targetY: 1.0, alt: '綠機器人 3D' },
-        { id: 'philosopher', name: '哲學家',   short: '哲學家',   emoji: '📜', page: '/thesis',                src: '/models/character-philosopher.glb', poster: null,                     radius: 5.2, targetY: 1.0, alt: '哲學家 3D' },
-        { id: 'cat',         name: '黑貓',     short: '黑貓',     emoji: '🐈‍⬛', page: '/games',                 src: '/models/character-cat.glb',         poster: null,                     radius: 5.2, targetY: 1.0, alt: '黑貓 3D' },
-        { id: 'crystal',     name: '水晶怪',   short: '水晶怪',   emoji: '💎', page: '/gene-ai',               src: '/models/character-crystal.glb',     poster: null,                     radius: 5.2, targetY: 1.0, alt: '水晶怪 3D' },
-        { id: 'pig',         name: '小豬',     short: '小豬',     emoji: '🐷', page: '/protein-mpnn',          src: '/models/character-pig.glb',         poster: null,                     radius: 5.2, targetY: 1.0, alt: '小豬 3D' },
-        { id: 'boss', name: '老大（重建測試）', short: '老大', emoji: '🎩', page: '/about', src: '/models/character-boss-v1.glb', poster: null, radius: 5.2, targetY: 1.0, alt: '老大 3D 重建測試版' },
+        { id: 'corgi',       name: '香菇柯基', short: '香菇柯基', emoji: '🍄', page: '/3d-mascot?char=corgi', topic: '🧊 3D 模型',      src: '/models/mascot-3d-chat.glb',      poster: '/images/chibi-hero.png', radius: 2.8, targetY: 0,   alt: '香菇柯基 3D' },
+        { id: 'robot',       name: '綠機器人', short: '綠機器人', emoji: '🤖', page: '/firmware',              topic: '🔌 韌體',          src: '/models/character-robot.glb',      poster: null,                     radius: 5.2, targetY: 1.0, alt: '綠機器人 3D' },
+        { id: 'philosopher', name: '哲學家',   short: '哲學家',   emoji: '📜', page: '/about',                 topic: 'About Me',          src: '/models/character-philosopher.glb', poster: null,                     radius: 5.2, targetY: 1.0, alt: '哲學家 3D' },
+        { id: 'cat',         name: '黑貓',     short: '黑貓',     emoji: '🐈‍⬛', page: '/games',                 topic: '🎮 遊戲',          src: '/models/character-cat.glb',         poster: null,                     radius: 5.2, targetY: 1.0, alt: '黑貓 3D' },
+        { id: 'crystal',     name: '水晶怪',   short: '水晶怪',   emoji: '💎', page: '/gene-ai',               topic: '🧬 基因 AI',        src: '/models/character-crystal.glb',     poster: null,                     radius: 5.2, targetY: 1.0, alt: '水晶怪 3D' },
+        { id: 'pig',         name: '小豬',     short: '小豬',     emoji: '🐷', page: '/protein-mpnn',          topic: 'ProteinMPNN',       src: '/models/character-pig.glb',         poster: null,                     radius: 5.2, targetY: 1.0, alt: '小豬 3D' },
+        { id: 'boss', name: '老大（重建測試）', short: '老大', emoji: '🎩', page: '/works', topic: '作品總覽', src: '/models/character-boss-v1.glb', poster: null, radius: 5.2, targetY: 1.0, alt: '老大 3D 重建測試版' },
     ];
     const CHAR_STORE_KEY = 'chatbot_character_v1';
     let charIndex = 0;
@@ -663,7 +664,8 @@
         const b = document.createElement('a');
         b.className = 'char-fan-item';
         b.setAttribute('role', 'menuitem');
-        b.setAttribute('aria-label', `${c.name}：前往 ${c.page}`);
+        b.setAttribute('aria-label', `${c.name}：前往 ${c.topic}`);
+        b.title = `前往 ${c.topic}`;
         b.href = c.page;
         b.dataset.index = String(i);
         b.innerHTML = `<span aria-hidden="true">${c.emoji}</span><span class="fan-name">${c.short}</span>`;
