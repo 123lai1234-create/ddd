@@ -31,7 +31,7 @@
         <h4>元嬰不說</h4>
       </div>
       <div class="chatbot-actions">
-        <button class="chatbot-switch" id="chatbot-switch" aria-label="換人偶" title="換人偶：開啟人偶選單">🔄</button>
+        <button class="chatbot-switch" id="chatbot-switch" aria-label="隨機換人偶" title="隨機換一隻人偶">🔄</button>
         <button class="chatbot-reset" aria-label="重新開始" title="重新開始對話">↻</button>
         <button class="chatbot-close" aria-label="關閉">✕</button>
       </div>
@@ -1026,10 +1026,19 @@
         peekView('back', 1200);
     });
 
-    // 換人偶：面板標題旁 🔄 開／關環形選單，點泡泡原地換人偶（不跳頁）
+    // 面板標題旁 🔄：隨機換一隻玩偶（不重複目前這隻），不開選單。
+    // 泡泡仍是原地換人偶；選單沒有別的入口，所以這裡順手把它關掉。
     document.getElementById('chatbot-switch')?.addEventListener('click', (e) => {
         e.stopPropagation();
-        toggleFan();
+        let next = charIndex;
+        if (CHARACTERS.length > 1) {
+            do { next = Math.floor(Math.random() * CHARACTERS.length); } while (next === charIndex);
+        }
+        applyCharacter(next);
+        bounceViewer();
+        markFanCurrent();
+        closeFan();
+        setView(currentView); // applyCharacter 會把鏡頭轉回正面；面板開著時要維持側臉
     });
 
     // Hover → side peek
