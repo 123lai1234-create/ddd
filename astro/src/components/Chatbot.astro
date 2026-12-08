@@ -19,6 +19,8 @@
        點一隻 = 前往該角色對應的導覽列主題頁（c.page，每隻不同頁））
      * state change -> setView('front'|'side'|'back') 改 camera-orbit 角度 -->
 <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
+<!-- 七隻角色各自的待機動作／點擊反應（整隻動態模擬），與 /3d-mascot 頁共用 -->
+<script is:inline src="/scripts/mascot-motions.js"></script>
 <div id="chatbot-anchor" aria-label="香菇柯基 3D（可拖曳移動）" role="button" tabindex="0">
   <div class="kawaii-stage" id="kawaii-stage">
     <model-viewer id="kawaii-canvas" src="/models/mascot-3d-chat.glb" poster="/images/chibi-hero.png" alt="香菇柯基 3D" camera-orbit="0deg 82deg 2.8m" camera-target="0m 0m 0m" field-of-view="30deg" exposure="0.85" shadow-intensity="0.7" camera-controls interaction-prompt="none" ar-modes="none"></model-viewer>
@@ -101,7 +103,9 @@
     transition: transform 0.18s ease-out;
   }
 
-  /* 真 3D 香菇狗 + CSS 動畫（poster 先顯示正面渲染，GLB 載入後換真 3D） */
+  /* 真 3D 香菇狗 + CSS 動畫（poster 先顯示正面渲染，GLB 載入後換真 3D）
+     常駐的細微動態與所有動作都交給 /scripts/mascot-motions.js（每隻角色一組），
+     這裡不再掛 CSS animation，避免跟 Web Animations API 搶 transform。 */
   .kawaii-stage model-viewer#kawaii-canvas {
     position: absolute;
     inset: 0;
@@ -111,21 +115,8 @@
     background: transparent;
     --poster-color: transparent;
     transform-origin: 50% 95%;
-    animation: kawaii-idle 3.6s ease-in-out infinite;
   }
-  @keyframes kawaii-idle {
-    0%, 100% { transform: translateY(0) rotate(0deg); }
-    25%      { transform: translateY(-3px) rotate(0.6deg); }
-    50%      { transform: translateY(-1px) rotate(0deg); }
-    75%      { transform: translateY(-3px) rotate(-0.6deg); }
-  }
-  #chatbot-anchor:hover .kawaii-stage model-viewer#kawaii-canvas {
-    animation: kawaii-wiggle 1.0s ease-in-out infinite;
-  }
-  @keyframes kawaii-wiggle {
-    0%, 100% { transform: translateY(-1px) rotate(-3deg) scale(1.04); }
-    50%      { transform: translateY(-1px) rotate(3deg) scale(1.04); }
-  }
+  /* 後備用：mascot-motions.js 沒載到時，隨機換人偶的彈跳 */
   .kawaii-stage model-viewer#kawaii-canvas.kawaii-bounce {
     animation: kawaii-bounce 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 1;
   }
@@ -134,22 +125,6 @@
     35%  { transform: translateY(-14px) scale(0.94, 1.06); }
     65%  { transform: translateY(0) scale(1.08, 0.92); }
     100% { transform: translateY(0) scale(1); }
-  }
-  /* 眨眼/打哈欠是模擬動作：這顆模型沒有骨架與表情 morph，
-     眨眼 = 快速縱向壓扁，哈欠 = 慢速後仰放大，皆為整隻狗的形變模擬 */
-  .kawaii-stage model-viewer#kawaii-canvas.kawaii-blink {
-    animation: kawaii-blink 0.18s ease-in-out 1;
-  }
-  @keyframes kawaii-blink {
-    0%, 100% { transform: scaleY(1); }
-    50%      { transform: scaleY(0.82); }
-  }
-  .kawaii-stage model-viewer#kawaii-canvas.kawaii-yawn {
-    animation: kawaii-yawn 1.4s ease-in-out 1;
-  }
-  @keyframes kawaii-yawn {
-    0%, 100% { transform: rotateX(0deg) scale(1); }
-    50%      { transform: rotateX(-14deg) scale(1.06); }
   }
   /* legacy img/canvas 保留 selector 防止 null ref */
   .kawaii-stage img#kawaii-canvas,
@@ -647,14 +622,33 @@
         baseTheta = 0;
         basePhi = 82;
         setCameraOrbit(0, 82);
+        if (motions) motions.setCharacter(c.id); // 換角色 → 換一組待機動作／反應
     }
     function bounceViewer() {
         if (!viewer) return;
+        if (motions) { motions.play('hop'); return; }
         viewer.classList.remove('kawaii-bounce');
         void viewer.offsetWidth;
         viewer.classList.add('kawaii-bounce');
         setTimeout(() => viewer.classList.remove('kawaii-bounce'), 550);
     }
+
+    /* ── 每隻角色一組動作（/scripts/mascot-motions.js）─────────────
+     * 模型沒有骨架與表情 morph，所以動作與「表情」都是整隻的形變＋鏡頭模擬。
+     * canIdle：面板開著、傳訊中、拖曳中、鏡頭動畫中都不跑待機。 */
+    let motions = null;
+    try {
+        if (window.MascotMotions && viewer) {
+            motions = window.MascotMotions.create({
+                el: viewer,
+                viewer: viewer,
+                getBase: () => ({ theta: baseTheta, phi: basePhi, radius: camRadius }),
+                setOrbit: (theta, phi) => setCameraOrbit(theta, phi),
+                canIdle: () => idleActionOk(),
+                onBeforeCam: () => { if (camAnim) { cancelAnimationFrame(camAnim); camAnim = null; } }
+            });
+        }
+    } catch (_) { motions = null; }
 
     /* ── 環形選單（參考 murdergentle.com/hosts：人偶居中、選項圓形扇開） ──
      * 泡泡是連到 c.page 的連結（每隻不同頁），點下去換頁、不在這頁換造型。
@@ -817,22 +811,20 @@
       viewTimer = setTimeout(() => setView(prev), ms);
     }
 
-    /* ── 點狗循環反應：跳、轉一圈、揮手 ─────────────────────────── */
+    /* ── 點狗：依序播放「這隻角色」的反應（每隻一組，見 mascot-motions.js）── */
     let reactionIndex = 0;
     function playReaction() {
         if (!viewer) return;
+        if (motions) { motions.react(); return; }
+        // 模組沒載到時的舊版後備：跳、轉一圈、左右搖
         const list = ['jump', 'spin', 'wave'];
         const r = list[reactionIndex % list.length];
         reactionIndex++;
         if (r === 'jump') {
-            viewer.classList.remove('kawaii-bounce');
-            void viewer.offsetWidth;
-            viewer.classList.add('kawaii-bounce');
-            setTimeout(() => viewer.classList.remove('kawaii-bounce'), 550);
+            bounceViewer();
         } else if (r === 'spin') {
             animateThetaOffset(360, 900);
         } else {
-            // 揮手：左右搖兩下再回正（camera theta 搖擺模擬）
             if (camAnim) cancelAnimationFrame(camAnim);
             const t0 = performance.now();
             const startTheta = baseTheta;
@@ -847,41 +839,9 @@
         }
     }
 
-    /* ── 閒置動作：眨眼模擬、打哈欠模擬、左右看 ───────────────────
-     * 模型無骨架與表情 morph，眨眼/哈欠皆為整隻狗形變模擬，見 CSS 註解 */
+    /* ── 閒置動作：由 mascot-motions.js 依角色隨機挑（眨眼／哈欠／張望…每隻不同）── */
     function idleActionOk() {
         return !anchor.classList.contains('panel-open') && !busy && !dragging && !camAnim;
-    }
-    function scheduleBlink() {
-        setTimeout(() => {
-            if (idleActionOk() && viewer) {
-                viewer.classList.remove('kawaii-blink');
-                void viewer.offsetWidth;
-                viewer.classList.add('kawaii-blink');
-                setTimeout(() => viewer.classList.remove('kawaii-blink'), 200);
-            }
-            scheduleBlink();
-        }, 4000 + Math.random() * 3000);
-    }
-    function scheduleYawn() {
-        setTimeout(() => {
-            if (idleActionOk() && viewer) {
-                viewer.classList.remove('kawaii-yawn');
-                void viewer.offsetWidth;
-                viewer.classList.add('kawaii-yawn');
-                setTimeout(() => viewer.classList.remove('kawaii-yawn'), 1450);
-            }
-            scheduleYawn();
-        }, 30000 + Math.random() * 15000);
-    }
-    function scheduleLookAround() {
-        setTimeout(() => {
-            if (idleActionOk()) {
-                const off = Math.random() < 0.5 ? -25 : 25;
-                animateThetaOffset(off, 600, () => animateThetaOffset(0, 600));
-            }
-            scheduleLookAround();
-        }, 12000 + Math.random() * 8000);
     }
 
     /* ── 點狗（未拖曳）= 反應 + 開關面板；按住拖曳狗 = 整顆人偶移動 ─── */
@@ -1084,11 +1044,9 @@
         if (!anchor.classList.contains('panel-open')) peekView('side', 600);
     });
 
-    // Start idle peek loop + idle actions (blink / yawn / look-around)
+    // Start idle peek loop + 每隻角色自己的待機動作（mascot-motions.js）
     scheduleIdlePeek();
-    scheduleBlink();
-    scheduleYawn();
-    scheduleLookAround();
+    if (motions) motions.startIdle();
 
     send.addEventListener('click', submit);
     input.addEventListener('keydown', e => {

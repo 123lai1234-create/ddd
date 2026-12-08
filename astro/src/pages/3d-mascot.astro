@@ -230,6 +230,7 @@ const STAT_PIG_SIZE = '0.2 MB';
         </div>
     </div>
 
+    <script is:inline src="/scripts/mascot-motions.js"></script>
     <script is:inline>
     (function () {
         const viewer = document.getElementById('chibiViewer');
@@ -244,6 +245,46 @@ const STAT_PIG_SIZE = '0.2 MB';
         const hints = Array.from(document.querySelectorAll('.char-hint'));
         const infos = Array.from(document.querySelectorAll('.char-info'));
         if (!viewer) return;
+
+        /* ── 每隻角色一組動作（與右下角聊天人偶共用 /scripts/mascot-motions.js）──
+         * 模型沒有骨架與表情 morph，動作與「表情」都是整隻形變＋鏡頭模擬。
+         * 使用者正在拖曳／縮放時不跑待機，避免搶鏡頭。 */
+        let base = { theta: 0, phi: 82, radius: 2.8 };
+        let lastInteract = 0;
+        let motions = null;
+        try {
+            if (window.MascotMotions) {
+                motions = window.MascotMotions.create({
+                    el: viewer,
+                    viewer: viewer,
+                    getBase: () => base,
+                    setOrbit: (theta, phi, radius) => {
+                        try { viewer.cameraOrbit = `${theta.toFixed(2)}deg ${phi.toFixed(2)}deg ${radius}m`; } catch (_) {}
+                    },
+                    canIdle: () => performance.now() - lastInteract > 2500
+                });
+            }
+        } catch (_) { motions = null; }
+
+        ['pointerdown', 'wheel', 'pointermove'].forEach((ev) => {
+            viewer.addEventListener(ev, () => { lastInteract = performance.now(); }, { passive: true });
+        });
+
+        // 輕點模型（沒有拖曳）= 播放這隻角色的反應
+        let downPos = null;
+        viewer.addEventListener('pointerdown', (e) => { downPos = { x: e.clientX, y: e.clientY }; });
+        viewer.addEventListener('pointerup', (e) => {
+            if (!downPos) return;
+            const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+            downPos = null;
+            if (moved > 6) return;
+            if (motions) motions.react();
+        });
+
+        function parseOrbit(str) {
+            const m = /(-?[\d.]+)deg\s+(-?[\d.]+)deg\s+(-?[\d.]+)m/.exec(str || '');
+            return m ? { theta: parseFloat(m[1]), phi: parseFloat(m[2]), radius: parseFloat(m[3]) } : null;
+        }
 
         const done = () => {
             if (loading) {
@@ -274,6 +315,9 @@ const STAT_PIG_SIZE = '0.2 MB';
             viewer.setAttribute('src', d.src);
             viewer.cameraOrbit = d.orbit;
             viewer.cameraTarget = d.target;
+            const o = parseOrbit(d.orbit);
+            if (o) base = o;
+            if (motions) motions.setCharacter(d.id);
             if (title) title.textContent = d.title;
             if (statTris) statTris.textContent = d.tris;
             if (statMats) statMats.textContent = d.mats;
@@ -293,6 +337,17 @@ const STAT_PIG_SIZE = '0.2 MB';
                 history.replaceState(null, '', url.toString());
             } catch (_) {}
         }));
+
+        /* 沒帶 ?char= 時也要讓預設那隻有動作（?char= 的情況會由下面的 select() 接手） */
+        try {
+            const initial = buttons.find((b) => b.getAttribute('aria-pressed') === 'true') || buttons[0];
+            const wanted = new URLSearchParams(location.search).get('char');
+            if (initial && !wanted) {
+                const o = parseOrbit(initial.dataset.orbit);
+                if (o) base = o;
+                if (motions) motions.setCharacter(initial.dataset.id);
+            }
+        } catch (_) {}
 
         /* 支援 ?char=<id>：右下角聊天面板的角色泡泡會帶這個參數連過來。
          * 等 model-viewer 升級完再選角，cameraOrbit / cameraTarget 屬性才吃得到。 */
@@ -361,6 +416,10 @@ const STAT_PIG_SIZE = '0.2 MB';
 
     /* 關鍵：model-viewer 是 height:100%，父容器必須給「明確高度」，
        否則 auto height 會讓 percentage 解析為 0 → 整隻模型看不到。 */
+    /* 動作（mascot-motions.js）以腳底為軸做縮放／旋轉 */
+    #chibiViewer {
+        transform-origin: 50% 95%;
+    }
     .mascot-3d-stage {
         position: relative;
         width: 100%;
