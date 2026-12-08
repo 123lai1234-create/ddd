@@ -1413,10 +1413,9 @@ body[data-page="index"] > footer:not(.park-footer) .footer-links a:hover {
     }
 }
 
-/* Hide chatbot on the park page (overlaps Protein AI card) */
-body[data-page="index"] #chatbot-anchor {
-    display: none !important;
-}
+/* 首頁也要看得到右下角人偶（2026-12-08 移除原本的 display:none；
+   原本是為了不擋住蛋白質 AI 卡片，現在人偶可拖曳、位置會記住，
+   而且閒置時會自己走動／翻滾，擋到的話拖開即可）。 */
 
 /* Re-skin the search button to paper theme */
 body[data-page="index"] #pf-btn {
