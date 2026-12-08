@@ -15,13 +15,13 @@
      * 按住拖曳狗（或右上角「拖我移動」標籤）= 移動整個按鈕位置，滾輪/雙指 = 縮放
      * 點狗 = 循環反應（跳、轉一圈、揮手）+ 開關聊天面板
      * 點左上角 🔄 或面板標題旁 🔄 = 開／關環形角色選單（七隻圓形扇開，
-       點一隻 = 前往 /3d-mascot?char=<id>，由該頁切到那隻，不在這頁換造型）
+       點一隻 = 前往該角色對應的頁面（c.page，每隻不同頁），不在這頁換造型）
      * state change -> setView('front'|'side'|'back') 改 camera-orbit 角度 -->
 <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
 <div id="chatbot-anchor" aria-label="香菇柯基 3D（可拖曳移動）" role="button" tabindex="0">
   <div class="kawaii-stage" id="kawaii-stage">
     <model-viewer id="kawaii-canvas" src="/models/mascot-3d-chat.glb" poster="/images/chibi-hero.png" alt="香菇柯基 3D" camera-orbit="0deg 82deg 2.8m" camera-target="0m 0m 0m" field-of-view="30deg" exposure="0.85" shadow-intensity="0.7" camera-controls interaction-prompt="none" ar-modes="none"></model-viewer>
-    <button class="char-switch-hint" id="char-switch-btn" aria-label="選角色" title="選角色：前往 3D 模型頁">🔄</button>
+    <button class="char-switch-hint" id="char-switch-btn" aria-label="選角色" title="選角色：前往各角色頁面">🔄</button>
     <span class="char-drag-hint" id="char-drag-handle" aria-hidden="true">✥ 拖我移動</span>
   </div>
 
@@ -32,7 +32,7 @@
         <h4>元嬰不說</h4>
       </div>
       <div class="chatbot-actions">
-        <button class="chatbot-switch" id="chatbot-switch" aria-label="選角色" title="選角色：前往 3D 模型頁">🔄</button>
+        <button class="chatbot-switch" id="chatbot-switch" aria-label="選角色" title="選角色：前往各角色頁面">🔄</button>
         <button class="chatbot-reset" aria-label="重新開始" title="重新開始對話">↻</button>
         <button class="chatbot-close" aria-label="關閉">✕</button>
       </div>
@@ -57,9 +57,9 @@
 </div>
 
 <!-- 環形角色選單：人偶居中、七隻圓形扇開（參考 murdergentle.com/hosts）。
-     點一隻 = 前往 /3d-mascot?char=<id>（不在本頁換造型）。
+     點一隻 = 前往該角色對應的頁面（c.page，每隻不同頁，不在本頁換造型）。
      放在 anchor 外面，因為 anchor 有 drop-shadow filter，會變成 fixed 後代的定位基準。 -->
-<div id="char-fan" role="menu" aria-label="前往 3D 模型頁"></div>
+<div id="char-fan" role="menu" aria-label="前往各角色頁面"></div>
 
 <style is:global>
   /* === Floating kawaii character anchor === */
@@ -602,15 +602,16 @@
      * 香菇柯基用輕量版 mascot-3d-chat.glb（poster 是柯基照片）；
      * 其餘六隻用 Draco 壓縮版（0.04–0.7 MB，比柯基輕量版還小），
      * 2 公尺高、腳在 y=0，所以相機要拉遠到 5.2m、目標改到 y=1.0m。
-     * 選擇存在 localStorage，換頁、重開瀏覽器都記得。 */
+     * 選擇存在 localStorage，換頁、重開瀏覽器都記得。
+     * page = 環形選單那顆泡泡點下去要去的頁面（每隻不同頁）。 */
     const CHARACTERS = [
-        { id: 'corgi',       name: '香菇柯基', short: '香菇柯基', emoji: '🍄', src: '/models/mascot-3d-chat.glb',      poster: '/images/chibi-hero.png', radius: 2.8, targetY: 0,   alt: '香菇柯基 3D' },
-        { id: 'robot',       name: '綠機器人', short: '綠機器人', emoji: '🤖', src: '/models/character-robot.glb',      poster: null,                     radius: 5.2, targetY: 1.0, alt: '綠機器人 3D' },
-        { id: 'philosopher', name: '哲學家',   short: '哲學家',   emoji: '📜', src: '/models/character-philosopher.glb', poster: null,                     radius: 5.2, targetY: 1.0, alt: '哲學家 3D' },
-        { id: 'cat',         name: '黑貓',     short: '黑貓',     emoji: '🐈‍⬛', src: '/models/character-cat.glb',         poster: null,                     radius: 5.2, targetY: 1.0, alt: '黑貓 3D' },
-        { id: 'crystal',     name: '水晶怪',   short: '水晶怪',   emoji: '💎', src: '/models/character-crystal.glb',     poster: null,                     radius: 5.2, targetY: 1.0, alt: '水晶怪 3D' },
-        { id: 'pig',         name: '小豬',     short: '小豬',     emoji: '🐷', src: '/models/character-pig.glb',         poster: null,                     radius: 5.2, targetY: 1.0, alt: '小豬 3D' },
-        { id: 'boss', name: '老大（重建測試）', short: '老大', emoji: '🎩', src: '/models/character-boss-v1.glb', poster: null, radius: 5.2, targetY: 1.0, alt: '老大 3D 重建測試版' },
+        { id: 'corgi',       name: '香菇柯基', short: '香菇柯基', emoji: '🍄', page: '/3d-mascot?char=corgi', src: '/models/mascot-3d-chat.glb',      poster: '/images/chibi-hero.png', radius: 2.8, targetY: 0,   alt: '香菇柯基 3D' },
+        { id: 'robot',       name: '綠機器人', short: '綠機器人', emoji: '🤖', page: '/firmware',              src: '/models/character-robot.glb',      poster: null,                     radius: 5.2, targetY: 1.0, alt: '綠機器人 3D' },
+        { id: 'philosopher', name: '哲學家',   short: '哲學家',   emoji: '📜', page: '/thesis',                src: '/models/character-philosopher.glb', poster: null,                     radius: 5.2, targetY: 1.0, alt: '哲學家 3D' },
+        { id: 'cat',         name: '黑貓',     short: '黑貓',     emoji: '🐈‍⬛', page: '/games',                 src: '/models/character-cat.glb',         poster: null,                     radius: 5.2, targetY: 1.0, alt: '黑貓 3D' },
+        { id: 'crystal',     name: '水晶怪',   short: '水晶怪',   emoji: '💎', page: '/gene-ai',               src: '/models/character-crystal.glb',     poster: null,                     radius: 5.2, targetY: 1.0, alt: '水晶怪 3D' },
+        { id: 'pig',         name: '小豬',     short: '小豬',     emoji: '🐷', page: '/protein-mpnn',          src: '/models/character-pig.glb',         poster: null,                     radius: 5.2, targetY: 1.0, alt: '小豬 3D' },
+        { id: 'boss', name: '老大（重建測試）', short: '老大', emoji: '🎩', page: '/about', src: '/models/character-boss-v1.glb', poster: null, radius: 5.2, targetY: 1.0, alt: '老大 3D 重建測試版' },
     ];
     const CHAR_STORE_KEY = 'chatbot_character_v1';
     let charIndex = 0;
@@ -649,7 +650,7 @@
     }
 
     /* ── 環形角色選單（參考 murdergentle.com/hosts：人偶居中、選項圓形扇開） ──
-     * 泡泡是連到 /3d-mascot?char=<id> 的連結，點下去換頁、不在這頁換造型。
+     * 泡泡是連到 c.page 的連結（每隻不同頁），點下去換頁、不在這頁換造型。
      * #char-fan 放在 anchor 外（fixed 定位），因為 anchor 有 drop-shadow filter，
      * 會變成 fixed 後代的定位基準。圓心 = 人偶中心，半徑依視窗縮放並箝制在視窗內。 */
     const fan = document.getElementById('char-fan');
@@ -657,13 +658,13 @@
     let suppressTapUntil = 0; // 點人偶關扇形選單時，短時間內不觸發同一按壓的開面板
 
     const fanItems = CHARACTERS.map((c, i) => {
-        // 泡泡是連結不是按鈕：點下去直接去 /3d-mascot?char=<id>（該頁會自動切到這隻），
-        // 不在目前這頁換造型。用 <a> 讓中鍵／Ctrl+點擊也能開新分頁。
+        // 泡泡是連結不是按鈕：點下去直接去 c.page（每隻不同頁），不在這頁換造型。
+        // 用 <a> 讓中鍵／Ctrl+點擊也能開新分頁。
         const b = document.createElement('a');
         b.className = 'char-fan-item';
         b.setAttribute('role', 'menuitem');
-        b.setAttribute('aria-label', `前往 3D 模型頁：${c.name}`);
-        b.href = `/3d-mascot?char=${encodeURIComponent(c.id)}`;
+        b.setAttribute('aria-label', `${c.name}：前往 ${c.page}`);
+        b.href = c.page;
         b.dataset.index = String(i);
         b.innerHTML = `<span aria-hidden="true">${c.emoji}</span><span class="fan-name">${c.short}</span>`;
         b.addEventListener('click', (e) => {
