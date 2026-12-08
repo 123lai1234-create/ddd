@@ -644,8 +644,14 @@
                 viewer: viewer,
                 getBase: () => ({ theta: baseTheta, phi: basePhi, radius: camRadius }),
                 setOrbit: (theta, phi) => setCameraOrbit(theta, phi),
-                canIdle: () => idleActionOk(),
-                onBeforeCam: () => { if (camAnim) { cancelAnimationFrame(camAnim); camAnim = null; } }
+                canIdle: () => idleActionOk() && !fanOpen,
+                onBeforeCam: () => { if (camAnim) { cancelAnimationFrame(camAnim); camAnim = null; } },
+                /* 閒置走動的可用空間：以人偶目前位置往左／往右到螢幕邊界的距離，上限 320px */
+                walkDist: (dir) => {
+                    const r = anchor.getBoundingClientRect();
+                    const room = dir < 0 ? r.left - 12 : window.innerWidth - r.right - 12;
+                    return Math.max(0, Math.min(320, room));
+                }
             });
         }
     } catch (_) { motions = null; }

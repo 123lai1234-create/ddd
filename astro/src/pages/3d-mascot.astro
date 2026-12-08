@@ -261,7 +261,13 @@ const STAT_PIG_SIZE = '0.2 MB';
                     setOrbit: (theta, phi, radius) => {
                         try { viewer.cameraOrbit = `${theta.toFixed(2)}deg ${phi.toFixed(2)}deg ${radius}m`; } catch (_) {}
                     },
-                    canIdle: () => performance.now() - lastInteract > 2500
+                    canIdle: () => performance.now() - lastInteract > 2500,
+                    /* 閒置走動：在舞台內左右各留 28% 寬度，不會走出框外 */
+                    walkDist: () => {
+                        const stage = document.getElementById('stage');
+                        const w = stage ? stage.clientWidth : viewer.clientWidth || 0;
+                        return Math.max(0, Math.min(260, w * 0.28));
+                    }
                 });
             }
         } catch (_) { motions = null; }
