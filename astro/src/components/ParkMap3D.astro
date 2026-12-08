@@ -1,0 +1,27 @@
+---
+/**
+ * 不說樂園 3D 舞台（首頁 .park-map 專用）
+ *
+ * 只負責畫布 + 兩顆控制鈕 + 啟動腳本；樣式寫在 index.astro 的 global style 裡
+ * （Astro 的 scoped style 會要求祖先也帶同一個 cid，跨檔選不到 .park-map--3d）。
+ *
+ * 沒有 WebGL 時 initPark3D() 會直接 return，.park-stage 保持 display:none，
+ * 頁面維持原本的 2D 卡片。
+ */
+---
+
+<div class="park-stage" data-park-stage>
+    <canvas class="park-stage-canvas" data-park-canvas aria-hidden="true"></canvas>
+    <div class="park-stage-ui">
+        <p class="park-stage-hint">拖曳旋轉 · 滾輪縮放 · 點設施直達</p>
+        <div class="park-stage-btns">
+            <button type="button" class="park-stage-btn" data-park-spin aria-pressed="true">⟳ 自動旋轉</button>
+            <button type="button" class="park-stage-btn" data-park-reset>↺ 重置視角</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 動態載入：three.js 那一包約 130KB gzip，不擋首屏繪製；載入前頁面就是原本的 2D 卡片。
+    import('../lib/park3d.js').then((m) => m.initPark3D());
+</script>

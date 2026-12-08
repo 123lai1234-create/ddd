@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import ParkMap3D from '../components/ParkMap3D.astro';
 
 /**
  * 不說樂園 — App 入口網站
@@ -175,8 +176,11 @@ const pickIndex = dayOfYear % rides.length;
                 </svg>
             </div>
 
-            <div class="park-rides">
-                {rides.map((ride, i) => (
+            <div class="park-stage-wrap">
+                <ParkMap3D />
+
+                <div class="park-rides">
+                    {rides.map((ride, i) => (
                     <a
                         href={ride.url}
                         class={`ride ride-${ride.id}${i === pickIndex ? ' ride-pick' : ''}`}
@@ -324,6 +328,7 @@ const pickIndex = dayOfYear % rides.length;
                         <span class="ride-arrow" aria-hidden="true">→</span>
                     </a>
                 ))}
+                </div>
             </div>
 
             <div class="park-ground" aria-hidden="true">
@@ -1534,6 +1539,152 @@ html {
     }
     html { scroll-behavior: auto; }
 }
+
+/* ════════ 3D 舞台（three.js 紙模型樂園） ════════
+   .park-map--3d 由 park3d.js 在 WebGL 可用時才加上；沒加時這一整段都不生效，
+   頁面就是原本的 2D 卡片（所以 JS 壞掉也不會空白）。 */
+.park-stage { display: none; }
+
+.park-map--3d .park-stage-wrap { position: relative; }
+
+.park-map--3d .park-stage {
+    display: block;
+    position: relative;
+    height: clamp(420px, 60vh, 640px);
+    margin: 4px 0 12px;
+    border: 1.6px solid var(--rule);
+    border-radius: 18px;
+    background: radial-gradient(120% 90% at 50% 0%, #fffcf3 0%, #f6efe2 55%, #efe6d5 100%);
+    box-shadow: 4px 6px 0 var(--rule);
+    overflow: hidden;
+}
+
+.park-map--3d .park-stage-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.park-map--3d .park-stage-ui {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 10px;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    pointer-events: none;
+}
+
+.park-map--3d .park-stage-hint {
+    margin: 0;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    color: var(--ink-soft);
+    background: rgba(250, 246, 236, 0.86);
+    border: 1px dashed var(--rule);
+    border-radius: 999px;
+    padding: 4px 10px;
+}
+
+.park-map--3d .park-stage-btns { display: flex; gap: 8px; pointer-events: auto; }
+
+.park-map--3d .park-stage-btn {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    color: var(--ink);
+    background: var(--paper-card);
+    border: 1.4px solid var(--rule);
+    border-radius: 999px;
+    padding: 5px 11px;
+    cursor: pointer;
+    box-shadow: 2px 2px 0 var(--rule);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.park-map--3d .park-stage-btn:hover {
+    background: #fffcf3;
+    transform: translate(-1px, -2px);
+    box-shadow: 3px 4px 0 var(--rule);
+}
+
+.park-map--3d .park-stage-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.park-map--3d .park-stage-btn[aria-pressed="true"] { background: #ebd18d; }
+
+/* 3D 模式下 .park-rides 變成疊在舞台上的標籤層：同一批 <a> 節點，連結、SEO、
+   Pagefind、鍵盤操作都不變，只是從卡片變成貼在設施頂端的小標籤。 */
+.park-map--3d .park-rides {
+    position: absolute;
+    inset: 0;
+    display: block;
+    margin: 0;
+    pointer-events: none;
+    z-index: 3;
+}
+
+.park-map--3d .ride {
+    position: absolute;
+    left: 0;
+    top: 0;
+    flex: none;
+    min-width: 0;
+    min-height: 0;
+    width: max-content;
+    max-width: 210px;
+    padding: 6px 11px 7px;
+    border-radius: 10px;
+    background: rgba(250, 246, 236, 0.95);
+    box-shadow: 2px 3px 0 var(--rule);
+    transform: none;
+    transition: box-shadow 0.2s ease, background 0.2s ease;
+    pointer-events: auto;
+}
+
+.park-map--3d .ride::before { display: none; }
+
+.park-map--3d .ride-art,
+.park-map--3d .ride-facility-tag,
+.park-map--3d .ride-arrow { display: none; }
+
+.park-map--3d .ride-info { border-top: 0; padding-top: 0; gap: 1px; }
+.park-map--3d .ride-tag { font-size: 0.6rem; }
+.park-map--3d .ride-name { font-size: 0.86rem; white-space: nowrap; }
+.park-map--3d .ride-sub { display: none; }
+
+.park-map--3d .ride:hover,
+.park-map--3d .ride.is-hover {
+    transform: none;
+    background: #fffcf3;
+    box-shadow: 4px 6px 0 var(--rule);
+}
+
+/* 今日推薦的徽章收進標籤裡（放標籤外會被舞台的 overflow:hidden 切掉） */
+.park-map--3d .ride[data-pick="true"] { background: #ebd18d; border-radius: 12px; padding-top: 22px; }
+
+.park-map--3d .ride[data-pick="true"]::after {
+    top: 4px;
+    left: 6px;
+    font-size: 0.58rem;
+    padding: 2px 6px;
+}
+
+/* 3D 場景自己就有樹，2D 版的兩棵裝飾樹收掉 */
+.park-map--3d .park-tree-left,
+.park-map--3d .park-tree-right { display: none; }
+
+@media (max-width: 700px) {
+    .park-map--3d .park-stage { height: clamp(360px, 52vh, 460px); }
+    .park-map--3d .park-stage-hint { display: none; }
+    .park-map--3d .park-stage-ui { justify-content: flex-end; }
+    .park-map--3d .ride { padding: 4px 8px 5px; max-width: 150px; }
+    .park-map--3d .ride-tag { font-size: 0.55rem; }
+    .park-map--3d .ride-name { font-size: 0.74rem; }
+    .park-map--3d .ride[data-pick="true"] { padding-top: 20px; }
+}
 </style>
 
 <script is:inline>
@@ -1635,6 +1786,9 @@ html {
             ease: 'outQuad',
             onComplete: function () { clearInline('.park-greeting-block, .park-date-block'); },
         });
+        // 3D 模式下 .ride 是貼在舞台上的標籤，位置由 park3d.js 每幀更新，
+        // 不能再讓 Anime.js 蓋 transform / opacity。
+        if (document.querySelector('.park-map--3d')) return;
         animate('.ride', {
             y: [18, 0],
             opacity: [0, 1],
