@@ -3,6 +3,37 @@
 > Agent 工作在這個 repo 時要讀的設定。短、可用、不重複 agent memory。
 > 完整主題記憶在 agent memory 的 `donttalk-project.md` / `vercel-deploy.md`。
 
+## 架構現況（2026-12-08 實測，優先於下面所有舊記錄）
+
+- **頁面走 Cloudflare Pages，API 走 Vercel。** 根 `vercel.json` 有 host-scoped 308：
+  - `donttalk.vercel.app/` → `https://donttalk.pages.dev/`
+  - `donttalk.vercel.app/:path` → `https://donttalk.pages.dev/:path`
+    （regex 排除 `/api/*`、`/chat-service/*`、`/.well-known/*`，以及任何有副檔名的檔案）
+  - 所以 `donttalk.vercel.app/music` 會 308 到 `donttalk.pages.dev/music/`，
+    **要 `curl -L`／瀏覽器才看得到頁面**。PowerShell 5.1 的 `Invoke-WebRequest`
+    不跟隨 308 會直接報錯 —— 驗證頁面請用 `curl.exe -sSL -o NUL -w "%{http_code}"`。
+  - 部署 workflow：`.github/workflows/cloudflare-pages.yml`（push main 觸發）。
+  - `/demo_notebook.ipynb` 在 Vercel 是 404、在 pages.dev 是 200 ——
+    `vercel-build.mjs` 註解寫明它被 100MB 上限靜默掉檔。
+- **後端是 `https://donttalk-api.fly.dev`**，`/openapi.json` 70+ 條路由，
+  健康檢查是 `/healthz`（**沒有** `/api/healthz`）。
+  `donttalk.vercel.app/api/healthz` 是 Vercel catchall 的另一支，回
+  `{"status":"ok","node":"v24.22.3","db":true}`。
+- ⚠️ **Railway 後端已完全下線**（2026-12-08 實測）：
+  `donttalk-api-production.up.railway.app` 與 `donttalk-production.up.railway.app`
+  **都**回 `404 {"status":"error","message":"Application not found"}`。
+  任何還寫著 Railway 的 workflow／腳本都要改指 fly.dev
+  （`.github/workflows/scheduled-sync.yml` 已於 2026-12-08 修掉）。
+- ⚠️ **Fly 部署被帳單擋住**：`flyctl deploy` 回
+  `status 403: Your account has overdue invoices`（2026-12-08）。
+  現有 fly.dev 服務仍活著但**無法部署新版** → 先處理
+  https://fly.io/dashboard/jt-lai/billing
+- **驗收 workflow** `.github/workflows/production-readonly-smoke.yml` 探的是
+  `donttalk.pages.dev/*` + `donttalk.vercel.app/api/*`；10 條探測全 200 之外
+  還會額外斷言 `/api/intraday_scan/status` 的 `.enabled == true and .source != "stub"`。
+  GitHub Actions 排程漏發會讓 `fresh_count: 0` → `enabled: false` → 整個 job 紅，
+  這是排程問題不是掃描程式壞掉。
+
 ## 部署（Vercel Hobby plan）
 
 - 🚨🚨 **2026-11-02 起 API 搬到 Render，部署以 `git push origin main` 為準，不要盲目跑 prebuilt。**

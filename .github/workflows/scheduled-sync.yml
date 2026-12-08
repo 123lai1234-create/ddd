@@ -9,10 +9,12 @@ on:
 permissions:
   contents: read
 
+# 後端已從 Railway 搬到 fly.dev。2026-12-08 實測 donttalk-api-production 與
+# donttalk-production 兩個 Railway subdomain 都回 404 "Application not found"，
+# 不要再用 RAILWAY_API_TOKEN 動態解析網域 —— secrets 沒設時會 fallback 到死掉的網址，
+# 整個 job 就卡在 curl 404。fly.dev 的 /openapi.json 確認有這四條 sync 路由。
 env:
-  RAILWAY_PROJECT_ID: 098c670f-4a87-475e-b934-ca8b7dc74f4e
-  RAILWAY_ENVIRONMENT_ID: ea437d7d-5e2d-4a84-92e5-afd344389170
-  RAILWAY_SERVICE_ID: 29c6f948-a536-4f11-a317-dad1293a66ac
+  API_BASE_URL: https://donttalk-api.fly.dev
 
 jobs:
   market-sync:
@@ -20,21 +22,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Resolve Railway public domain
-        env:
-          RAILWAY_API_TOKEN: ${{ secrets.RAILWAY_API_TOKEN }}
-        run: |
-          if [ -z "$RAILWAY_API_TOKEN" ]; then
-            echo "API_BASE_URL=https://donttalk-api-production.up.railway.app" >> "$GITHUB_ENV"
-            exit 0
-          fi
-          response=$(curl -sS https://backboard.railway.com/graphql/v2 \
-            -H "Authorization: Bearer $RAILWAY_API_TOKEN" \
-            -H "Content-Type: application/json" \
-            --data '{"query":"query($projectId:String!,$environmentId:String!,$serviceId:String!){ domains(projectId:$projectId, environmentId:$environmentId, serviceId:$serviceId){ serviceDomains { domain } } }","variables":{"projectId":"'"$RAILWAY_PROJECT_ID"'","environmentId":"'"$RAILWAY_ENVIRONMENT_ID"'","serviceId":"'"$RAILWAY_SERVICE_ID"'"}}')
-          railway_domain=$(printf '%s' "$response" | python3 -c "import json, sys; data = json.load(sys.stdin); print(data.get('data', {}).get('domains', {}).get('serviceDomains', [{}])[0].get('domain') or 'donttalk-api-production.up.railway.app')")
-          echo "API_BASE_URL=https://$railway_domain" >> "$GITHUB_ENV"
-
       - name: Trigger market sync
         env:
           SYNC_SECRET: ${{ secrets.SYNC_SECRET }}
@@ -49,21 +36,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Resolve Railway public domain
-        env:
-          RAILWAY_API_TOKEN: ${{ secrets.RAILWAY_API_TOKEN }}
-        run: |
-          if [ -z "$RAILWAY_API_TOKEN" ]; then
-            echo "API_BASE_URL=https://donttalk-api-production.up.railway.app" >> "$GITHUB_ENV"
-            exit 0
-          fi
-          response=$(curl -sS https://backboard.railway.com/graphql/v2 \
-            -H "Authorization: Bearer $RAILWAY_API_TOKEN" \
-            -H "Content-Type: application/json" \
-            --data '{"query":"query($projectId:String!,$environmentId:String!,$serviceId:String!){ domains(projectId:$projectId, environmentId:$environmentId, serviceId:$serviceId){ serviceDomains { domain } } }","variables":{"projectId":"'"$RAILWAY_PROJECT_ID"'","environmentId":"'"$RAILWAY_ENVIRONMENT_ID"'","serviceId":"'"$RAILWAY_SERVICE_ID"'"}}')
-          railway_domain=$(printf '%s' "$response" | python3 -c "import json, sys; data = json.load(sys.stdin); print(data.get('data', {}).get('domains', {}).get('serviceDomains', [{}])[0].get('domain') or 'donttalk-api-production.up.railway.app')")
-          echo "API_BASE_URL=https://$railway_domain" >> "$GITHUB_ENV"
-
       - name: Trigger sequence sync
         env:
           SYNC_SECRET: ${{ secrets.SYNC_SECRET }}

@@ -10,15 +10,6 @@
             },
     "headers":  [
                     {
-                        "source": "/demo_notebook.ipynb",
-                        "headers": [
-                            {
-                                "key": "Content-Disposition",
-                                "value": "attachment; filename=\"demo_notebook.ipynb\""
-                            }
-                        ]
-                    },
-                    {
                         "source":  "/games/confinement-escape/(.*)\\.(webp|png|jpg|svg|mp3|wav|mp4|woff2|json)",
                         "headers":  [
                                         {
