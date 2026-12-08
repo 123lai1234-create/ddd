@@ -245,6 +245,7 @@
          * 走多遠由宿主給的 c.walkDist(dir) 決定（dir = -1 左、+1 右，單位 px），
          * 沒有空間就跳過這個動作。 */
         walk:     function (c) { return locomote(c, 'walk'); },
+        run:      function (c) { return locomote(c, 'run'); },
         march:    function (c) { return locomote(c, 'march'); },
         stroll:   function (c) { return locomote(c, 'stroll'); },
         prowl:    function (c) { return locomote(c, 'prowl'); },
@@ -255,6 +256,7 @@
     /* 位移動作的步態設定 */
     var GAITS = {
         walk:     { steps: 5, bob: 5,   lean: 3,   roll: 0,   stepMs: 190, crouch: false, stepped: false },
+        run:      { steps: 6, bob: 9,   lean: 7,   roll: 0,   stepMs: 105, crouch: false, stepped: false },
         march:    { steps: 6, bob: 2,   lean: 0,   roll: 0,   stepMs: 150, crouch: false, stepped: true  },
         stroll:   { steps: 3, bob: 1.5, lean: 1.5, roll: 0,   stepMs: 420, crouch: false, stepped: false },
         prowl:    { steps: 5, bob: 0,   lean: 2,   roll: 0,   stepMs: 260, crouch: true,  stepped: false },
@@ -314,19 +316,19 @@
     /* ── 每隻角色一組 ───────────────────────────────────────── */
     var PROFILES = {
         /* 香菇柯基：活潑小狗（閒置會小跑步） */
-        corgi:       { ambient: 'bob',       react: ['hop', 'spin', 'tailwag'],     idle: ['walk', 'tailwag', 'tilt', 'look', 'blink'] },
+        corgi:       { ambient: 'bob',       react: ['hop', 'spin', 'tailwag'],     idle: ['walk', 'run', 'hop', 'tailwag', 'tilt', 'look', 'blink'] },
         /* 綠機器人：機械感（閒置會踏步走） */
-        robot:       { ambient: 'servoIdle', react: ['mechTurn', 'scan', 'servo'],  idle: ['march', 'scan', 'glow', 'servo'] },
+        robot:       { ambient: 'servoIdle', react: ['mechTurn', 'scan', 'servo'],  idle: ['march', 'run', 'scan', 'glow', 'servo'] },
         /* 哲學家：沉穩（閒置會慢慢散步） */
         philosopher: { ambient: 'breathe',   react: ['nod', 'rise', 'sway'],        idle: ['stroll', 'breathe', 'sway', 'rise'] },
         /* 黑貓：貓咪（閒置會壓低身子潛行） */
-        cat:         { ambient: 'tailSway',  react: ['stretch', 'shake', 'pounce'], idle: ['prowl', 'tailwag', 'stretch', 'look'] },
+        cat:         { ambient: 'tailSway',  react: ['stretch', 'shake', 'pounce'], idle: ['prowl', 'run', 'pounce', 'tailwag', 'stretch', 'look'] },
         /* 水晶怪：礦物（閒置會滾動） */
-        crystal:     { ambient: 'float',     react: ['spinGlow', 'hop', 'pulse'],   idle: ['rollWalk', 'float', 'glow', 'slowSpin'] },
+        crystal:     { ambient: 'float',     react: ['spinGlow', 'hop', 'pulse'],   idle: ['rollWalk', 'hop', 'float', 'glow', 'slowSpin'] },
         /* 小豬：圓滾滾（閒置會滾來滾去） */
-        pig:         { ambient: 'breathe',   react: ['roll', 'hop', 'puff'],        idle: ['rollWalk', 'breathe', 'sway', 'puff'] },
+        pig:         { ambient: 'breathe',   react: ['roll', 'hop', 'puff'],        idle: ['rollWalk', 'hop', 'doubleHop', 'breathe', 'sway', 'puff'] },
         /* 老大：威嚴（閒置會大步走） */
-        boss:        { ambient: 'slowSway',  react: ['turnBack', 'nod', 'spin'],    idle: ['stride', 'look', 'breathe', 'tilt'] }
+        boss:        { ambient: 'slowSway',  react: ['turnBack', 'nod', 'spin'],    idle: ['stride', 'run', 'hop', 'look', 'breathe', 'tilt'] }
     };
 
     function ease(p, kind) {
