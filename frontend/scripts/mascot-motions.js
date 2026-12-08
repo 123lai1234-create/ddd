@@ -166,6 +166,75 @@
             c.tf([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: 820, easing: 'cubic-bezier(.5,0,.3,1)' });
             return 860;
         },
+        /* 跳著轉一圈 */
+        jumpSpin: function (c) {
+            c.tf([
+                { transform: 'translateY(0) rotate(0deg) scale(1,1)' },
+                { transform: 'translateY(-18%) rotate(180deg) scale(0.95,1.05)', offset: 0.5 },
+                { transform: 'translateY(0) rotate(360deg) scale(1.08,0.92)', offset: 0.85 },
+                { transform: 'translateY(0) rotate(360deg) scale(1,1)' }
+            ], { duration: 900, easing: 'cubic-bezier(.34,1.56,.64,1)' });
+            return 940;
+        },
+        /* 歡呼：連跳兩下＋膨脹 */
+        cheer: function (c) {
+            c.tf([
+                { transform: 'translateY(0) scale(1,1)' },
+                { transform: 'translateY(-14%) scale(1.1,1.08)', offset: 0.3 },
+                { transform: 'translateY(0) scale(1.12,0.9)', offset: 0.5 },
+                { transform: 'translateY(-12%) scale(1.08,1.06)', offset: 0.75 },
+                { transform: 'translateY(0) scale(1,1)' }
+            ], { duration: 900, easing: 'ease-in-out' });
+            return 940;
+        },
+        /* 躲貓貓：縮下去再彈出來 */
+        peekaboo: function (c) {
+            c.tf([
+                { transform: 'translateY(0) scale(1,1)' },
+                { transform: 'translateY(10%) scale(0.55,0.5)', offset: 0.35 },
+                { transform: 'translateY(10%) scale(0.55,0.5)', offset: 0.55 },
+                { transform: 'translateY(-8%) scale(1.15,1.1)', offset: 0.8 },
+                { transform: 'translateY(0) scale(1,1)' }
+            ], { duration: 1100, easing: 'cubic-bezier(.34,1.56,.64,1)' });
+            return 1140;
+        },
+        /* 鞠躬 */
+        bow: function (c) {
+            c.tf([
+                { transform: 'translateY(0) scale(1,1) rotate(0deg)' },
+                { transform: 'translateY(4%) scale(1.06,0.82) rotate(4deg)', offset: 0.4 },
+                { transform: 'translateY(4%) scale(1.06,0.82) rotate(4deg)', offset: 0.6 },
+                { transform: 'translateY(0) scale(1,1) rotate(0deg)' }
+            ], { duration: 1000, easing: 'ease-in-out' });
+            return 1040;
+        },
+        /* 發抖 */
+        shiver: function (c) {
+            c.tf([
+                { transform: 'translateX(0)' },
+                { transform: 'translateX(-1.5%)', offset: 0.12 },
+                { transform: 'translateX(1.5%)', offset: 0.24 },
+                { transform: 'translateX(-1.5%)', offset: 0.36 },
+                { transform: 'translateX(1.5%)', offset: 0.48 },
+                { transform: 'translateX(-1%)', offset: 0.6 },
+                { transform: 'translateX(1%)', offset: 0.72 },
+                { transform: 'translateX(-0.5%)', offset: 0.84 },
+                { transform: 'translateX(0)' }
+            ], { duration: 700 });
+            return 740;
+        },
+        /* 跳舞：左右搖＋跳＋轉 */
+        dance: function (c) {
+            c.tf([
+                { transform: 'translateY(0) rotate(0deg) scale(1,1)' },
+                { transform: 'translateY(0) rotate(-9deg) scale(1,1)', offset: 0.15 },
+                { transform: 'translateY(-10%) rotate(0deg) scale(0.96,1.05)', offset: 0.35 },
+                { transform: 'translateY(0) rotate(9deg) scale(1,1)', offset: 0.55 },
+                { transform: 'translateY(-10%) rotate(0deg) scale(0.96,1.05)', offset: 0.75 },
+                { transform: 'translateY(0) rotate(360deg) scale(1,1)' }
+            ], { duration: 1600, easing: 'ease-in-out' });
+            return 1640;
+        },
         /* 滾一圈（邊滾邊滑） */
         roll: function (c) {
             c.tf([
@@ -316,19 +385,19 @@
     /* ── 每隻角色一組 ───────────────────────────────────────── */
     var PROFILES = {
         /* 香菇柯基：活潑小狗（閒置會小跑步） */
-        corgi:       { ambient: 'bob',       react: ['hop', 'spin', 'tailwag'],     idle: ['walk', 'run', 'hop', 'tailwag', 'tilt', 'look', 'blink'] },
+        corgi:       { ambient: 'bob',       react: ['hop', 'spin', 'tailwag'],     idle: ['walk', 'run', 'hop', 'tailwag', 'tilt', 'look', 'blink', 'dance', 'cheer', 'jumpSpin', 'peekaboo', 'wobble'] },
         /* 綠機器人：機械感（閒置會踏步走） */
-        robot:       { ambient: 'servoIdle', react: ['mechTurn', 'scan', 'servo'],  idle: ['march', 'run', 'scan', 'glow', 'servo'] },
+        robot:       { ambient: 'servoIdle', react: ['mechTurn', 'scan', 'servo'],  idle: ['march', 'run', 'scan', 'glow', 'servo', 'mechTurn', 'spinGlow', 'shiver', 'dance'] },
         /* 哲學家：沉穩（閒置會慢慢散步） */
-        philosopher: { ambient: 'breathe',   react: ['nod', 'rise', 'sway'],        idle: ['stroll', 'breathe', 'sway', 'rise'] },
+        philosopher: { ambient: 'breathe',   react: ['nod', 'rise', 'sway'],        idle: ['stroll', 'breathe', 'sway', 'rise', 'bow', 'nod', 'look', 'tilt'] },
         /* 黑貓：貓咪（閒置會壓低身子潛行） */
-        cat:         { ambient: 'tailSway',  react: ['stretch', 'shake', 'pounce'], idle: ['prowl', 'run', 'pounce', 'tailwag', 'stretch', 'look'] },
+        cat:         { ambient: 'tailSway',  react: ['stretch', 'shake', 'pounce'], idle: ['prowl', 'run', 'pounce', 'tailwag', 'stretch', 'look', 'jumpSpin', 'dance', 'peekaboo', 'wobble'] },
         /* 水晶怪：礦物（閒置會滾動） */
-        crystal:     { ambient: 'float',     react: ['spinGlow', 'hop', 'pulse'],   idle: ['rollWalk', 'hop', 'float', 'glow', 'slowSpin'] },
+        crystal:     { ambient: 'float',     react: ['spinGlow', 'hop', 'pulse'],   idle: ['rollWalk', 'hop', 'float', 'glow', 'slowSpin', 'spin', 'flip', 'pulse', 'jumpSpin', 'shiver'] },
         /* 小豬：圓滾滾（閒置會滾來滾去） */
-        pig:         { ambient: 'breathe',   react: ['roll', 'hop', 'puff'],        idle: ['rollWalk', 'hop', 'doubleHop', 'breathe', 'sway', 'puff'] },
+        pig:         { ambient: 'breathe',   react: ['roll', 'hop', 'puff'],        idle: ['rollWalk', 'hop', 'doubleHop', 'breathe', 'sway', 'puff', 'roll', 'cheer', 'dance', 'peekaboo', 'wobble'] },
         /* 老大：威嚴（閒置會大步走） */
-        boss:        { ambient: 'slowSway',  react: ['turnBack', 'nod', 'spin'],    idle: ['stride', 'run', 'hop', 'look', 'breathe', 'tilt'] }
+        boss:        { ambient: 'slowSway',  react: ['turnBack', 'nod', 'spin'],    idle: ['stride', 'run', 'hop', 'look', 'breathe', 'tilt', 'bow', 'turnBack', 'nod', 'spin', 'cheer'] }
     };
 
     function ease(p, kind) {
