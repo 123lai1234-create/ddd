@@ -12,4 +12,13 @@ const headInline = "";
     headInline={headInline}
 >
     <Fragment set:html={bodyHtml} />
+    <section class="fw" id="browser-mcu-lab" aria-labelledby="browser-mcu-title">
+        <h2 id="browser-mcu-title">免硬體韌體實驗</h2>
+        <p>用 Wokwi 在瀏覽器跑韌體，觀察 LED 與顯示器的輸出。開啟範例後按 ▶ 開始模擬。</p>
+        <ul>
+            <li><a href="https://wokwi.com/projects/437060805227413505">WS2812 NeoPixel 彩虹燈環</a>。修改亮度或動畫更新間隔，觀察燈環變化。</li>
+            <li><a href="https://wokwi.com/projects/300210834979684872">Raspberry Pi Pico 七段顯示器</a>。修改 MicroPython 的計數間隔，觀察數字更新。</li>
+        </ul>
+        <p>本頁的 Raspberry Pi ↔ Arduino 模擬器適合練習 I²C／UART 的通訊流程。Pico 範例使用 RP2040 微控制器，適合測 GPIO 與周邊。</p>
+    </section>
 </Base>
