@@ -1,0 +1,46 @@
+<section class="uno-lab" aria-labelledby="uno-title" data-uno-lab>
+    <h2 id="uno-title">Arduino Uno 實驗台</h2>
+    <p>按「執行」試試。把 LED 改接到 D8，看看需要改哪一行，才能讓按鈕重新控制 LED。</p>
+    <div class="uno-grid">
+        <div>
+            <label for="uno-code">程式</label>
+            <textarea id="uno-code" rows="10" spellcheck="false" aria-describedby="uno-help">void setup() {
+  pinMode(2, INPUT_PULLUP);
+  pinMode(13, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(13, !digitalRead(2));
+  delay(30);
+}</textarea>
+            <p id="uno-help">支援 pinMode、digitalRead、digitalWrite、delay，以及 HIGH、LOW 和反相讀值。</p>
+        </div>
+        <div class="uno-board">
+            <label for="uno-led-pin">LED 接腳（另一端接 GND）</label>
+            <select id="uno-led-pin"><option value="13">D13</option><option value="8">D8</option><option value="7">D7</option></select>
+            <label for="uno-button-pin">按鈕接腳（另一端接 GND）</label>
+            <select id="uno-button-pin"><option value="2">D2</option><option value="3">D3</option><option value="4">D4</option></select>
+            <button id="uno-input" type="button" aria-pressed="false">按下虛擬按鈕</button>
+            <output id="uno-led" aria-live="polite">LED 熄滅</output>
+        </div>
+    </div>
+    <div class="uno-controls">
+        <button id="uno-run" type="button">執行</button>
+        <button id="uno-stop" type="button" disabled>停止</button>
+        <output id="uno-status" role="status">等待執行</output>
+    </div>
+</section>
+<script type="module" src="/scripts/firmware-uno.mjs" is:inline></script>
+<style>
+    .uno-lab { max-width: 70rem; margin: 1.5rem auto; padding: 1rem; }
+    .uno-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 1rem; }
+    .uno-grid label, .uno-board output { display: block; margin: .4rem 0; }
+    textarea { width: 100%; box-sizing: border-box; min-height: 13rem; resize: vertical; padding: .8rem; font-family: monospace; }
+    .uno-board { padding: 1rem; border: 1px solid #658498; border-radius: .75rem; }
+    .uno-board button { display: block; margin: 1rem 0; }
+    .uno-board output::before { content: ""; display: inline-block; width: .8rem; height: .8rem; margin-right: .5rem; border-radius: 50%; background: #6b7280; }
+    .uno-board output[data-on]::before { background: #51ef9a; box-shadow: 0 0 .7rem #51ef9a; }
+    .uno-controls { display: flex; flex-wrap: wrap; gap: .7rem; align-items: center; }
+    button, select { padding: .45rem .7rem; }
+    @media (max-width: 700px) { .uno-grid { grid-template-columns: minmax(0, 1fr); } }
+</style>
