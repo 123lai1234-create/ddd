@@ -1,10 +1,5 @@
-<section class="uno-lab" aria-labelledby="uno-title" data-uno-lab>
-    <h2 id="uno-title">Arduino Uno 實驗台</h2>
-    <p>按「執行」試試。把 LED 改接到 D8，看看需要改哪一行，才能讓按鈕重新控制 LED。</p>
-    <div class="uno-grid">
-        <div>
-            <label for="uno-code">程式</label>
-            <textarea id="uno-code" rows="10" spellcheck="false" aria-describedby="uno-help">void setup() {
+---
+const defaultSketch = "void setup() {
   pinMode(2, INPUT_PULLUP);
   pinMode(13, OUTPUT);
 }
@@ -12,7 +7,15 @@
 void loop() {
   digitalWrite(13, !digitalRead(2));
   delay(30);
-}</textarea>
+}";
+---
+<section class="uno-lab" aria-labelledby="uno-title" data-uno-lab>
+    <h2 id="uno-title">Arduino Uno 實驗台</h2>
+    <p>按「執行」試試。把 LED 改接到 D8，看看需要改哪一行，才能讓按鈕重新控制 LED。</p>
+    <div class="uno-grid">
+        <div>
+            <label for="uno-code">程式</label>
+            <textarea id="uno-code" rows="10" spellcheck="false" aria-describedby="uno-help" set:text={defaultSketch}></textarea>
             <p id="uno-help">支援 pinMode、digitalRead、digitalWrite、delay，以及 HIGH、LOW 和反相讀值。</p>
         </div>
         <div class="uno-board">
