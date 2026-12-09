@@ -743,7 +743,7 @@ TIMER_Start(TIMER2);</pre>
                             <button type="button" class="fw-pa-btn ghost" id="fwPaBtnReset">重置模擬</button>
                         </div>
 
-                        <p class="fw-pa-hint">「重置模擬」只清 Pi 端計數與記錄；「RESET 0x06」是送到 Arduino 的命令，會真的重置對方狀態（duty 歸 0 %、採樣率歸零、感測值清除）。滑桿與下拉是 Pi 端待送值，不受影響。</p>
+                        <p class="fw-pa-hint">「重置模擬」只把畫面歸零、不會送出任何命令：Pi 端計數與收發記錄清空，Arduino 端中斷次數與感測值歸零，duty / 採樣率則設回目前滑桿與下拉的值。「RESET 0x06」相反，它是真的送到 Arduino 的命令，會把對方狀態歸零（duty 0 %、採樣率 0 Hz、感測值清除、中斷次數歸零），並留下封包與一筆記錄。</p>
 
                         <div class="fw-pa-field">
                             <label for="fwPaDuty">PWM duty（Arduino 端輸出）<b id="fwPaDutyVal" aria-hidden="true">60 %</b></label>
@@ -1376,6 +1376,18 @@ TIMER_Start(TIMER2);</pre>
         function fmtUs(us) {
             return us >= 1000 ? (us / 1000).toFixed(2) + ' ms' : us + ' µs';
         }
+        // 欄位說明要跟著位元組走：CRC 被注入成壞值時，欄位也要顯示實際送出的位元組
+        function syncCrcField(pkt) {
+            var idx = [];
+            pkt.spec.forEach(function (s, i) { if (s.c === 'crc') idx.push(i); });
+            if (!idx.length) return;
+            var v = idx.length >= 2
+                ? hex2(((pkt.bytes[idx[0]] << 8) | pkt.bytes[idx[1]]) & 0xffff)
+                : hex(pkt.bytes[idx[0]]);
+            pkt.fields.forEach(function (f) {
+                if (/^CRC/.test(f.k)) f.v = '0x' + v;
+            });
+        }
 
         // ── 模擬 12-bit ADC 感測值 ──
         function nextRaw() {
@@ -1449,6 +1461,7 @@ TIMER_Start(TIMER2);</pre>
                     var bad = bus.buildRsp(0x00, opts.rspPayload || []);
                     bad.bytes[bad.bytes.length - 1] = (bad.bytes[bad.bytes.length - 1] + 1) & 0xff;
                     bad.spec[bad.spec.length - 1].b = bad.bytes[bad.bytes.length - 1];
+                    syncCrcField(bad);
                     renderBytes(el.rspBytes, bad.spec);
                     renderFields(el.rspFields, bad.fields);
                     el.rspMeta.textContent = 'CRC mismatch · 重送中（第 1 次）';
@@ -1462,6 +1475,8 @@ TIMER_Start(TIMER2);</pre>
                 renderBytes(el.rspBytes, rsp.spec);
                 renderFields(el.rspFields, rsp.fields);
                 el.rspMeta.textContent = bus.name + ' · ' + rsp.bytes.length + ' bytes · ' + fmtUs(us);
+                // 重送成功後，請求標題要回復正常狀態（不能留著 NACK / 重送中的字樣）
+                el.reqMeta.textContent = bus.name + ' · ' + req.bytes.length + ' bytes';
                 el.rtt.textContent = fmtUs(us);
                 state.tx++;
                 el.tx.textContent = state.tx;
@@ -1612,7 +1627,9 @@ TIMER_Start(TIMER2);</pre>
 
         el.btnReset.addEventListener('click', function () {
             state.tx = 0; state.retry = 0; state.err = 0; state.irq = 0;
+            state.irqFlag = 0;
             state.arDuty = state.duty; state.arRate = state.rate;
+            state.arRaw = 0; state.arVolt = 0;
             el.tx.textContent = '0';
             el.retry.textContent = '0';
             el.err.textContent = '0';
