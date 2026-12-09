@@ -559,6 +559,8 @@ body[data-page="firmware"] > * { position: relative; z-index: 1; }
 .fw-pa-btn:active { transform: translateY(1px); }
 .fw-pa-btn.ghost { border-color: var(--fw-border); background: rgba(255,255,255,.04); color: var(--fw-ink-2); }
 .fw-pa-btn.ghost:hover { color: var(--fw-ink); background: rgba(255,255,255,.08); }
+.fw-pa-btn.warn { border-color: rgba(255,45,149,.38); background: rgba(255,45,149,.10); color: var(--fw-pink); }
+.fw-pa-btn.warn:hover { background: rgba(255,45,149,.18); border-color: rgba(255,45,149,.6); }
 
 .fw-pa-field { margin-top: 16px; }
 .fw-pa-field label { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: .82rem; color: var(--fw-ink-2); margin-bottom: 7px; }

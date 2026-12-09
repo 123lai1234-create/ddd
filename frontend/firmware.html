@@ -739,15 +739,18 @@ TIMER_Start(TIMER2);</pre>
                             <button type="button" class="fw-pa-btn" id="fwPaBtnRate">送出採樣率</button>
                             <button type="button" class="fw-pa-btn" id="fwPaBtnPing">PING 連線測試</button>
                             <button type="button" class="fw-pa-btn" id="fwPaBtnIrq">觸發中斷（IRQ）</button>
+                            <button type="button" class="fw-pa-btn warn" id="fwPaBtnResetMc">重置 Arduino（RESET 0x06）</button>
                             <button type="button" class="fw-pa-btn ghost" id="fwPaBtnReset">重置模擬</button>
                         </div>
 
+                        <p class="fw-pa-hint">「重置模擬」只清 Pi 端計數與記錄；「RESET 0x06」是送到 Arduino 的命令，會真的重置對方狀態（duty 歸 0 %、採樣率歸零、感測值清除）。滑桿與下拉是 Pi 端待送值，不受影響。</p>
+
                         <div class="fw-pa-field">
-                            <label>PWM duty（Arduino 端輸出）<b id="fwPaDutyVal">60 %</b></label>
+                            <label for="fwPaDuty">PWM duty（Arduino 端輸出）<b id="fwPaDutyVal" aria-hidden="true">60 %</b></label>
                             <input type="range" id="fwPaDuty" min="0" max="100" step="5" value="60">
                         </div>
                         <div class="fw-pa-field">
-                            <label>採樣率（ADC 取樣頻率）<b id="fwPaRateVal">100 Hz</b></label>
+                            <label for="fwPaRate">採樣率（ADC 取樣頻率）<b id="fwPaRateVal" aria-hidden="true">100 Hz</b></label>
                             <select id="fwPaRate">
                                 <option value="50">50 Hz</option>
                                 <option value="100" selected>100 Hz</option>
@@ -1315,6 +1318,7 @@ TIMER_Start(TIMER2);</pre>
             btnRate: document.getElementById('fwPaBtnRate'),
             btnPing: document.getElementById('fwPaBtnPing'),
             btnIrq: document.getElementById('fwPaBtnIrq'),
+            btnResetMc: document.getElementById('fwPaBtnResetMc'),
             btnReset: document.getElementById('fwPaBtnReset'),
             duty: document.getElementById('fwPaDuty'),
             dutyVal: document.getElementById('fwPaDutyVal'),
@@ -1538,6 +1542,27 @@ TIMER_Start(TIMER2);</pre>
             }
         }
 
+        // RESET 0x06：Pi 送出命令，Arduino 端狀態真的被重置（duty/採樣率/感測值/IRQ 歸零）
+        function doResetMc() {
+            transact(0x06, [], 'RESET 0x06', {
+                rspPayload: [0x00],
+                after: function () {
+                    state.arDuty = 0;
+                    state.arRate = 0;
+                    state.arRaw = 0;
+                    state.arVolt = 0;
+                    state.irq = 0;
+                    state.irqFlag = 0;
+                    el.arPwm.textContent = '0 %';
+                    el.arRate.textContent = '0 Hz';
+                    el.arRaw.textContent = '—';
+                    el.arVolt.textContent = '—';
+                    el.irq.textContent = '0';
+                    el.pwmFill.style.width = '0%';
+                }
+            });
+        }
+
         // ── 事件綁定 ──
         el.busToggle.querySelectorAll('button').forEach(function (b) {
             b.addEventListener('click', function () {
@@ -1554,6 +1579,7 @@ TIMER_Start(TIMER2);</pre>
         el.btnRate.addEventListener('click', doSetRate);
         el.btnPing.addEventListener('click', doPing);
         el.btnIrq.addEventListener('click', doIrq);
+        el.btnResetMc.addEventListener('click', doResetMc);
 
         el.duty.addEventListener('input', function () {
             state.duty = +el.duty.value;
