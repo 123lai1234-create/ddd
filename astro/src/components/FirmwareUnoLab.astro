@@ -1,5 +1,5 @@
 ---
-const defaultSketch = "void setup() {
+const defaultSketch = `void setup() {
   pinMode(2, INPUT_PULLUP);
   pinMode(13, OUTPUT);
 }
@@ -7,7 +7,7 @@ const defaultSketch = "void setup() {
 void loop() {
   digitalWrite(13, !digitalRead(2));
   delay(30);
-}";
+}`;
 ---
 <section class="uno-lab" aria-labelledby="uno-title" data-uno-lab>
     <h2 id="uno-title">Arduino Uno 實驗台</h2>
