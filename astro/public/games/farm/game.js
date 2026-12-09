@@ -74,9 +74,9 @@
     { id: 'shiner', name: '溪哥', emoji: '🐟', rarity: 'uncommon', diff: 3, price: 48, model: 'oikawa_male' },
     { id: 'ayu', name: '香魚', emoji: '🐟', rarity: 'legendary', diff: 5, price: 180, model: 'ayu' }
   ];
-  /* 3D 魚模型位置：ddd-models @v14，經 jsDelivr 提供（與人偶同一套做法），
+  /* 3D 魚模型位置：ddd-models @v19，經 jsDelivr 提供（與人偶同一套做法），
      本站不存模型檔。 */
-  var FISH_MODEL_BASE = 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v14/models/fish/';
+  var FISH_MODEL_BASE = 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v19/models/fish/';
   /* 村民人偶模型位置：ddd-models @v15，經 jsDelivr 提供（與 3D 魚同一套做法），
      本站不存模型檔。 */
   var DOLL_MODEL_BASE = 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v15/models/';
