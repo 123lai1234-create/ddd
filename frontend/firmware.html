@@ -4,8 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>韌體工程 · MCU Firmware · 作品集</title>
-    <meta name="description" content="Nuvoton Nano130KE3BN Cortex-M0 韌體開發實作：TFT EBI 驅動、RGB565 顯示、Keil + J-Link 工作流，含 YouTube 完整教學播放清單。">
+    <title>硬體工程 · PCB + MCU Firmware · 作品集</title>
+    <meta name="description" content="KiCad 電路板設計 × MCP AI 協作，Nuvoton Nano130KE3BN Cortex-M0 韌體開發實作：TFT EBI 驅動、RGB565 顯示、Keil + J-Link 工作流，含 YouTube 完整教學播放清單。">
     <meta property="og:title" content="韌體工程 · MCU Firmware · 作品集">
     <meta property="og:description" content="Nuvoton Nano130 韌體實作與教學系列">
     <meta property="og:type" content="website">
@@ -37,9 +37,9 @@
     <div data-site-nav></div>
 
     <section class="fw-hero fw">
-        <span class="fw-eyebrow">Firmware Engineer · MCU Development</span>
+        <span class="fw-eyebrow">PCB Design × MCU Firmware</span>
         <h1>從 Datasheet 到<br><span class="grad">實機驅動</span>的完整流程</h1>
-        <p class="sub">Nuvoton Cortex-M0 韌體開發實作：EBI 並列匯流排、RGB565 圖像顯示、精準記憶體規劃、Keil 工具鏈 + J-Link 下載。</p>
+        <p class="sub">KiCad 電路板設計 × MCP AI 協作，Nuvoton Cortex-M0 韌體開發實作：EBI 並列匯流排、RGB565 圖像顯示、精準記憶體規劃、Keil 工具鏈 + J-Link 下載。</p>
         <div class="fw-hero-tags">
             <span class="fw-tag accent">Cortex-M0</span>
             <span class="fw-tag">Nano130KE3BN</span>
@@ -49,6 +49,8 @@
             <span class="fw-tag">RGB565</span>
             <span class="fw-tag">128 KB Flash</span>
             <span class="fw-tag">16 KB SRAM</span>
+            <span class="fw-tag">KiCad 9</span>
+            <span class="fw-tag">MCP · AI 協作</span>
         </div>
         <div class="fw-chip-viz">
             <svg viewBox="0 0 460 300" xmlns="http://www.w3.org/2000/svg">
@@ -105,6 +107,44 @@
     </section>
 
     <div class="fw">
+        <section class="fw-section">
+            <div class="fw-section-head"><span class="fw-section-num">00</span><h2>PCB 設計 × AI</h2><span class="note">KiCad · MCP · natural language</span></div>
+            <div class="fw-callout" style="margin-bottom:20px">
+                <h3>板子先行：韌體跑在哪塊板上</h3>
+                <p>韌體不會憑空跑——它跑在電路板上。KiCad 是開源免費的 EDA 工具，透過 MCP 伺服器接上 Claude Code / Codex 後，用說的就能畫板子：描述要做什麼，AI 查規格、擺零件、繞線、跑檢查、輸出打樣檔。這頁的 NANO130 韌體，就是跑在這樣一塊板子上。</p>
+            </div>
+            <div class="fw-pipe">
+                <div class="fw-step"><div class="t">需求描述</div><div class="d">用自然語言說明板子要做什麼：電源、MCU、介面、尺寸</div></div>
+                <div class="fw-step"><div class="t">電路圖</div><div class="d">AI 擺零件、建 symbol，翻 datasheet 確認規格與庫存</div></div>
+                <div class="fw-step"><div class="t">擺件佈局</div><div class="d">建 footprint、排版，對照 EBI / SPI 走線需求</div></div>
+                <div class="fw-step"><div class="t">自動繞線</div><div class="d">Freerouting 繞線，跑 DRC / ERC 檢查</div></div>
+                <div class="fw-step"><div class="t">打樣輸出</div><div class="d">輸出 Gerber / BOM，JLCPCB 查料價與庫存</div></div>
+            </div>
+            <div class="fw-specgrid" style="margin-top:20px">
+                <div class="fw-spec"><span class="ico">🔧</span><div class="lbl">EDA 工具</div><div class="val">KiCad 9.0+</div><div class="sub">開源免費 · MIT 授權</div></div>
+                <div class="fw-spec"><span class="ico">🤖</span><div class="lbl">MCP 伺服器</div><div class="val">KiCAD MCP Server</div><div class="sub">MCP 2025-06-18 · 3,400+ stars</div></div>
+                <div class="fw-spec"><span class="ico">💬</span><div class="lbl">AI 助手</div><div class="val">Claude Code / Codex</div><div class="sub">自然語言驅動設計</div></div>
+                <div class="fw-spec"><span class="ico">📦</span><div class="lbl">打樣整合</div><div class="val">JLCPCB</div><div class="sub">料價與庫存即時查詢</div></div>
+            </div>
+            <div class="fw-code-wrap" style="margin-top:20px">
+                <div class="fw-code-bar"><span class="fw-dots"><span></span><span></span><span></span></span><span>quick start — KiCAD MCP Server</span></div>
+                <pre class="fw-code"><span class="c-cm"># KiCad 9.0+ · Node.js 18+ · Python 3.11+</span>
+git clone --branch stable https://github.com/mixelpixx/KiCAD-MCP-Server.git
+<span class="c-fn">cd</span> KiCAD-MCP-Server
+npm install
+npm run build
+<span class="c-cm"># 再把 MCP server 接進 Claude Code / Codex，開口說要做什麼板子即可</span></pre>
+            </div>
+            <div class="fw-diff" style="margin-top:20px">
+                <div class="fw-diff-card"><div class="title">✕ 傳統畫板</div><div class="desc">手動畫電路圖、找 footprint、逐條繞線，一塊四層板動輒數天起跳。</div></div>
+                <div class="fw-diff-card solve"><div class="title">✓ AI 協作</div><div class="desc">用說的出第一版，工程師再審 DRC / ERC 與關鍵走線；AI 出圖不取代工程審查，安全關鍵應用仍需專家驗證。</div></div>
+            </div>
+            <div class="fw-callout" style="margin-top:20px">
+                <h3>板子 → 韌體：同一條線</h3>
+                <p>這塊板子畫完、打樣回來，NANO130 上電，跑的就是下面第 01 節開始的韌體：EBI 驅動 TFT、RGB565 顯示、PDMA 搬圖。PCB 與韌體是同一件作品的兩半。</p>
+            </div>
+        </section>
+
         <section class="fw-section">
             <div class="fw-section-head"><span class="fw-section-num">01</span><h2>核心技術規格</h2><span class="note">bill of materials / datasheet</span></div>
             <div class="fw-specgrid">
@@ -407,8 +447,8 @@
         <section class="fw-section">
             <div class="fw-section-head"><span class="fw-section-num">11</span><h2>技術文章</h2><span class="note">blog</span></div>
             <div class="fw-articles">
-                <a href="https://jtlai0921.wixsite.com/mysite/post/%E7%8C%B4%E5%AD%90%E9%83%BD%E8%83%BD%E8%AE%80%E6%87%82%E7%9A%84%E7%94%A8tft%E9%A1%AF%E7%A4%BA%E5%9C%96%E7%89%87" target="_blank" rel="noopener"><span class="bullet">01 ▸</span><span class="title">猴子都能讀懂：用 TFT 顯示圖片（EBI + RGB565 完整教學）</span><span class="arrow">↗</span></a>
-                <a href="https://jtlai0921.wixsite.com/mysite" target="_blank" rel="noopener"><span class="bullet">02 ▸</span><span class="title">更多韌體與工程筆記 · 個人部落格</span><span class="arrow">↗</span></a>
+                <div class="fw-article-plain"><span class="bullet">01 ▸</span><span class="title">猴子都能讀懂：用 TFT 顯示圖片（EBI + RGB565 完整教學）</span></div>
+                <div class="fw-article-plain"><span class="bullet">02 ▸</span><span class="title">更多韌體與工程筆記 · 個人部落格</span></div>
             </div>
         </section>
 
@@ -417,6 +457,10 @@
             <div class="fw-callout">
                 <h3>從 Bit 到分子：一條完整的工程線</h3>
                 <p>以韌體底層為基礎，整合生醫研究專業：MCU 上實作 ECG / PPG 訊號 FIR / IIR 濾波、心率擷取演算法，結合站內已展示的 <a href="/report">蛋白質 AI</a>、<a href="/ngs">NGS</a>、<a href="/gene-ai">基因 AI</a> 平台，形成「硬體 ↔ 韌體 ↔ 演算法 ↔ 系統」同一條技術線。</p>
+            </div>
+            <div class="fw-callout">
+                <h3>動手做一台小車：RoverKit 機器人組裝教學</h3>
+                <p>免費的機器人小車組裝教學網站，10 個步驟、22 種語言（含繁體中文），備料、裝馬達、接線、寫程式每一步都有 3D 畫面，組好後可以在模擬器裡開車，支援 Arduino 與 ESP32，瀏覽器打開就能用。作者 Dilum Sanjaya，用 Anthropic Fable 5.2 製作。<a href="https://fable-rover.vercel.app" target="_blank" rel="noopener">開啟 RoverKit ↗</a></p>
             </div>
         </section>
 
@@ -532,6 +576,286 @@ TIMER_Start(TIMER2);</pre>
                 <div class="fw-step"><div class="t">TFT ILI9225 驅動初始化</div><div class="d">透過 EBI 發送 ~20 條暫存器設定指令（電源、Gamma、掃描方向、色彩模式 RGB565），等待 120 ms Vcom 穩定。</div></div>
                 <div class="fw-step"><div class="t">主迴圈 — while(1)</div><div class="d">PDMA 搬圖（非阻塞）→ ADC 結果處理（ECG/PPG）→ UART 輸出數據 → 低功耗 Sleep 等 SysTick 喚醒（1 ms），迴圈週期 &lt; 4 ms。</div></div>
             </div>
+        </section>
+        <section class="fw-section" id="fw-sim">
+            <div class="fw-section-head"><span class="fw-section-num">18</span><h2>TFT 模擬器 — 動手跑一次 blit</h2><span class="note">CPU 迴圈 vs PDMA Burst-128 · interactive</span></div>
+            <div class="fw-callout">
+                <h3>程式碼不是只能看：按按鈕，真的跑一次</h3>
+                <p>下面就是第 04 節那張 200×220 RGB565 畫面搬上 TFT 的過程。按「CPU 迴圈 blit」或「PDMA Burst-128」，看像素畫上螢幕、看 cycle 計數與 ADC 採樣計數的差別。畫面是即時算出的測試圖案（色條＋漸層＋簡單圖形），示意用，非實機 img2 照片。</p>
+            </div>
+            <div class="fw-sim">
+                <div class="fw-sim-screen">
+                    <canvas id="fwSimCanvas" width="200" height="220"></canvas>
+                    <div class="fw-sim-status" id="fwSimStatus">待機 — 按一個 blit 按鈕開始</div>
+                </div>
+                <div class="fw-sim-panel">
+                    <div class="fw-sim-controls">
+                        <div class="fw-calc-toggle" id="fwSimRun">
+                            <button type="button" id="fwSimCpuBtn">CPU 迴圈 blit</button>
+                            <button type="button" id="fwSimPdmaBtn">PDMA Burst-128</button>
+                        </div>
+                        <button type="button" class="fw-sim-reset" id="fwSimResetBtn">重設</button>
+                    </div>
+                    <div class="fw-sim-speed">
+                        <span class="fw-sim-label">放慢倍率</span>
+                        <div class="fw-calc-toggle" id="fwSimSpeed">
+                            <button type="button" data-speed="slow" class="active">慢 · 8 秒</button>
+                            <button type="button" data-speed="mid">中 · 3 秒</button>
+                            <button type="button" data-speed="fast">快 · 0.8 秒</button>
+                        </div>
+                    </div>
+                    <div class="fw-sim-reads">
+                        <div class="fw-calc-row"><span class="name">進度</span><span class="bar"><span class="fill" id="fwSimFill" style="width:0%"></span></span><span class="pct" id="fwSimPct">0%</span></div>
+                        <div class="fw-sim-row"><span>已畫像素</span><b id="fwSimPx">0 / 44,000</b></div>
+                        <div class="fw-sim-row"><span>cycle 計數</span><b id="fwSimCy">0</b></div>
+                        <div class="fw-sim-row"><span>CPU 狀態</span><b id="fwSimCpu">待機</b></div>
+                        <div class="fw-sim-row"><span>ADC 採樣計數</span><b id="fwSimAdc">0</b></div>
+                    </div>
+                    <div class="fw-code-wrap">
+                        <div class="fw-code-bar"><span class="fw-dots"><span></span><span></span><span></span></span>main.c — 現在執行的呼叫</div>
+                        <pre class="fw-code"><span class="fw-sim-call" id="fwSimCallCpu"><span class="c-fn">tft_blit</span>(img2, <span class="c-num">44000</span>);  <span class="c-cm">// CPU 迴圈搬圖</span></span>
+<span class="fw-sim-call" id="fwSimCallPdma"><span class="c-fn">PDMA_Trigger</span>(PDMA, <span class="c-num">0</span>); <span class="c-cm">// PDMA Burst-128 啟動</span></span></pre>
+                    </div>
+                    <p class="fw-sim-note">示意放慢：實際 42 MHz 下整個 blit 約 2 ms，這裡放慢方便觀察。CPU 迴圈 2 cycles/px × 44,000 ≈ 88,000 cycles；PDMA 觸發約 690 cycles 後 CPU 釋放，搬圖交給 PDMA。</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="fw-section">
+            <div class="fw-section-head"><span class="fw-section-num">19</span><h2>Raspberry Pi ↔ Arduino 通訊模擬器</h2><span class="note">I2C / UART · 封包往返 · interactive</span></div>
+            <div class="fw-callout">
+                <h3>換一組角色：Pi 發令，Arduino 幹活</h3>
+                <p>前面第 01～17 節都在同一顆 NANO130 上分工；這一節把角色換成兩塊板子——<b>Raspberry Pi</b> 負責發指令、排程、記錄與存檔（高階 OS 那一側），<b>Arduino</b> 負責貼近硬體的即時工作：ADC 感測、PWM 輸出、計時與中斷回報。兩者之間用 I2C 或 UART 對話，每一趟往返都有位元組層級的封包。</p>
+                <p>下面可以手動送指令、讀感測值、調 PWM duty 與採樣率、觸發中斷，也可以故意注入 CRC 錯誤或 NACK，看 Pi 端怎麼重試。封包是即時組出來的（CRC 也是真的算），不是畫好的動畫。</p>
+                <p class="fw-callout-warn">⚠ 這是<b>示意模擬</b>，不是實機：匯流排時序是依 400 kHz I2C / 115200 UART 的位元時間算出來的概念值，感測值由程式產生，並未接任何真實硬體。目的是看懂「命令 → 封包 → 回應 → 重試」這條路徑。</p>
+            </div>
+
+            <div class="fw-pa-grid">
+                <div class="fw-pa-left">
+                    <div class="fw-pa-board">
+                        <div class="fw-pa-wires">
+                            <svg viewBox="0 0 560 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Raspberry Pi 與 Arduino 接線示意圖">
+                                <defs>
+                                    <linearGradient id="fwpaPiBg" x1="0" y1="0" x2="1" y2="1">
+                                        <stop offset="0" stop-color="#241a3a"/><stop offset="1" stop-color="#120d22"/>
+                                    </linearGradient>
+                                    <linearGradient id="fwpaMcBg" x1="0" y1="0" x2="1" y2="1">
+                                        <stop offset="0" stop-color="#123028"/><stop offset="1" stop-color="#0a1a17"/>
+                                    </linearGradient>
+                                </defs>
+                                <text x="95" y="34" class="fw-pa-svg-title" text-anchor="middle">Raspberry Pi 4B</text>
+                                <text x="95" y="50" class="fw-pa-svg-sub" text-anchor="middle">主控 · 發令端</text>
+                                <rect x="20" y="58" width="150" height="212" rx="12" fill="url(#fwpaPiBg)" stroke="rgba(168,85,247,.45)" stroke-width="1.5"/>
+                                <circle cx="44" cy="82" r="6" fill="#22ffa7" opacity=".8"/>
+                                <text x="60" y="86" class="fw-pa-svg-pin" fill="#b0bbd4">Linux · Python</text>
+
+                                <text x="465" y="34" class="fw-pa-svg-title" text-anchor="middle">Arduino Uno R3</text>
+                                <text x="465" y="50" class="fw-pa-svg-sub" text-anchor="middle">執行端 · 即時迴圈</text>
+                                <rect x="390" y="58" width="150" height="212" rx="12" fill="url(#fwpaMcBg)" stroke="rgba(34,255,167,.45)" stroke-width="1.5"/>
+                                <circle cx="414" cy="82" r="6" fill="#fbbf24" opacity=".8"/>
+                                <text x="430" y="86" class="fw-pa-svg-pin" fill="#b0bbd4">ATmega328P</text>
+
+                                <g id="fwPaI2cWires">
+                                    <path d="M170 112 C 250 112, 310 112, 390 112" stroke="#ff2d95" stroke-width="2" fill="none" opacity=".85"/>
+                                    <circle cx="170" cy="112" r="3.5" fill="#ff2d95"/><circle cx="390" cy="112" r="3.5" fill="#ff2d95"/>
+                                    <text x="176" y="106" class="fw-pa-svg-pin" fill="#ff2d95">GPIO2 · SDA1</text>
+                                    <text x="384" y="106" class="fw-pa-svg-pin" fill="#ff2d95" text-anchor="end">A4 · SDA</text>
+
+                                    <path d="M170 152 C 250 152, 310 152, 390 152" stroke="#fbbf24" stroke-width="2" fill="none" opacity=".85"/>
+                                    <circle cx="170" cy="152" r="3.5" fill="#fbbf24"/><circle cx="390" cy="152" r="3.5" fill="#fbbf24"/>
+                                    <text x="176" y="146" class="fw-pa-svg-pin" fill="#fbbf24">GPIO3 · SCL1</text>
+                                    <text x="384" y="146" class="fw-pa-svg-pin" fill="#fbbf24" text-anchor="end">A5 · SCL</text>
+
+                                    <path d="M170 192 C 250 192, 310 192, 390 192" stroke="#5e6c88" stroke-width="2" fill="none" opacity=".8"/>
+                                    <circle cx="170" cy="192" r="3.5" fill="#5e6c88"/><circle cx="390" cy="192" r="3.5" fill="#5e6c88"/>
+                                    <text x="176" y="186" class="fw-pa-svg-pin" fill="#8f9bb8">GND</text>
+                                    <text x="384" y="186" class="fw-pa-svg-pin" fill="#8f9bb8" text-anchor="end">GND</text>
+
+                                    <path d="M170 232 C 250 232, 310 232, 390 232" stroke="#00e5ff" stroke-width="2" fill="none" opacity=".85"/>
+                                    <circle cx="170" cy="232" r="3.5" fill="#00e5ff"/><circle cx="390" cy="232" r="3.5" fill="#00e5ff"/>
+                                    <rect x="264" y="220" width="32" height="24" rx="4" fill="#0a0d1f" stroke="#00e5ff" stroke-width="1.2"/>
+                                    <text x="280" y="236" class="fw-pa-svg-pin" fill="#00e5ff" text-anchor="middle" font-size="8">LS</text>
+                                    <text x="176" y="226" class="fw-pa-svg-pin" fill="#00e5ff">3V3</text>
+                                    <text x="384" y="226" class="fw-pa-svg-pin" fill="#00e5ff" text-anchor="end">5V</text>
+                                </g>
+
+                                <g id="fwPaUartWires" style="display:none">
+                                    <path d="M170 112 C 250 112, 310 112, 390 112" stroke="#22ffa7" stroke-width="2" fill="none" opacity=".85"/>
+                                    <circle cx="170" cy="112" r="3.5" fill="#22ffa7"/><circle cx="390" cy="112" r="3.5" fill="#22ffa7"/>
+                                    <text x="176" y="106" class="fw-pa-svg-pin" fill="#22ffa7">GPIO14 · TXD</text>
+                                    <text x="384" y="106" class="fw-pa-svg-pin" fill="#22ffa7" text-anchor="end">D0 · RX</text>
+
+                                    <path d="M170 152 C 250 152, 310 152, 390 152" stroke="#a855f7" stroke-width="2" fill="none" opacity=".85"/>
+                                    <circle cx="170" cy="152" r="3.5" fill="#a855f7"/><circle cx="390" cy="152" r="3.5" fill="#a855f7"/>
+                                    <text x="176" y="146" class="fw-pa-svg-pin" fill="#a855f7">GPIO15 · RXD</text>
+                                    <text x="384" y="146" class="fw-pa-svg-pin" fill="#a855f7" text-anchor="end">D1 · TX</text>
+
+                                    <path d="M170 192 C 250 192, 310 192, 390 192" stroke="#5e6c88" stroke-width="2" fill="none" opacity=".8"/>
+                                    <circle cx="170" cy="192" r="3.5" fill="#5e6c88"/><circle cx="390" cy="192" r="3.5" fill="#5e6c88"/>
+                                    <text x="176" y="186" class="fw-pa-svg-pin" fill="#8f9bb8">GND</text>
+                                    <text x="384" y="186" class="fw-pa-svg-pin" fill="#8f9bb8" text-anchor="end">GND</text>
+
+                                    <text x="280" y="228" class="fw-pa-svg-note" text-anchor="middle">UART 沒有位址仲裁，兩端直接對談</text>
+                                </g>
+                            </svg>
+                        </div>
+
+                        <div class="fw-pa-bus" id="fwPaBusToggle">
+                            <span class="fw-pa-label">匯流排</span>
+                            <div class="fw-calc-toggle">
+                                <button type="button" data-bus="i2c" class="active">I2C @ 400 kHz</button>
+                                <button type="button" data-bus="uart">UART @ 115200</button>
+                            </div>
+                        </div>
+
+                        <div class="fw-pa-roles">
+                            <div class="fw-pa-role pi">
+                                <div class="fw-pa-role-t">Raspberry Pi（主控 / 發令端）</div>
+                                <ul>
+                                    <li>組命令封包、算 CRC、決定何時送出</li>
+                                    <li>排程與連續輪詢（依採樣率）</li>
+                                    <li>記錄每一筆收發、存成 CSV / 畫圖</li>
+                                    <li>驗證回應：CRC 對不對、有沒有逾時</li>
+                                </ul>
+                            </div>
+                            <div class="fw-pa-role mc">
+                                <div class="fw-pa-role-t">Arduino（執行端 / 即時迴圈）</div>
+                                <ul>
+                                    <li>ADC 量測感測值（12-bit，<code>analogRead()</code>）</li>
+                                    <li>PWM 輸出（<code>analogWrite()</code> 調光 / 馬達）</li>
+                                    <li>計時取樣（millis / Timer 中斷）</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="fw-pa-right">
+                    <div class="fw-pa-ctrl">
+                        <div class="fw-pa-ctrl-title">指令（Pi → Arduino）</div>
+                        <div class="fw-pa-buttons">
+                            <button type="button" class="fw-pa-btn" id="fwPaBtnSensor">讀取感測值</button>
+                            <button type="button" class="fw-pa-btn" id="fwPaBtnPwm">送出 PWM duty</button>
+                            <button type="button" class="fw-pa-btn" id="fwPaBtnRate">送出採樣率</button>
+                            <button type="button" class="fw-pa-btn" id="fwPaBtnPing">PING 連線測試</button>
+                            <button type="button" class="fw-pa-btn" id="fwPaBtnIrq">觸發中斷（IRQ）</button>
+                            <button type="button" class="fw-pa-btn ghost" id="fwPaBtnReset">重置模擬</button>
+                        </div>
+
+                        <div class="fw-pa-field">
+                            <label>PWM duty（Arduino 端輸出）<b id="fwPaDutyVal">60 %</b></label>
+                            <input type="range" id="fwPaDuty" min="0" max="100" step="5" value="60">
+                        </div>
+                        <div class="fw-pa-field">
+                            <label>採樣率（ADC 取樣頻率）<b id="fwPaRateVal">100 Hz</b></label>
+                            <select id="fwPaRate">
+                                <option value="50">50 Hz</option>
+                                <option value="100" selected>100 Hz</option>
+                                <option value="200">200 Hz</option>
+                                <option value="250">250 Hz</option>
+                            </select>
+                        </div>
+
+                        <div class="fw-pa-opts">
+                            <label class="fw-pa-check"><input type="checkbox" id="fwPaCrc"> 注入 CRC 錯誤（第一次回應）</label>
+                            <label class="fw-pa-check"><input type="checkbox" id="fwPaNack"> 模擬 NACK / 不回應（第一次）</label>
+                            <label class="fw-pa-check"><input type="checkbox" id="fwPaPoll"> 連續輪詢感測值</label>
+                        </div>
+                        <p class="fw-pa-hint" id="fwPaPollHint">輪詢間隔依採樣率計算：100 Hz → 每 10 ms 一次（畫面以 260 ms 慢播）。</p>
+                    </div>
+
+                    <div class="fw-pa-state">
+                        <div class="fw-pa-state-box pi">
+                            <div class="fw-pa-state-t">Pi 端狀態</div>
+                            <div class="fw-sim-row"><span>送出命令</span><b id="fwPaTx">0</b></div>
+                            <div class="fw-sim-row"><span>重送次數</span><b id="fwPaRetry">0</b></div>
+                            <div class="fw-sim-row"><span>錯誤</span><b id="fwPaErr">0</b></div>
+                            <div class="fw-sim-row"><span>上次往返</span><b id="fwPaRtt">—</b></div>
+                        </div>
+                        <div class="fw-pa-state-box mc">
+                            <div class="fw-pa-state-t">Arduino 端狀態</div>
+                            <div class="fw-sim-row"><span>PWM duty</span><b id="fwPaArPwm">60 %</b></div>
+                            <div class="fw-sim-row"><span>採樣率</span><b id="fwPaArRate">100 Hz</b></div>
+                            <div class="fw-sim-row"><span>感測 raw</span><b id="fwPaArRaw">—</b></div>
+                            <div class="fw-sim-row"><span>感測電壓</span><b id="fwPaArVolt">—</b></div>
+                            <div class="fw-sim-row"><span>中斷次數</span><b id="fwPaIrq">0</b></div>
+                        </div>
+                    </div>
+                    <div class="fw-pa-pwmbar"><span class="fw-pa-fill" id="fwPaPwmFill" style="width:60%"></span></div>
+                </div>
+            </div>
+
+            <div class="fw-pa-packets">
+                <div class="fw-pa-packet">
+                    <div class="fw-pa-packet-t">① Pi → Arduino　<span class="fw-pa-dir" id="fwPaReqMeta">—</span></div>
+                    <div class="fw-pa-bytes" id="fwPaReqBytes"><span class="fw-pa-empty">尚未送出任何命令</span></div>
+                    <div class="fw-pa-fields" id="fwPaReqFields"></div>
+                </div>
+                <div class="fw-pa-packet">
+                    <div class="fw-pa-packet-t">② Arduino → Pi　<span class="fw-pa-dir" id="fwPaRspMeta">—</span></div>
+                    <div class="fw-pa-bytes" id="fwPaRspBytes"><span class="fw-pa-empty">尚未收到任何回應</span></div>
+                    <div class="fw-pa-fields" id="fwPaRspFields"></div>
+                </div>
+            </div>
+
+            <div class="fw-pa-logwrap">
+                <div class="fw-pa-packet-t">③ 收發記錄（每趟往返一列）</div>
+                <div class="fw-pa-log" id="fwPaLog"><div class="fw-pa-log-empty">尚無紀錄 — 按上面任一個指令按鈕開始</div></div>
+            </div>
+
+            <div class="fw-pa-codes">
+                <div class="fw-code-wrap">
+                    <div class="fw-code-bar"><span class="fw-dots"><span></span><span></span><span></span></span>Arduino 端 — 處理命令與中斷</div>
+                    <pre class="fw-code"><span class="c-cm">/* Arduino UNO：I2C slave 0x29，UART 115200 8N1 */</span>
+<span class="c-key">void</span> <span class="c-fn">loop</span>() {
+  <span class="c-key">uint8_t</span> cmd = <span class="c-fn">readCommand</span>();   <span class="c-cm">// I2C: addr 0x29 / UART: 0xAA 0x55 frame</span>
+  <span class="c-key">switch</span> (cmd) {
+    <span class="c-key">case</span> <span class="c-num">0x01</span>:                        <span class="c-cm">/* READ_SENSOR  */</span>
+      <span class="c-fn">reply</span>(<span class="c-fn">analogRead</span>(A0) &gt; <span class="c-num">0xFF</span>);  <span class="c-cm">// 12-bit ADC 取高 8 位</span>
+      <span class="c-key">break</span>;
+    <span class="c-key">case</span> <span class="c-num">0x02</span>:                        <span class="c-cm">/* SET_PWM     */</span>
+      <span class="c-fn">analogWrite</span>(<span class="c-num">9</span>, <span class="c-fn">readByte</span>()); <span class="c-cm">// duty 0-100%</span>
+      <span class="c-key">break</span>;
+    <span class="c-key">case</span> <span class="c-num">0x03</span>:                        <span class="c-cm">/* SET_RATE    */</span>
+      <span class="c-fn">setSampleHz</span>(<span class="c-fn">readByte</span>() * <span class="c-num">2</span>);
+      <span class="c-key">break</span>;
+  }
+}</pre>
+                </div>
+                <div class="fw-code-wrap">
+                    <div class="fw-code-bar"><span class="fw-dots"><span></span><span></span><span></span></span>Pi 端 — 發令與重試</div>
+                    <pre class="fw-code"><span class="c-cm"># Pi：送出命令並驗證回應 CRC，失敗就重送 */</span>
+<span class="c-key">def</span> <span class="c-fn">transaction</span>(cmd, payload=<span class="c-str">b''</span>, retry=<span class="c-num">2</span>):
+    frame = <span class="c-fn">build_frame</span>(cmd, payload)          <span class="c-cm"># + CRC</span>
+    <span class="c-key">for</span> attempt <span class="c-key">in</span> <span class="c-fn">range</span>(retry):
+        <span class="c-fn">write</span>(frame)
+        rsp = <span class="c-fn">read_frame</span>(timeout=<span class="c-num">0.005</span>)   <span class="c-cm"># 5 ms</span>
+        <span class="c-key">if</span> rsp <span class="c-key">is</span> <span class="c-key">None</span>:
+            <span class="c-fn">log</span>(<span class="c-str">'timeout'</span>); <span class="c-key">continue</span>  <span class="c-cm"># 重送</span>
+        <span class="c-key">if</span> <span class="c-fn">crc16</span>(rsp) != <span class="c-num">0x0000</span>:
+            <span class="c-fn">log</span>(<span class="c-str">'crc mismatch'</span>); <span class="c-key">continue</span>
+        <span class="c-key">return</span> rsp</pre>
+                </div>
+            </div>
+
+            <div class="fw-reg-wrap fw-pa-regwrap">
+                <table class="fw-reg-table">
+                    <thead>
+                        <tr><th>暫存器</th><th>名稱</th><th>方向</th><th>資料欄位</th><th>說明</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td class="rname">0x01</td><td class="rval">READ_SENSOR</td><td>Pi → Ar</td><td class="rdesc">回 2 bytes：ADC raw 高 8 位 / 低 8 位</td><td class="rdesc">讀 A0 的 12-bit ADC 值</td></tr>
+                        <tr><td class="rname">0x02</td><td class="rval">SET_PWM</td><td>Pi → Ar</td><td class="rdesc">1 byte：duty 0–100</td><td class="rdesc">設定 D9 的 PWM 佔空比</td></tr>
+                        <tr><td class="rname">0x03</td><td class="rval">SET_SAMPLE_RATE</td><td>Pi → Ar</td><td class="rdesc">1 byte：rate ÷ 2</td><td class="rdesc">設定 Timer 取樣頻率</td></tr>
+                        <tr><td class="rname">0x04</td><td class="rval">PING</td><td>Pi → Ar</td><td class="rdesc">回 1 byte：0x5A</td><td class="rdesc">連線與回應時間測試</td></tr>
+                        <tr><td class="rname">0x05</td><td class="rval">READ_IRQ</td><td>Pi → Ar</td><td class="rdesc">回 1 byte：IRQ 旗標</td><td class="rdesc">讀取中斷暫存器（I2C 模式）</td></tr>
+                        <tr><td class="rname">0x06</td><td class="rval">RESET</td><td>Pi → Ar</td><td class="rdesc">回 1 byte：0x00</td><td class="rdesc">Arduino 端重置狀態</td></tr>
+                        <tr><td class="rname">0xFF</td><td class="rval">IRQ_EVENT</td><td>Ar → Pi</td><td class="rdesc">1 byte：IRQ 碼</td><td class="rdesc">Arduino 主動回報中斷（UART 模式）</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <p class="fw-sim-note">封包位元組與 CRC 都是即時計算的：I2C 模式走 <code>ADDR+W / ADDR+R</code> 兩段式，UART 模式走 <code>0xAA 0x55</code> 同步字元 + CRC-16。往返時間依匯流排位元時間 × 封包長度估算，實際硬體還會加上排程等待與中斷延遲。Arduino 端的感測值在這個模擬裡由程式產生（12-bit ADC 範圍 0–4095），對應到 0–3.3 V。</p>
         </section>
     </div>
 
@@ -670,6 +994,620 @@ TIMER_Start(TIMER2);</pre>
         }, { threshold: 0.08 });
         document.querySelectorAll('.fw-section').forEach(el => io.observe(el));
     })();
+    // TFT blit simulator — section 18
+    (function () {
+        var canvas = document.getElementById('fwSimCanvas');
+        if (!canvas || !canvas.getContext) return;
+        var ctx = canvas.getContext('2d');
+        var W = 200, H = 220, TOTAL = 44000;
+        var DUR = { slow: 8000, mid: 3000, fast: 800 };
+        var img = new Uint16Array(TOTAL);
+        function rgb565(r, g, b) { return ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3); }
+        function hue2rgb(h) {
+            var x = 1 - Math.abs(((h / 60) % 2) - 1), r = 0, g = 0, b = 0;
+            if (h < 60) { r = 1; g = x; }
+            else if (h < 120) { r = x; g = 1; }
+            else if (h < 180) { g = 1; b = x; }
+            else if (h < 240) { g = x; b = 1; }
+            else if (h < 300) { r = x; b = 1; }
+            else { r = 1; b = x; }
+            return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
+        }
+        // Build the test pattern once: color bars / gradient / shapes
+        (function buildPattern() {
+            var x, y, r, g, b, v;
+            var cols = [[255,0,0],[0,255,0],[0,0,255],[255,255,0],[0,255,255],[255,0,255],[255,255,255],[128,128,128]];
+            for (y = 0; y < H; y++) {
+                for (x = 0; x < W; x++) {
+                    if (y < 56) {
+                        var cc = cols[Math.floor(x / 25)];
+                        r = cc[0]; g = cc[1]; b = cc[2];
+                    } else if (y < 132) {
+                        if (x < 100) {
+                            v = Math.floor(x / 99 * 255);
+                            r = v; g = v; b = v;
+                        } else {
+                            var hc = hue2rgb((x - 100) / 99 * 300);
+                            r = hc[0]; g = hc[1]; b = hc[2];
+                        }
+                    } else {
+                        var checker = ((Math.floor(x / 10) + Math.floor(y / 10)) % 2 === 0) ? 255 : 0;
+                        r = checker; g = checker; b = checker;
+                        var dx = x - 100, dy = y - 176;
+                        if (dx * dx + dy * dy < 35 * 35) { r = 34; g = 255; b = 167; }
+                        if (Math.abs(x - Math.floor((y - 132) / 87 * 199)) < 2) { r = 255; g = 255; b = 255; }
+                    }
+                    img[y * W + x] = rgb565(r, g, b);
+                }
+            }
+        })();
+        var imgData = ctx.createImageData(W, H);
+        var state = 'idle'; // idle | cpu | pdma | done
+        var drawn = 0, cycles = 0, adc = 0, adcFrac = 0;
+        var startT = 0, duration = DUR.slow, timer = 0, lastT = 0;
+        var els = {
+            fill: document.getElementById('fwSimFill'),
+            pct: document.getElementById('fwSimPct'),
+            px: document.getElementById('fwSimPx'),
+            cy: document.getElementById('fwSimCy'),
+            cpu: document.getElementById('fwSimCpu'),
+            adc: document.getElementById('fwSimAdc'),
+            status: document.getElementById('fwSimStatus'),
+            callCpu: document.getElementById('fwSimCallCpu'),
+            callPdma: document.getElementById('fwSimCallPdma'),
+            cpuBtn: document.getElementById('fwSimCpuBtn'),
+            pdmaBtn: document.getElementById('fwSimPdmaBtn'),
+            speed: document.getElementById('fwSimSpeed')
+        };
+        function fmt(n) {
+            var s = String(n), out = '';
+            while (s.length > 3) { out = ',' + s.slice(-3) + out; s = s.slice(0, -3); }
+            return s + out;
+        }
+        function paint(from, to) {
+            var i, v, r, g, b, o;
+            for (i = from; i < to; i++) {
+                v = img[i];
+                r = (v >> 11) & 31; g = (v >> 5) & 63; b = v & 31;
+                o = i * 4;
+                imgData.data[o] = (r << 3) | (r >> 2);
+                imgData.data[o + 1] = (g << 2) | (g >> 4);
+                imgData.data[o + 2] = (b << 3) | (b >> 2);
+                imgData.data[o + 3] = 255;
+            }
+            ctx.putImageData(imgData, 0, 0);
+        }
+        function render() {
+            var p = drawn / TOTAL;
+            els.fill.style.width = (p * 100).toFixed(1) + '%';
+            els.pct.textContent = Math.floor(p * 100) + '%';
+            els.px.textContent = fmt(drawn) + ' / 44,000';
+            els.cy.textContent = fmt(cycles);
+            els.adc.textContent = fmt(Math.floor(adc));
+        }
+        function setCpu(text) { els.cpu.textContent = text; }
+        function setRunning(run) {
+            els.cpuBtn.disabled = run;
+            els.pdmaBtn.disabled = run;
+            els.speed.querySelectorAll('button').forEach(function (b) { b.disabled = run; });
+        }
+        function tick(now) {
+            if (state !== 'cpu' && state !== 'pdma') return;
+            var el = now - startT;
+            var dt = now - lastT;
+            lastT = now;
+            var p = Math.min(el / duration, 1);
+            var target = Math.floor(p * TOTAL);
+            if (state === 'pdma') {
+                target = Math.floor(target / 128) * 128;
+                if (p >= 1) target = TOTAL;
+                cycles = Math.min(690, Math.floor(p / 0.1 * 690));
+                adcFrac += 250 * dt / 1000;
+                var add = Math.floor(adcFrac);
+                adc += add; adcFrac -= add;
+                setCpu('釋放（PDMA 搬圖中）');
+            } else {
+                cycles = target * 2;
+                setCpu('忙碌 100%');
+            }
+            if (target > drawn) { paint(drawn, target); drawn = target; }
+            render();
+            if (p >= 1) { finish(); return; }
+            timer = setTimeout(function () { tick(performance.now()); }, 16);
+        }
+        function finish() {
+            clearTimeout(timer);
+            if (state === 'cpu') {
+                cycles = 88000;
+                els.status.textContent = '完成：44,000 像素畫上 TFT — CPU 迴圈約 88,000 cycles（約 2 ms）';
+            } else {
+                cycles = 690;
+                els.status.textContent = '完成：44,000 像素畫上 TFT — PDMA 觸發約 690 cycles 後 CPU 釋放，ADC 全程持續採樣';
+            }
+            setCpu('空閒（blit 完成）');
+            render();
+            state = 'done';
+            els.callCpu.classList.remove('active');
+            els.callPdma.classList.remove('active');
+            setRunning(false);
+        }
+        function start(m) {
+            if (state === 'cpu' || state === 'pdma') return;
+            state = m;
+            drawn = 0; cycles = 0; adc = 0; adcFrac = 0;
+            var i;
+            for (i = 0; i < imgData.data.length; i += 4) { imgData.data[i + 3] = 0; }
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, W, H);
+            var speedBtn = els.speed.querySelector('button.active');
+            duration = (speedBtn && DUR[speedBtn.dataset.speed]) || DUR.slow;
+            startT = performance.now(); lastT = startT;
+            setRunning(true);
+            if (m === 'cpu') {
+                els.callCpu.classList.add('active');
+                els.callPdma.classList.remove('active');
+                els.status.textContent = 'CPU 迴圈 blit 進行中 — CPU 100% 忙碌，ADC 凍結';
+            } else {
+                els.callPdma.classList.add('active');
+                els.callCpu.classList.remove('active');
+                els.status.textContent = 'PDMA Burst-128 進行中 — CPU 已釋放，ADC 持續採樣';
+            }
+            render();
+            timer = setTimeout(function () { tick(performance.now()); }, 16);
+        }
+        function reset() {
+            clearTimeout(timer);
+            state = 'idle'; drawn = 0; cycles = 0; adc = 0; adcFrac = 0;
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, W, H);
+            els.callCpu.classList.remove('active');
+            els.callPdma.classList.remove('active');
+            setRunning(false);
+            els.status.textContent = '待機 — 按一個 blit 按鈕開始';
+            setCpu('待機');
+            render();
+        }
+        els.cpuBtn.addEventListener('click', function () { start('cpu'); });
+        els.pdmaBtn.addEventListener('click', function () { start('pdma'); });
+        document.getElementById('fwSimResetBtn').addEventListener('click', reset);
+        els.speed.querySelectorAll('button').forEach(function (b) {
+            b.addEventListener('click', function () {
+                els.speed.querySelectorAll('button').forEach(function (x) { x.classList.remove('active'); });
+                b.classList.add('active');
+            });
+        });
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, W, H);
+        render();
+    })();
+    // ── Raspberry Pi ↔ Arduino 通訊模擬器（section 19） ──
+    (function () {
+        if (!document.getElementById('fwPaReqBytes')) return;
+
+        var ADDR = 0x29;                  // Arduino I2C slave 位址
+        var C = {
+            cyan: '#00e5ff', mint: '#22ffa7', amber: '#fbbf24',
+            pink: '#ff2d95', purple: '#a855f7', ink3: '#5e6c88'
+        };
+
+        var state = {
+            bus: 'i2c',
+            duty: 60,
+            rate: 100,
+            poll: false,
+            pollTimer: null,
+            tx: 0, retry: 0, err: 0, irq: 0,
+            arDuty: 60, arRate: 100, arRaw: 2048, arVolt: 1.65,
+            irqFlag: 0,
+            log: []
+        };
+
+        // CRC-8 (poly 0x07) — I2C 模式
+        function crc8(bytes) {
+            var crc = 0x00;
+            for (var i = 0; i < bytes.length; i++) {
+                crc ^= bytes[i];
+                for (var b = 0; b < 8; b++) {
+                    crc = (crc & 0x80) ? ((crc << 1) ^ 0x07) & 0xff : (crc << 1) & 0xff;
+                }
+            }
+            return crc & 0xff;
+        }
+        // CRC-16/CCITT (poly 0x1021) — UART 模式
+        function crc16(bytes) {
+            var crc = 0xffff;
+            for (var i = 0; i < bytes.length; i++) {
+                crc ^= bytes[i] << 8;
+                for (var b = 0; b < 8; b++) {
+                    crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
+                }
+            }
+            return crc & 0xffff;
+        }
+        function hex(b) { return (b < 16 ? '0' : '') + b.toString(16).toUpperCase(); }
+        function hex2(v) { return ('000' + (v & 0xffff).toString(16).toUpperCase()).slice(-4); }
+
+        // ── 匯流排模型 ──
+        // I2C @ 400 kHz：每 bit 2.5 µs，每 byte 9 bit（含 ACK）
+        // UART 115200 8N1：每 byte 10 bit = 86.8 µs
+        var BUS = {
+            i2c: {
+                name: 'I2C @ 400 kHz',
+                buildReq: function (cmd, payload) {
+                    var body = [cmd].concat(payload);
+                    var c = crc8(body);
+                    var bytes = [ADDR << 1].concat(body, [c]);
+                    return {
+                        bytes: bytes,
+                        spec: [{ b: ADDR << 1, c: 'addr' }, { b: cmd, c: 'cmd' }]
+                            .concat(payload.map(function (p) { return { b: p, c: 'data' }; }))
+                            .concat([{ b: c, c: 'crc' }]),
+                        fields: [
+                            { k: 'ADDR', v: '0x29 (W)', c: C.purple },
+                            { k: 'CMD', v: '0x' + hex(cmd), c: C.cyan }
+                        ].concat(payload.length ? [{ k: 'DATA', v: payload.map(hex).join(' '), c: C.mint }] : [])
+                          .concat([{ k: 'CRC-8', v: '0x' + hex(c), c: C.amber }])
+                    };
+                },
+                buildRsp: function (status, payload) {
+                    var body = [status].concat(payload);
+                    var c = crc8(body);
+                    var bytes = [ADDR << 1 | 1].concat(body, [c]);
+                    return {
+                        bytes: bytes,
+                        spec: [{ b: ADDR << 1 | 1, c: 'addr' }, { b: status, c: 'status' }]
+                            .concat(payload.map(function (p) { return { b: p, c: 'data' }; }))
+                            .concat([{ b: c, c: 'crc' }]),
+                        fields: [
+                            { k: 'ADDR', v: '0x29 (R)', c: C.purple },
+                            { k: 'STATUS', v: '0x' + hex(status), c: status === 0 ? C.mint : C.pink }
+                        ].concat(payload.length ? [{ k: 'DATA', v: payload.map(hex).join(' '), c: C.mint }] : [])
+                          .concat([{ k: 'CRC-8', v: '0x' + hex(c), c: C.amber }])
+                    };
+                },
+                estimateUs: function (n) { return Math.round(n * 9 * 2.5 + 180); }
+            },
+            uart: {
+                name: 'UART @ 115200 8N1',
+                buildReq: function (cmd, payload) {
+                    var body = [cmd].concat(payload);
+                    var c = crc16(body);
+                    var bytes = [0xAA, 0x55].concat(body, [(c >> 8) & 0xff, c & 0xff]);
+                    return {
+                        bytes: bytes,
+                        spec: [{ b: 0xAA, c: 'addr' }, { b: 0x55, c: 'addr' }, { b: cmd, c: 'cmd' }]
+                            .concat(payload.map(function (p) { return { b: p, c: 'data' }; }))
+                            .concat([{ b: (c >> 8) & 0xff, c: 'crc' }, { b: c & 0xff, c: 'crc' }]),
+                        fields: [
+                            { k: 'SYNC', v: '0xAA 0x55', c: C.purple },
+                            { k: 'CMD', v: '0x' + hex(cmd), c: C.cyan }
+                        ].concat(payload.length ? [{ k: 'DATA', v: payload.map(hex).join(' '), c: C.mint }] : [])
+                          .concat([{ k: 'CRC-16', v: '0x' + hex2(c), c: C.amber }])
+                    };
+                },
+                buildRsp: function (status, payload) {
+                    var body = [status].concat(payload);
+                    var c = crc16(body);
+                    var bytes = [0xAA, 0x55].concat(body, [(c >> 8) & 0xff, c & 0xff]);
+                    return {
+                        bytes: bytes,
+                        spec: [{ b: 0xAA, c: 'addr' }, { b: 0x55, c: 'addr' }, { b: status, c: 'status' }]
+                            .concat(payload.map(function (p) { return { b: p, c: 'data' }; }))
+                            .concat([{ b: (c >> 8) & 0xff, c: 'crc' }, { b: c & 0xff, c: 'crc' }]),
+                        fields: [
+                            { k: 'SYNC', v: '0xAA 0x55', c: C.purple },
+                            { k: 'STATUS', v: '0x' + hex(status), c: status === 0 ? C.mint : C.pink }
+                        ].concat(payload.length ? [{ k: 'DATA', v: payload.map(hex).join(' '), c: C.mint }] : [])
+                          .concat([{ k: 'CRC-16', v: '0x' + hex2(c), c: C.amber }])
+                    };
+                },
+                estimateUs: function (n) { return Math.round(n * 86.8 + 400); }
+            }
+        };
+
+        // ── DOM ──
+        var el = {
+            busToggle: document.getElementById('fwPaBusToggle'),
+            i2cWires: document.getElementById('fwPaI2cWires'),
+            uartWires: document.getElementById('fwPaUartWires'),
+            btnSensor: document.getElementById('fwPaBtnSensor'),
+            btnPwm: document.getElementById('fwPaBtnPwm'),
+            btnRate: document.getElementById('fwPaBtnRate'),
+            btnPing: document.getElementById('fwPaBtnPing'),
+            btnIrq: document.getElementById('fwPaBtnIrq'),
+            btnReset: document.getElementById('fwPaBtnReset'),
+            duty: document.getElementById('fwPaDuty'),
+            dutyVal: document.getElementById('fwPaDutyVal'),
+            rate: document.getElementById('fwPaRate'),
+            rateVal: document.getElementById('fwPaRateVal'),
+            crc: document.getElementById('fwPaCrc'),
+            nack: document.getElementById('fwPaNack'),
+            poll: document.getElementById('fwPaPoll'),
+            pollHint: document.getElementById('fwPaPollHint'),
+            tx: document.getElementById('fwPaTx'),
+            retry: document.getElementById('fwPaRetry'),
+            err: document.getElementById('fwPaErr'),
+            rtt: document.getElementById('fwPaRtt'),
+            arPwm: document.getElementById('fwPaArPwm'),
+            arRate: document.getElementById('fwPaArRate'),
+            arRaw: document.getElementById('fwPaArRaw'),
+            arVolt: document.getElementById('fwPaArVolt'),
+            irq: document.getElementById('fwPaIrq'),
+            pwmFill: document.getElementById('fwPaPwmFill'),
+            reqBytes: document.getElementById('fwPaReqBytes'),
+            reqFields: document.getElementById('fwPaReqFields'),
+            reqMeta: document.getElementById('fwPaReqMeta'),
+            rspBytes: document.getElementById('fwPaRspBytes'),
+            rspFields: document.getElementById('fwPaRspFields'),
+            rspMeta: document.getElementById('fwPaRspMeta'),
+            log: document.getElementById('fwPaLog')
+        };
+
+        // ── 渲染 ──
+        function renderBytes(node, spec) {
+            node.innerHTML = '';
+            spec.forEach(function (s) {
+                var span = document.createElement('span');
+                span.className = 'fw-pa-byte ' + s.c;
+                span.textContent = hex(s.b);
+                node.appendChild(span);
+            });
+        }
+        function renderFields(node, fields) {
+            node.innerHTML = '';
+            fields.forEach(function (f) {
+                var row = document.createElement('div');
+                row.className = 'fw-pa-fieldrow';
+                var k = document.createElement('span');
+                k.className = 'fw-pa-fieldk';
+                k.textContent = f.k;
+                var v = document.createElement('b');
+                v.textContent = f.v;
+                v.style.color = f.c;
+                row.appendChild(k);
+                row.appendChild(v);
+                node.appendChild(row);
+            });
+        }
+        function fmtUs(us) {
+            return us >= 1000 ? (us / 1000).toFixed(2) + ' ms' : us + ' µs';
+        }
+
+        // ── 模擬 12-bit ADC 感測值 ──
+        function nextRaw() {
+            var base = 2048 + Math.sin(Date.now() / 900) * 420 + (Math.random() * 90 - 45);
+            var raw = Math.max(0, Math.min(4095, Math.round(base)));
+            state.arRaw = raw;
+            state.arVolt = raw / 4095 * 3.3;
+            return raw;
+        }
+
+        // ── Log ──
+        function pushLog(entry) {
+            state.log.unshift(entry);
+            if (state.log.length > 40) state.log.pop();
+            el.log.innerHTML = '';
+            state.log.forEach(function (e) {
+                var row = document.createElement('div');
+                row.className = 'fw-pa-logrow ' + e.dir;
+                var mk = function (cls, txt) {
+                    var s = document.createElement('span');
+                    s.className = cls;
+                    s.textContent = txt;
+                    return s;
+                };
+                row.appendChild(mk('fw-pa-logarrow', e.dir === 'err' ? '✕' : (e.dir === 'retry' ? '↻' : (e.dir === 'irq' ? '⚡' : '✓'))));
+                row.appendChild(mk('fw-pa-loglabel', e.label));
+                row.appendChild(mk('fw-pa-logdetail', e.detail));
+                row.appendChild(mk('fw-pa-logbytes', e.bytes + ' B'));
+                row.appendChild(mk('fw-pa-logtime', e.us ? fmtUs(e.us) : '—'));
+                el.log.appendChild(row);
+            });
+        }
+
+        // ── 交易：命令 → 回應（第一次失敗會重送一次） ──
+        function transact(cmd, payload, label, opts) {
+            opts = opts || {};
+            var bus = BUS[state.bus];
+
+            // 錯誤注入只影響接下來這一趟，取用後自動取消勾選
+            var injectNack = el.nack.checked;
+            var injectCrc = el.crc.checked;
+            el.nack.checked = false;
+            el.crc.checked = false;
+
+            var req = bus.buildReq(cmd, payload);
+            renderBytes(el.reqBytes, req.spec);
+            renderFields(el.reqFields, req.fields);
+            el.reqMeta.textContent = bus.name + ' · ' + req.bytes.length + ' bytes';
+
+            var attempt = 0;
+            function step() {
+                attempt++;
+                if (attempt === 1 && injectNack) {
+                    state.err++;
+                    state.retry++;
+                    el.err.textContent = state.err;
+                    el.retry.textContent = state.retry;
+                    el.reqMeta.textContent = bus.name + ' · NACK · 重送中（第 1 次）';
+                    el.rspBytes.innerHTML = '<span class="fw-pa-empty">NACK — Arduino 未回應（逾時 5 ms），Pi 將重送</span>';
+                    el.rspFields.innerHTML = '';
+                    el.rspMeta.textContent = 'timeout · 重送中';
+                    pushLog({ dir: 'err', label: label, detail: 'NACK / timeout', bytes: req.bytes.length, us: 0 });
+                    setTimeout(step, 420);
+                    return;
+                }
+                if (attempt === 1 && injectCrc) {
+                    state.err++;
+                    state.retry++;
+                    el.err.textContent = state.err;
+                    el.retry.textContent = state.retry;
+                    var bad = bus.buildRsp(0x00, opts.rspPayload || []);
+                    bad.bytes[bad.bytes.length - 1] = (bad.bytes[bad.bytes.length - 1] + 1) & 0xff;
+                    bad.spec[bad.spec.length - 1].b = bad.bytes[bad.bytes.length - 1];
+                    renderBytes(el.rspBytes, bad.spec);
+                    renderFields(el.rspFields, bad.fields);
+                    el.rspMeta.textContent = 'CRC mismatch · 重送中（第 1 次）';
+                    pushLog({ dir: 'err', label: label, detail: 'CRC mismatch', bytes: req.bytes.length, us: 0 });
+                    setTimeout(step, 420);
+                    return;
+                }
+
+                var rsp = bus.buildRsp(opts.status || 0x00, opts.rspPayload || []);
+                var us = bus.estimateUs(req.bytes.length + rsp.bytes.length);
+                renderBytes(el.rspBytes, rsp.spec);
+                renderFields(el.rspFields, rsp.fields);
+                el.rspMeta.textContent = bus.name + ' · ' + rsp.bytes.length + ' bytes · ' + fmtUs(us);
+                el.rtt.textContent = fmtUs(us);
+                state.tx++;
+                el.tx.textContent = state.tx;
+                pushLog({
+                    dir: attempt > 1 ? 'retry' : 'ok',
+                    label: label,
+                    detail: attempt > 1 ? '重送成功' : 'OK',
+                    bytes: req.bytes.length + rsp.bytes.length,
+                    us: us
+                });
+                if (opts.after) opts.after();
+            }
+            setTimeout(step, 240);
+        }
+
+        // ── 指令 ──
+        function doReadSensor() {
+            var raw = nextRaw();
+            transact(0x01, [], 'READ_SENSOR', {
+                rspPayload: [(raw >> 8) & 0xff, raw & 0xff],
+                after: function () {
+                    el.arRaw.textContent = state.arRaw + ' / 4095';
+                    el.arVolt.textContent = state.arVolt.toFixed(3) + ' V';
+                }
+            });
+        }
+        function doSetPwm() {
+            transact(0x02, [state.duty], 'SET_PWM ' + state.duty + '%', {
+                rspPayload: [state.duty],
+                after: function () {
+                    state.arDuty = state.duty;
+                    el.arPwm.textContent = state.arDuty + ' %';
+                    el.pwmFill.style.width = state.arDuty + '%';
+                }
+            });
+        }
+        function doSetRate() {
+            transact(0x03, [state.rate / 2], 'SET_SAMPLE_RATE ' + state.rate + ' Hz', {
+                rspPayload: [state.rate / 2],
+                after: function () {
+                    state.arRate = state.rate;
+                    el.arRate.textContent = state.arRate + ' Hz';
+                }
+            });
+        }
+        function doPing() {
+            transact(0x04, [], 'PING', { rspPayload: [0x5A] });
+        }
+        function doIrq() {
+            state.irq++;
+            state.irqFlag = 1;
+            el.irq.textContent = state.irq;
+            if (state.bus === 'uart') {
+                // UART：Arduino 主動送出 IRQ_EVENT 封包（CMD 0xFF）
+                var bus = BUS.uart;
+                var body = [0xFF, 0x01];
+                var c = crc16(body);
+                var bytes = [0xAA, 0x55].concat(body, [c & 0xff, (c >> 8) & 0xff]);
+                renderBytes(el.rspBytes, [
+                    { b: 0xAA, c: 'addr' }, { b: 0x55, c: 'addr' },
+                    { b: 0xFF, c: 'cmd' }, { b: 0x01, c: 'data' },
+                    { b: (c >> 8) & 0xff, c: 'crc' }, { b: c & 0xff, c: 'crc' }
+                ]);
+                renderFields(el.rspFields, [
+                    { k: 'SYNC', v: '0xAA 0x55', c: C.purple },
+                    { k: 'CMD', v: '0xFF IRQ_EVENT', c: C.cyan },
+                    { k: 'IRQ', v: '0x01', c: C.mint },
+                    { k: 'CRC-16', v: '0x' + hex2(c), c: C.amber }
+                ]);
+                el.rspMeta.textContent = 'UART @ 115200 · IRQ_EVENT · Arduino 主動回報';
+                pushLog({ dir: 'irq', label: 'IRQ_EVENT', detail: 'Arduino 主動回報中斷', bytes: bytes.length, us: 0 });
+            } else {
+                // I2C：Arduino 拉 IRQ 腳，Pi 主動讀 IRQ 暫存器
+                transact(0x05, [], 'READ_IRQ', {
+                    rspPayload: [state.irqFlag],
+                    after: function () { state.irqFlag = 0; }
+                });
+            }
+        }
+
+        // ── 事件綁定 ──
+        el.busToggle.querySelectorAll('button').forEach(function (b) {
+            b.addEventListener('click', function () {
+                el.busToggle.querySelectorAll('button').forEach(function (x) { x.classList.remove('active'); });
+                b.classList.add('active');
+                state.bus = b.dataset.bus;
+                el.i2cWires.style.display = state.bus === 'i2c' ? '' : 'none';
+                el.uartWires.style.display = state.bus === 'uart' ? '' : 'none';
+            });
+        });
+
+        el.btnSensor.addEventListener('click', doReadSensor);
+        el.btnPwm.addEventListener('click', doSetPwm);
+        el.btnRate.addEventListener('click', doSetRate);
+        el.btnPing.addEventListener('click', doPing);
+        el.btnIrq.addEventListener('click', doIrq);
+
+        el.duty.addEventListener('input', function () {
+            state.duty = +el.duty.value;
+            el.dutyVal.textContent = state.duty + ' %';
+        });
+        el.rate.addEventListener('change', function () {
+            state.rate = +el.rate.value;
+            el.rateVal.textContent = state.rate + ' Hz';
+            updatePollHint();
+        });
+
+        function updatePollHint() {
+            var real = 1000 / state.rate;
+            var vis = Math.max(60, Math.round(real));
+            el.pollHint.textContent = '輪詢間隔依採樣率計算：' + state.rate + ' Hz → 每 ' +
+                (real >= 10 ? real.toFixed(0) : real.toFixed(1)) + ' ms 一次（畫面以 ' + vis + ' ms 慢播）。';
+        }
+        updatePollHint();
+
+        el.poll.addEventListener('change', function () {
+            state.poll = el.poll.checked;
+            if (state.poll) {
+                state.pollTimer = setInterval(doReadSensor, Math.max(60, Math.round(1000 / state.rate)));
+            } else if (state.pollTimer) {
+                clearInterval(state.pollTimer);
+                state.pollTimer = null;
+            }
+            updatePollHint();
+        });
+
+        el.btnReset.addEventListener('click', function () {
+            state.tx = 0; state.retry = 0; state.err = 0; state.irq = 0;
+            state.arDuty = state.duty; state.arRate = state.rate;
+            el.tx.textContent = '0';
+            el.retry.textContent = '0';
+            el.err.textContent = '0';
+            el.irq.textContent = '0';
+            el.rtt.textContent = '—';
+            el.arPwm.textContent = state.arDuty + ' %';
+            el.arRate.textContent = state.arRate + ' Hz';
+            el.arRaw.textContent = '—';
+            el.arVolt.textContent = '—';
+            el.pwmFill.style.width = state.arDuty + '%';
+            el.reqBytes.innerHTML = '<span class="fw-pa-empty">尚未送出任何命令</span>';
+            el.rspBytes.innerHTML = '<span class="fw-pa-empty">尚未收到任何回應</span>';
+            el.reqFields.innerHTML = '';
+            el.rspFields.innerHTML = '';
+            el.reqMeta.textContent = '—';
+            el.rspMeta.textContent = '—';
+            state.log = [];
+            el.log.innerHTML = '<div class="fw-pa-log-empty">尚無紀錄 — 按上面任一個指令按鈕開始</div>';
+        });
+    })();
+
     </script>
 </body>
 

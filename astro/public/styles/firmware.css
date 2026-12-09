@@ -524,3 +524,121 @@ body[data-page="firmware"] > * { position: relative; z-index: 1; }
   .fw-sim { grid-template-columns: 1fr; }
   .fw-sim-screen { max-width: 340px; }
 }
+
+
+/* ── Pi ↔ Arduino 通訊模擬器 (section 19) ───────── */
+.fw-callout-warn { margin-top: 10px; padding: 10px 14px; border-radius: 8px; background: rgba(251,191,36,.07); border-left: 3px solid var(--fw-amber); color: var(--fw-amber) !important; font-size: .86rem !important; line-height: 1.75 !important; }
+.fw-callout-warn b { color: var(--fw-amber); }
+
+.fw-pa-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 22px; align-items: start; margin-top: 26px; }
+.fw-pa-left, .fw-pa-right { min-width: 0; }
+.fw-pa-board { padding: 18px; border-radius: 14px; background: var(--fw-panel); border: 1px solid var(--fw-border); }
+.fw-pa-wires svg { width: 100%; height: auto; display: block; }
+.fw-pa-svg-title { font-family: 'JetBrains Mono', monospace; font-size: 13px; fill: var(--fw-ink); font-weight: 600; }
+.fw-pa-svg-sub { font-family: 'JetBrains Mono', monospace; font-size: 10px; fill: var(--fw-ink-3); }
+.fw-pa-svg-pin { font-family: 'JetBrains Mono', monospace; font-size: 10px; }
+.fw-pa-svg-note { font-family: 'JetBrains Mono', monospace; font-size: 10px; fill: var(--fw-ink-3); }
+
+.fw-pa-bus { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; padding-top: 14px; border-top: 1px dashed rgba(255,255,255,.08); }
+.fw-pa-label { font-family: 'JetBrains Mono', monospace; font-size: .76rem; color: var(--fw-ink-2); }
+
+.fw-pa-roles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.fw-pa-role { padding: 13px 14px; border-radius: 10px; background: rgba(255,255,255,.025); border: 1px solid var(--fw-border); border-top: 2px solid var(--fw-purple); }
+.fw-pa-role.mc { border-top-color: var(--fw-mint); }
+.fw-pa-role-t { font-family: 'JetBrains Mono', monospace; font-size: .78rem; color: var(--fw-purple); font-weight: 600; margin-bottom: 9px; }
+.fw-pa-role.mc .fw-pa-role-t { color: var(--fw-mint); }
+.fw-pa-role ul { margin: 0; padding-left: 16px; }
+.fw-pa-role li { font-size: .8rem; color: var(--fw-ink-2); line-height: 1.7; margin-bottom: 4px; }
+.fw-pa-role code { font-family: 'JetBrains Mono', monospace; font-size: .74rem; color: var(--fw-cyan); background: rgba(0,229,255,.07); padding: 1px 5px; border-radius: 4px; }
+
+.fw-pa-ctrl { padding: 18px; border-radius: 14px; background: var(--fw-panel); border: 1px solid var(--fw-border); }
+.fw-pa-ctrl-title { font-family: 'JetBrains Mono', monospace; font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: var(--fw-ink-3); margin-bottom: 12px; }
+.fw-pa-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.fw-pa-btn { padding: 8px 14px; border-radius: 7px; border: 1px solid rgba(0,229,255,.28); background: rgba(0,229,255,.08); color: var(--fw-cyan); cursor: pointer; font-family: 'JetBrains Mono', monospace; font-size: .76rem; transition: background .15s, border-color .15s, transform .1s; }
+.fw-pa-btn:hover { background: rgba(0,229,255,.16); border-color: rgba(0,229,255,.55); }
+.fw-pa-btn:active { transform: translateY(1px); }
+.fw-pa-btn.ghost { border-color: var(--fw-border); background: rgba(255,255,255,.04); color: var(--fw-ink-2); }
+.fw-pa-btn.ghost:hover { color: var(--fw-ink); background: rgba(255,255,255,.08); }
+
+.fw-pa-field { margin-top: 16px; }
+.fw-pa-field label { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: .82rem; color: var(--fw-ink-2); margin-bottom: 7px; }
+.fw-pa-field label b { font-family: 'JetBrains Mono', monospace; font-size: .8rem; color: var(--fw-cyan); }
+.fw-pa-field input[type="range"] { width: 100%; accent-color: var(--fw-cyan); cursor: pointer; }
+.fw-pa-field select { width: 100%; padding: 8px 10px; border-radius: 7px; background: rgba(5,8,18,.9); border: 1px solid var(--fw-border); color: var(--fw-ink); font-family: 'JetBrains Mono', monospace; font-size: .8rem; cursor: pointer; }
+
+.fw-pa-opts { margin-top: 16px; padding-top: 14px; border-top: 1px dashed rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 9px; }
+.fw-pa-check { display: flex; align-items: center; gap: 9px; font-size: .8rem; color: var(--fw-ink-2); cursor: pointer; line-height: 1.5; }
+.fw-pa-check input { accent-color: var(--fw-amber); width: 15px; height: 15px; cursor: pointer; flex-shrink: 0; }
+.fw-pa-hint { margin: 10px 0 0; font-size: .76rem; color: var(--fw-ink-3); line-height: 1.65; }
+
+.fw-pa-state { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+.fw-pa-state-box { padding: 13px 15px; border-radius: 11px; background: var(--fw-panel); border: 1px solid var(--fw-border); border-left: 2px solid var(--fw-purple); }
+.fw-pa-state-box.mc { border-left-color: var(--fw-mint); }
+.fw-pa-state-t { font-family: 'JetBrains Mono', monospace; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--fw-ink-3); margin-bottom: 6px; }
+.fw-pa-state-box .fw-sim-row { padding: 6px 0; font-size: .78rem; }
+.fw-pa-state-box .fw-sim-row b { font-size: .78rem; }
+
+.fw-pa-pwmbar { margin-top: 12px; height: 8px; border-radius: 999px; background: rgba(255,255,255,.05); overflow: hidden; border: 1px solid var(--fw-border); }
+.fw-pa-fill { display: block; height: 100%; background: linear-gradient(90deg, var(--fw-cyan), var(--fw-mint)); border-radius: 999px; transition: width .3s ease; }
+
+.fw-pa-packets { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 24px; }
+.fw-pa-packet { padding: 16px; border-radius: 12px; background: var(--fw-panel-2); border: 1px solid var(--fw-border); min-width: 0; }
+.fw-pa-packet-t { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-family: 'JetBrains Mono', monospace; font-size: .76rem; color: var(--fw-ink-2); margin-bottom: 12px; }
+.fw-pa-dir { font-size: .7rem; color: var(--fw-ink-3); text-align: right; }
+
+.fw-pa-bytes { display: flex; flex-wrap: wrap; gap: 6px; min-height: 34px; padding: 10px; border-radius: 8px; background: #05080f; border: 1px solid var(--fw-border); }
+.fw-pa-byte { font-family: 'JetBrains Mono', monospace; font-size: .78rem; padding: 4px 7px; border-radius: 5px; background: rgba(255,255,255,.05); color: var(--fw-ink); border: 1px solid transparent; }
+.fw-pa-byte.addr { color: var(--fw-purple); background: rgba(168,85,247,.12); border-color: rgba(168,85,247,.3); }
+.fw-pa-byte.cmd  { color: var(--fw-cyan); background: rgba(0,229,255,.12); border-color: rgba(0,229,255,.3); }
+.fw-pa-byte.data { color: var(--fw-mint); background: rgba(34,255,167,.1); border-color: rgba(34,255,167,.26); }
+.fw-pa-byte.status { color: var(--fw-mint); background: rgba(34,255,167,.14); border-color: rgba(34,255,167,.4); }
+.fw-pa-byte.crc { color: var(--fw-amber); background: rgba(251,191,36,.11); border-color: rgba(251,191,36,.3); }
+.fw-pa-empty { font-family: 'JetBrains Mono', monospace; font-size: .76rem; color: var(--fw-ink-3); }
+
+.fw-pa-fields { margin-top: 11px; display: flex; flex-direction: column; gap: 5px; }
+.fw-pa-fieldrow { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 5px 0; border-bottom: 1px dashed rgba(255,255,255,.05); }
+.fw-pa-fieldrow:last-child { border-bottom: none; }
+.fw-pa-fieldk { font-family: 'JetBrains Mono', monospace; font-size: .72rem; color: var(--fw-ink-3); letter-spacing: .06em; }
+.fw-pa-fieldrow b { font-family: 'JetBrains Mono', monospace; font-size: .78rem; font-weight: 600; }
+
+.fw-pa-logwrap { margin-top: 14px; padding: 16px; border-radius: 12px; background: var(--fw-panel-2); border: 1px solid var(--fw-border); }
+.fw-pa-log { margin-top: 12px; max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.fw-pa-logrow { display: grid; grid-template-columns: 20px minmax(90px, 1.1fr) minmax(80px, 1fr) 58px 74px; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 6px; background: rgba(255,255,255,.025); font-family: 'JetBrains Mono', monospace; font-size: .74rem; }
+.fw-pa-logrow.ok    { border-left: 2px solid var(--fw-mint); }
+.fw-pa-logrow.err   { border-left: 2px solid var(--fw-pink); background: rgba(255,45,149,.06); }
+.fw-pa-logrow.retry { border-left: 2px solid var(--fw-amber); background: rgba(251,191,36,.05); }
+.fw-pa-logrow.irq   { border-left: 2px solid var(--fw-purple); background: rgba(168,85,247,.06); }
+.fw-pa-logarrow { text-align: center; }
+.fw-pa-logrow.ok .fw-pa-logarrow    { color: var(--fw-mint); }
+.fw-pa-logrow.err .fw-pa-logarrow   { color: var(--fw-pink); }
+.fw-pa-logrow.retry .fw-pa-logarrow { color: var(--fw-amber); }
+.fw-pa-logrow.irq .fw-pa-logarrow   { color: var(--fw-purple); }
+.fw-pa-loglabel { color: var(--fw-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fw-pa-logdetail { color: var(--fw-ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fw-pa-logbytes { color: var(--fw-ink-3); text-align: right; }
+.fw-pa-logtime  { color: var(--fw-cyan); text-align: right; }
+.fw-pa-log-empty { font-family: 'JetBrains Mono', monospace; font-size: .76rem; color: var(--fw-ink-3); padding: 6px 2px; }
+
+.fw-pa-codes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 20px; }
+.fw-pa-codes .fw-code-wrap { margin: 0; min-width: 0; }
+.fw-pa-codes .fw-code { font-size: .74rem; padding: 16px 18px; }
+.fw-pa-codes + .fw-reg-wrap { margin-top: 20px; }
+.fw-pa-grid .fw-reg-wrap { margin-top: 0; }
+
+@media (max-width: 900px) {
+  .fw-pa-grid { grid-template-columns: 1fr; }
+  .fw-pa-codes { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .fw-pa-roles { grid-template-columns: 1fr; }
+  .fw-pa-state { grid-template-columns: 1fr; }
+  .fw-pa-packets { grid-template-columns: 1fr; }
+  .fw-pa-logrow { grid-template-columns: 18px 1fr 62px; font-size: .68rem; }
+  .fw-pa-logdetail, .fw-pa-logbytes { display: none; }
+  /* 接線圖在窄螢幕維持可讀比例，改為區塊內橫向捲動（不讓整頁破版） */
+  .fw-pa-wires { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .fw-pa-wires svg { min-width: 460px; }
+  /* 暫存器表欄位多，窄螢幕改為橫向捲動而非裁切 */
+  .fw-pa-regwrap { overflow-x: auto; }
+  .fw-pa-regwrap .fw-reg-table { min-width: 520px; }
+}
