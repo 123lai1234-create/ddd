@@ -54,7 +54,7 @@ const STAT_PIG_SIZE = '0.2 MB';
 
 <Base
     title="3D Mascot | 香菇柯基 真 3D 模型"
-    description="香菇柯基 mascot — 真 3D 模型，可用滑鼠旋轉縮放。七隻角色可切換：香菇柯基、綠機器人、哲學家、黑貓、水晶怪、小豬、老大（重建測試）。"
+    description="香菇柯基 mascot — 真 3D 模型，可用滑鼠旋轉縮放。八隻角色可切換：香菇柯基、綠機器人、哲學家、黑貓、水晶怪、小豬、老大（重建測試）、胖胖星人。"
     bodyPage="index"
     pageStyles={["/styles/index.css"]}
     pageScripts={["/scripts/app-config.js"]}
@@ -88,6 +88,7 @@ const STAT_PIG_SIZE = '0.2 MB';
                 用 Blender 程序化建模，沒有用到照片或 AI 生成。滑鼠拖曳可以旋轉、滾輪縮放。
             </p>
             <p class="subtitle char-subtitle" data-char="boss" hidden>老大 · 黑西裝、墨鏡與毛領大衣。此為重建測試版，可直接在右下角按 🔄 切換使用。</p>
+            <p class="subtitle char-subtitle" data-char="pangpang" hidden>胖胖星人 · 扁圓身形、薄荷綠外皮與黃色觸角。</p>
         </header>
 
         <!-- 人物切換：七隻角色共用同一個 model-viewer -->
@@ -99,6 +100,7 @@ const STAT_PIG_SIZE = '0.2 MB';
             <button type="button" class="char-btn" data-id="crystal" data-src="/models/character-crystal.glb" data-orbit="0deg 82deg 5.2m" data-target="0m 1.0m 0m" data-tris={STAT_CRYSTAL_TRIS} data-mats={STAT_CRYSTAL_MATS} data-size={STAT_CRYSTAL_SIZE} data-engine="Blender 程序化" data-title="💎 水晶怪 · 真 3D 模型" aria-pressed="false">💎 水晶怪</button>
             <button type="button" class="char-btn" data-id="pig" data-src="/models/character-pig.glb" data-orbit="0deg 82deg 5.2m" data-target="0m 1.0m 0m" data-tris={STAT_PIG_TRIS} data-mats={STAT_PIG_MATS} data-size={STAT_PIG_SIZE} data-engine="Blender 程序化" data-title="🐷 小豬 · 真 3D 模型" aria-pressed="false">🐷 小豬</button>
             <button type="button" class="char-btn" data-id="boss" data-src="/models/character-boss-v1.glb" data-orbit="0deg 82deg 5.2m" data-target="0m 1.0m 0m" data-tris={STAT_BOSS_TRIS} data-mats={STAT_BOSS_MATS} data-size={STAT_BOSS_SIZE} data-engine="重建測試版" data-title="🕶️ 老大 · 重建測試版" aria-pressed="false">🕶️ 老大（重建測試）</button>
+            <button type="button" class="char-btn" data-id="pangpang" data-src="/models/character-pangpang.glb" data-orbit="20deg 82deg 5.2m" data-target="0m 1.05m 0m" data-tris="77.4 K" data-mats="6" data-size="1.8 MB" data-engine="Blender 程序化" data-title="胖胖星人 · 原創扁圓版" aria-pressed="false">胖胖星人</button>
         </div>
 
         <!-- model-viewer 需要「父容器有明確高度」，這裡是整頁能不能看到模型的關鍵 -->
