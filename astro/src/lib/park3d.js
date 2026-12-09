@@ -1040,8 +1040,19 @@ export function initPark3D() {
             if (reduced) renderOnce();
         });
     }
+    /* 減動效模式沒有 rAF 迴圈，change 事件排一個 rAF 再渲染。
+       不能在 change handler 裡直接呼叫 renderOnce()：OrbitControls.update()
+       是在 dispatchEvent 回來後才更新 _lastPosition，同步重入 update()
+       會永遠看到舊基準、不斷再派 change → 無限遞迴爆 stack（實測 2400 層）。 */
+    let disposed = false;
+    let changeQueued = false;
     controls.addEventListener('change', () => {
-        if (reduced) renderOnce();
+        if (!reduced || changeQueued || disposed) return;
+        changeQueued = true;
+        requestAnimationFrame(() => {
+            changeQueued = false;
+            if (!disposed) renderOnce();
+        });
     });
 
     /* ── 繪製迴圈 ── */
@@ -1094,6 +1105,7 @@ export function initPark3D() {
     if (!reduced) requestAnimationFrame(frame);
 
     window.addEventListener('pagehide', () => {
+        disposed = true;
         io.disconnect();
         ro.disconnect();
         renderer.dispose();
