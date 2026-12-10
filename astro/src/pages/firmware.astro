@@ -80,20 +80,20 @@ const labPosition = navIndex < 0 ? 0 : navIndex + nav.length;
     headInline={headInline}
 >
     <Fragment set:html={bodyHtml.slice(0, labPosition)} />
-    <nav class="firmware-jumps" aria-label="韌體實驗">
+    <div class="firmware-jumps" role="navigation" aria-label="韌體實驗">
         <a href="#browser-mcu-lab">Wokwi 韌體實驗</a>
         <a href="#fw-sim">TFT 更新模擬</a>
-    </nav>
+    </div>
     <section class="firmware-lab" id="browser-mcu-lab" aria-labelledby="browser-mcu-title">
         <h2 id="browser-mcu-title">動手跑韌體（{experimentCount} 項）</h2>
-        <nav class="firmware-boards" aria-label="Wokwi 開發板專案">
+        <div class="firmware-boards" role="navigation" aria-label="Wokwi 開發板專案">
             {wokwiBoards.map(({ name, detail, path }) => (
                 <a href={`https://wokwi.com/${path}`} target="_blank" rel="noopener noreferrer">
                     <strong>{name} ↗</strong>
                     <span>{detail}</span>
                 </a>
             ))}
-        </nav>
+        </div>
 
         <label for="firmware-example">選擇實驗</label>
         <select id="firmware-example">
@@ -153,6 +153,7 @@ const labPosition = navIndex < 0 ? 0 : navIndex + nav.length;
         font-weight: 600;
     }
     .firmware-lab {
+        scroll-margin-top: 5rem;
         max-width: 70rem;
         margin: 1.5rem auto 3rem;
         padding: 0 1rem;
@@ -179,6 +180,19 @@ const labPosition = navIndex < 0 ? 0 : navIndex + nav.length;
         max-width: calc(100% - .5rem);
         padding: .5rem;
     }
+    #firmware-task { margin: .6rem 0 .8rem; }
+    .firmware-boards a { overflow-wrap: anywhere; }
+    .firmware-lab-links a { color: inherit; }
+    @media (max-width: 480px) {
+        .firmware-boards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .firmware-lab select {
+            display: block;
+            width: 100%;
+            max-width: 100%;
+            margin: .3rem 0 0;
+        }
+    }
+
     .firmware-lab iframe {
         display: block;
         box-sizing: border-box;
@@ -189,6 +203,7 @@ const labPosition = navIndex < 0 ? 0 : navIndex + nav.length;
         background: #141e29;
     }
     .firmware-lab-links {
+        margin-top: .75rem;
         display: flex;
         gap: 1rem;
         flex-wrap: wrap;
