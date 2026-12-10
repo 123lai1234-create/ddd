@@ -448,7 +448,46 @@ async function watchlistQuotes(request) {
     return json({ ok: false, error: 'db unavailable' }, { status: 503 });
   }
 }
-
+// 2026-12-10 v27: 論文頁真實股價 bars（GET /api/market/bars 經 vercel.json rewrite 進來）。
+// fly.dev 同路徑雖有資料，但 CORS 只允許 vercel.app，pages.dev 瀏覽器直打被擋；
+// 改由 catchall 直接查 Neon market_price_bars（與 watchlistQuotes 同一顆 DB），
+// 回 fly.dev 相容形狀 {records:[{tradeDate, open, high, low, close, volume, changeValue}]}（日期新→舊）。
+async function marketBars(request) {
+  const u = urlOf(request);
+  const symbol = String(u.searchParams.get('symbol') || '').trim().toUpperCase();
+  if (!/^[0-9]{4,6}[A-Z]?$/.test(symbol)) return json({ ok: false, error: 'invalid symbol' }, { status: 400 });
+  const assetTypeRaw = String(u.searchParams.get('asset_type') || 'stock').trim().toLowerCase();
+  const assetType = ['stock', 'etf', 'futures'].includes(assetTypeRaw) ? assetTypeRaw : 'stock';
+  let limit = Number.parseInt(u.searchParams.get('limit') || '500', 10);
+  if (!Number.isFinite(limit)) limit = 500;
+  limit = Math.min(2000, Math.max(1, limit));
+  try {
+    const { rows } = await q(
+      `SELECT to_char(trade_date, 'YYYY-MM-DD') AS trade_date, open_price, high_price, low_price, close_price, volume, change_value
+       FROM (
+         SELECT DISTINCT ON (trade_date) trade_date, open_price, high_price, low_price, close_price, volume, change_value
+         FROM market_price_bars
+         WHERE symbol = $1 AND asset_type = $2 AND close_price > 0 AND trade_date IS NOT NULL
+         ORDER BY trade_date DESC, (source_name = 'twse_STOCK_DAY_ALL') DESC, fetched_at DESC NULLS LAST
+       ) d ORDER BY trade_date DESC LIMIT $3`,
+      [symbol, assetType, limit]
+    );
+    const records = rows.map((r) => ({
+      symbol,
+      assetType,
+      tradeDate: String(r.trade_date).slice(0, 10),
+      open: r.open_price == null ? null : Number(r.open_price),
+      high: r.high_price == null ? null : Number(r.high_price),
+      low: r.low_price == null ? null : Number(r.low_price),
+      close: Number(r.close_price),
+      volume: r.volume == null ? null : Number(r.volume),
+      changeValue: r.change_value == null ? null : Number(r.change_value),
+    }));
+    return json({ ok: true, symbol, assetType, count: records.length, records });
+  } catch {
+    return json({ ok: false, error: 'db unavailable' }, { status: 503 });
+  }
+}
 async function listStocks(request) {
   try {
     const { rows } = await q("SELECT code, name, ticker FROM watchlist ORDER BY sort_order ASC, code ASC LIMIT 500");
@@ -10331,6 +10370,7 @@ const TABLE = [
   ["GET",  /^\/fly-proxy\/?$/,              flyProxyHandler],
   ["GET",  /^\/(sequences\/summary|knowledge\/summary|inquiries\/stats)\/?$/, flyProxyHandler],
   ["GET",  /^\/watchlist_quotes\/?$/,         watchlistQuotes],
+  ["GET",  /^\/market-bars\/?$/,              marketBars],
   ["POST", /^\/chat\/?$/,                   chatHandler],
   // 2026-09-02 v4: /og 從 og.jsx 內聯到 catchall，修正走 catchall 卻 404
   ["GET",  /^\/og\/?$/,                     ogHandler],

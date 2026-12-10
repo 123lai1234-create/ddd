@@ -59,6 +59,7 @@
                     {"source":"/api/sequences/summary","destination":"/api/fly-proxy?path=sequences/summary"},
                     {"source":"/api/knowledge/summary","destination":"/api/fly-proxy?path=knowledge/summary"},
                     {"source":"/api/inquiries/stats","destination":"/api/fly-proxy?path=inquiries/stats"},
+                    {"source":"/api/market/bars","destination":"/api/market-bars"},
                     {
                         "source":  "/chat-service",
                         "destination":  "https://donttalk-chat-bot.onrender.com/chat"

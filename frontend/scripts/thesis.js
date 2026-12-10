@@ -1276,7 +1276,8 @@ function renderAll(run) {
     try { renderTechIndicators(run); } catch (e) { console.warn('renderTechIndicators:', e); }
 }
 
-async function rerunGA() {
+async function rerunGA(options = {}) {
+    const shouldScroll = options.scroll !== false;
     const button = document.getElementById('btnRerun');
     const status = document.getElementById('cfgStatus');
     const stock = getStockByCode(document.getElementById('stockSelect').value);
@@ -1315,7 +1316,7 @@ async function rerunGA() {
                 renderAll(run);
                 status.textContent = `✓ 完成 [${dataSource}]：${stock.name} 最佳 fitness ${formatValue(run.best.bestFit, 3)}`;
                 const priceCanvas = document.getElementById('priceChart');
-                if (priceCanvas) {
+                if (priceCanvas && shouldScroll) {
                     const target = priceCanvas.closest('.section') || priceCanvas;
                     target.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }
@@ -1351,7 +1352,7 @@ async function rerunGA() {
             renderAll(run);
             status.textContent = `✓ 完成 [${dataSource}]：${stock.name} 最佳 fitness ${formatValue(run.best.bestFit, 3)}`;
             const priceCanvas = document.getElementById('priceChart');
-            if (priceCanvas) {
+            if (priceCanvas && shouldScroll) {
                 const target = priceCanvas.closest('.section') || priceCanvas;
                 target.scrollIntoView({ behavior: 'smooth', block: 'start' });
             }
@@ -1525,16 +1526,25 @@ let _preloadDone = false;
 async function preloadAllStockData() {
     if (_preloadDone) return;
     _preloadDone = true;
-    // Batch fetch all uncached stocks via Yahoo proxy
-    await batchFetchYahoo(THESIS_STOCK_CODES);
+    // Real bars first (DB-backed /api/market/bars); Yahoo batch only fills gaps.
+    const pending = THESIS_STOCK_CODES.filter((c) => !REAL_PRICE_CACHE.has(c));
+    for (let i = 0; i < pending.length; i += 8) {
+        await Promise.all(pending.slice(i, i + 8).map((c) => fetchRealPriceSeries(c)));
+    }
+    const missing = THESIS_STOCK_CODES.filter((c) => !REAL_PRICE_CACHE.has(c));
+    if (missing.length) await batchFetchYahoo(missing);
 }
 
 async function syncThesisStocks() {
     const status = document.getElementById('cfgStatus');
-    if (status) status.textContent = '正在從 Yahoo Finance 載入 48 檔真實股價…';
+    if (status) status.textContent = '正在載入 48 檔真實股價…';
     try {
         REAL_PRICE_CACHE.clear();
-        await batchFetchYahoo(THESIS_STOCK_CODES);
+        for (let i = 0; i < THESIS_STOCK_CODES.length; i += 8) {
+            await Promise.all(THESIS_STOCK_CODES.slice(i, i + 8).map((c) => fetchRealPriceSeries(c)));
+        }
+        const missingCodes = THESIS_STOCK_CODES.filter((c) => !REAL_PRICE_CACHE.has(c));
+        if (missingCodes.length) await batchFetchYahoo(missingCodes);
         const loaded = THESIS_STOCK_CODES.filter((c) => REAL_PRICE_CACHE.has(c)).length;
         if (loaded === 0) throw new Error('未取得任何股價資料');
         if (status) status.textContent = `✓ 已載入 ${loaded}/48 檔真實股價，重新計算中…`;
@@ -1549,23 +1559,36 @@ async function resolveMarketApiBase() {
         return resolvedMarketApiBase;
     }
 
-    if (typeof window.APP_CONFIG_UTILS?.resolveApiBase === 'function') {
-        resolvedMarketApiBase = await window.APP_CONFIG_UTILS.resolveApiBase({ cacheKey: 'thesis-market' });
-        if (resolvedMarketApiBase) {
-            setMarketApiLabel(resolvedMarketApiBase);
-            return resolvedMarketApiBase;
+    // Probe with the real bars endpoint + payload shape check. A base that
+    // only passes a health probe can still fail for market data: fly.dev
+    // answers /healthz but its CORS only allows the vercel.app origin, so
+    // pages.dev browsers get blocked; the Vercel catchall serves
+    // /api/market/bars from Neon and answers pages.dev CORS. The first
+    // candidate that actually returns a records array wins.
+    const candidates = [];
+    const pushCandidate = (value) => {
+        const normalized = typeof value === 'string' ? value.trim().replace(/\/+$/, '') : '';
+        if (normalized && !candidates.includes(normalized)) {
+            candidates.push(normalized);
         }
+    };
+    pushCandidate(window.location.origin);
+    pushCandidate('https://donttalk.vercel.app');
+    deriveMarketApiCandidates().forEach(pushCandidate);
+    if (typeof window.APP_CONFIG_UTILS?.deriveApiCandidates === 'function') {
+        window.APP_CONFIG_UTILS.deriveApiCandidates().forEach(pushCandidate);
     }
 
-    const candidates = deriveMarketApiCandidates();
     for (const candidate of candidates) {
         try {
-            const response = await fetch(`${candidate}/healthz`);
-            if (!response.ok) {
+            const probe = await fetch(`${candidate}/api/market/bars?symbol=1101&limit=1&asset_type=stock`, {
+                signal: AbortSignal.timeout(10000),
+            });
+            if (!probe.ok) {
                 continue;
             }
-            const payload = await response.json().catch(() => null);
-            if (payload?.status === 'ok') {
+            const payload = await probe.json().catch(() => null);
+            if (payload && Array.isArray(payload.records)) {
                 resolvedMarketApiBase = candidate;
                 setMarketApiLabel(candidate);
                 return resolvedMarketApiBase;
@@ -1932,7 +1955,7 @@ function initialisePage() {
     bindEvents();
     initMarketOps();
     renderSelectedStockMeta(getStockByCode(uiState.currentStockCode), null);
-    rerunGA();
+    rerunGA({ scroll: false });
     // Background: preload real price data, auto-sync if DB empty
     autoSyncAndPreload();
 }
@@ -2284,6 +2307,10 @@ async function autoSyncAndPreload() {
     const data = await fetchRealPriceSeries(testStock);
     if (data && data.closes.length >= 50) {
         if (status) status.textContent = '✓ 已從資料庫載入真實股價';
+        await fetchRealPriceSeries(uiState.currentStockCode);
+        if (REAL_PRICE_CACHE.has(uiState.currentStockCode)) {
+            rerunGA({ scroll: false });
+        }
         preloadAllStockData();
         return;
     }
@@ -2313,7 +2340,7 @@ async function autoSyncAndPreload() {
                 if (resp.ok) {
                     REAL_PRICE_CACHE.clear();
                     if (status) status.textContent = '✓ TWSE 同步完成，重新計算中…';
-                    rerunGA();
+                    rerunGA({ scroll: false });
                     preloadAllStockData();
                     return;
                 }
@@ -2327,7 +2354,7 @@ async function autoSyncAndPreload() {
     const loaded = THESIS_STOCK_CODES.filter((c) => REAL_PRICE_CACHE.has(c)).length;
     if (loaded > 0) {
         if (status) status.textContent = `✓ 已載入 ${loaded}/48 檔真實股價（Yahoo），重新計算中…`;
-        rerunGA();
+        rerunGA({ scroll: false });
     } else {
         if (status) status.textContent = '⚠ 無法取得真實股價，使用模擬數據。請稍後重試。';
     }
