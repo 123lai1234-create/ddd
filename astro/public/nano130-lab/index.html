@@ -1,0 +1,269 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NuMaker-PFM-NANO130 周邊應用實驗台</title>
+<style>
+:root{color-scheme:dark;--ink:#e6f2ec;--muted:#aac2b7;--accent:#a7f7c4;--line:#324c42}*{box-sizing:border-box}body{margin:0;background:#101916;color:var(--ink);font:1rem/1.6 system-ui,sans-serif}main{max-width:1120px;margin:auto;padding:clamp(18px,4vw,48px)}header{border-top:3px solid var(--accent);padding:20px 0}h1,h2,p,figure{margin:0}h1{font-size:clamp(1.5rem,5vw,2.75rem);overflow-wrap:anywhere;letter-spacing:-.04em}h2{font-size:1.12rem;margin-bottom:12px}small,.muted{color:var(--muted)}.layout{display:grid;grid-template-columns:1fr 1fr;gap:16px}.panel{border:1px solid var(--line);border-radius:12px;background:#17241f;padding:20px}.pcb{background:#16372d;border:1px solid #4b7a68;border-radius:14px;padding:20px;box-shadow:inset 0 0 0 5px #102b23}.pins{height:13px;border:2px solid #b49d68;border-radius:3px;background:repeating-linear-gradient(90deg,#b49d68 0 3px,#29332b 3px 13px)}.chip{background:#151b18;border:1px solid #60776c;padding:20px 8px;margin:18px auto;text-align:center;width:min(100%,240px);font:700 1rem ui-monospace,monospace;overflow-wrap:anywhere}.chip small{display:block;margin-top:8px;font-weight:400}.row,.leds{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.lamp{font: .85rem ui-monospace,monospace;padding:6px;background:#13251f;border-radius:5px}.lamp::before{content:'';display:inline-block;width:.68rem;height:.68rem;border-radius:50%;border:1px solid #73867d;background:#293b34;margin-right:6px}.lamp[data-on=true]::before{background:var(--bulb,#9ff6ad);box-shadow:0 0 9px var(--bulb,#9ff6ad)}button,select{font:inherit;color:inherit;background:#253c32;border:1px solid #58776a;border-radius:6px;padding:7px 12px;cursor:pointer}button:hover,select:hover{border-color:var(--accent)}:focus-visible{outline:2px solid #ffce71;outline-offset:2px}select{width:100%;margin:6px 0 12px}input[type=range]{width:100%;accent-color:var(--accent)}.readouts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:14px}.readouts div{background:#101916;padding:9px;border-radius:6px}.readouts output{display:block;font:1.1rem ui-monospace,monospace;color:var(--accent)}.terminal{margin-top:16px}pre{margin:0;padding:12px;background:#0e1713;border-radius:6px;height:12rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:#b5efc9}figcaption,footer{margin-top:12px;font-size:.87rem;color:var(--muted)}a{color:var(--accent)}[hidden]{display:none!important}@media(max-width:760px){.layout{grid-template-columns:1fr}}
+.lab{margin-top:14px}.lab label{display:block;margin:9px 0}.lab input:not([type=range]){display:block;width:100%;font:inherit;color:inherit;background:#0e1713;border:1px solid #58776a;border-radius:6px;padding:7px 9px}.lab pre{height:auto;min-height:5em;margin-top:12px}.lab .result{color:#b5efc9}.lab .row{margin-bottom:0}.transfer{width:100%;accent-color:var(--accent)}.display{font:700 2rem ui-monospace,monospace;letter-spacing:.1em;text-align:center;padding:12px;background:#b5d8ad;color:#17281b;border-radius:6px;margin-top:10px}.lab canvas{width:100%;height:auto;background:#0e1713;border-radius:6px;margin-top:10px}.lab-note{margin-top:8px}.tag{display:inline-block;margin-bottom:8px;color:var(--accent);font-size:.88rem}</style>
+<main><header><small>新唐開發板 · 應用實驗</small><h1>NuMaker-PFM-NANO130</h1><p class="muted">操作開發板按鍵，或選擇周邊實驗，觀察輸入、輸出及事件。</p></header>
+<div class="layout">
+<section class="panel"><h2>虛擬開發板</h2><figure><div class="pcb">
+<div class="pins" aria-hidden="true"></div>
+<div class="leds"><span class="lamp" data-on="true">POWER1</span><span class="lamp" id="led1">I/O1</span><span class="lamp" id="led2" style="--bulb:#ffcc77">I/O2</span><span class="lamp" id="led3" style="--bulb:#ff887c">I/O3</span></div>
+<div class="chip">NANO130KE3BN<small>Cortex-M0 · 42 MHz</small></div>
+<div class="row"><button id="sw1">SW1</button><button id="sw2">SW2</button><button id="reset">SW3 Reset</button></div>
+<div class="pins" aria-hidden="true"></div></div>
+<figcaption>板上元件示意。GPIO、ADC、Timer 範例可操作板上按鍵。其餘實驗使用右側控制。</figcaption></figure></section>
+<section class="panel"><h2>應用實驗</h2>
+<label for="app">選擇範例</label><select id="app"><option value="gpio">GPIO · 按鍵計數</option><option value="adc">ADC · 電壓門檻警報</option><option value="timer">Timer · 週期閃燈</option></select>
+<p id="instructions"></p>
+<div id="adc" hidden><p class="muted">電壓滑桿模擬外接電位器，示範參考電壓為 3.3 V。</p>
+<label for="voltage">輸入電壓 <output id="voltageValue"></output></label><input id="voltage" type="range" min="0" max="3300" step="10" value="1250">
+<label for="threshold">警報門檻 <output id="thresholdValue"></output></label><input id="threshold" type="range" min="100" max="3200" step="50" value="2000"></div>
+<div id="timer" hidden><label for="period">翻轉間隔 <output id="periodValue"></output></label><input id="period" type="range" min="100" max="2000" step="100" value="500"></div>
+<div id="lab" class="lab" hidden></div><div class="readouts" id="boardReadouts"><div><span id="metricLabel"></span><output id="metric"></output></div><div>應用狀態<output id="state"></output></div></div>
+</section></div>
+<section class="panel terminal"><h2>UART 虛擬終端</h2><pre id="log" role="log" aria-label="韌體事件"></pre></section>
+<footer>各實驗示範一項代表性用途，採用瀏覽器行為模型。介面中的模組、電壓和通訊事件為模擬。板上配置參考 <a href="https://www.nuvoton.com.cn/resource-files/UM_NuMaker-PFM-NANO130_User_Manual_EN_Rev1.00.pdf">新唐 NuMaker-PFM-NANO130 使用手冊</a>。晶片周邊參考 <a href="https://www.nuvoton.com/export/resource-files/TRM_Nano100%28B%29_Series_EN_Rev1.10.pdf">Nano100(B) 技術手冊</a>。</footer>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+let count = 0;
+let timer = null;
+let ticks = 0;
+let output = [];
+const apps = {
+  gpio: '按 SW1 計數，I/O1 隨奇偶翻轉。按 SW2 清零。',
+  adc: '拖動輸入電壓。達到門檻時 I/O3 亮起。按 SW1 記錄一次讀值，按 SW2 用目前電壓設定門檻。',
+  timer: '按 SW1 啟動或暫停計時器，觀察 I/O2 週期翻轉。按 SW2 歸零。'
+};
+const app = () => byId('app').value;
+const volts = value => (Number(value) / 1000).toFixed(2) + ' V';
+const voltage = () => Number(byId('voltage').value);
+const threshold = () => Number(byId('threshold').value);
+const adcCode = () => Math.round(voltage() * 4095 / 3300);
+function write(message) {
+  output.push('[' + new Date().toLocaleTimeString('zh-TW',{hour12:false}) + '] ' + message);
+  output = output.slice(-40);
+  const log = byId('log');
+  log.textContent = output.join('\n');
+  log.scrollTop = log.scrollHeight;
+}
+function lamp(id, on, label) {
+  const led = byId(id);
+  led.dataset.on = Boolean(on);
+  led.textContent = label + (on ? ' 亮' : ' 滅');
+}
+function render() {
+  const selected = app();
+  const extended = Boolean(labs[selected]);
+  byId('lab').hidden = !extended;
+  byId('boardReadouts').hidden = extended;
+  byId('sw1').disabled = extended;
+  byId('sw2').disabled = extended;
+  const alarm = voltage() >= threshold();
+  byId('instructions').textContent = extended ? labs[selected].description : apps[selected];
+  byId('adc').hidden = selected !== 'adc';
+  byId('timer').hidden = selected !== 'timer';
+  lamp('led1', selected === 'gpio' && count % 2, 'I/O1');
+  lamp('led2', selected === 'timer' && ticks % 2, 'I/O2');
+  lamp('led3', selected === 'adc' && alarm, 'I/O3');
+  byId('voltageValue').value = volts(voltage());
+  byId('thresholdValue').value = volts(threshold());
+  byId('periodValue').value = byId('period').value + ' ms';
+  if (extended) return;
+  const [label, value, state] = {
+    gpio: ['按鍵次數', count, count % 2 ? 'I/O1 亮' : 'I/O1 滅'],
+    adc: ['12-bit ADC', adcCode() + ' / 4095', alarm ? '警報' : '正常'],
+    timer: ['Timer 事件', ticks, timer === null ? '已停止' : '計時中']
+  }[selected];
+  byId('metricLabel').textContent = label;
+  byId('metric').value = value;
+  byId('state').value = state;
+}
+function stopTimer() {
+  if (timer !== null) clearInterval(timer);
+  timer = null;
+}
+function startTimer() {
+  stopTimer();
+  timer = setInterval(() => {
+    ticks++;
+    write('TIMER IRQ · I/O2 ' + (ticks % 2 ? 'ON' : 'OFF') + ' · #' + ticks);
+    render();
+  }, Number(byId('period').value));
+}
+function restart(reason) {
+  stopTimer();
+  count = 0;
+  ticks = 0;
+  write(reason + ' · NANO130 ready · ' + app().toUpperCase());
+  openLab();
+  render();
+}
+byId('app').addEventListener('change', () => restart('APP'));
+byId('reset').addEventListener('click', () => restart('SW3 RESET'));
+byId('sw1').addEventListener('click', () => {
+  switch (app()) {
+    case 'gpio': write('GPIO SW1 · count=' + ++count); break;
+    case 'adc': write('ADC · ' + volts(voltage()) + ' · code=' + adcCode()); break;
+    case 'timer':
+      if (timer === null) { startTimer(); write('TIMER start'); }
+      else { stopTimer(); write('TIMER pause'); }
+      break;
+  }
+  render();
+});
+byId('sw2').addEventListener('click', () => {
+  switch (app()) {
+    case 'gpio': count = 0; write('GPIO SW2 · count=0'); break;
+    case 'adc':
+      byId('threshold').value = Math.min(3200, Math.max(100, Math.round(voltage() / 50) * 50));
+      write('ADC threshold · ' + volts(threshold()));
+      break;
+    case 'timer': stopTimer(); ticks = 0; write('TIMER clear'); break;
+  }
+  render();
+});
+byId('voltage').addEventListener('input', render);
+byId('threshold').addEventListener('input', render);
+byId('period').addEventListener('input', () => {
+  if (timer !== null) startTimer();
+  render();
+});
+
+const groups = {};
+const labs = {};
+const input = (id, label, value, type = 'text', min, max, step) => ({id,label,value,type,min,max,step});
+const num = (id,label,value,min,max,step=1) => input(id,label,value,'number',min,max,step);
+const text = (id,label,value) => input(id,label,value);
+const select = (id,label,options) => ({id,label,options});
+function define(group,id,title,attachment,description,fields,actions,art) {
+  (groups[group] ??= []).push(id);
+  labs[id]={title,attachment,description,fields,actions,art};
+}
+const hex = (n, digits=2) => Number(n).toString(16).toUpperCase().padStart(digits,'0');
+const bytes = s => [...new TextEncoder().encode(s)];
+const hexBytes = data => data.map(x=>hex(x)).join(' ');
+function crc(data) {
+  let state=0xFFFF;
+  for (const byte of data) {
+    state ^= byte<<8;
+    for (let i=0;i<8;i++) state = ((state<<1) ^ (state & 0x8000 ? 0x1021 : 0)) & 0xFFFF;
+  }
+  return state;
+}
+function result(title, body) { return title + '\n' + body; }
+
+define('類比、控制與時間','dac','DAC · 可調電壓輸出','外接虛擬電壓表','寫入 12-bit 數值，觀察理想 DAC 輸出電壓。',[num('code','DAC 碼值',2048,0,4095),num('ref','參考電壓（V）',3.3,1.8,3.6,.1)],{'更新輸出':v=>result('DAC DATA = 0x'+hex(v.code,3),'Vout ≈ '+(v.code/4095*v.ref).toFixed(3)+' V')});
+define('類比、控制與時間','temp','溫度感測 · 過溫告警','晶片內部溫度感測器','改變虛擬晶片溫度，測試告警門檻。',[num('temp','晶片溫度（°C）',42,-40,85),num('limit','告警門檻（°C）',60,-40,85)],{'採樣':v=>result(v.temp+' °C',v.temp>=v.limit?'過溫：I/O3 告警':'溫度低於告警門檻')});
+define('類比、控制與時間','pwm','PWM / Capture · 產生與量測脈波','外接虛擬迴接線','設定 PWM，將輸出接回 Capture 以量測週期和高電位時間。',[num('hz','PWM 頻率（Hz）',1000,1,100000),num('duty','占空比（%）',35,1,99)],{'產生並量測':(v,s)=>{s.wave=v.duty/100;return result('週期 '+(1e6/v.hz).toFixed(2)+' µs','高電位 '+(1e4*v.duty/v.hz).toFixed(2)+' µs · '+v.duty+'%');}},'wave');
+define('類比、控制與時間','rtc','RTC · 時鐘與鬧鐘','晶片 RTC','設定起始時間，以虛擬秒推進 RTC。',[input('start','起始時間','08:30:00','time',undefined,undefined,1),num('delay','鬧鐘延遲（秒）',5,1,3600)],{'設定時鐘':(v,s)=>{s.sec=0;return rtc(v,s);},'前進 1 秒':(v,s)=>{s.sec=(s.sec??0)+1;return rtc(v,s);},'前進到鬧鐘':(v,s)=>{s.sec=Math.max(v.delay,s.sec??0);return rtc(v,s);}},'display');
+function rtc(v,s) {
+  const now=(v.start?.split(':').map(Number).reduce((sum,n)=>sum*60+n,0)||0)+(s.sec??0);
+  s.display=[Math.floor(now/3600)%24,Math.floor(now/60)%60,now%60].map(n=>String(n).padStart(2,'0')).join(':');
+  return result(s.display,(s.sec??0)>=v.delay?'RTC ALARM IRQ':'距鬧鐘 '+(v.delay-(s.sec??0))+' 秒');
+}
+define('通訊與介面','uart','UART · 指令與回應','板上 Nu-Link-Me 虛擬 COM','從虛擬 PC 傳送命令，板端回傳設定或更新 I/O1。',[select('baud','鮑率',['9600','115200']),select('command','命令',['PING','LED ON','LED OFF','STATUS'])],{'傳送':(v,s)=>{if(v.command==='LED ON')s.led=true;if(v.command==='LED OFF')s.led=false;return result('TX '+v.command,'RX '+(v.command==='PING'?'PONG':v.command==='STATUS'?'I/O1='+Number(Boolean(s.led)):'OK')+' · '+v.baud+' baud');}});
+define('通訊與介面','spi','SPI · 讀取記憶體識別碼','外接虛擬 SPI Flash','讀取常用的 JEDEC ID 指令回應，或測試片選未啟用的情況。',[select('cs','片選 CS',['LOW（選取）','HIGH（未選取）']),select('mode','SPI 模式',['Mode 0','Mode 3'])],{'讀取 JEDEC ID':v=>result('MOSI  9F 00 00 00','MISO  '+(v.cs.startsWith('LOW')?'-- EF 40 17':'FF FF FF FF')+' · '+v.mode)});
+define('通訊與介面','i2c','I²C · 掃描與讀取溫度','外接虛擬溫度感測器','感測器位址為 0x48。嘗試對不同位址執行讀取。',[num('address','7-bit 位址（十進位）',72,8,119),num('temp','感測器溫度（°C）',25,-40,85,.5)],{'掃描':()=>result('I²C 掃描完成','0x48 ACK'),'讀取溫度':v=>result('START · 0x'+hex(v.address),v.address===72?'ACK · 溫度 '+v.temp+' °C · STOP':'NACK · STOP')});
+define('通訊與介面','i2s','I²S · 傳送立體聲樣本','外接虛擬音訊 Codec','比較左右聲道資料、Frame 頻率與位元時鐘。',[select('fs','取樣率（Hz）',['16000','44100','48000']),num('left','左聲道 PCM',12000,-32768,32767),num('right','右聲道 PCM',-8000,-32768,32767)],{'送出 16-bit 立體聲 Frame':v=>result('L 0x'+hex(v.left&65535,4)+' · R 0x'+hex(v.right&65535,4),'WS '+v.fs+' Hz · BCLK '+(32*Number(v.fs))+' Hz（16-bit slots）')});
+define('通訊與介面','usb','USB FS · 裝置列舉','USB Device 接頭與虛擬主機','由主機連線、讀描述元並設定裝置，再測試資料回送。',[],{'接上':(_,s)=>{s.usb=1;return result('USB bus reset','GET_DESCRIPTOR · Full-speed 12 Mbit/s');},'設定裝置':(_,s)=>{if(s.usb===1)s.usb=2;return s.usb===2?'SET_ADDRESS 5 · SET_CONFIGURATION 1':'請先接上 USB';},'測試回送':(_,s)=>s.usb===2?'EP OUT 48 49 → EP IN 48 49':'裝置尚未設定','拔除':(_,s)=>{s.usb=0;return 'USB 裝置已拔除';}});
+define('通訊與介面','card','ISO 7816-3 · 讀智慧卡','外接虛擬智慧卡與介面電路','插入並重設卡片取得 ATR，再送固定的 SELECT MF 範例。',[],{'插卡／重設':(_,s)=>{s.card=true;return 'ATR 3B 00';},'SELECT MF':(_,s)=>s.card?'TX 00 A4 00 0C 02 3F 00\nRX 90 00':'尚未插卡','拔卡':(_,s)=>{s.card=false;return '卡片已拔除';}});
+define('顯示、搬移與輸入','lcd','COM/SEG LCD · 段式顯示','外接虛擬段式玻璃','設定四位數顯示值，檢視對應七段點亮狀態。',[num('value','顯示數值',1234,0,9999)],{'更新 LCD':(v,s)=>{s.display=String(v.value).padStart(4,'0');const masks=[63,6,91,79,102,109,125,7,127,111];return result('顯示 '+s.display,'段碼 '+hexBytes([...s.display].map(d=>masks[d]))+'（bit 0–6 = A–G）');}},'display');
+define('顯示、搬移與輸入','ebi','EBI · 存取外部 SRAM','外接虛擬非多工 SRAM','以 8-bit 或 16-bit 模式讀寫外部記憶體。位址欄位以 byte 為單位。',[select('width','資料匯流排寬度',['8','16']),num('addr','位移（byte）',16,0,131071),num('data','寫入值（十進位）',4660,0,65535)],{'寫入':(v,s)=>ebi(v,s,true),'讀取':(v,s)=>ebi(v,s,false)});
+function ebi(v,s,writeIt){
+  const wide=v.width==='16';
+  if(wide && v.addr%2) return '16-bit 存取需要偶數位址';
+  if(!wide && v.addr>=65536) return '8-bit 模式位址超出 64 KB';
+  s.mem??=new Uint8Array(131072);
+  if(writeIt){s.mem[v.addr]=v.data&255;if(wide)s.mem[v.addr+1]=(v.data>>8)&255;}
+  const data=s.mem[v.addr] | (wide?s.mem[v.addr+1]<<8:0);
+  return (writeIt?'WRITE ':'READ ')+'offset 0x'+hex(v.addr,5)+' · data 0x'+hex(data,wide?4:2);
+}
+define('顯示、搬移與輸入','pdma','PDMA · 搬移 ADC 樣本','晶片 PDMA 與虛擬 ADC','模擬 DMA 分批將 ADC 資料搬入 SRAM，觀察完成事件。',[num('count','樣本數',32,1,256),select('burst','每步搬移樣本數',['1','4','8','16'])],{'開始':(v,s)=>{s.buffer=[];s.total=v.count;return 'PDMA 已啟動 · 目的地 SRAM';},'搬下一批':(v,s)=>{if(!s.buffer)return '請先開始';const n=Math.min(Number(v.burst),s.total-s.buffer.length);for(let i=0;i<n;i++)s.buffer.push((s.buffer.length*173)&4095);return result('已搬移 '+s.buffer.length+' / '+s.total,s.buffer.length===s.total?'PDMA 完成 IRQ · SRAM 前 8 筆 '+s.buffer.slice(0,8).join(', '):'等待下一批');}});
+define('顯示、搬移與輸入','touch','Touch Key · 電容按鍵面板','外接虛擬觸控電極','注入量測計數，觀察相對基線的變化及去雜訊門檻。',[num('reading','目前計數',1060,0,65535),num('limit','觸發門檻',50,1,1000)],{'校正基線':(v,s)=>{s.base=v.reading;return '基線已設為 '+v.reading;},'掃描按鍵':(v,s)=>{const d=v.reading-(s.base??1000);return result('Δ '+d+' counts',d>=v.limit?'觸控事件':'未觸發');}});
+define('可靠度、時鐘及記憶體','power','低功耗 · 睡眠與喚醒','晶片電源管理','選擇低功耗模式，再測試已啟用的喚醒來源。',[select('mode','低功耗模式',['Idle','Power-down']),select('source','啟用來源',['GPIO','RTC'])],{'進入低功耗':(v,s)=>{s.sleep=v.source;s.mode=v.mode;return '已進入 '+v.mode+' · 等待 '+v.source;},'GPIO 事件':(_,s)=>wake(s,'GPIO'),'RTC 事件':(_,s)=>wake(s,'RTC')});
+function wake(s,source){if(!s.sleep)return '目前為 Run';if(s.sleep!==source)return s.mode+' · '+source+' 未啟用';s.sleep=null;return source+' 喚醒 · 返回 Run';}
+define('可靠度、時鐘及記憶體','clock','CLK · 時鐘分頻','晶片時鐘控制','選擇系統時鐘來源和分頻，以時鐘計算 Timer 的理想計數頻率。',[select('source','時鐘來源',['HIRC 12 MHz','PLL 42 MHz','LXT 32.768 kHz']),num('div','系統分頻',1,1,16),num('pre','Timer 分頻值',12,1,256)],{'套用時鐘':v=>{const f={'HIRC 12 MHz':12000000,'PLL 42 MHz':42000000,'LXT 32.768 kHz':32768}[v.source]/v.div;return result('HCLK '+f.toFixed(2)+' Hz','假設 Timer 使用此時鐘：tick '+(f/v.pre).toFixed(2)+' Hz');}});
+define('可靠度、時鐘及記憶體','watchdog','WDT / WWDT · 看門狗','晶片看門狗','每次前進一個模擬時間單位。視窗模式在第 2～3 單位才允許餵狗。',[select('mode','監看模式',['WDT','WWDT'])],{'啟動':(v,s)=>{s.w=v.mode;s.age=0;return s.w+' 已啟動';},'前進一格':(_,s)=>{if(!s.w)return '請先啟動';if(++s.age>=4){s.w=null;return 'TIMEOUT · Reset';}return '計時 '+s.age+' / 4';},'餵狗':(_,s)=>{if(!s.w)return '請先啟動';if(s.w==='WWDT'&&s.age<2){s.w=null;return '視窗尚未開啟 · Reset';}s.age=0;return '計數器已重載';}});
+define('可靠度、時鐘及記憶體','bod','BOD / LVR · 欠壓偵測','晶片電壓監控','調降供應電壓，觀察 BOD 所選的中斷或重設行為。',[num('voltage','VDD（V）',2.1,1.5,3.6,.1),select('limit','BOD 門檻（V）',['2.5','2.0','1.7']),select('action','BOD 動作',['中斷','重設'])],{'檢查供電':v=>result('VDD '+v.voltage.toFixed(1)+' V',v.voltage<Number(v.limit)?'BOD 觸發 · '+v.action:'BOD 未觸發 · 供電高於設定門檻')});
+define('可靠度、時鐘及記憶體','crc','CRC · 資料完整性檢查','晶片 CRC 引擎','對 UTF-8 資料計算 CRC-16/CCITT-FALSE。',[text('data','資料','123456789')],{'計算':v=>result('CRC = 0x'+hex(crc(bytes(v.data)),4),'poly 0x1021 · init 0xFFFF · '+bytes(v.data).length+' bytes')});
+define('可靠度、時鐘及記憶體','flash','FMC / Data Flash · 設定儲存','晶片快閃記憶體','體驗寫入只能把位元由 1 改為 0，回到 1 前須擦除。此處以單字組示範。',[num('word','資料值（十進位）',4660,0,4294967295)],{'讀取':(_,s)=>'0x'+hex(s.flash??0xFFFFFFFF,8),'寫入':(v,s)=>{const old=s.flash??0xFFFFFFFF;const data=(old&v.word)>>>0;if(data!==v.word)return '寫入失敗：需先擦除才能將位元從 0 改成 1';s.flash=data;return 'PROGRAM 0x'+hex(data,8);},'擦除':(_,s)=>{s.flash=0xFFFFFFFF;return 'ERASE · 0xFFFFFFFF';}});
+define('可靠度、時鐘及記憶體','boot','ISP / IAP · 韌體更新流程','晶片 APROM / LDROM','模擬由 LDROM 啟動 ISP，或由執行中的應用程式啟動 IAP。更新後以 APROM 重開機。',[select('method','更新來源',['ISP（LDROM）','IAP（應用程式）']),text('version','新版本','1.1.0')],{'進入更新模式':(v,s)=>{s.update=v.method;return '已進入 '+s.update;},'寫入版本':(v,s)=>{if(!s.update)return '請先進入更新模式';if(!v.version.trim())return '請輸入版本';s.version=v.version.trim();return '更新並驗證 APROM · '+s.version;},'重開機':(_,s)=>{s.update=null;return 'BOOT APROM · '+(s.version??'1.0.0');}});
+define('可靠度、時鐘及記憶體','debug','Nu-Link / SWD · 中斷與除錯','板上 USB ICE 接頭','操作虛擬除錯器，連線後可暫停 CPU、單步、繼續。',[select('irq','注入中斷',['Timer IRQ','GPIO IRQ'])],{'連線並暫停':(_,s)=>{s.debug='HALT';s.pc??=0x100;return 'SWD 已連線 · PC 0x'+hex(s.pc,4);},'單步':(_,s)=>{if(s.debug!=='HALT')return '請先暫停 CPU';s.pc+=2;return 'STEP · PC 0x'+hex(s.pc,4)+'（示意）';},'繼續':(_,s)=>{if(!s.debug)return '請先連線';s.debug='RUN';return 'RUN';},'注入 IRQ':(v,s)=>{if(s.debug!=='RUN') return '請先讓 CPU 執行';return v.irq+' · NVIC 進入中斷處理';}});
+define('可靠度、時鐘及記憶體','id','UID / UCID · 裝置識別','晶片識別資訊','讀取範例裝置識別字組，示範序號與客戶識別欄位。',[],{'讀取 UID':()=>result('96-bit UID（範例）','9AC4D370 3B66B120 1D8D981F'),'讀取 UCID':()=>result('128-bit UCID（範例）','304C4142 00000000 00000000 00000001')});
+const originalGroup = document.createElement('optgroup');
+originalGroup.label='板上 GPIO、ADC 與 Timer';
+while(byId('app').firstChild)originalGroup.append(byId('app').firstChild);
+byId('app').append(originalGroup);
+for (const [label,ids] of Object.entries(groups)) {
+  const group=document.createElement('optgroup');group.label=label;
+  for(const id of ids){const item=document.createElement('option');item.value=id;item.textContent=labs[id].title;group.append(item);}
+  byId('app').append(group);
+}
+byId('app').value='gpio';
+let activeLab=null;
+const labStates=new Map();
+let controllers;
+const DOM = (tag, content) => { const el=document.createElement(tag); if(content!==undefined)el.textContent=content; return el; };
+function openLab() {
+  const id=app();
+  const lab=labs[id];
+  const root=byId('lab');
+  if(!lab){activeLab=null;return;}
+  if(activeLab===id) {
+    const before=labStates.get(id);
+    labStates.set(id,{flash:before.flash,version:before.version});
+  }
+  activeLab=id;
+  if(!labStates.has(id))labStates.set(id,{});
+  root.replaceChildren();
+  const hardware=DOM('span',lab.attachment);hardware.className='tag';root.append(hardware);
+  const form=DOM('form');
+  form.addEventListener('submit',event=>event.preventDefault());
+  root.append(form);
+  controllers={};
+  for(const field of lab.fields) {
+    const label=DOM('label',field.label);
+    const control=DOM(field.options?'select':'input');
+    if(field.options) for(const value of field.options){const item=DOM('option',value);item.value=value;control.append(item);}
+    else {
+      control.type=field.type;control.value=field.value;control.required=field.type!=='text';
+      for(const key of ['min','max','step'])if(field[key]!==undefined)control[key]=field[key];
+      if(field.type==='text')control.maxLength=256;
+    }
+    label.append(control); form.append(label);controllers[field.id]=control;
+  }
+  const buttons=DOM('div');buttons.className='row';form.append(buttons);
+  let art;
+  if(lab.art==='display'){art=DOM('div','—');art.className='display';root.append(art);}
+  if(lab.art==='wave'){art=DOM('canvas');art.width=600;art.height=124;art.setAttribute('aria-label','PWM 方波');root.append(art);}
+  const preview=DOM('pre','操作後顯示結果。');preview.setAttribute('role','status');root.append(preview);
+  for(const [label,act] of Object.entries(lab.actions)){
+    const button=DOM('button',label);button.type='button';buttons.append(button);
+    button.addEventListener('click',()=>{
+      if(!form.reportValidity())return;
+      const state=labStates.get(id);
+      const values=Object.fromEntries(Object.entries(controllers).map(([key,control])=>[key,control.type==='number'?control.valueAsNumber:control.value]));
+      preview.textContent=act(values,state);
+      if(id==='uart')lamp('led1',state.led,'I/O1');
+      if(id==='temp')lamp('led3',values.temp>=values.limit,'I/O3');
+      if(art&&lab.art==='display')art.textContent=state.display??'—';
+      if(art&&lab.art==='wave')drawWave(art,state.wave);
+      write(id.toUpperCase()+' · '+preview.textContent.replaceAll('\n',' · '));
+    });
+  }
+}
+function drawWave(canvas,duty) {
+  const cx=canvas.getContext('2d');
+  cx.clearRect(0,0,600,124);
+  cx.strokeStyle='#36574a';cx.lineWidth=1;
+  for(let x=15;x<600;x+=30){cx.beginPath();cx.moveTo(x,0);cx.lineTo(x,124);cx.stroke();}
+  cx.strokeStyle='#a7f7c4';cx.lineWidth=3;cx.beginPath();cx.moveTo(15,93);
+  for(let i=0;i<3;i++){const x=15+i*190;cx.lineTo(x,93);cx.lineTo(x,30);cx.lineTo(x+190*duty,30);cx.lineTo(x+190*duty,93);cx.lineTo(x+190,93);}
+  cx.stroke();
+}
+
+restart('BOOT');
+</script>
+</html>
