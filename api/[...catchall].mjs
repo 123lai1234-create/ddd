@@ -6501,10 +6501,11 @@ async function loadMacroNews(request) {
     }
     await new Promise((res) => setTimeout(res, 300));
   }
-  // 2-phase dedupe: SELECT existing record_urls → filter out → bulk INSERT.
-  // (We avoid ON CONFLICT here because the partial unique index can't be used
-  // as an arbiter in pg's infer_arbiter_indexes; using ON CONFLICT (col) fails
-  // with 42P10. Plain INSERT after dedupe is reliable and only costs one extra roundtrip.)
+  // Dedupe: SELECT existing record_urls → filter out (plus in-batch
+  // URL/title/source_id dedupe) → bulk INSERT with ON CONFLICT DO NOTHING.
+  // The no-column-list form needs no arbiter inference, so the partial
+  // unique index is fine (the (col, ...) form fails with 42P10). Re-running
+  // the loader is idempotent: existing rows skip, new rows insert.
   const totalFetched = all.reduce((s, r) => s + (r.items?.length || 0), 0);
   let inserted = 0;
   try {
@@ -6531,6 +6532,19 @@ async function loadMacroNews(request) {
       );
       const existingRows = existingRes?.rows || existingRes || [];
       const existingSet = new Set(existingRows.map((r) => r.record_url || r[0]));
+      // source_id must be unique per (record_type, source_name, source_id)
+      // and ≤ 64 chars. Use an FNV-1a 64-bit hash of the URL: the previous
+      // 32-bit hash could collide across different articles and kill the
+      // whole bulk INSERT. Already-stored rows keep their old ids — the
+      // record_url dedupe above still filters them out.
+      const sidOf = (url) => {
+        let h = 0xcbf29ce484222325n;
+        for (let i = 0; i < url.length; i++) {
+          h ^= BigInt(url.charCodeAt(i));
+          h = (h * 0x100000001b3n) & 0xffffffffffffffffn;
+        }
+        return ("g" + h.toString(16).padStart(16, "0")).slice(0, 64);
+      };
       // Dedupe within the batch too: the same article URL can appear in
       // several queries' results, and the bulk INSERT would then fail the
       // whole batch on the UNIQUE (record_type, source_name, source_id)
@@ -6544,34 +6558,41 @@ async function loadMacroNews(request) {
       // No DB-wide title block: recurring daily series reuse a title.
       const seenUrl = new Set();
       const seenTitle = new Set();
+      const seenId = new Set();
       const fresh = items.filter((it) => {
         if (existingSet.has(it.url) || seenUrl.has(it.url)) return false;
         if (seenTitle.has(it.title)) return false;
+        const sid = sidOf(it.url);
+        if (seenId.has(sid)) return false;
         seenUrl.add(it.url);
         seenTitle.add(it.title);
+        seenId.add(sid);
+        it.source_id = sid;
         return true;
       });
-      inserted = fresh.length;
       if (fresh.length) {
         const titles = fresh.map((it) => it.title);
         const summaries = fresh.map((it) => it.summary);
         const u = fresh.map((it) => it.url);
         const dates = fresh.map((it) => it.date);
         const queries = fresh.map((it) => it.query);
-        // source_id must be globally unique (UNIQUE (record_type, source_name, source_id))
-        // and ≤ 64 chars. Use a short stable hash of the URL.
-        const ids = u.map((url) => {
-          let h = 0;
-          for (let i = 0; i < url.length; i++) h = ((h * 31) + url.charCodeAt(i)) | 0;
-          return ('g' + (h >>> 0).toString(36)).slice(0, 64);
-        });
-        await q(
+        const ids = fresh.map((it) => it.source_id);
+        // ON CONFLICT DO NOTHING without a column list needs no arbiter
+        // inference, so it works with the partial unique index (the
+        // ON CONFLICT (col, ...) form fails with 42P10) and closes the
+        // SELECT→INSERT race: a row that lands between the dedupe check
+        // and the insert is skipped instead of failing the whole batch.
+        // RETURNING source_id gives the true inserted count.
+        const insRes = await q(
           `INSERT INTO knowledge_library
              (record_type, source_name, source_id, query_term, title, summary_text, record_url, published_at)
            SELECT 'news', 'google_news_rss', unnest($1::text[]), unnest($2::text[]),
-                  unnest($3::text[]), unnest($4::text[]), unnest($5::text[]), unnest($6::text[])`,
+                  unnest($3::text[]), unnest($4::text[]), unnest($5::text[]), unnest($6::text[])
+           ON CONFLICT DO NOTHING
+           RETURNING source_id`,
           [ids, queries, titles, summaries, u, dates]
         );
+        inserted = Array.isArray(insRes?.rows) ? insRes.rows.length : fresh.length;
       }
     }
   } catch (e) {
