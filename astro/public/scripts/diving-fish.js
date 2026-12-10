@@ -3,6 +3,8 @@
 (function () {
   'use strict';
   var FISH_MODEL_BASE = 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v14/models/fish/';
+  // Original squid and shrimp assets are pinned to their Git commit.
+  var INVERTEBRATE_MODEL_BASE = 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@391362e62a9fbfa58683ed201baec7ffd356d6ec/models/fish/';
   var MV_BASE = '/games/confinement-escape/';
   /* 注意：魚 GLB 是標準 Y 朝上（長 X、高 Y、厚 Z），model-viewer 可直接顯示，
      不用加 orientation；先前誤以為 Z 朝上而加 -90deg 會把魚轉成直的，已拿掉。 */
@@ -22,12 +24,13 @@
   if (!modal || !viewer) return;
   function openFish(card) {
     var id = card.getAttribute('data-fish');
+    var modelBase = id === 'squid' || id === 'shrimp' ? INVERTEBRATE_MODEL_BASE : FISH_MODEL_BASE;
     var name = card.getAttribute('data-name') || '';
     var note = card.getAttribute('data-note') || '';
     nameEl.textContent = name;
     noteEl.textContent = note;
-    viewer.innerHTML = '<model-viewer src="' + FISH_MODEL_BASE + id + '_lo.glb"' +
-      ' poster="' + FISH_MODEL_BASE + id + '_cover.webp"' +
+    viewer.innerHTML = '<model-viewer src="' + modelBase + id + '_lo.glb"' +
+      ' poster="' + modelBase + id + '_cover.webp"' +
       ' alt="' + name + ' 3D" camera-controls auto-rotate auto-rotate-delay="1000" rotation-per-second="20deg"' +
       ' field-of-view="30deg" shadow-intensity="0.5" exposure="1"></model-viewer>';
     modal.hidden = false;
