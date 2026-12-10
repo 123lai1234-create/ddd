@@ -43,9 +43,14 @@ const {
 } = Astro.props;
 
 const ogImageUrl = ogImage
-    // 動態 /og endpoint 在 prebuilt deploy 下指向 catchall Node function 一直 404，
-    // 改用靜態 /og-image.svg（含 chibi）當 fallback。需要客製 og 的頁面可傳 ogImage prop 覆寫。
-    ?? `${SITE}/og-image.svg`;
+    // 社群平台的 og:image 不支援 SVG；預設使用 1200×630 PNG。
+    // 需要客製 og 的頁面仍可傳 ogImage prop 覆寫（例如歌曲頁的 JPG 分享圖）。
+    ?? `${SITE}/og-default.png`;
+const ogImageType = ogImageUrl.toLowerCase().includes('.jpg') || ogImageUrl.toLowerCase().includes('.jpeg')
+    ? 'image/jpeg'
+    : ogImageUrl.toLowerCase().includes('.webp')
+      ? 'image/webp'
+      : 'image/png';
 
 // Canonical: strip query strings & hash, force trailing-slash consistency via Astro.site.
 const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? SITE).toString();
@@ -216,6 +221,9 @@ const personSchema = {
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:type" content={ogImageType} />
+    {!ogImage && <meta property="og:image:width" content="1200" />}
+    {!ogImage && <meta property="og:image:height" content="630" />}
         <meta name="twitter:image" content={ogImageUrl} />
         <meta property="og:url" content={canonicalURL} />
         <meta property="og:site_name" content="不說 Portfolio" />
