@@ -62,3 +62,20 @@ jobs:
             -H "Content-Type: application/json" \
             -H "X-Sync-Secret: $SYNC_SECRET" \
             --data '{"query":"tax_name(\"Homo sapiens\") AND library_strategy=\"RNA-Seq\"","limit":6}'
+
+  # 台股跑馬燈新聞（knowledge_library）每日重抓。搭 18:20 UTC 班次，台北 02:20
+  # 執行，早上 08:00 簡報前新聞就是新的。端點打 Vercel catchall 不打 Render：
+  # 2026-12-10 實測 Render 的 /admin/load/macro_news 雖回 HTTP 200，但 body 是
+  # ok:false（duplicate key 寫入失敗、無 inserted）；Vercel 同端點實測
+  # ok:true、fetched 691、inserted 254。端點失敗時 HTTP 仍是 200，
+  # 所以除了印出回應，還要 grep "ok":true 才算成功，不要吞錯。
+  news-sync:
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '20 18 * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Trigger macro news load
+        run: |
+          resp=$(curl -sS --max-time 900 'https://donttalk.vercel.app/api/admin/load/macro_news')
+          echo "$resp" | head -c 2000
+          echo "$resp" | grep -q '"ok":true'
