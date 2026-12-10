@@ -35,6 +35,42 @@
             return resolvedApiBase;
         }
 
+        // The stats need multi-segment /api/* endpoints. The shared resolver
+        // prefers donttalk.vercel.app (its /api/healthz answers ok), but
+        // Vercel's catch-all cannot serve /api/sequences/summary (platform
+        // 404), and /healthz there 308s to an HTML page - so a base that only
+        // passes the health probe still leaves the stats at "—". Verify each
+        // candidate with a real summary call (plus a JSON shape check, since
+        // pages.dev answers unknown /api/* paths with HTML 200) and use the
+        // first one that actually serves the summaries.
+        const candidates = [];
+        const pushCandidate = (value) => {
+            const normalized = typeof value === 'string' ? value.trim().replace(/\/+$/, '') : '';
+            if (normalized && !candidates.includes(normalized)) {
+                candidates.push(normalized);
+            }
+        };
+        (Array.isArray(window.APP_CONFIG?.API_CANDIDATES) ? window.APP_CONFIG.API_CANDIDATES : []).forEach(pushCandidate);
+        if (typeof appConfigUtils?.deriveApiCandidates === 'function') {
+            appConfigUtils.deriveApiCandidates({ cacheKey: 'works' }).forEach(pushCandidate);
+        }
+        pushCandidate(configuredApiBase);
+        for (const base of candidates) {
+            try {
+                const probe = await fetch(`${base}/api/sequences/summary`, { signal: AbortSignal.timeout(15000) });
+                if (!probe.ok) {
+                    continue;
+                }
+                const data = await probe.json().catch(() => null);
+                if (data && typeof data === 'object' && ('proteinCount' in data || 'protein_count' in data)) {
+                    resolvedApiBase = base;
+                    return base;
+                }
+            } catch {
+                // Try the next candidate.
+            }
+        }
+
         if (typeof appConfigUtils?.resolveApiBase === 'function') {
             resolvedApiBase = await appConfigUtils.resolveApiBase({ cacheKey: 'works' });
             return resolvedApiBase;
@@ -50,7 +86,7 @@
             throw new Error('API unavailable');
         }
 
-        const response = await fetch(apiBase + path, { signal: AbortSignal.timeout(9000) });
+        const response = await fetch(apiBase + path, { signal: AbortSignal.timeout(15000) });
         if (!response.ok) {
             throw new Error(`HTTP ${response.status}`);
         }
@@ -72,9 +108,12 @@
                 apiGet('/api/inquiries/stats')
             ]);
 
-            const seqTotal = (seqSummary.protein_count || 0) + (seqSummary.gene_count || 0);
-            const knowTotal = (knowSummary.protein_annotation_count || 0) + (knowSummary.literature_count || 0);
-            const inquiryTotal = inquiryStats.total || inquiryStats.count || 0;
+            // The API returns camelCase keys (proteinCount, geneCount,
+            // proteinAnnotationCount, literatureCount, totalInquiries);
+            // keep snake_case as a fallback for older responses.
+            const seqTotal = (seqSummary.proteinCount ?? seqSummary.protein_count ?? 0) + (seqSummary.geneCount ?? seqSummary.gene_count ?? 0);
+            const knowTotal = (knowSummary.proteinAnnotationCount ?? knowSummary.protein_annotation_count ?? 0) + (knowSummary.literatureCount ?? knowSummary.literature_count ?? 0);
+            const inquiryTotal = inquiryStats.totalInquiries ?? inquiryStats.total ?? inquiryStats.count ?? 0;
 
             document.getElementById('lsSeq').textContent = seqTotal.toLocaleString();
             document.getElementById('lsKnow').textContent = knowTotal.toLocaleString();
