@@ -50,6 +50,7 @@
 //   禁閉逃殺 Lockdown Survival 成績榜。純前端遊戲的「成績層」→ Neon game_scores 表。
 //   同源 /api/game/* 呼叫，所以沒有 CORS 問題；前端上傳失敗會靜默退回 localStorage)
 // 2026-12-10 v25 marker (flyProxyHandler: Fly 轉發代理，作品頁即時統計走 Vercel 轉發繞過 fly.dev CORS；路由見 vercel.json rewrites)
+// 2026-12-10 v26 marker (watchlistQuotes: 自選股最新價批次查詢，stock-app 左側清單用)
 
 // ImageResponse (@vercel/og) + react imports retired 2026-10: Vercel Edge Function
 // sandbox disallows them, and og image endpoint (GET /api/og) is no longer
@@ -405,6 +406,46 @@ async function flyProxyHandler(request, pathArg) {
     });
   } catch {
     return json({ ok: false, error: 'upstream unavailable' }, { status: 502 });
+  }
+}
+
+// 2026-12-10：自選股最新價批次查詢（stock-app 左側清單用）。
+// 以前只有點開的股票才填價，其餘永遠「-」；改由這支一次回全部最新收盤價。
+// ?codes=2330,2454,...（最多 200 檔），回 { ok, quotes: {code: {close, prev, date}} }。
+// close = 最新收盤價，prev = 前一交易日收盤（供漲跌著色），date = 最新交易日。
+async function watchlistQuotes(request) {
+  const u = urlOf(request);
+  const codes = String(u.searchParams.get('codes') || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter((s) => /^[0-9]{4,6}[A-Z]?$/.test(s))
+    .slice(0, 200);
+  if (!codes.length) return json({ ok: false, error: 'missing codes' }, { status: 400 });
+  const placeholders = codes.map((_, i) => '$' + (i + 1)).join(',');
+  try {
+    const { rows } = await q(
+      `SELECT symbol, close_price, trade_date FROM (
+         SELECT symbol, close_price, trade_date,
+           ROW_NUMBER() OVER (PARTITION BY symbol ORDER BY trade_date DESC) AS rn
+         FROM (
+           SELECT DISTINCT ON (symbol, trade_date) symbol, close_price, trade_date
+           FROM market_price_bars
+           WHERE symbol IN (${placeholders}) AND asset_type IN ('stock', 'etf') AND market IN ('TWSE', 'TPEx') AND close_price > 0
+           ORDER BY symbol, trade_date DESC, (source_name = 'twse_STOCK_DAY_ALL') DESC, fetched_at DESC NULLS LAST
+         ) d
+       ) t WHERE rn <= 2 ORDER BY symbol, trade_date DESC`,
+      codes
+    );
+    const quotes = {};
+    for (const r of rows) {
+      const code = r.symbol;
+      const close = Number(r.close_price);
+      if (!quotes[code]) quotes[code] = { close, prev: null, date: String(r.trade_date).slice(0, 10) };
+      else if (quotes[code].prev == null) quotes[code].prev = close;
+    }
+    return json({ ok: true, quotes });
+  } catch {
+    return json({ ok: false, error: 'db unavailable' }, { status: 503 });
   }
 }
 
@@ -10289,6 +10330,7 @@ const TABLE = [
   ["GET",  /^\/healthz\/?$/,                healthz],
   ["GET",  /^\/fly-proxy\/?$/,              flyProxyHandler],
   ["GET",  /^\/(sequences\/summary|knowledge\/summary|inquiries\/stats)\/?$/, flyProxyHandler],
+  ["GET",  /^\/watchlist_quotes\/?$/,         watchlistQuotes],
   ["POST", /^\/chat\/?$/,                   chatHandler],
   // 2026-09-02 v4: /og 從 og.jsx 內聯到 catchall，修正走 catchall 卻 404
   ["GET",  /^\/og\/?$/,                     ogHandler],

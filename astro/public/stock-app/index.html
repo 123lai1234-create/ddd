@@ -9,7 +9,7 @@
     var originalFetch = window.fetch;
     var vercel = 'https://donttalk.vercel.app';
     var render = 'https://donttalk-catchall.onrender.com';
-    var vercelRoutes = /^\/api\/(?:market_gaps|macro_news|stock_industry|markers\/record|stock\/[a-z0-9]+(?:\/(?:events|etf_membership|intro))?|(?:strategy_signals|margin_burst|institutional|conference|financial)\/[a-z0-9]+)\/?$/i;
+    var vercelRoutes = /^\/api\/(?:market_gaps|macro_news|watchlist_quotes|stock_industry|markers\/record|stock\/[a-z0-9]+(?:\/(?:events|etf_membership|intro))?|(?:strategy_signals|margin_burst|institutional|conference|financial)\/[a-z0-9]+)\/?$/i;
     window.fetch = function(resource, init){
       if (typeof resource === 'string' && resource.startsWith('/api/')) {
         var url = new URL(resource, location.origin);
@@ -3168,10 +3168,45 @@ function loadStockList() {
         renderStockList();
       }
       loadIndustryMap();
+      // ★ 2026-12-10：自選股最新價一次抓回來填上（以前只有點開的股票才有價）
+      refreshWatchlistPrices();
     })
     .catch(function(){
       document.getElementById("stockList").innerHTML='<div class="loading-text">載入失敗</div>';
     });
+}
+
+// ══════════════════════════════════════════
+// 自選股最新價批次更新（2026-12-10）
+// 以前價格只在點開個股時才填（loadStock 內），清單上其餘股票永遠顯示「-」。
+// 改由後端 /api/watchlist_quotes 一次回全部最新收盤價＋前一日收盤（漲跌著色）。
+// 抓到的價先放快取，renderStockList 每次重建 DOM 後都從快取套用（不再重打）。
+// ══════════════════════════════════════════
+var _watchlistQuotes = null;        // {code: {close, prev, date}}
+var _watchlistQuotesLoading = false;
+function applyWatchlistPrices() {
+  if (!_watchlistQuotes) return;
+  for (var code in _watchlistQuotes) {
+    var q = _watchlistQuotes[code];
+    var el = document.getElementById("price-" + code);
+    if (!el || q == null || q.close == null) continue;
+    el.textContent = q.close;
+    if (q.prev != null) {
+      el.style.color = q.close >= q.prev ? "var(--red)" : "var(--green)";
+    }
+  }
+}
+function refreshWatchlistPrices() {
+  if (_watchlistQuotesLoading || !stockListData.length) return;
+  _watchlistQuotesLoading = true;
+  var codes = stockListData.map(function(s){ return s.code; }).filter(Boolean);
+  fetch("/api/watchlist_quotes?codes=" + encodeURIComponent(codes.join(",")))
+    .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(function(d){
+      if (d && d.quotes) { _watchlistQuotes = d.quotes; applyWatchlistPrices(); }
+    })
+    .catch(function(e){ console.warn("[watchlist_quotes] load fail", e); })
+    .finally(function(){ _watchlistQuotesLoading = false; });
 }
 
   // ── 產業篩選狀態（localStorage 持久化於此裝置）──
@@ -3256,6 +3291,8 @@ function loadStockList() {
       var si = document.getElementById("searchInput");
       if (si && si.value && typeof filterStocks === "function") filterStocks();
     } catch(e){}
+    // 重建 DOM 後從快取套用自選股最新價（抓價只在 loadStockList 後打一次）
+    applyWatchlistPrices();
   }
 
 // ══════════════════════════════════════════
@@ -8162,7 +8199,8 @@ function showTradeDetail() {
     var urlParams = new URLSearchParams(window.location.search);
     var codeFromUrl = urlParams.get("code");
 
-    setTimeout(function(){
+    // ★ 2026-12-10：拿掉 500ms 人工等待，載入後直接開預設股票（loadStock 不依賴清單）
+    (function(){
       if (codeFromUrl) {
         var targetCode = codeFromUrl.toUpperCase();
         var tryLoad = function(retry) {
@@ -8182,7 +8220,7 @@ function showTradeDetail() {
       // ★ 頁面載入後自動啟動盤中監控
       autoStartIntradayMonitor();
 
-    }, 500);
+    })();
   });
 
 
