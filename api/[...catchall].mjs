@@ -10371,6 +10371,7 @@ const TABLE = [
   ["GET",  /^\/(sequences\/summary|knowledge\/summary|inquiries\/stats)\/?$/, flyProxyHandler],
   ["GET",  /^\/watchlist_quotes\/?$/,         watchlistQuotes],
   ["GET",  /^\/market-bars\/?$/,              marketBars],
+  ["GET",  /^\/market\/bars\/?$/,              marketBars],
   ["POST", /^\/chat\/?$/,                   chatHandler],
   // 2026-09-02 v4: /og 從 og.jsx 內聯到 catchall，修正走 catchall 卻 404
   ["GET",  /^\/og\/?$/,                     ogHandler],
