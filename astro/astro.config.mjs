@@ -5,7 +5,7 @@ import ollamaChatIntegration from './dev/ollama-chat.mjs';
 import ragIntegration from './dev/rag-search.mjs';
 
 export default defineConfig({
-    site: 'https://donttalk.vercel.app',
+    site: 'https://donttalk.pages.dev',
     integrations: [
         react(),
         ollamaChatIntegration(),

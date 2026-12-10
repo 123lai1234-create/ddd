@@ -135,7 +135,7 @@
 
     // ── SEO: canonical URL + JSON-LD structured data ──
     (function injectSEO() {
-        var base = 'https://donttalk.vercel.app/';
+        var base = 'https://donttalk.pages.dev/';
         var page = location.pathname.split('/').pop() || '';
         // Canonical
         var canon = document.createElement('link');

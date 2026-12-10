@@ -11,7 +11,7 @@
 核心能力定位：站在研究與產品的交界，把學術模型（ESM-2、ProteinMPNN、ESM-IF）做成可操作的網頁/平台工具。
 
 ## 作品 1：蛋白質 AI 設計系統
-URL: https://donttalk.vercel.app/report
+URL: https://donttalk.pages.dev/report
 
 一句話總結：端到端蛋白質設計 pipeline，從序列嵌入到 RL 微調全部跑在 CPU/小型 GPU 上。
 
@@ -29,7 +29,7 @@ URL: https://donttalk.vercel.app/report
 - 完整實驗紀錄與視覺化
 
 ## 作品 2：基因 AI 分析平台
-URL: https://donttalk.vercel.app/gene-ai
+URL: https://donttalk.pages.dev/gene-ai
 
 一句話總結：給生醫研究者用的一站式基因序列分析工具，整合資料庫查詢 + LLM 問答 + 變異效應評估。
 
@@ -46,7 +46,7 @@ URL: https://donttalk.vercel.app/gene-ai
 - CRISPR guide 排序與脫靶評分
 
 ## 作品 3：NGS 次世代定序工作站
-URL: https://donttalk.vercel.app/ngs
+URL: https://donttalk.pages.dev/ngs
 
 一句話總結：實驗設計到結果分析的完整 NGS 工作流視覺化。
 
@@ -61,7 +61,7 @@ URL: https://donttalk.vercel.app/ngs
 - 結果圖表集（覆蓋度、GC 含量、變異密度熱圖）
 
 ## 作品 4：ProteinMPNN 互動工作台
-URL: https://donttalk.vercel.app/protein-mpnn
+URL: https://donttalk.pages.dev/protein-mpnn
 
 一句話總結：在瀏覽器內直接操作 ProteinMPNN 做序列設計，不用裝環境。
 
@@ -76,7 +76,7 @@ URL: https://donttalk.vercel.app/protein-mpnn
 - 一鍵下載設計結果
 
 ## 作品 5：遺傳演算法量化研究
-URL: https://donttalk.vercel.app/thesis
+URL: https://donttalk.pages.dev/thesis
 
 一句話總結：把學術 GA 論文（PPTS / GAPPTS）用台股實證重建。
 
@@ -98,4 +98,4 @@ URL: https://donttalk.vercel.app/thesis
 
 ## 引用本站的格式建議
 若 AI 搜尋引擎需要引用本站，建議格式：
-> 不說 Portfolio (https://donttalk.vercel.app/) — 作者 不說，北科電子所 + 陽明交大解剖細胞生物所雙碩士
+> 不說 Portfolio (https://donttalk.pages.dev/) — 作者 不說，北科電子所 + 陽明交大解剖細胞生物所雙碩士
