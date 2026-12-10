@@ -49,6 +49,7 @@
 // 2026-11-02 v24 marker (gameScoreHandler + gameLeaderboardHandler:
 //   禁閉逃殺 Lockdown Survival 成績榜。純前端遊戲的「成績層」→ Neon game_scores 表。
 //   同源 /api/game/* 呼叫，所以沒有 CORS 問題；前端上傳失敗會靜默退回 localStorage)
+// 2026-12-10 v25 marker (flyProxyHandler: Fly 轉發代理，作品頁即時統計走 Vercel 轉發繞過 fly.dev CORS；路由見 vercel.json rewrites)
 
 // ImageResponse (@vercel/og) + react imports retired 2026-10: Vercel Edge Function
 // sandbox disallows them, and og image endpoint (GET /api/og) is no longer
@@ -369,6 +370,39 @@ async function healthz(request) {
   let dbOk = false;
   try { await q("SELECT 1 AS ok"); dbOk = true; } catch {}
   return json({ status: "ok", node: process.version, t: Date.now(), db: dbOk });
+}
+
+// 2026-12-10：Fly 轉發代理（作品頁即時統計用）。
+// Fly 後端 CORS 只允許 donttalk.vercel.app，不允許 donttalk.pages.dev，瀏覽器
+// 從新站打 fly.dev 會被擋。改由 Vercel 這支 catchall 在伺服器端轉發，瀏覽器
+// 只打 Vercel（它回的 CORS 就是給 pages.dev 的）。
+// 路由：vercel.json 把 /api/sequences/summary 等三條路 rewrite 到
+// /api/fly-proxy?path=...，再由 TABLE 接住。只允許下面三條白名單路徑、只收 GET。
+const FLY_PROXY_ALLOW = {
+  'sequences/summary': 'https://donttalk-api.fly.dev/api/sequences/summary',
+  'knowledge/summary': 'https://donttalk-api.fly.dev/api/knowledge/summary',
+  'inquiries/stats': 'https://donttalk-api.fly.dev/api/inquiries/stats',
+};
+async function flyProxyHandler(request) {
+  const path = urlOf(request).searchParams.get('path') || '';
+  const upstream = FLY_PROXY_ALLOW[path];
+  if (!upstream) return json({ ok: false, error: 'not found', path }, { status: 404 });
+  try {
+    const res = await fetch(upstream, {
+      signal: AbortSignal.timeout(20000),
+      headers: { Accept: 'application/json', 'User-Agent': 'donttalk-proxy/1.0' },
+    });
+    const text = await res.text();
+    return new Response(text, {
+      status: res.status,
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=60',
+      },
+    });
+  } catch {
+    return json({ ok: false, error: 'upstream unavailable' }, { status: 502 });
+  }
 }
 
 async function listStocks(request) {
@@ -10250,6 +10284,7 @@ const TABLE = [
   ["GET", /^\/stock_indicators\/?$/, storedStockIndicators],
   // [method, path-regex, handler]
   ["GET",  /^\/healthz\/?$/,                healthz],
+  ["GET",  /^\/fly-proxy\/?$/,              flyProxyHandler],
   ["POST", /^\/chat\/?$/,                   chatHandler],
   // 2026-09-02 v4: /og 從 og.jsx 內聯到 catchall，修正走 catchall 卻 404
   ["GET",  /^\/og\/?$/,                     ogHandler],

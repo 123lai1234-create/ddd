@@ -56,6 +56,9 @@
                     {"source":"/api/stock/:ticker","destination":"/api/stock?routeTicker=:ticker"},
                     {"source":"/api/markers/record","destination":"/api/markers-record"},
                     {"source":"/api/intraday_scan/status","destination":"/api/intraday_status"},
+                    {"source":"/api/sequences/summary","destination":"/api/fly-proxy?path=sequences/summary"},
+                    {"source":"/api/knowledge/summary","destination":"/api/fly-proxy?path=knowledge/summary"},
+                    {"source":"/api/inquiries/stats","destination":"/api/fly-proxy?path=inquiries/stats"},
                     {
                         "source":  "/chat-service",
                         "destination":  "https://donttalk-chat-bot.onrender.com/chat"
