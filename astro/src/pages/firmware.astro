@@ -81,9 +81,19 @@ const labPosition = navIndex < 0 ? 0 : navIndex + nav.length;
 >
     <Fragment set:html={bodyHtml.slice(0, labPosition)} />
     <div class="firmware-jumps" role="navigation" aria-label="韌體實驗">
+        <a href="#nano130-circuit-lab">NANO130 開發板電路模擬</a>
         <a href="#browser-mcu-lab">Wokwi 韌體實驗</a>
         <a href="#fw-sim">TFT 更新模擬</a>
     </div>
+    <section class="firmware-lab" id="nano130-circuit-lab" aria-labelledby="nano130-circuit-title">
+        <h2 id="nano130-circuit-title">NANO130 開發板電路模擬</h2>
+        <p>選擇燈環、溫濕度、人體感應或自動照明範例，也可以新增元件並自行接線。</p>
+        <p class="firmware-lab-links">
+            <a href="/nano130-lab/">開啟完整電路工作區</a>
+            <a href="/nano130-lab/peripherals.html">瀏覽 26 項周邊實驗</a>
+        </p>
+        <iframe src="/nano130-lab/" title="NANO130 開發板電路模擬工作區" loading="lazy"></iframe>
+    </section>
     <section class="firmware-lab" id="browser-mcu-lab" aria-labelledby="browser-mcu-title">
         <h2 id="browser-mcu-title">動手跑韌體（{experimentCount} 項）</h2>
         <div class="firmware-boards" role="navigation" aria-label="Wokwi 開發板專案">
