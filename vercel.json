@@ -58,6 +58,12 @@
                     {"source":"/api/intraday_scan/status","destination":"/api/intraday_status"},
                     {"source":"/api/sequences/summary","destination":"/api/fly-proxy?path=sequences/summary"},
                     {"source":"/api/knowledge/summary","destination":"/api/fly-proxy?path=knowledge/summary"},
+                    {"source":"/api/sequences","destination":"/api/fly-proxy?path=sequences"},
+                    {"source":"/api/sequences/search","destination":"/api/fly-proxy?path=sequences/search"},
+                    {"source":"/api/sequencing-runs","destination":"/api/fly-proxy?path=sequencing-runs"},
+                    {"source":"/api/sequencing-runs/summary","destination":"/api/fly-proxy?path=sequencing-runs/summary"},
+                    {"source":"/api/knowledge","destination":"/api/fly-proxy?path=knowledge"},
+                    {"source":"/api/rag/documents","destination":"/api/fly-proxy?path=rag/documents"},
                     {"source":"/api/inquiries/stats","destination":"/api/fly-proxy?path=inquiries/stats"},
                     {"source":"/api/market/bars","destination":"/api/market-bars"},
                     {"source":"/api/market/summary","destination":"/api/fly-proxy?path=market/summary"},
@@ -73,6 +79,10 @@
                     {
                         "source": "/api/admin/load/institutional",
                         "destination": "/api/admin-load-institutional"
+                    },
+                    {
+                        "source": "/api/admin/load/gene_data",
+                        "destination": "/api/admin-load-gene-data"
                     },
                     {
                         "source": "/api/admin/load/macro_news",

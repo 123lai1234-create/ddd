@@ -389,6 +389,15 @@ const FLY_PROXY_ALLOW = {
 const FLY_PROXY_DYNAMIC = {
   'market/summary': { upstream: 'https://donttalk-api.fly.dev/api/market/summary', params: [] },
   'market/instruments': { upstream: 'https://donttalk-api.fly.dev/api/market/instruments', params: ['limit', 'asset_type', 'query'] },
+  // 2026-12-10 v28: 基因頁（/gene-ai）清單、搜尋、runs 與 RAG 文件也走 Fly 轉發
+  // （fly.dev 有實作，但 CORS 只允許 vercel.app，pages.dev 瀏覽器直打被擋；
+  //  sequences/summary 與 knowledge/summary 已在 FLY_PROXY_ALLOW，這裡補其餘路徑）。
+  'sequences': { upstream: 'https://donttalk-api.fly.dev/api/sequences', params: ['sequence_type', 'limit', 'cursor'] },
+  'sequences/search': { upstream: 'https://donttalk-api.fly.dev/api/sequences/search', params: ['q', 'limit'] },
+  'sequencing-runs': { upstream: 'https://donttalk-api.fly.dev/api/sequencing-runs', params: ['query', 'limit', 'cursor'] },
+  'sequencing-runs/summary': { upstream: 'https://donttalk-api.fly.dev/api/sequencing-runs/summary', params: [] },
+  'knowledge': { upstream: 'https://donttalk-api.fly.dev/api/knowledge', params: ['record_type', 'source_name', 'query', 'limit', 'cursor'] },
+  'rag/documents': { upstream: 'https://donttalk-api.fly.dev/api/rag/documents', params: ['query', 'record_type', 'include_sequences', 'limit', 'chunk_size', 'chunk_overlap'] },
 };
 async function flyProxyHandler(request, pathArg) {
   // Vercel rewrite 送進 catchall 時，function 看到的是原始路徑（例如
@@ -6601,6 +6610,317 @@ async function loadMacroNews(request) {
   return json({ ok: true, source: "loader", fetched: totalFetched, inserted, results: all });
 }
 
+// ── loadGeneData: UniProt / Ensembl / PubMed / ENA → sequence_library /
+// knowledge_library / sequencing_run_library ──
+// 2026-12-10：/gene-ai 頁的後端（fly.dev）這三張表是空的。fly 的 sync
+// 端點需要 SYNC_SECRET（GitHub secret 根本沒設定，排程 bio-sync 每次
+// 401 失敗）、upsert-one 寫入回 500，後端又因 Fly 帳單無法重新部署。
+// 改比照 loadMacroNews：由 catchall 直接抓公開來源寫進同一顆 Neon DB
+// （fly 的讀取端點讀的就是這顆），欄位對齊 site_api/schemas.py 的 DDL。
+// 去重採 SELECT 既有鍵 → 只 INSERT 新列，不依賴 UNIQUE 約束是否存在。
+async function geneFetch(url, timeoutMs = 20000) {
+  const ctrl = new AbortController();
+  const tid = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const r = await fetch(url, {
+      headers: { "User-Agent": "Mozilla/5.0 (compatible: donttalk-gene-loader/1.0)", Accept: "application/json, text/plain, */*" },
+      signal: ctrl.signal,
+    });
+    if (!r.ok) throw new Error(`HTTP ${r.status} for ${url.split("?")[0]}`);
+    return r;
+  } finally {
+    clearTimeout(tid);
+  }
+}
+async function geneFetchJson(url, timeoutMs) {
+  const r = await geneFetch(url, timeoutMs);
+  return r.json();
+}
+async function loadGeneSequences() {
+  const rows = [];
+  const up = await geneFetchJson(
+    "https://rest.uniprot.org/uniprotkb/search?query=" +
+      encodeURIComponent("kinase") +
+      "+AND+taxonomy_id:9606&format=json&size=8&fields=accession,protein_name,organism_name,sequence,gene_names"
+  );
+  for (const item of up?.results || []) {
+    const acc = item.primaryAccession || "";
+    const seq = item.sequence?.value || "";
+    if (!acc || !seq) continue;
+    const name =
+      item.proteinDescription?.recommendedName?.fullName?.value ||
+      item.proteinDescription?.submittedName?.[0]?.fullName?.value ||
+      acc;
+    const gene = item.genes?.[0]?.geneName?.value || "";
+    rows.push({
+      sequence_type: "protein",
+      source_name: "UniProt",
+      source_id: acc,
+      query_term: "kinase",
+      display_name: name + (gene ? ` (${gene})` : ""),
+      organism: item.organism?.scientificName || "Homo sapiens",
+      sequence: seq,
+      description: name,
+      record_url: `https://www.uniprot.org/uniprotkb/${acc}/entry`,
+    });
+  }
+  for (const sym of ["TP53", "BRCA1", "EGFR", "APOE"]) {
+    try {
+      const g = await geneFetchJson(
+        `https://rest.ensembl.org/lookup/symbol/homo_sapiens/${encodeURIComponent(sym)}?content-type=application/json`
+      );
+      if (!g?.id) continue;
+      const seqResp = await geneFetch(
+        `https://rest.ensembl.org/sequence/id/${g.id}?content-type=text/plain`,
+        30000
+      );
+      const seq = (await seqResp.text()).replace(/\s+/g, "");
+      if (!seq) continue;
+      rows.push({
+        sequence_type: "gene",
+        source_name: "Ensembl",
+        source_id: g.id,
+        query_term: sym,
+        display_name: g.display_name || sym,
+        organism: "Homo sapiens",
+        sequence: seq,
+        description: String(g.description || "").replace(/\s*\[.*?\]$/, ""),
+        record_url: `https://www.ensembl.org/Homo_sapiens/Gene/Summary?g=${g.id}`,
+      });
+    } catch (e) {
+      // skip this symbol, keep the rest
+    }
+    await new Promise((res) => setTimeout(res, 250));
+  }
+  if (!rows.length) return { ok: true, fetched: 0, inserted: 0 };
+  const keys = rows.map((r) => `${r.sequence_type}${r.source_name}${r.source_id}`);
+  const existingRes = await q(
+    `SELECT sequence_type, source_name, source_id FROM sequence_library
+     WHERE (sequence_type, source_name, source_id) IN (
+       SELECT * FROM unnest($1::text[], $2::text[], $3::text[])
+     )`,
+    [rows.map((r) => r.sequence_type), rows.map((r) => r.source_name), rows.map((r) => r.source_id)]
+  );
+  const existingRows = existingRes?.rows || existingRes || [];
+  const existingSet = new Set(
+    existingRows.map((r) => `${r.sequence_type}${r.source_name}${r.source_id}`)
+  );
+  let inserted = 0;
+  for (const r of rows) {
+    if (existingSet.has(`${r.sequence_type}${r.source_name}${r.source_id}`)) continue;
+    await q(
+      `INSERT INTO sequence_library
+         (sequence_type, source_name, source_id, query_term, display_name, organism,
+          sequence, sequence_length, description, record_url)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+      [r.sequence_type, r.source_name, r.source_id, r.query_term, r.display_name,
+       r.organism, r.sequence, r.sequence.length, r.description, r.record_url]
+    );
+    inserted++;
+  }
+  return { ok: true, fetched: rows.length, inserted };
+}
+async function loadGeneKnowledge() {
+  const rows = [];
+  const up = await geneFetchJson(
+    "https://rest.uniprot.org/uniprotkb/search?query=" +
+      encodeURIComponent("kinase") +
+      "+AND+taxonomy_id:9606&format=json&size=4&fields=accession,protein_name,organism_name,cc_function,keyword"
+  );
+  for (const item of up?.results || []) {
+    const acc = item.primaryAccession || "";
+    if (!acc) continue;
+    const name =
+      item.proteinDescription?.recommendedName?.fullName?.value ||
+      item.proteinDescription?.submittedName?.[0]?.fullName?.value ||
+      acc;
+    const funcComment = (item.comments || []).find((c) => c.commentType === "FUNCTION");
+    const summary = funcComment?.texts?.[0]?.value || `${name} — UniProt ${acc}.`;
+    const keywords = (item.keywords || []).map((k) => k.name).filter(Boolean).slice(0, 8).join(",");
+    rows.push({
+      record_type: "protein_annotation",
+      source_name: "UniProt",
+      source_id: acc,
+      query_term: "kinase",
+      title: String(name).slice(0, 500),
+      organism: item.organism?.scientificName || "Homo sapiens",
+      summary_text: summary,
+      content_text: summary,
+      keywords,
+      record_url: `https://www.uniprot.org/uniprotkb/${acc}/entry`,
+      published_at: "",
+    });
+  }
+  // PubMed: esearch → efetch abstracts
+  const es = await geneFetchJson(
+    "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=" +
+      encodeURIComponent("kinase AND cancer") +
+      "&retmax=4&retmode=json"
+  );
+  const ids = es?.esearchresult?.idlist || [];
+  if (ids.length) {
+    const ef = await geneFetch(
+      `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=${ids.join(",")}&retmode=xml`,
+      30000
+    );
+    const xml = await ef.text();
+    const artRe = /<PubmedArticle>([\s\S]*?)<\/PubmedArticle>/g;
+    let m;
+    while ((m = artRe.exec(xml)) !== null) {
+      const block = m[1];
+      const pick = (re) => (block.match(re) || [])[1]?.replace(/<[^>]+>/g, "").trim() || "";
+      const pmid = pick(/<PMID[^>]*>([^<]+)<\/PMID>/);
+      const title = pick(/<ArticleTitle>([\s\S]*?)<\/ArticleTitle>/);
+      if (!pmid || !title) continue;
+      const absParts = [];
+      const absRe = /<AbstractText[^>]*>([\s\S]*?)<\/AbstractText>/g;
+      let am;
+      while ((am = absRe.exec(block)) !== null) {
+        absParts.push(am[1].replace(/<[^>]+>/g, "").trim());
+      }
+      const abstract = absParts.filter(Boolean).join(" ");
+      const year =
+        pick(/<PubDate>[\s\S]*?<Year>(\d{4})<\/Year>/) ||
+        pick(/<ArticleDate[^>]*>[\s\S]*?<Year>(\d{4})<\/Year>/);
+      const journal = pick(/<Title>([^<]+)<\/Title>/);
+      rows.push({
+        record_type: "literature",
+        source_name: "PubMed",
+        source_id: pmid,
+        query_term: "kinase AND cancer",
+        title: title.slice(0, 500),
+        organism: "",
+        summary_text: (abstract || title).slice(0, 2000),
+        content_text: abstract || title,
+        keywords: "",
+        record_url: `https://pubmed.ncbi.nlm.nih.gov/${pmid}/`,
+        published_at: year || "",
+        _journal: journal,
+      });
+    }
+  }
+  if (!rows.length) return { ok: true, fetched: 0, inserted: 0 };
+  const existingRes = await q(
+    `SELECT record_type, source_name, source_id FROM knowledge_library
+     WHERE (record_type, source_name, source_id) IN (
+       SELECT * FROM unnest($1::text[], $2::text[], $3::text[])
+     )`,
+    [rows.map((r) => r.record_type), rows.map((r) => r.source_name), rows.map((r) => r.source_id)]
+  );
+  const existingRows = existingRes?.rows || existingRes || [];
+  const existingSet = new Set(
+    existingRows.map((r) => `${r.record_type}${r.source_name}${r.source_id}`)
+  );
+  let inserted = 0;
+  for (const r of rows) {
+    if (existingSet.has(`${r.record_type}${r.source_name}${r.source_id}`)) continue;
+    await q(
+      `INSERT INTO knowledge_library
+         (record_type, source_name, source_id, query_term, title, organism,
+          summary_text, content_text, keywords, record_url, published_at, raw_payload)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, '')`,
+      [r.record_type, r.source_name, r.source_id, r.query_term, r.title, r.organism,
+       r.summary_text, r.content_text, r.keywords, r.record_url, r.published_at]
+    );
+    inserted++;
+  }
+  return { ok: true, fetched: rows.length, inserted };
+}
+async function loadGeneRuns() {
+  const query = 'tax_name("Homo sapiens") AND library_strategy="RNA-Seq"';
+  const fields = [
+    "run_accession", "study_accession", "experiment_accession", "sample_accession",
+    "scientific_name", "library_strategy", "library_source", "library_layout",
+    "instrument_platform", "instrument_model", "read_count", "base_count",
+    "fastq_bytes", "first_public", "fastq_ftp",
+  ].join(",");
+  const url =
+    "https://www.ebi.ac.uk/ena/portal/api/search?result=read_run&query=" +
+    encodeURIComponent(query) +
+    `&fields=${encodeURIComponent(fields)}&format=json&limit=6`;
+  const payload = await geneFetchJson(url, 30000);
+  const rows = [];
+  for (const item of payload || []) {
+    const runAcc = String(item.run_accession || "").trim();
+    if (!runAcc) continue;
+    let ftp = String(item.fastq_ftp || "").trim();
+    if (ftp) {
+      const first = ftp.split(";")[0].trim();
+      ftp = first ? (first.startsWith("ftp://") ? first : `ftp://${first}`) : "";
+    }
+    const intOrNull = (v) => {
+      const n = Number(v);
+      return Number.isFinite(n) && v !== "" && v != null ? Math.trunc(n) : null;
+    };
+    rows.push({
+      source_name: "ENA",
+      source_id: runAcc,
+      query_term: query,
+      study_accession: String(item.study_accession || "").trim(),
+      experiment_accession: String(item.experiment_accession || "").trim(),
+      sample_accession: String(item.sample_accession || "").trim(),
+      organism: String(item.scientific_name || "Unknown organism").trim(),
+      library_strategy: String(item.library_strategy || "").trim(),
+      library_source: String(item.library_source || "").trim(),
+      library_layout: String(item.library_layout || "").trim(),
+      instrument_platform: String(item.instrument_platform || "").trim(),
+      instrument_model: String(item.instrument_model || "").trim(),
+      read_count: intOrNull(item.read_count),
+      base_count: intOrNull(item.base_count),
+      fastq_bytes: intOrNull(item.fastq_bytes),
+      published_at: String(item.first_public || "").trim(),
+      ftp_url: ftp,
+      record_url: `https://www.ebi.ac.uk/ena/browser/view/${runAcc}`,
+      raw_payload: JSON.stringify(item),
+    });
+  }
+  if (!rows.length) return { ok: true, fetched: 0, inserted: 0 };
+  const existingRes = await q(
+    `SELECT source_name, source_id FROM sequencing_run_library
+     WHERE (source_name, source_id) IN (
+       SELECT * FROM unnest($1::text[], $2::text[])
+     )`,
+    [rows.map((r) => r.source_name), rows.map((r) => r.source_id)]
+  );
+  const existingRows = existingRes?.rows || existingRes || [];
+  const existingSet = new Set(existingRows.map((r) => `${r.source_name}${r.source_id}`));
+  let inserted = 0;
+  for (const r of rows) {
+    if (existingSet.has(`${r.source_name}${r.source_id}`)) continue;
+    await q(
+      `INSERT INTO sequencing_run_library
+         (source_name, source_id, query_term, study_accession, experiment_accession,
+          sample_accession, organism, library_strategy, library_source, library_layout,
+          instrument_platform, instrument_model, read_count, base_count, fastq_bytes,
+          published_at, ftp_url, record_url, raw_payload)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)`,
+      [r.source_name, r.source_id, r.query_term, r.study_accession, r.experiment_accession,
+       r.sample_accession, r.organism, r.library_strategy, r.library_source, r.library_layout,
+       r.instrument_platform, r.instrument_model, r.read_count, r.base_count, r.fastq_bytes,
+       r.published_at, r.ftp_url, r.record_url, r.raw_payload]
+    );
+    inserted++;
+  }
+  return { ok: true, fetched: rows.length, inserted };
+}
+async function loadGeneData(request) {
+  const body = request.method !== "GET" ? await readJson(request) : {};
+  if (request.method === "POST" && !operatorOk(body?.password)) {
+    return json({ error: "密碼錯誤" }, { status: 403 });
+  }
+  const results = {};
+  try { results.sequences = await loadGeneSequences(); }
+  catch (e) { results.sequences = { ok: false, error: e?.message }; }
+  try { results.knowledge = await loadGeneKnowledge(); }
+  catch (e) { results.knowledge = { ok: false, error: e?.message }; }
+  try { results.runs = await loadGeneRuns(); }
+  catch (e) { results.runs = { ok: false, error: e?.message }; }
+  const inserted = ["sequences", "knowledge", "runs"]
+    .reduce((s, k) => s + (results[k]?.inserted || 0), 0);
+  const ok = ["sequences", "knowledge", "runs"].every((k) => results[k]?.ok);
+  return json({ ok, source: "gene-data", inserted, results });
+}
+
 // ── loadIndexInstitutional: TWSE 大盤 三大法人 → index_institutional ─
 // Endpoint: https://www.twse.com.tw/fund/BFI82U?response=json&dayDate=YYYYMMDD
 // fields: ["單位名稱","買進金額","賣出金額","買賣差額"]
@@ -10419,6 +10739,7 @@ const TABLE = [
   ["GET",  /^\/fly-proxy\/?$/,              flyProxyHandler],
   ["GET",  /^\/(sequences\/summary|knowledge\/summary|inquiries\/stats)\/?$/, flyProxyHandler],
   ["GET",  /^\/(market\/summary|market\/instruments)\/?$/, flyProxyHandler],
+  ["GET",  /^\/(sequences|sequences\/search|sequencing-runs|sequencing-runs\/summary|knowledge|rag\/documents)\/?$/, flyProxyHandler],
   ["GET",  /^\/watchlist_quotes\/?$/,         watchlistQuotes],
   ["GET",  /^\/market-bars\/?$/,              marketBars],
   ["GET",  /^\/market\/bars\/?$/,              marketBars],
@@ -10628,6 +10949,10 @@ const TABLE = [
   ["POST", /^\/admin\/load\/macro_news\/?$/,    loadMacroNews],
   ["GET",  /^\/admin-load-macro-news\/?$/, loadMacroNews],
   ["POST", /^\/admin-load-macro-news\/?$/, loadMacroNews],
+  ["GET",  /^\/admin\/load\/gene_data\/?$/,    loadGeneData],
+  ["POST", /^\/admin\/load\/gene_data\/?$/,    loadGeneData],
+  ["GET",  /^\/admin-load-gene-data\/?$/, loadGeneData],
+  ["POST", /^\/admin-load-gene-data\/?$/, loadGeneData],
   ["GET",  /^\/admin\/load\/index_institutional\/?$/, loadIndexInstitutional],
   ["POST", /^\/admin\/load\/index_institutional\/?$/, loadIndexInstitutional],
   ["GET",  /^\/admin\/load\/markers\/?$/,       loadMarkers],
