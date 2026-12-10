@@ -384,12 +384,29 @@ const FLY_PROXY_ALLOW = {
   'knowledge/summary': 'https://donttalk-api.fly.dev/api/knowledge/summary',
   'inquiries/stats': 'https://donttalk-api.fly.dev/api/inquiries/stats',
 };
+// 2026-12-10 v27: 論文頁市場資料區的 summary／instruments 也走 Fly 轉發
+// （fly.dev 有實作、CORS 擋 pages.dev 直打）；instruments 需轉發查詢參數。
+const FLY_PROXY_DYNAMIC = {
+  'market/summary': { upstream: 'https://donttalk-api.fly.dev/api/market/summary', params: [] },
+  'market/instruments': { upstream: 'https://donttalk-api.fly.dev/api/market/instruments', params: ['limit', 'asset_type', 'query'] },
+};
 async function flyProxyHandler(request, pathArg) {
   // Vercel rewrite 送進 catchall 時，function 看到的是原始路徑（例如
   // /sequences/summary），不是 rewrite 的目的地；TABLE 用 capture group
   // 把路徑當參數傳進來，?path= 只是備援。
-  const path = pathArg || urlOf(request).searchParams.get('path') || '';
-  const upstream = FLY_PROXY_ALLOW[path];
+  const reqUrl = urlOf(request);
+  const path = pathArg || reqUrl.searchParams.get('path') || '';
+  let upstream = FLY_PROXY_ALLOW[path];
+  if (!upstream && FLY_PROXY_DYNAMIC[path]) {
+    const dyn = FLY_PROXY_DYNAMIC[path];
+    const qs = new URLSearchParams();
+    for (const key of dyn.params) {
+      const v = reqUrl.searchParams.get(key);
+      if (v != null && v !== '') qs.set(key, v);
+    }
+    const qstr = qs.toString();
+    upstream = qstr ? `${dyn.upstream}?${qstr}` : dyn.upstream;
+  }
   if (!upstream) return json({ ok: false, error: 'not found', path }, { status: 404 });
   try {
     const res = await fetch(upstream, {
@@ -455,25 +472,36 @@ async function watchlistQuotes(request) {
 async function marketBars(request) {
   const u = urlOf(request);
   const symbol = String(u.searchParams.get('symbol') || '').trim().toUpperCase();
-  if (!/^[0-9]{4,6}[A-Z]?$/.test(symbol)) return json({ ok: false, error: 'invalid symbol' }, { status: 400 });
+  if (symbol && !/^[0-9]{4,6}[A-Z]?$/.test(symbol)) return json({ ok: false, error: 'invalid symbol' }, { status: 400 });
   const assetTypeRaw = String(u.searchParams.get('asset_type') || 'stock').trim().toLowerCase();
   const assetType = ['stock', 'etf', 'futures'].includes(assetTypeRaw) ? assetTypeRaw : 'stock';
   let limit = Number.parseInt(u.searchParams.get('limit') || '500', 10);
   if (!Number.isFinite(limit)) limit = 500;
   limit = Math.min(2000, Math.max(1, limit));
   try {
-    const { rows } = await q(
-      `SELECT to_char(trade_date, 'YYYY-MM-DD') AS trade_date, open_price, high_price, low_price, close_price, volume, change_value
-       FROM (
-         SELECT DISTINCT ON (trade_date) trade_date, open_price, high_price, low_price, close_price, volume, change_value
-         FROM market_price_bars
-         WHERE symbol = $1 AND asset_type = $2 AND close_price > 0 AND trade_date IS NOT NULL
-         ORDER BY trade_date DESC, (source_name = 'twse_STOCK_DAY_ALL') DESC, fetched_at DESC NULLS LAST
-       ) d ORDER BY trade_date DESC LIMIT $3`,
-      [symbol, assetType, limit]
-    );
+    const { rows } = symbol
+      ? await q(
+          `SELECT to_char(trade_date, 'YYYY-MM-DD') AS trade_date, symbol, open_price, high_price, low_price, close_price, volume, change_value
+           FROM (
+             SELECT DISTINCT ON (trade_date) symbol, trade_date, open_price, high_price, low_price, close_price, volume, change_value
+             FROM market_price_bars
+             WHERE symbol = $1 AND asset_type = $2 AND close_price > 0 AND trade_date IS NOT NULL
+             ORDER BY trade_date DESC, (source_name = 'twse_STOCK_DAY_ALL') DESC, fetched_at DESC NULLS LAST
+           ) d ORDER BY trade_date DESC LIMIT $3`,
+          [symbol, assetType, limit]
+        )
+      : await q(
+          `SELECT to_char(trade_date, 'YYYY-MM-DD') AS trade_date, symbol, open_price, high_price, low_price, close_price, volume, change_value
+           FROM (
+             SELECT DISTINCT ON (symbol, trade_date) symbol, trade_date, open_price, high_price, low_price, close_price, volume, change_value
+             FROM market_price_bars
+             WHERE asset_type = $1 AND close_price > 0 AND trade_date IS NOT NULL
+             ORDER BY symbol, trade_date DESC, (source_name = 'twse_STOCK_DAY_ALL') DESC, fetched_at DESC NULLS LAST
+           ) d ORDER BY trade_date DESC LIMIT $2`,
+          [assetType, limit]
+        );
     const records = rows.map((r) => ({
-      symbol,
+      symbol: r.symbol || symbol,
       assetType,
       tradeDate: String(r.trade_date).slice(0, 10),
       open: r.open_price == null ? null : Number(r.open_price),
@@ -10369,6 +10397,7 @@ const TABLE = [
   ["GET",  /^\/healthz\/?$/,                healthz],
   ["GET",  /^\/fly-proxy\/?$/,              flyProxyHandler],
   ["GET",  /^\/(sequences\/summary|knowledge\/summary|inquiries\/stats)\/?$/, flyProxyHandler],
+  ["GET",  /^\/(market\/summary|market\/instruments)\/?$/, flyProxyHandler],
   ["GET",  /^\/watchlist_quotes\/?$/,         watchlistQuotes],
   ["GET",  /^\/market-bars\/?$/,              marketBars],
   ["GET",  /^\/market\/bars\/?$/,              marketBars],
