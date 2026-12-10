@@ -57,7 +57,7 @@
         pushCandidate(configuredApiBase);
         for (const base of candidates) {
             try {
-                const probe = await fetch(`${base}/api/sequences/summary`, { signal: AbortSignal.timeout(15000) });
+                const probe = await fetch(`${base}/api/sequences/summary`, { signal: AbortSignal.timeout(25000) });
                 if (!probe.ok) {
                     continue;
                 }
@@ -86,7 +86,7 @@
             throw new Error('API unavailable');
         }
 
-        const response = await fetch(apiBase + path, { signal: AbortSignal.timeout(15000) });
+        const response = await fetch(apiBase + path, { signal: AbortSignal.timeout(25000) });
         if (!response.ok) {
             throw new Error(`HTTP ${response.status}`);
         }
@@ -97,8 +97,19 @@
         const indicator = document.getElementById('liveIndicator');
         const label = document.getElementById('liveLabel');
         try {
-            const health = await apiGet('/healthz');
-            if (health.status !== 'ok') {
+            // Try /api/healthz first (Vercel proxy base) then /healthz (Fly
+            // direct base): the two backends expose the health check at
+            // different paths, and /healthz on Vercel 308s to an HTML page.
+            let health = null;
+            for (const healthPath of ['/api/healthz', '/healthz']) {
+                try {
+                    const candidate = await apiGet(healthPath);
+                    if (candidate && candidate.status === 'ok') { health = candidate; break; }
+                } catch {
+                    // Try the next health path.
+                }
+            }
+            if (!health) {
                 throw new Error('API offline');
             }
 
