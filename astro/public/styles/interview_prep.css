@@ -85,7 +85,15 @@ header p {
 }
 
 /* ── Tabs ── */
+/* shared.css 的裸 nav 規則會把所有 <nav> 設成 position: fixed，
+   導致分頁列被釘在視窗頂部、蓋住標題與徽章；這裡把它還原成一般文件流內的橫列。 */
 .tabs {
+  position: static;
+  height: auto;
+  padding: 0;
+  justify-content: flex-start;
+  background: transparent;
+  backdrop-filter: none;
   display: flex;
   gap: 0;
   border-bottom: none;
