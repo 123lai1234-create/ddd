@@ -383,8 +383,11 @@ const FLY_PROXY_ALLOW = {
   'knowledge/summary': 'https://donttalk-api.fly.dev/api/knowledge/summary',
   'inquiries/stats': 'https://donttalk-api.fly.dev/api/inquiries/stats',
 };
-async function flyProxyHandler(request) {
-  const path = urlOf(request).searchParams.get('path') || '';
+async function flyProxyHandler(request, pathArg) {
+  // Vercel rewrite 送進 catchall 時，function 看到的是原始路徑（例如
+  // /sequences/summary），不是 rewrite 的目的地；TABLE 用 capture group
+  // 把路徑當參數傳進來，?path= 只是備援。
+  const path = pathArg || urlOf(request).searchParams.get('path') || '';
   const upstream = FLY_PROXY_ALLOW[path];
   if (!upstream) return json({ ok: false, error: 'not found', path }, { status: 404 });
   try {
@@ -10285,6 +10288,7 @@ const TABLE = [
   // [method, path-regex, handler]
   ["GET",  /^\/healthz\/?$/,                healthz],
   ["GET",  /^\/fly-proxy\/?$/,              flyProxyHandler],
+  ["GET",  /^\/(sequences\/summary|knowledge\/summary|inquiries\/stats)\/?$/, flyProxyHandler],
   ["POST", /^\/chat\/?$/,                   chatHandler],
   // 2026-09-02 v4: /og 從 og.jsx 內聯到 catchall，修正走 catchall 卻 404
   ["GET",  /^\/og\/?$/,                     ogHandler],
