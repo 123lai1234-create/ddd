@@ -1468,7 +1468,10 @@ async function fetchRealPriceSeries(symbol) {
                 return result;
             }
         }
-        // Fallback: public Yahoo proxy (no auth needed)
+        // Fallback: public Yahoo proxy (no auth needed). It only exists on
+        // the fly backend; the Vercel proxy base does not offer it, so skip
+        // the call there instead of logging a 404 in the console.
+        if (apiBase.includes('vercel.app')) return null;
         return await fetchYahooDirect(apiBase, symbol);
     } catch {
         return null;
@@ -1498,6 +1501,8 @@ async function batchFetchYahoo(symbols) {
     try {
         const apiBase = await resolveMarketApiBase();
         if (!apiBase) return;
+        // Yahoo proxy only exists on the fly backend (see fetchRealPriceSeries).
+        if (apiBase.includes('vercel.app')) return;
         const uncached = symbols.filter((s) => !REAL_PRICE_CACHE.has(s));
         if (!uncached.length) return;
         // Batch in groups of 10
