@@ -18,12 +18,13 @@
      * 點人偶左上角的 🔄 = 開／關環形選單（七隻圓形扇開，
        點一隻 = 前往該角色對應的導覽列主題頁（c.page，每隻不同頁））
      * state change -> setView('front'|'side'|'back') 改 camera-orbit 角度 -->
-<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
+<!-- model-viewer CDN 與 GLB 不進首屏：先顯示輕量 WebP，閒置或第一次互動才由下方腳本載入。 -->
 <!-- 七隻角色各自的待機動作／點擊反應（整隻動態模擬），與 /3d-mascot 頁共用 -->
 <script is:inline src="/scripts/mascot-motions.js"></script>
 <div id="chatbot-anchor" aria-label="香菇柯基 3D（可拖曳移動）" role="button" tabindex="0">
   <div class="kawaii-stage" id="kawaii-stage">
-    <model-viewer id="kawaii-canvas" src="/models/mascot-3d-chat.glb" poster="/images/chibi-hero.png" alt="香菇柯基 3D" camera-orbit="0deg 82deg 2.8m" camera-target="0m 0m 0m" field-of-view="30deg" exposure="0.85" shadow-intensity="0.7" camera-controls interaction-prompt="none" ar-modes="none"></model-viewer>
+    <model-viewer id="kawaii-canvas" poster="/images/corgi-hero.webp" alt="香菇柯基 3D" camera-orbit="0deg 82deg 2.8m" camera-target="0m 0m 0m" field-of-view="30deg" exposure="0.85" shadow-intensity="0.7" camera-controls interaction-prompt="none" ar-modes="none"></model-viewer>
+    <img id="kawaii-poster" src="/images/corgi-hero.webp" alt="" aria-hidden="true" draggable="false" decoding="async" />
     <button class="char-switch-hint" id="char-switch-btn" aria-label="選主題" title="選主題：前往各角色頁面">🔄</button>
     <span class="char-drag-hint" id="char-drag-handle" aria-hidden="true">✥ 拖我移動</span>
   </div>
@@ -116,6 +117,19 @@
     --poster-color: transparent;
     transform-origin: 50% 95%;
   }
+  /* 3D 尚未載入前的輕量佔位圖；不吃 pointer，拖曳／點擊仍落在 model-viewer 盒子上。 */
+  .kawaii-stage #kawaii-poster {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: contain;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+  .kawaii-stage #kawaii-poster[hidden] { display: none; }
   /* 後備用：mascot-motions.js 沒載到時，隨機換人偶的彈跳 */
   .kawaii-stage model-viewer#kawaii-canvas.kawaii-bounce {
     animation: kawaii-bounce 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 1;
@@ -587,7 +601,7 @@
      * topic = 該頁在導覽列上的名稱（含 emoji，滑鼠停在泡泡上會顯示），
      * label = 泡泡下方小標籤要顯示的字（= 主題名，不含 emoji，因為泡泡本身已有角色 emoji）。 */
     const CHARACTERS = [
-        { id: 'corgi',       name: '香菇柯基', short: '香菇柯基', emoji: '🍄', page: '/3d-mascot?char=corgi', topic: '🧊 3D 模型',      label: '3D 模型',    src: '/models/mascot-3d-chat.glb',      poster: '/images/chibi-hero.png', radius: 2.8, targetY: 0,   alt: '香菇柯基 3D' },
+        { id: 'corgi',       name: '香菇柯基', short: '香菇柯基', emoji: '🍄', page: '/3d-mascot?char=corgi', topic: '🧊 3D 模型',      label: '3D 模型',    src: '/models/mascot-3d-chat.glb',      poster: '/images/corgi-hero.webp', radius: 2.8, targetY: 0,   alt: '香菇柯基 3D' },
         { id: 'robot',       name: '綠機器人', short: '綠機器人', emoji: '🤖', page: '/firmware',              topic: '🔌 韌體',          label: '韌體',        src: '/models/character-robot.glb',      poster: null,                     radius: 5.2, targetY: 1.0, alt: '綠機器人 3D' },
         { id: 'philosopher', name: '哲學家',   short: '哲學家',   emoji: '📜', page: '/about',                 topic: 'About Me',          label: 'About Me',   src: '/models/character-philosopher.glb', poster: null,                     radius: 5.2, targetY: 1.0, alt: '哲學家 3D' },
         { id: 'cat',         name: '黑貓',     short: '黑貓',     emoji: '🐈‍⬛', page: '/games',                 topic: '🎮 遊戲',          label: '遊戲',        src: '/models/character-cat.glb',         poster: null,                     radius: 5.2, targetY: 1.0, alt: '黑貓 3D' },
@@ -604,6 +618,67 @@
     let camRadius = CHARACTERS[charIndex].radius;
     let camTargetY = CHARACTERS[charIndex].targetY;
 
+    /* ── 3D 延遲載入：首屏只有輕量 WebP，聊天／拖曳不等待 3D ───────
+     * 頁面完成後先等 2.5 秒，再挑瀏覽器閒置時段載入；若使用者先碰到
+     * 吉祥物（滑入、按下或鍵盤聚焦），立即開始載。載入期間換人偶只更新
+     * charIndex，model-viewer 就緒時再讀最新角色，不會跳回柯基或多抓一隻。
+     * 首頁／3D 頁若已註冊 model-viewer 就直接沿用，避免重複 define。 */
+    const posterImg = document.getElementById('kawaii-poster');
+    let viewerReady = false;
+    let viewerLoadPromise = null;
+    viewer?.addEventListener('load', () => { if (posterImg) posterImg.hidden = true; });
+
+    function syncViewerSrc() {
+        const c = CHARACTERS[charIndex];
+        if (viewer && c && viewer.getAttribute('src') !== c.src) viewer.setAttribute('src', c.src);
+    }
+
+    function ensureViewerLoaded() {
+        if (!viewer) return Promise.resolve();
+        if (viewerReady) { syncViewerSrc(); return Promise.resolve(); }
+        if (viewerLoadPromise) return viewerLoadPromise;
+        viewerLoadPromise = (async () => {
+            if (!customElements.get('model-viewer')) {
+                try {
+                    await import('https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js');
+                } catch (e) {
+                    // 另一條頁面管線可能同時註冊本機版；等它完成即可沿用。
+                    if (!customElements.get('model-viewer')) {
+                        await Promise.race([
+                            customElements.whenDefined('model-viewer'),
+                            new Promise((_, reject) => setTimeout(() => reject(e), 3000)),
+                        ]);
+                    }
+                }
+            }
+            viewerReady = true;
+            syncViewerSrc();
+        })().catch((e) => {
+            viewerLoadPromise = null; // 下一次互動可重試；靜態圖與聊天面板照常可用
+            console.warn('[chatbot] 3D 吉祥物載入失敗，保留靜態圖', e);
+        });
+        return viewerLoadPromise;
+    }
+
+    function scheduleViewerIdleLoad() {
+        const queue = () => {
+            setTimeout(() => {
+                if ('requestIdleCallback' in window) {
+                    requestIdleCallback(() => ensureViewerLoaded(), { timeout: 5000 });
+                } else {
+                    ensureViewerLoaded();
+                }
+            }, 2500);
+        };
+        if (document.readyState === 'complete') queue();
+        else window.addEventListener('load', queue, { once: true });
+    }
+
+    anchor.addEventListener('pointerenter', ensureViewerLoaded);
+    anchor.addEventListener('pointerdown', ensureViewerLoaded, { capture: true });
+    anchor.addEventListener('focusin', ensureViewerLoaded);
+    scheduleViewerIdleLoad();
+
     function applyCharacter(i) {
         const c = CHARACTERS[i];
         if (!c || !viewer) return;
@@ -611,7 +686,7 @@
         camRadius = c.radius;
         camTargetY = c.targetY;
         try {
-            if (viewer.getAttribute('src') !== c.src) viewer.setAttribute('src', c.src);
+            if (viewerReady && viewer.getAttribute('src') !== c.src) viewer.setAttribute('src', c.src);
             if (c.poster) viewer.setAttribute('poster', c.poster);
             else viewer.removeAttribute('poster');
             viewer.setAttribute('alt', c.alt);
@@ -758,7 +833,7 @@
     }
     window.addEventListener('resize', () => { if (fanOpen) positionFan(); });
 
-    // 套用上次選的人偶（預設香菇柯基；已是柯基時不重設 src，避免重載）
+    // 套用上次選的人偶設定；3D 未就緒前不寫 src，延遲載入器就緒後才抓目前這隻
     applyCharacter(charIndex);
 
     function animateCameraTo(theta, phi, duration, onDone) {
@@ -1032,6 +1107,7 @@
             do { next = Math.floor(Math.random() * CHARACTERS.length); } while (next === charIndex);
         }
         applyCharacter(next);
+        ensureViewerLoaded(); // 尚未載 3D 時立即開始，並以剛選的角色為準
         bounceViewer();
         markFanCurrent();
         closeFan();
