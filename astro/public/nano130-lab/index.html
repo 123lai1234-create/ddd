@@ -4,18 +4,18 @@
 <title>NANO130 電路模擬工作區</title>
 <style>
 :root{color-scheme:dark;--bg:#101714;--panel:#17221d;--line:#354a40;--muted:#a8c0b3;--text:#edf5ef;--lime:#a5f1ba;--gold:#ffca79}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.5 system-ui,sans-serif}main{max-width:1420px;margin:auto;padding:clamp(14px,3vw,36px)}header{border-top:3px solid var(--lime);padding:16px 0 20px;display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}h1,h2,p{margin:0}h1{font-size:clamp(1.6rem,4vw,2.7rem);letter-spacing:-.045em}h2{font-size:1rem}small,.muted{color:var(--muted)}a{color:var(--lime)}button,select,input{font:inherit}button,select{color:var(--text);background:#22352c;border:1px solid #49675a;border-radius:7px;padding:7px 11px;cursor:pointer}button:hover,select:hover{border-color:var(--lime)}button:disabled{opacity:.45;cursor:default}.primary{background:var(--lime);color:#102218;font-weight:750}.toolbar,.controls,.panehead{display:flex;align-items:center;flex-wrap:wrap;gap:8px}label{color:var(--muted)}.toolbar{margin-bottom:12px}.toolbar label{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.workspace{display:grid;grid-template-columns:minmax(245px,.7fr) minmax(0,1.7fr);gap:12px}.panel{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}.panehead{padding:12px 14px;justify-content:space-between;border-bottom:1px solid var(--line)}pre{margin:0;tab-size:2;font: .86rem/1.6 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}.code{color:#d2f3d8;padding:14px;background:#0d1712;min-height:245px}.serial{padding:12px 14px;color:#c5e0cf;min-height:8rem}.scroll{overflow:auto;background:#101c17}.bench{position:relative;display:grid;grid-template-columns:190px minmax(230px,1fr);gap:160px;align-items:start;min-width:620px;padding:24px;background-image:radial-gradient(#3d594b 1px,transparent 1px);background-size:18px 18px}.wires{position:absolute;inset:0;pointer-events:none;z-index:2}.board,.module{position:relative;border:1px solid #507b66;border-radius:12px;background:#1a3a2d;box-shadow:inset 0 0 0 4px #122c22;padding:12px}.board{min-height:344px}.board .chip{padding:12px 3px;margin:9px 26px 9px 0;background:#121b17;color:#dcf5e5;border:1px solid #688677;border-radius:5px;text-align:center;font:.77rem ui-monospace,monospace}.board .chip b{display:block;font-size:.9rem}.board .ports{margin-left:auto;width:max-content}.ports{display:grid;gap:2px}.pin{display:flex;align-items:center;gap:6px;border:0;background:transparent;padding:2px 3px;border-radius:4px;font:.76rem ui-monospace,monospace;text-align:left;position:relative;z-index:3}.pin::before{content:'';width:10px;height:10px;border:2px solid #efc676;border-radius:50%;background:#25362d;flex:none}.board .pin{flex-direction:row-reverse;text-align:right}.pin[data-bound="true"]::before{background:#efc676}.pin[data-current="true"]{background:#e7b959;color:#171810}.modulelist{display:grid;gap:10px;min-width:0}.module{background:#1e3028;box-shadow:none;padding:9px;display:grid;grid-template-columns:minmax(52px,75px) 1fr;gap:8px;min-height:120px}.module h3{font-size:.98rem;margin:0}.module .remove{padding:2px 6px;font-size:.78rem;margin-left:auto}.module .top{display:flex;align-items:center;gap:4px}.module input{width:100%;accent-color:var(--lime);margin:3px 0}.module label{font-size:.85rem}.module output{font:.8rem ui-monospace,monospace;color:var(--lime);display:block}.device{height:68px;display:grid;place-items:center;margin:4px 0 0;background:#0f1b15;border-radius:7px;position:relative;overflow:hidden}.ring span{width:9px;height:9px;border:1px solid #586c61;border-radius:2px;position:absolute;top:50%;left:50%;background:#273b30}.lamp{width:24px;height:34px;border:2px solid #b88151;background:#492c1b;border-radius:18px 18px 6px 6px}.lamp[data-on="true"]{background:#ffac47;box-shadow:0 0 22px #ff973a}.oled{white-space:pre;text-align:center;color:#92d9ff;font: .83rem/1.3 ui-monospace,monospace;padding:4px}.knob{height:44px;width:44px;border:6px solid #b7c4c1;border-radius:50%;background:#4f5d58;position:relative}.knob::after{content:'';position:absolute;width:3px;height:10px;background:#fff;left:50%;top:1px}.sensor{display:grid;place-items:center;width:70%;height:50px;background:#226584;border:2px solid #4590ac;border-radius:5px;color:#f1f9f4;font:.78rem ui-monospace,monospace;text-align:center}.sensor[data-on="true"]{box-shadow:0 0 16px #69dcad;background:#256c50}.status{color:var(--gold);padding:10px 14px;min-height:45px;border-top:1px solid var(--line);font-size:.9rem}.notes{margin-top:12px;font-size:.86rem}.empty{padding:20px;border:1px dashed var(--line);border-radius:9px;color:var(--muted)}:focus-visible{outline:2px solid #ffca79;outline-offset:2px}@media(max-width:800px){.workspace{grid-template-columns:1fr}.workspace>.panel:first-child{order:2}.code{min-height:0}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
-</style>
+.scenario{margin:0 0 12px}.servo-arm{width:36px;height:6px;background:#e4ece0;border-radius:4px;transform-origin:5px center;margin-left:25px}.sensor[data-on="true"].relay{background:#875222}</style>
 </head>
 <body>
 <main>
 <header><div><small>NuMaker-PFM-NANO130 · NANO130KE3BN</small><h1>電路模擬工作區</h1><p class="muted">接線、執行範例程式，觀察感測器和輸出元件。</p></div><a href="./peripherals.html">26 項周邊實驗</a></header>
 <div class="toolbar">
-<label>範例 <select id="preset"><option value="color">旋鈕控制燈環</option><option value="climate">環境監測與 OLED</option><option value="motion">人體感應警報</option><option value="light">夜間自動照明</option><option value="empty">空白電路</option></select></label>
+<label>範例 <select id="preset"></select></label>
 <button id="run" class="primary" aria-pressed="false">開始模擬</button>
 <label>元件 <select id="kind"></select></label><button id="add">新增元件</button>
 <button id="disconnect" disabled>移除所選接線</button>
 </div>
-<div class="workspace">
+<p class="scenario muted" id="scenario"></p><div class="workspace">
 <section class="panel" aria-labelledby="codeTitle">
 <div class="panehead"><h2 id="codeTitle">範例程式</h2><small>唯讀 · C 風格虛擬 API</small></div>
 <pre id="code" class="code"></pre>
@@ -37,7 +37,7 @@
 const $ = id => document.getElementById(id);
 const boardPins = {
   '3V3':'3V3', '5V':'5V', GND:'GND', A0:'A0 · PA.0', A1:'A1 · PA.1', D10:'D10 · PC.0',
-  D11:'D11 · PC.3', D12:'D12 · PC.2', D13:'D13 · PC.1', SDA:'SDA · PC.8', SCL:'SCL · PC.9'
+  D5:'D5 · PA.15', D6:'D6 · PC.12', D7:'D7 · PC.13', D8:'D8 · PE.1', D9:'D9 · PE.0', D11:'D11 · PC.3', D12:'D12 · PC.2', D13:'D13 · PC.1', SDA:'SDA · PC.8', SCL:'SCL · PC.9'
 };
 const types = {
   pot:{name:'電位器',part:'10 kΩ',pins:{VCC:'3V3',GND:'GND',OUT:'A0'},range:['旋鈕',0,100,40,1,'%']},
@@ -47,9 +47,29 @@ const types = {
   pir:{name:'PIR 人體感應器',part:'數位輸出',pins:{VCC:'5V',GND:'GND',OUT:'D12'}},
   ldr:{name:'光敏分壓模組',part:'類比輸出',pins:{VCC:'3V3',GND:'GND',OUT:'A1'},range:['環境亮度',0,100,25,1,'%']},
   led:{name:'LED 指示模組',part:'含虛擬限流電阻',pins:{ANODE:'D13',GND:'GND'}},
-  buzzer:{name:'主動蜂鳴器模組',part:'數位觸發',pins:{VCC:'3V3',GND:'GND',IN:'D11'}}
+  buzzer:{name:'主動蜂鳴器模組',part:'數位觸發',pins:{VCC:'3V3',GND:'GND',IN:'D11'}},
+  sonar:{name:'超音波測距模組',part:'HC-SR04 · 虛擬分壓',pins:{VCC:'5V',GND:'GND',TRIG:'D8',ECHO:'D7'},range:['障礙物距離',2,400,65,1,' cm']},
+  servo:{name:'微型伺服馬達',part:'50 Hz PWM',pins:{VCC:'5V',GND:'GND',SIG:'D9'}},
+  relay:{name:'繼電器模組',part:'3.3 V 邏輯 · 虛擬負載',pins:{VCC:'5V',GND:'GND',IN:'D6'}},
+  button:{name:'外接按鍵',part:'上拉 · 低電位有效',pins:{SIGNAL:'D5',GND:'GND'}}
 };
-const presets = {color:['pot','ring'],climate:['temp','oled','led'],motion:['pir','led','buzzer'],light:['ldr','led'],empty:[]};
+const presets = {
+  color:['燈光與控制','旋鈕控制燈環','調整旋鈕，觀察燈環亮度。',['pot','ring']],
+  light:['燈光與控制','夜間自動照明','將環境亮度降至 30% 以下，點亮 LED。',['ldr','led']],
+  brightness:['燈光與控制','照度顯示器','調亮或調暗環境，觀察 OLED 顯示的亮度。',['ldr','oled']],
+  nightRelay:['燈光與控制','光控繼電器','將亮度降至 30% 以下，讓繼電器切至常開接點。',['ldr','relay','led']],
+  servoDial:['燈光與控制','旋鈕控制伺服','轉動電位器，對照馬達角度與 PWM 脈寬。',['pot','servo','oled']],
+  buttons:['燈光與控制','按鍵控制指示燈','切換按鍵按下和放開，觀察 GPIO 與 LED。',['button','led']],
+  climate:['環境監測','環境監測與 OLED','調整溫度或濕度。溫度達 30 °C 時 LED 亮起。',['temp','oled','led']],
+  fan:['環境監測','高溫啟動風扇','升溫至 30 °C，查看繼電器模組是否接通虛擬風扇。',['temp','relay','oled']],
+  heatAlarm:['環境監測','溫度警報','讓溫度跨越 30 °C，觀察蜂鳴器的鳴響狀態。',['temp','buzzer','led']],
+  motion:['感應與測距','人體感應警報','觸發 PIR，觀察 LED 和蜂鳴器狀態。',['pir','led','buzzer']],
+  monitor:['感應與測距','移動狀態顯示','觸發與清除移動，查看 OLED 上的 MOTION 或 CLEAR。',['pir','oled']],
+  distance:['感應與測距','超音波距離顯示','改變障礙物距離，觀察回波時間和 OLED 公分讀值。',['sonar','oled']],
+  parking:['感應與測距','倒車距離警報','把障礙物移至 25 cm 內，觸發 LED 與蜂鳴器。',['sonar','led','buzzer']],
+  gate:['感應與測距','感應式閘門','距離小於 25 cm 時，伺服轉到 90°。',['sonar','servo','oled']],
+  empty:['自行接線','空白電路','從元件清單新增模組，再點選腳位接線。',[]]
+};
 const pinButtons = new Map();
 let parts = new Map();
 let selected = null;
@@ -81,6 +101,15 @@ for (const [id,spec] of Object.entries(types)) {
   option.value = id;
   $('kind').append(option);
 }
+const presetGroups=new Map();
+for(const [id,[group,title]] of Object.entries(presets)){
+  if(!presetGroups.has(group)){
+    const options=element('optgroup');options.label=group;
+    presetGroups.set(group,options);$('preset').append(options);
+  }
+  const option=element('option',title);option.value=id;presetGroups.get(group).append(option);
+}
+$('preset').value='color';
 function choose(endpoint) {
   if (selected?.key === endpoint.key && selected.pin === endpoint.pin) {
     setSelection(null,'已取消選取。');
@@ -156,16 +185,21 @@ function renderModules() {
     if(id==='pir')icon.textContent='PIR';
     if(id==='ldr')icon.textContent='LDR';
     if(id==='buzzer')icon.textContent='BUZZ';
+    if(id==='sonar')icon.textContent='◉  ◉';
+    if(id==='relay'){icon.textContent='NC';icon.classList.add('relay');}
+    if(id==='button')icon.textContent='SW';
+    if(id==='servo'){icon.className='servo-arm';icon.setAttribute('aria-label','伺服馬達連桿');}
     indicator.append(icon);
     body.append(indicator);
     part.icon=icon;
     part.readout=element('output');
     if(spec.range) body.append(rangeControl(id,part,'value',spec.range));
     if(spec.extra) body.append(rangeControl(id,part,'extra',spec.extra));
-    if(id==='pir'){
-      const change=element('button',part.sense?'清除移動':'模擬有人移動');
+    if(id==='pir'||id==='button'){
+      const label=()=>id==='pir'?(part.sense?'清除移動':'模擬有人移動'):(part.sense?'放開按鍵':'按下按鍵');
+      const change=element('button',label());
       change.setAttribute('aria-pressed',String(part.sense));
-      change.addEventListener('click',()=>{part.sense=!part.sense;change.textContent=part.sense?'清除移動':'模擬有人移動';change.setAttribute('aria-pressed',String(part.sense));renderSignal(performance.now());});
+      change.addEventListener('click',()=>{part.sense=!part.sense;change.textContent=label();change.setAttribute('aria-pressed',String(part.sense));renderSignal(performance.now());});
       body.append(change);
     }
     body.append(part.readout);
@@ -204,9 +238,13 @@ const codeRows={
  temp:'  climate = sht31_read(0x44);',
  pir:'  motion = gpio_read(D12);',
  ring:'  pixels_show(D10, pot);',
- oled:'  oled_show(0x3C, climate, light, pot, motion);',
+ oled:'  oled_show(0x3C, climate, distance_cm, light, pot, motion);',
  led:'  gpio_write(D13, alarm);',
- buzzer:'  gpio_write(D11, alarm);'
+ buzzer:'  gpio_write(D11, alarm);',
+ sonar:'  distance_cm = ultrasonic_read(D8, D7);',
+ button:'  pressed = !gpio_read_pullup(D5);',
+ relay:'  gpio_write(D6, alarm);',
+ servo:'  servo_write(D9, pot_present ? pot_percent * 1.8 : (alarm ? 90 : 0));'
 };
 function refresh() {
   const wires=[...parts.values()].reduce((n,p)=>n+Object.keys(p.wires).length,0);
@@ -225,9 +263,9 @@ function refresh() {
     'void loop(void) {',
     '  // 接線完整時才讀寫該元件。',
     '  reset_virtual_inputs();',
-    ...['pot','ldr','temp','pir'].filter(id=>parts.has(id)).map(id=>codeRows[id]),
-    ...(parts.has('led')||parts.has('buzzer')?['  alarm = motion || temp_c >= 30','          || light_percent < 30;']:[]),
-    ...['ring','oled','led','buzzer'].filter(id=>parts.has(id)).map(id=>codeRows[id]),
+    ...['pot','ldr','temp','pir','sonar','button'].filter(id=>parts.has(id)).map(id=>codeRows[id]),
+    ...(['led','buzzer','relay','servo'].some(id=>parts.has(id))?['  alarm = motion || pressed || (temp_valid && temp_c >= 30)','          || (light_valid && light_percent < 30)','          || (distance_valid && distance_cm < 25);']:[]),
+    ...['ring','oled','led','buzzer','relay','servo'].filter(id=>parts.has(id)).map(id=>codeRows[id]),
     '  delay_ms(50);',
     '}'
   ].join('\n');
@@ -241,7 +279,10 @@ function renderSignal(now) {
   const temperature=live('temp')?parts.get('temp').value:null;
   const humidity=live('temp')?parts.get('temp').extra:null;
   const motion=live('pir')&&parts.get('pir').sense;
-  const alarm=motion||(temperature!==null&&temperature>=30)||(light!==null&&light<30);
+  const distance=live('sonar')?parts.get('sonar').value:null;
+  const pressed=live('button')&&parts.get('button').sense;
+  const alarm=motion||pressed||(temperature!==null&&temperature>=30)||(light!==null&&light<30)||(distance!==null&&distance<25);
+  const servoAngle=pot!==null?Math.round(pot*1.8):alarm?90:0;
   const report=[];
   for (const [id,part] of parts) {
     const missing=faults(id,part), enabled=live(id);
@@ -257,6 +298,10 @@ function renderSignal(now) {
         case 'oled':value='I²C 0x3C · 已更新';break;
         case 'led':value=alarm?'GPIO HIGH · 亮':'GPIO LOW · 滅';break;
         case 'buzzer':value=alarm?'GPIO HIGH · 鳴響事件':'GPIO LOW · 靜音';break;
+        case 'sonar':value=distance+' cm · ECHO '+Math.round(distance*20000/343)+' µs';break;
+        case 'servo':value=servoAngle+'° · '+(1+servoAngle/180).toFixed(2)+' ms';break;
+        case 'relay':value=alarm?'COM–NO · 負載通電':'COM–NC · 負載斷電';break;
+        case 'button':value=pressed?'LOW · 已按下':'HIGH · 已放開';break;
       }
     }
     if(part.readout.textContent!==value)part.readout.textContent=value;
@@ -267,9 +312,15 @@ function renderSignal(now) {
       const brightness=enabled?(pot??45):0;
       pixel.style.background=brightness?'hsl('+hue+' 95% '+(12+.52*brightness)+'%)':'#273b30';
     });
-    if(id==='oled')part.icon.textContent=!enabled?'':temperature!==null?'TEMP '+temperature+'°C\nRH   '+humidity+'%':light!==null?'LIGHT '+light+'%':pot!==null?'ADC0 '+Math.round(pot*4095/100):live('pir')?(motion?'MOTION':'CLEAR'):'NO SENSOR';
+    if(id==='oled')part.icon.textContent=!enabled?'':temperature!==null?'TEMP '+temperature+'°C\nRH   '+humidity+'%':distance!==null?'DIST '+distance+' cm':light!==null?'LIGHT '+light+'%':pot!==null?'ADC0 '+Math.round(pot*4095/100):live('pir')?(motion?'MOTION':'CLEAR'):'NO SENSOR';
     if(id==='led'||id==='buzzer')part.icon.dataset.on=String(enabled&&alarm);
     if(id==='pir')part.icon.dataset.on=String(enabled&&motion);
+    if(id==='button')part.icon.dataset.on=String(enabled&&pressed);
+    if(id==='relay'){
+      part.icon.dataset.on=String(enabled&&alarm);
+      part.icon.textContent=enabled&&alarm?'NO':'NC';
+    }
+    if(id==='servo')part.icon.style.transform='rotate('+((enabled?servoAngle:0)-90)+'deg)';
   }
   const serial=(running?'RUN':'STOP')+(report.length?'\n'+report.join('\n'):'\n尚無元件。');
   if($('serial').textContent!==serial)$('serial').textContent=serial;
@@ -290,7 +341,9 @@ function setRunning(value) {
 function loadPreset() {
   setRunning(false);
   parts=new Map();
-  for(const id of presets[$('preset').value]) newPart(id,true);
+  const [,,description,devices]=presets[$('preset').value];
+  $('scenario').textContent=description;
+  for(const id of devices) newPart(id,true);
   renderModules();
   setSelection(null,parts.size?'範例已接線。可以直接開始模擬，或點選腳位修改接線。':'請新增元件，再點擊腳位接線。');
 }
