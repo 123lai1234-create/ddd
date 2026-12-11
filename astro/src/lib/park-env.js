@@ -241,14 +241,17 @@ function decorate(env) {
     env.solarTerm = term ? term.id : null;
     env.termLine = null;
     if (term) {
-        let line = term.name[lang] || term.name.en;
+        // 節日與節氣同名同日（清明／冬至）時不重複列名，只留晝長附註
+        const sameAsFestival = env.festival === term.id;
+        let line = sameAsFestival ? '' : term.name[lang] || term.name.en;
         // 夏至／冬至附註晝長極值，方向依半球（南半球相反）
         const south = typeof env.lat === 'number' && env.lat < 0;
         if (term.id === 'xiazhi' || term.id === 'dongzhi') {
             const longest = (term.id === 'xiazhi') !== south;
-            line += lang === 'zh' ? (longest ? ' · 晝最長' : ' · 晝最短') : lang === 'ja' ? (longest ? ' · 昼が最長' : ' · 昼が最短') : longest ? ' · longest day' : ' · shortest day';
+            const note = lang === 'zh' ? (longest ? '晝最長' : '晝最短') : lang === 'ja' ? (longest ? '昼が最長' : '昼が最短') : longest ? 'longest day' : 'shortest day';
+            line = line ? `${line} · ${note}` : note;
         }
-        env.termLine = line;
+        env.termLine = line || null;
     }
     // 今日月相名：月亮形狀本來就每天不同，標籤讓它在平日也可見
     const phaseName = MOON_PHASE_NAMES[moonPhaseIndex(moonIllumination(new Date(env.date)).phase)];
