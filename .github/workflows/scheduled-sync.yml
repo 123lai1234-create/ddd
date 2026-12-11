@@ -4,6 +4,7 @@ on:
   schedule:
     - cron: '20 8 * * 1-5'
     - cron: '20 18 * * *'
+    - cron: '20 19 * * *'
   workflow_dispatch:
 
 permissions:
@@ -77,5 +78,24 @@ jobs:
       - name: Trigger macro news load
         run: |
           resp=$(curl -sS --max-time 900 'https://donttalk.vercel.app/api/admin/load/macro_news')
+          echo "$resp" | head -c 2000
+          echo "$resp" | grep -q '"ok":true'
+
+  # 基因 AI 頁資料（sequence_library／knowledge_library／sequencing_run_library）
+  # 每日重抓。19:20 UTC（台北 03:20），與 18:20 的 news-sync 錯開一小時。
+  # 走 Vercel catchall 的 loadGeneData loader，不走 fly 的 bio-sync：fly sync
+  # 需要 SYNC_SECRET 但 GitHub secrets 沒設、bio-sync 一直 401，且 fly 的
+  # upsert-one 實測 500、後端又因帳單無法重新部署。loader GET 公開免密碼，
+  # 從 UniProt／Ensembl／PubMed／ENA 抓公開資料寫入同一顆 Neon DB，
+  # 以既有鍵去重、只 INSERT 新列（冪等，2026-12-11 實測 inserted 26 → 再打 0）。
+  # 端點失敗時 HTTP 仍是 200，同 news-sync 要 grep "ok":true 才算成功。
+  gene-data-sync:
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '20 19 * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Trigger gene data load
+        run: |
+          resp=$(curl -sS --max-time 900 'https://donttalk.vercel.app/api/admin/load/gene_data')
           echo "$resp" | head -c 2000
           echo "$resp" | grep -q '"ok":true'
