@@ -118,3 +118,5 @@ export function safeNext(raw, fallback = "/") {
   }
   return raw;
 }
+
+// 2026-12-11: trigger redeploy so Pages picks up DATABASE_URL env for member records.
