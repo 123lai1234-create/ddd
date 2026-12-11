@@ -206,20 +206,23 @@ key(50, wave_pose(1, 0))
 key(60, wave_pose(0, 0))
 
 make_action("Bow")  # frames 1..72 = 2.96 s, rest at both ends
+# 幅度已收斂（2026-12-11 修「變形」）：原本合計 31° 前傾，菇帽是 0.8 寬的扁圓盤又
+# 100% 綁 head，整頂帽跟著翻向前 → 正面投影高度從 0.36 膨脹到 0.57，變成一顆
+# 大圓球壓住臉（使用者截圖實證）。合計改為約 14°，臉保持可見、帽子不再翻球。
 def bow_pose(k, extra=0.0):
     return {
-        'spine':     (D(7) * k, 0, 0),
-        'chest':     (D(11) * k, 0, 0),
-        'neck':      (D(7) * k, 0, 0),
-        'head':      (D(6 + extra) * k, 0, 0),
-        'upperarm.R': (D(-6) * k, 0, 0),
-        'upperarm.L': (D(-6) * k, 0, 0),
-        'forearm.R': (D(-4) * k, 0, 0),
-        'forearm.L': (D(-4) * k, 0, 0),
+        'spine':     (D(3.5) * k, 0, 0),
+        'chest':     (D(5) * k, 0, 0),
+        'neck':      (D(2.5) * k, 0, 0),
+        'head':      (D(3 + extra) * k, 0, 0),
+        'upperarm.R': (D(-3) * k, 0, 0),
+        'upperarm.L': (D(-3) * k, 0, 0),
+        'forearm.R': (D(-2) * k, 0, 0),
+        'forearm.L': (D(-2) * k, 0, 0),
     }
 key(1, bow_pose(0))
 key(24, bow_pose(1))
-key(46, bow_pose(1, 1.5))
+key(46, bow_pose(1, 0.5))
 key(72, bow_pose(0))
 
 for act in bpy.data.actions:
