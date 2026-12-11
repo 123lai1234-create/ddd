@@ -214,6 +214,14 @@ function buildFerris(c) {
         }
     }
 
+    // 輪廓燈：前圈 16 顆彩色燈泡＋輪轂暖燈，跟著輪子一起轉（入夜才亮，見 lampFx）
+    const rimMats = [c.fx.mats.red, c.fx.mats.gold, c.fx.mats.green, c.fx.mats.blue];
+    for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        c.fx.bulb(wheel, Math.cos(a) * R, Math.sin(a) * R, half + 0.03, 0.075, rimMats[i % 4]);
+    }
+    c.fx.bulb(wheel, 0, 0, half + 0.1, 0.11, c.fx.mats.warm, 1.3);
+
     const cabColors = [c.color, c.soft, GOLD, PAPER];
     const cabs = [];
     for (let i = 0; i < 8; i++) {
@@ -294,6 +302,9 @@ function buildBalloon(c) {
     ]) {
         float.add(strut(V(x * 0.95, -1.05, z * 0.95), V(x, 0.12, z), 0.022, INK));
     }
+    // 吊籃微光：籃內一顆暖燈（跟著氣球一起浮沉）
+    c.fx.bulb(float, 0, -0.98, 0, 0.085, c.fx.mats.warm, 0.95);
+
     const rider = doll('cat', 1.1);
     rider.position.set(0, -1.12, 0);
     float.add(rider);
@@ -348,7 +359,8 @@ function buildCarousel(c) {
     trim.position.y = 2.56;
     spin.add(trim);
 
-    const bulbs = new THREE.InstancedMesh(sphere(0.075, 8, 6), lam(GOLD), 14);
+    // 頂棚燈串：改用會發光的金色燈材（入夜亮起）；另加 4 顆光暈點綴
+    const bulbs = new THREE.InstancedMesh(sphere(0.075, 8, 6), c.fx.mats.gold, 14);
     const m4 = new THREE.Matrix4();
     for (let i = 0; i < 14; i++) {
         const a = (i / 14) * Math.PI * 2;
@@ -356,6 +368,10 @@ function buildCarousel(c) {
         bulbs.setMatrixAt(i, m4);
     }
     spin.add(bulbs);
+    for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+        c.fx.bulb(spin, Math.cos(a) * 2.45, 2.42, Math.sin(a) * 2.45, 0.02, c.fx.mats.gold, 1.5);
+    }
 
     const finial = part(sphere(0.15, 12, 10), GOLD, { ink: 0.025 });
     finial.position.y = 3.55;
@@ -512,6 +528,10 @@ function buildTower(c) {
         const ring = part(torus(0.5, 0.035, 28), INK, { ink: 0 });
         ring.position.z = 0.79;
         face.add(ring);
+        // 鐘面入夜發暖光（指針在光碟前面，剪影照樣讀得到時間）
+        const dialGlow = new THREE.Mesh(new THREE.CircleGeometry(0.47, 28), c.fx.mats.window);
+        dialGlow.position.z = 0.8;
+        face.add(dialGlow);
         const hour = part(box(0.06, 0.26, 0.03).translate(0, 0.13, 0), INK, { ink: 0 });
         hour.position.z = 0.82;
         face.add(hour);
@@ -537,6 +557,7 @@ function buildTower(c) {
         const w = part(box(0.3, 0.42, 0.05), INK, { ink: 0 });
         w.position.set(0, 1.3 + i * 1.1, 0.585);
         g.add(w);
+        c.fx.window(g, 0, 1.3 + i * 1.1, 0.615, 0.26, 0.38);
     }
 
     const now = new Date();
@@ -606,7 +627,10 @@ function buildCastle(c) {
         const w = part(box(0.3, 0.34, 0.06), PAPER, { ink: 0 });
         w.position.set(x, 1.15, 1.02);
         g.add(w);
+        c.fx.window(g, x, 1.15, 1.06, 0.26, 0.3);
     }
+    // 城門上的門燈
+    c.fx.bulb(g, 0, 1.42, 1.12, 0.07, c.fx.mats.warm, 1.1);
 
     return {
         group: g,
@@ -658,6 +682,7 @@ function buildLab(c) {
         const w = part(box(0.55, 0.55, 0.06), PAPER, { ink: 0 });
         w.position.set(x, 0.75, 1.0);
         g.add(w);
+        c.fx.window(g, x, 0.75, 1.045, 0.5, 0.5);
         const b1 = part(box(0.55, 0.045, 0.08), INK, { ink: 0 });
         b1.position.set(x, 0.75, 1.02);
         g.add(b1);
@@ -1283,6 +1308,9 @@ export function initPark3D() {
         return new THREE.CanvasTexture(cv);
     }
     const glowTex = makeGlowTexture();
+    // 節日彩蛋的光暈要跟著園區燈光一起開關（見 applyLampLevel）：在這裡登記，
+    // 入夜 lampLevel=1 才全亮、白天 lampLevel=0 自動熄掉。
+    const festGlowMats = [];
     function glowSprite(color, scale, opacity) {
         const s = new THREE.Sprite(
             new THREE.SpriteMaterial({
@@ -1340,6 +1368,7 @@ export function initPark3D() {
                 const glow = glowSprite(0xff5040, 1.1, 0.85);
                 glow.position.copy(nose.position);
                 d.add(glow);
+                festGlowMats.push({ mat: glow.material, base: 0.85 });
             }
             return d;
         }
@@ -1445,6 +1474,7 @@ export function initPark3D() {
         const glow = glowSprite(0xffd166, 0.9, 0.6);
         glow.position.y = 2.95;
         g.add(glow);
+        festGlowMats.push({ mat: glow.material, base: 0.6 });
         g.position.set(8.9, 0, 4.4);
         g.visible = false;
         scene.add(g);
@@ -1545,6 +1575,7 @@ export function initPark3D() {
             glow.material = glow.material.clone();
             glow.material.color.setHex(0xff9a3c);
             one.add(glow);
+            festGlowMats.push({ mat: glow.material, base: 0.4 });
             one.position.set(Math.cos(a) * 9.6, 2.3, Math.sin(a) * 9.6);
             one.userData.baseY = 2.3;
             one.userData.phase = i * 0.9;
@@ -1583,6 +1614,7 @@ export function initPark3D() {
             const glow = glowSprite(0xff9a3c, 1.6, 0.4);
             glow.position.set(0, 0.45, 0.75);
             p.add(glow);
+            festGlowMats.push({ mat: glow.material, base: 0.4 });
             p.position.set(x, 0, z);
             p.lookAt(x * 2, 0, z * 2);
             g.add(p);
@@ -1828,6 +1860,8 @@ export function initPark3D() {
     const snowPts = makePrecip(420, 0.17, 0xffffff, 0.85);
 
     let wxKind = null;
+    let lampLevel = 0; // 園區燈光亮度 0–1（updateSky 依太陽高度角連續算，applyLampLevel 套用）
+    let lampPrecip = 0; // 雨雪程度 0–1（燈暈擴散用）
     let hemiBaseI = 1.7;
     let flashT = -1;
     let flashWait = 5;
@@ -1950,6 +1984,12 @@ export function initPark3D() {
 
         // 雲坨跟著時段染色（白天白、黃昏粉橘、夜晚深藍）
         cloudMat.color.copy(mix.colors.cloud);
+
+        // 園區燈光：太陽高度 6° 開始微亮、−3° 全亮（黃昏連續 ramp、白天全關）
+        lampLevel = 1 - smoothstep(-3, 6, altDeg);
+        lampPrecip =
+            wxKind === 'rain' || wxKind === 'thunder' ? 1 : wxKind === 'snow' ? 0.8 : (cloudCover / 100) * 0.3;
+        applyLampLevel();
     }
 
     function applyEnv(env) {
@@ -1994,6 +2034,73 @@ export function initPark3D() {
     scene.add(world);
     world.add(buildIsland());
 
+    /* ── 園區燈光：emissive 燈泡＋光暈 sprite 為主，真正的 PointLight 只用 1 盞
+       （島中央上空的暖光，負責把整座島的表面在入夜後微微抬亮）。
+       所有燈泡共用少數材質，開燈＝改這幾個材質的 emissiveIntensity／opacity；
+       亮度曲線在 updateSky 依太陽高度角連續算（lampLevel：+6° 全關、−3° 全亮），
+       這裡只負責套用。無呼吸／閃爍，reduced-motion 也完全靜態。
+       雨雪夜晚 lampPrecip 讓光暈略擴散（只放大 sprite，不上反射探針）。 ── */
+    const lampMats = {
+        warm: new THREE.MeshLambertMaterial({ color: 0x6b5a38, emissive: 0xffb45e, emissiveIntensity: 0 }),
+        window: new THREE.MeshLambertMaterial({ color: 0x3d4457, emissive: 0xffc978, emissiveIntensity: 0 }),
+        red: new THREE.MeshLambertMaterial({ color: 0x5e2a26, emissive: 0xff5a4a, emissiveIntensity: 0 }),
+        gold: new THREE.MeshLambertMaterial({ color: 0x6b5a38, emissive: 0xffc46b, emissiveIntensity: 0 }),
+        green: new THREE.MeshLambertMaterial({ color: 0x2e4a38, emissive: 0x7be495, emissiveIntensity: 0 }),
+        blue: new THREE.MeshLambertMaterial({ color: 0x2c3e57, emissive: 0x6ec3ff, emissiveIntensity: 0 }),
+    };
+    const lampGlowMat = new THREE.SpriteMaterial({
+        map: glowTex,
+        color: 0xffc98a,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+    });
+    const lampGlows = [];
+    function lampGlow(parent, x, y, z, scale) {
+        const s = new THREE.Sprite(lampGlowMat);
+        s.position.set(x, y, z);
+        s.scale.set(scale, scale, 1);
+        parent.add(s);
+        lampGlows.push({ sprite: s, base: scale });
+        return s;
+    }
+    const lampFx = {
+        mats: lampMats,
+        bulb(parent, x, y, z, r, mat, glowScale = 0) {
+            const m = new THREE.Mesh(sphere(r, 10, 8), mat);
+            m.position.set(x, y, z);
+            parent.add(m);
+            if (glowScale) lampGlow(parent, x, y, z, glowScale);
+            return m;
+        },
+        window(parent, x, y, z, w, h) {
+            const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), lampMats.window);
+            m.position.set(x, y, z);
+            parent.add(m);
+            return m;
+        },
+    };
+    const parkLight = new THREE.PointLight(0xffc98a, 0, 30, 1.6);
+    parkLight.position.set(0, 7.5, 0);
+    scene.add(parkLight);
+
+    function applyLampLevel() {
+        const L = lampLevel;
+        lampMats.warm.emissiveIntensity = L * 1.5;
+        lampMats.window.emissiveIntensity = L * 1.3;
+        lampMats.red.emissiveIntensity = L * 1.5;
+        lampMats.gold.emissiveIntensity = L * 1.5;
+        lampMats.green.emissiveIntensity = L * 1.5;
+        lampMats.blue.emissiveIntensity = L * 1.5;
+        lampGlowMat.opacity = 0.5 * L;
+        const ds = 1 + 0.35 * lampPrecip * L;
+        for (const e of lampGlows) e.sprite.scale.set(e.base * ds, e.base * ds, 1);
+        parkLight.intensity = L * 60;
+        // 節日彩蛋的燈（燈籠／南瓜／聖誕樹星／魯道夫鼻）納入同一套開燈邏輯
+        for (const e of festGlowMats) e.mat.opacity = e.base * L;
+    }
+
     /* 設施：資料直接從 DOM 的 .ride 讀，顏色讀 CSS 變數 → 單一真相來源還是在 index.astro */
     const rides = [];
     const proxies = [];
@@ -2005,7 +2112,7 @@ export function initPark3D() {
         const cs = getComputedStyle(el);
         const color = new THREE.Color(cs.getPropertyValue('--ride-color').trim() || '#888888');
         const soft = new THREE.Color(cs.getPropertyValue('--ride-soft').trim() || '#cccccc');
-        const ride = build({ color, soft });
+        const ride = build({ color, soft, fx: lampFx });
         ride.id = id;
         ride.el = el;
         ride.url = el.getAttribute('href');
@@ -2034,6 +2141,21 @@ export function initPark3D() {
         ride.anchor = new THREE.Vector3(0, ride.height, 0);
         world.add(holder);
         rides.push(ride);
+    }
+
+    /* 園區路燈：沿路環 6 柱（細柱＋暖色燈頭＋光暈），跟設施燈共用 lampFx 開燈邏輯 */
+    for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
+        const post = new THREE.Group();
+        const pole = part(cyl(0.045, 0.06, 1.9, 8), INK, { ink: 0 });
+        pole.position.y = 0.95;
+        post.add(pole);
+        const capTop = part(cone(0.17, 0.13, 10), INK, { ink: 0 });
+        capTop.position.y = 2.08;
+        post.add(capTop);
+        lampFx.bulb(post, 0, 1.93, 0, 0.11, lampMats.warm, 1.5);
+        post.position.set(Math.cos(a) * 4.6, 0, Math.sin(a) * 4.6);
+        world.add(post);
     }
 
     /* ── 相機與控制 ── */
