@@ -34,6 +34,13 @@
   .panel .small{margin-top:8px; font-size:14px; opacity:.85;}
   .panel.stock{background:linear-gradient(135deg,#1b2340,#2b3a6e);}
   .panel.line{background:linear-gradient(135deg,#0a6b3a,#12a150);}
+  .ov-note{color:var(--sub); font-size:14.5px; margin:-4px 0 18px;}
+  .ov{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:6px 22px 14px;}
+  .ov-cat{font-size:16px; font-weight:800; color:var(--accent); margin:18px 0 2px;}
+  .ov-item{display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 10px; padding:8px 0; border-top:1px dashed var(--line);}
+  .ov-name{font-weight:700; font-size:15px; white-space:nowrap;}
+  .ov-desc{color:var(--sub); font-size:14px; flex:1 1 240px;}
+  .ov-tags{font-size:12px; font-weight:600; color:var(--tag-ink); background:var(--tag); padding:2px 8px; border-radius:999px; white-space:nowrap;}
   .skills{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px 22px;}
   .skills .tags{margin-top:4px;}
   .skills .tag{background:var(--accent-soft); color:#0b5a50; font-size:13.5px; padding:5px 12px;}
@@ -44,6 +51,8 @@
     h1{font-size:27px;}
     .tagline{font-size:16px;}
     .card .body{padding:16px;}
+    .ov{padding:4px 16px 12px;}
+    .ov-tags{white-space:normal;}
   }
 </style>
 </head>
@@ -123,6 +132,49 @@
         <span class="tag">Google OAuth</span><span class="tag">GitHub Actions</span><span class="tag">全端開發</span>
       </div>
     </div>
+  </div>
+
+  <h2>完整作品總覽</h2>
+  <p class="ov-note">除上述代表作品外，以下系統與互動作品皆為獨立開發、實際部署上線運行中（主打作品在此以一行帶過）。</p>
+
+  <div class="ov">
+    <h3 class="ov-cat">生醫與資料科學</h3>
+    <div class="ov-item"><span class="ov-name">ProteinMPNN 互動工作台</span><span class="ov-desc">蛋白質逆折疊序列設計、PDB 結構 3D 預覽與 ESM-2 評分（主打作品）</span><span class="ov-tags">ProteinMPNN · ESM-2</span></div>
+    <div class="ov-item"><span class="ov-name">基因 AI 分析平台</span><span class="ov-desc">多源生醫資料管線入庫與 RAG 知識檢索（主打作品）</span><span class="ov-tags">RAG · Bioinformatics</span></div>
+    <div class="ov-item"><span class="ov-name">NGS 次世代定序分析</span><span class="ov-desc">定序資料流程與基因資訊的互動式分析展示</span><span class="ov-tags">NGS · 定序流程</span></div>
+    <div class="ov-item"><span class="ov-name">論文研究頁</span><span class="ov-desc">基因演算法交易策略回測，績效與獨立重算結果交叉驗證</span><span class="ov-tags">Genetic Algorithm · 回測</span></div>
+    <div class="ov-item"><span class="ov-name">幹細胞互動專頁</span><span class="ov-desc">幹細胞主題的互動式科普內容頁</span><span class="ov-tags">互動內容 · 科學傳播</span></div>
+
+    <h3 class="ov-cat">AI 系統與平台</h3>
+    <div class="ov-item"><span class="ov-name">全站 Google 會員登入系統</span><span class="ov-desc">OAuth 登入＋自簽 JWT session＋會員資料庫，全站存取控管</span><span class="ov-tags">Google OAuth · JWT · Neon</span></div>
+    <div class="ov-item"><span class="ov-name">站主後台統計系統</span><span class="ov-desc">頁面打點、登入事件、30 天流量曲線與熱門頁面排行</span><span class="ov-tags">Analytics · PostgreSQL</span></div>
+    <div class="ov-item"><span class="ov-name">LINE 機器人＋廣播排程</span><span class="ov-desc">官方帳號機器人與每 5 分鐘 tick 的排程廣播系統（主打作品）</span><span class="ov-tags">LINE API · GitHub Actions</span></div>
+    <div class="ov-item"><span class="ov-name">站內 AI 聊天機器人</span><span class="ov-desc">全站即時問答助理，串接自建後端服務運行</span><span class="ov-tags">LLM · Chatbot</span></div>
+    <div class="ov-item"><span class="ov-name">台股資料管線</span><span class="ov-desc">TWSE 報價、T86 法人籌碼、財報與總經新聞清洗入庫（主打作品）</span><span class="ov-tags">ETL · PostgreSQL</span></div>
+    <div class="ov-item"><span class="ov-name">基因資料每日同步排程</span><span class="ov-desc">UniProt／Ensembl 等來源每日自動更新入庫，冪等寫入</span><span class="ov-tags">排程同步 · 資料管線</span></div>
+    <div class="ov-item"><span class="ov-name">BettaFish 輿情系統全本地化</span><span class="ov-desc">多智能體輿情分析系統改以本地模型＋自架搜尋引擎運行，零雲端金鑰完成全流程試跑</span><span class="ov-tags">Multi-Agent · Ollama · SearXNG</span></div>
+
+    <h3 class="ov-cat">互動與遊戲</h3>
+    <div class="ov-item"><span class="ov-name">首頁 3D 樂園</span><span class="ov-desc">即時天文計算（太陽／月亮／季節星座）×即時天氣×節日彩蛋×晝夜燈光的 3D 互動首頁</span><span class="ov-tags">Three.js · 天文計算</span></div>
+    <div class="ov-item"><span class="ov-name">浮動人偶骨架動畫</span><span class="ov-desc">7 隻人偶綁真骨架，待機／揮手／鞠躬動畫自動輪播</span><span class="ov-tags">骨架動畫 · GLB</span></div>
+    <div class="ov-item"><span class="ov-name">3D 角色藝廊</span><span class="ov-desc">50 餘隻原創角色 3D 模型一覽與互動檢視</span><span class="ov-tags">model-viewer · 3D</span></div>
+    <div class="ov-item"><span class="ov-name">香菇柯基 3D 人偶頁</span><span class="ov-desc">綁骨架的互動人偶頁，可觸發揮手與鞠躬動畫</span><span class="ov-tags">Skeletal Animation</span></div>
+    <div class="ov-item"><span class="ov-name">不說農場</span><span class="ov-desc">3D 農場互動：真 3D 釣魚、NPC 與場景探索</span><span class="ov-tags">Three.js · Web 遊戲</span></div>
+    <div class="ov-item"><span class="ov-name">不說廚房</span><span class="ov-desc">即時多人連線烹飪遊戲，多人同房協作</span><span class="ov-tags">多人連線 · 即時同步</span></div>
+    <div class="ov-item"><span class="ov-name">facility-survival</span><span class="ov-desc">設施生存文字冒險，以自有程式完整重寫、戰績寫入資料庫</span><span class="ov-tags">文字冒險 · 資料庫</span></div>
+    <div class="ov-item"><span class="ov-name">禁閉逃殺：文字獄</span><span class="ov-desc">互動小說鏡像站，另加每日任務與主線章節等本地增強</span><span class="ov-tags">互動小說</span></div>
+    <div class="ov-item"><span class="ov-name">狼人殺上帝助手</span><span class="ov-desc">桌遊主持流程輔助工具</span><span class="ov-tags">桌遊工具</span></div>
+    <div class="ov-item"><span class="ov-name">阿瓦隆發牌工具</span><span class="ov-desc">桌遊角色發牌輔助工具</span><span class="ov-tags">桌遊工具</span></div>
+    <div class="ov-item"><span class="ov-name">小茶坊</span><span class="ov-desc">線上茶館主題小遊戲</span><span class="ov-tags">Web 遊戲</span></div>
+    <div class="ov-item"><span class="ov-name">墨野</span><span class="ov-desc">Canvas 2D 探索遊戲，固定種子程序化生成世界</span><span class="ov-tags">Canvas 2D · 程序生成</span></div>
+    <div class="ov-item"><span class="ov-name">潛水 3D 水族</span><span class="ov-desc">85 種 CC0 魚類模型的 3D 潛水場景與魚種圖鑑</span><span class="ov-tags">3D · GLB</span></div>
+
+    <h3 class="ov-cat">工具與自動化</h3>
+    <div class="ov-item"><span class="ov-name">晨間簡報自動排程</span><span class="ov-desc">每日自動彙整待決事項與行程，準時送達 WhatsApp</span><span class="ov-tags">排程 · 自動化</span></div>
+    <div class="ov-item"><span class="ov-name">韌體實驗頁</span><span class="ov-desc">TFT 顯示模擬器與 RoverKit 韌體展示</span><span class="ov-tags">嵌入式 · 模擬器</span></div>
+    <div class="ov-item"><span class="ov-name">NANO130 電路模擬工作區</span><span class="ov-desc">微控制器週邊電路的線上模擬工作區</span><span class="ov-tags">MCU · 電路模擬</span></div>
+    <div class="ov-item"><span class="ov-name">KiCad × AI PCB 設計</span><span class="ov-desc">AI 協作電路板設計流程，成品通過 DRC 零違規驗證</span><span class="ov-tags">KiCad · MCP</span></div>
+    <div class="ov-item"><span class="ov-name">音樂播放平台</span><span class="ov-desc">35 首歌曲的線上播放器，同步歌詞與播放清單</span><span class="ov-tags">Web Audio · 同步歌詞</span></div>
   </div>
 
   <h2>技能關鍵字</h2>
