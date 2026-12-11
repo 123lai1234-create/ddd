@@ -19,7 +19,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { parkTod, readPreview, previewEpoch, WX_DEFAULT_CLOUD } from './park-env.js';
-import { sunPosition, moonPosition, moonIllumination, equatorialToAltAz } from './park-astro.js';
+import { sunPosition, moonPosition, moonIllumination, equatorialToAltAz, seasonLocalDoy, SOLAR_TERM_BY_ID } from './park-astro.js';
 import { STARS, CONSTELLATIONS, ALL_STAR_IDS, starPointSize } from './park-constellations.js';
 
 /* ─── 色票（直接抄首頁 2D 插畫用的那組） ───────────────────────────── */
@@ -35,6 +35,9 @@ const TRUNK = 0x8b5a3c;
 const RED = 0xc44536;
 
 const OUTLINE_MAT = new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide });
+/* 樹冠專用材質（不走 lam() 快取）：顏色由季節系統逐幀連續改寫
+   （春粉櫻→夏濃綠→秋橘紅→冬枯色），所以全島樹冠共用這一張、一起變。 */
+const FOLIAGE_MAT = new THREE.MeshLambertMaterial({ color: LEAF });
 const HIT_MAT = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 const UP = new THREE.Vector3(0, 1, 0);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -798,9 +801,11 @@ function buildIsland() {
         trunk.position.y = 0.275;
         tree.add(trunk);
         const crown = part(new THREE.IcosahedronGeometry(0.46, 1), LEAF, { ink: 0.03, faceted: true });
+        crown.material = FOLIAGE_MAT;
         crown.position.y = 0.85;
         tree.add(crown);
         const crown2 = part(new THREE.IcosahedronGeometry(0.3, 1), LEAF, { ink: 0.03, faceted: true });
+        crown2.material = FOLIAGE_MAT;
         crown2.position.set(0.16, 1.22, 0.05);
         tree.add(crown2);
         tree.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
@@ -926,6 +931,39 @@ export function initPark3D() {
             nums[key] = v / total;
         }
         return { colors, nums };
+    }
+
+    /* ── 季節植被：樹冠顏色依「當地季節日序」在關鍵幀之間連續插值 ──
+       關鍵幀（localDoy：80≈當地春分、172≈夏至、266≈秋分、355≈冬至）：
+       冬枯 → 初春嫩綠 → 櫻粉（短暫）→ 新綠 → 夏濃綠 → 初秋轉黃 →
+       楓橘 → 楓紅 → 晚秋褐 → 冬枯。沒有四段硬切，跨半球由
+       seasonLocalDoy() 先把日序平移半年，所以南半球自動相反。 */
+    const FOLIAGE_STOPS = [
+        [0, 0x77683f], [45, 0x71804a], [62, 0x7fae56], [80, 0x9cc46e],
+        [95, 0xe3a6bd], [108, 0xa9bf62], [120, 0x79b657], [150, 0x5d9046],
+        [172, 0x4e7d3a], [220, 0x55803f], [250, 0x69934a], [275, 0x9a9a48],
+        [295, 0xd9822b], [312, 0xc25e33], [325, 0xa34d33], [345, 0x84643f], [365.25, 0x77683f],
+    ];
+    const _folA = new THREE.Color();
+    const _folB = new THREE.Color();
+    function foliageColorAt(sdoy, out) {
+        let i = 0;
+        while (i < FOLIAGE_STOPS.length - 2 && sdoy > FOLIAGE_STOPS[i + 1][0]) i++;
+        const [d0, c0] = FOLIAGE_STOPS[i];
+        const [d1, c1] = FOLIAGE_STOPS[i + 1];
+        const t = Math.min(1, Math.max(0, (sdoy - d0) / (d1 - d0)));
+        _folA.setHex(c0);
+        _folB.setHex(c1);
+        return out.copy(_folA).lerp(_folB, t * t * (3 - 2 * t));
+    }
+    /** 梯形窗：[a 起升, b 全強, c 衰減始, d 歸零] → 0–1（給季節粒子強度用） */
+    function seasonWindow(x, a, b, c, d) {
+        return smoothstep(a, b, x) * (1 - smoothstep(c, d, x));
+    }
+    /** 環狀距離（給跨年冬窗用，日序在 0/365.25 接縫處不斷裂） */
+    function circDist(x, target) {
+        const dd = Math.abs(x - target) % 365.25;
+        return Math.min(dd, 365.25 - dd);
     }
 
     /** 高度角 + 方位角（SunCalc 慣例：南起算）→ 場景方向。場景約定：+X 東、-Z 北、+Z 南 */
@@ -1291,6 +1329,7 @@ export function initPark3D() {
        太陽落下才出現；平日 festivalId 是 null、整組不顯示。
        reduced-motion：festClock 不推進 → 飛的停在半途靜態呈現，煙火不放。 ── */
     let festivalId = null;
+    let termId = null;
     let festClock = 0;
     let lastSunAltDeg = 90;
     let lastMoonAltDeg = -90;
@@ -1713,6 +1752,374 @@ export function initPark3D() {
         }
     }
 
+    /* ── 擴充節日（第二批）：沿用既有系統拼裝——sprite／glow／part 紙模型／Points 池，
+       不為每個節日寫新引擎。位置與動畫在 updateFestivals() 裡統一處理。 ── */
+
+    // 情人節：愛心 sprite（canvas 自繪）緩緩上升
+    const heartsGroup = (() => {
+        const cv = document.createElement('canvas');
+        cv.width = cv.height = 128;
+        const ctx = cv.getContext('2d');
+        ctx.translate(64, 62);
+        ctx.beginPath();
+        ctx.moveTo(0, 34);
+        ctx.bezierCurveTo(-52, 2, -40, -38, -14, -38);
+        ctx.bezierCurveTo(-4, -38, 0, -30, 0, -24);
+        ctx.bezierCurveTo(0, -30, 4, -38, 14, -38);
+        ctx.bezierCurveTo(40, -38, 52, 2, 0, 34);
+        ctx.closePath();
+        ctx.fillStyle = '#f272a1';
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = 'rgba(58,47,42,0.85)';
+        ctx.stroke();
+        const tex = new THREE.CanvasTexture(cv);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        const g = new THREE.Group();
+        const spots = [
+            [-6.2, 3.4], [5.4, 5.8], [-2.4, 7.6], [7.8, 0.6], [-8.4, -1.8], [3.1, -6.4],
+            [-4.8, -5.2], [8.6, -4.4], [0.8, 8.8], [-7.6, 6.2], [6.4, -7.8], [-1.2, -8.6],
+        ];
+        spots.forEach(([x, z], i) => {
+            const s = new THREE.Sprite(
+                new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0.9 }),
+            );
+            const sc = 0.55 + (i % 4) * 0.14;
+            s.scale.set(sc, sc, 1);
+            s.userData = { x, z, off: i * 0.83, sway: 0.4 + (i % 3) * 0.2 };
+            g.add(s);
+        });
+        g.visible = false;
+        scene.add(g);
+        return g;
+    })();
+
+    // 元宵：燈謎牌（小木牌掛在廣場邊，canvas 寫「謎」字）＋燈籠組共用（見 updateFestivals）
+    const riddleGroup = (() => {
+        const cv = document.createElement('canvas');
+        cv.width = 128;
+        cv.height = 96;
+        const ctx = cv.getContext('2d');
+        ctx.fillStyle = '#f7ead2';
+        ctx.fillRect(0, 0, 128, 96);
+        ctx.strokeStyle = '#3a2f2a';
+        ctx.lineWidth = 5;
+        ctx.strokeRect(4, 4, 120, 88);
+        ctx.fillStyle = '#b23a2e';
+        ctx.font = 'bold 52px serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('謎', 64, 52);
+        const tex = new THREE.CanvasTexture(cv);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        const g = new THREE.Group();
+        for (const deg of [35, 145, 215, 325]) {
+            const a = (deg * Math.PI) / 180;
+            const one = new THREE.Group();
+            const post = part(cyl(0.04, 0.05, 1.6, 8), TRUNK, { ink: 0 });
+            post.position.y = 0.8;
+            one.add(post);
+            const board = new THREE.Mesh(
+                new THREE.PlaneGeometry(0.66, 0.5),
+                new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }),
+            );
+            board.position.y = 1.45;
+            one.add(board);
+            one.position.set(Math.cos(a) * 4.75, 0, Math.sin(a) * 4.75);
+            one.lookAt(0, 0, 0);
+            g.add(one);
+        }
+        g.visible = false;
+        scene.add(g);
+        return g;
+    })();
+
+    // 兒童節：彩旗串（兩條）＋彩色氣球
+    const buntingGroup = (() => {
+        const g = new THREE.Group();
+        const flagColors = [0xc44536, 0xf9c74f, 0x6a8c4f, 0x4a7fb5, 0xf272a1];
+        const triShape = new THREE.Shape();
+        triShape.moveTo(-0.17, 0);
+        triShape.lineTo(0.17, 0);
+        triShape.lineTo(0, -0.38);
+        triShape.closePath();
+        const triGeo = new THREE.ShapeGeometry(triShape);
+        function stringOf(p0, p1, sag, n) {
+            const pts = [];
+            for (let i = 0; i <= 16; i++) {
+                const t = i / 16;
+                const p = p0.clone().lerp(p1, t);
+                p.y -= Math.sin(t * Math.PI) * sag;
+                pts.push(p);
+            }
+            const rope = new THREE.Line(
+                new THREE.BufferGeometry().setFromPoints(pts),
+                new THREE.LineBasicMaterial({ color: INK }),
+            );
+            g.add(rope);
+            for (let i = 1; i < n; i++) {
+                const t = i / n;
+                const p = p0.clone().lerp(p1, t);
+                p.y -= Math.sin(t * Math.PI) * sag;
+                const f = new THREE.Mesh(triGeo, new THREE.MeshBasicMaterial({ color: flagColors[i % 5], side: THREE.DoubleSide }));
+                f.position.copy(p);
+                g.add(f);
+            }
+        }
+        stringOf(V(-6.8, 3.6, 6.4), V(6.8, 3.6, 6.4), 0.7, 11);
+        stringOf(V(-7.6, 3.3, -3.4), V(7.6, 3.3, -3.4), 0.6, 11);
+        g.visible = false;
+        scene.add(g);
+        return g;
+    })();
+    const balloonGroup = (() => {
+        const g = new THREE.Group();
+        const colors = [0xc44536, 0xf9c74f, 0x4a7fb5, 0xf272a1, 0x6a8c4f, 0xff8c42];
+        const spots = [
+            [-5.6, 4.4], [6.2, 3.2], [-3.4, -6.2], [4.6, -5.4], [0.4, 7.4], [-7.8, -0.6],
+        ];
+        spots.forEach(([x, z], i) => {
+            const b = new THREE.Group();
+            const body = part(sphere(0.34, 12, 10), colors[i % 6], { ink: 0.025 });
+            body.scale.y = 1.15;
+            body.position.y = 2.5;
+            b.add(body);
+            b.add(strut(V(0, 0, 0), V(0, 2.2, 0), 0.012, INK));
+            b.position.set(x, 0, z);
+            b.userData = { phase: i * 1.13 };
+            g.add(b);
+        });
+        g.visible = false;
+        scene.add(g);
+        return g;
+    })();
+
+    // 母親節康乃馨（粉）／重陽菊花（黃）：廣場邊一圈小花球，共用 builder
+    function flowerRing(radius, count, c1, c2, y = 0.16) {
+        const g = new THREE.Group();
+        for (let i = 0; i < count; i++) {
+            const a = (i / count) * Math.PI * 2 + 0.2;
+            const f = part(new THREE.IcosahedronGeometry(0.15 + (i % 3) * 0.03, 0), i % 2 ? c1 : c2, {
+                ink: 0.015,
+                faceted: true,
+                cast: false,
+            });
+            f.position.set(Math.cos(a) * radius, y, Math.sin(a) * radius);
+            g.add(f);
+        }
+        g.visible = false;
+        scene.add(g);
+        return g;
+    }
+    const carnationGroup = flowerRing(3.35, 16, 0xf2a7c3, 0xe77fa2);
+    const chrysGroup = flowerRing(5.7, 18, 0xf2c230, 0xe8a91c);
+
+    // 端午：龍舟（前景水面滑過）＋粽子艾草小擺設
+    const boatWater = (() => {
+        // 島前緣水道：貼在島頂前緣的弧形水帶（預設視角取景內，船才看得到）
+        const m = new THREE.Mesh(
+            new THREE.RingGeometry(7.55, 9.62, 48, 1, Math.PI * 1.5 - 0.52, 1.04),
+            new THREE.MeshLambertMaterial({ color: WATER, transparent: true, opacity: 0.88 }),
+        );
+        m.rotation.x = -Math.PI / 2;
+        m.position.set(0, 0.02, 0);
+        m.visible = false;
+        scene.add(m);
+        return m;
+    })();
+    const boatGroup = (() => {
+        const g = new THREE.Group();
+        const hullM = part(box(4.8, 0.42, 0.78), 0xb8452c, { ink: 0.03 });
+        hullM.position.y = 0.32;
+        g.add(hullM);
+        const trim = part(box(4.85, 0.09, 0.82), GOLD, { ink: 0 });
+        trim.position.y = 0.5;
+        g.add(trim);
+        for (const s of [-1, 1]) {
+            const tip = part(cone(0.24, 1.0, 8), 0xb8452c, { ink: 0.025 });
+            tip.position.set(2.75 * s, 0.62, 0);
+            tip.rotation.z = -1.05 * s;
+            g.add(tip);
+        }
+        // 龍頭（船頭，朝 +X 行進方向）
+        const head = new THREE.Group();
+        const snout = part(box(0.55, 0.3, 0.34), 0x3f7d4e, { ink: 0.03 });
+        snout.position.set(0.1, 0.15, 0);
+        head.add(snout);
+        const jaw = part(box(0.42, 0.1, 0.3), 0xc44536, { ink: 0.02 });
+        jaw.position.set(0.14, -0.08, 0);
+        head.add(jaw);
+        for (const s of [-1, 1]) {
+            const horn = part(cone(0.06, 0.42, 6), GOLD, { ink: 0 });
+            horn.position.set(-0.18, 0.38, 0.12 * s);
+            horn.rotation.z = 0.5;
+            head.add(horn);
+            const eye = new THREE.Mesh(sphere(0.055, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+            eye.position.set(0.05, 0.28, 0.19 * s);
+            head.add(eye);
+        }
+        const crest = part(sphere(0.13, 8, 8), 0xc44536, { ink: 0.02 });
+        crest.position.set(-0.12, 0.34, 0);
+        head.add(crest);
+        head.position.set(3.15, 0.78, 0);
+        g.add(head);
+        // 鼓手與槳手（簡化小圓點）＋鼓
+        const drum = part(cyl(0.2, 0.2, 0.24, 10), 0xc44536, { ink: 0.02 });
+        drum.rotation.x = Math.PI / 2;
+        drum.position.set(1.9, 0.72, 0);
+        g.add(drum);
+        for (let i = 0; i < 5; i++) {
+            for (const s of [-1, 1]) {
+                const p = part(sphere(0.11, 8, 8), i % 2 ? 0x4a7fb5 : 0xf9c74f, { ink: 0.015, cast: false });
+                p.position.set(1.2 - i * 0.62, 0.66, 0.3 * s);
+                g.add(p);
+            }
+        }
+        g.position.set(0, 0.04, 8.6);
+        g.scale.setScalar(0.85);
+        g.visible = false;
+        scene.add(g);
+        return g;
+    })();
+    const zongziGroup = (() => {
+        const g = new THREE.Group();
+        const plate = part(cyl(0.52, 0.42, 0.09, 14), PAPER, { ink: 0.02 });
+        plate.position.y = 0.05;
+        g.add(plate);
+        for (const [x, z, r] of [[-0.16, 0.08, 0.4], [0.18, 0.12, 2.2], [0.02, -0.2, 1.2]]) {
+            const z1 = part(cone(0.21, 0.34, 4), 0x5d8a44, { ink: 0.02 });
+            z1.position.set(x, 0.26, z);
+            z1.rotation.y = r;
+            g.add(z1);
+        }
+        for (let i = 0; i < 3; i++) {
+            const herb = part(cone(0.07, 0.5, 6), 0x74985a, { ink: 0.01, cast: false });
+            herb.position.set(0.75, 0.25, -0.3 + i * 0.28);
+            herb.rotation.z = 0.16 * (i - 1);
+            g.add(herb);
+        }
+        g.position.set(5.9, 0.02, 4.6);
+        g.visible = false;
+        scene.add(g);
+        return g;
+    })();
+
+    // 七夕：鵲橋——一道星塵弧跨過夜空（位置固定在穹頂，亮度在 updateFestivals 依夜色調）
+    const bridgePts = (() => {
+        const N = 150;
+        const pos = new Float32Array(N * 3);
+        const v = new THREE.Vector3();
+        for (let i = 0; i < N; i++) {
+            const t = i / (N - 1);
+            const az = -1.15 + 2.3 * t;
+            const alt = (16 + 40 * Math.sin(t * Math.PI)) * (Math.PI / 180);
+            dirFromAltAz(alt, az, v);
+            v.multiplyScalar(80);
+            pos[i * 3] = v.x + (Math.random() - 0.5) * 2.4;
+            pos[i * 3 + 1] = Math.max(2, v.y + (Math.random() - 0.5) * 2.0);
+            pos[i * 3 + 2] = v.z + (Math.random() - 0.5) * 2.4;
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        const pts = new THREE.Points(
+            geo,
+            new THREE.PointsMaterial({
+                color: 0xcfe0ff,
+                size: 0.55,
+                transparent: true,
+                opacity: 0,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending,
+            }),
+        );
+        pts.frustumCulled = false;
+        pts.visible = false;
+        scene.add(pts);
+        return pts;
+    })();
+
+    // 冬至：湯圓碗（廣場邊小桌上，暖光登記進 festGlowMats 跟園燈一起亮）
+    const tangyuanGroup = (() => {
+        const g = new THREE.Group();
+        const stool = part(box(0.7, 0.3, 0.7), WOOD, { ink: 0.02 });
+        stool.position.y = 0.15;
+        g.add(stool);
+        const bowl = part(cyl(0.42, 0.24, 0.26, 14), 0xc44536, { ink: 0.025 });
+        bowl.position.y = 0.43;
+        g.add(bowl);
+        for (const [x, z] of [[-0.14, 0.05], [0.12, -0.08], [0.02, 0.14], [-0.05, -0.15], [0.16, 0.12]]) {
+            const ball = part(sphere(0.095, 10, 8), 0xfffaf0, { ink: 0.01, cast: false });
+            ball.position.set(x, 0.56, z);
+            g.add(ball);
+        }
+        const glow = glowSprite(0xffc98a, 1.5, 0.45);
+        glow.position.y = 0.7;
+        g.add(glow);
+        festGlowMats.push({ mat: glow.material, base: 0.45 });
+        g.position.set(2.4, 0.02, 7.4);
+        g.visible = false;
+        scene.add(g);
+        return g;
+    })();
+
+    /* ── 季節粒子池（春花瓣／秋落葉／冬飄雪共用一個 Points 池，模式互斥取最強者）──
+       模式與強度在 updateSky 依「當地季節日序 × 緯度 × 天氣」連續算；位置在 step()
+       更新（下落＋搖擺）。reduced-motion 時整池隱藏（跟雨雪粒子同一慣例）。 */
+    const SEASON_N = 240;
+    const seasonPos = new Float32Array(SEASON_N * 3);
+    const seasonSeed = new Float32Array(SEASON_N);
+    for (let i = 0; i < SEASON_N; i++) {
+        const r = Math.sqrt(Math.random()) * 12;
+        const a = Math.random() * Math.PI * 2;
+        seasonPos[i * 3] = Math.cos(a) * r;
+        seasonPos[i * 3 + 1] = Math.random() * 12;
+        seasonPos[i * 3 + 2] = Math.sin(a) * r;
+        seasonSeed[i] = Math.random() * 100;
+    }
+    const seasonGeo = new THREE.BufferGeometry();
+    seasonGeo.setAttribute('position', new THREE.BufferAttribute(seasonPos, 3).setUsage(THREE.DynamicDrawUsage));
+    const seasonMat = new THREE.PointsMaterial({
+        color: 0xf6c9d8,
+        size: 0.32,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+    });
+    const seasonPts = new THREE.Points(seasonGeo, seasonMat);
+    seasonPts.frustumCulled = false;
+    seasonPts.visible = false;
+    scene.add(seasonPts);
+    let seasonMode = null; // 'petal' | 'leaf' | 'snow'
+    let seasonStrength = 0;
+
+    /* ── 夏夜螢火蟲（獨立小池，加色混合、低空漂移＋整體明暗呼吸）── */
+    const FLY_N = 56;
+    const flyPos = new Float32Array(FLY_N * 3);
+    const flySeed = new Float32Array(FLY_N);
+    for (let i = 0; i < FLY_N; i++) {
+        const r = 3 + Math.random() * 7.5;
+        const a = Math.random() * Math.PI * 2;
+        flyPos[i * 3] = Math.cos(a) * r;
+        flyPos[i * 3 + 1] = 0.4 + Math.random() * 1.9;
+        flyPos[i * 3 + 2] = Math.sin(a) * r;
+        flySeed[i] = Math.random() * 100;
+    }
+    const flyGeo = new THREE.BufferGeometry();
+    flyGeo.setAttribute('position', new THREE.BufferAttribute(flyPos, 3).setUsage(THREE.DynamicDrawUsage));
+    const flyMat = new THREE.PointsMaterial({
+        color: 0xd8f79a,
+        size: 0.3,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+    });
+    const flyPts = new THREE.Points(flyGeo, flyMat);
+    flyPts.frustumCulled = false;
+    flyPts.visible = false;
+    scene.add(flyPts);
+    let flyStrength = 0;
+
     const _fDir = new THREE.Vector3();
     const _fDir2 = new THREE.Vector3();
     /** 每幀（或 applyEnv 後以 dt=0）更新彩蛋的可見性與位置 */
@@ -1723,6 +2130,14 @@ export function initPark3D() {
         const isCny = festivalId === 'cny';
         const isHalloween = festivalId === 'halloween';
         const isNewYear = festivalId === 'newyear';
+        const isLantern = festivalId === 'lanternfest';
+        const isVal = festivalId === 'valentines';
+        const isChildren = festivalId === 'children';
+        const isMothers = festivalId === 'mothersday';
+        const isBoat = festivalId === 'dragonboat';
+        const isQixi = festivalId === 'qixi';
+        const isChongyang = festivalId === 'chongyang';
+        const isDongzhi = festivalId === 'dongzhi';
 
         santaGroup.visible = isXmas && lastSunAltDeg < 0.5;
         if (santaGroup.visible) {
@@ -1752,12 +2167,57 @@ export function initPark3D() {
             changeSprite.material.opacity = Math.pow(Math.sin(p * Math.PI), 0.7) * 0.96;
         }
 
-        lanternGroup.visible = isMid || isCny;
+        lanternGroup.visible = isMid || isCny || isLantern;
         if (lanternGroup.visible) {
             for (const one of lanternGroup.children) {
                 one.position.y = one.userData.baseY + Math.sin(festClock * 1.3 + one.userData.phase) * 0.08;
             }
         }
+        riddleGroup.visible = isLantern;
+
+        // 情人節愛心：各自錯相位緩緩上升、到頂淡出再循環（reduced 時 festClock 凍結＝靜態）
+        heartsGroup.visible = isVal;
+        if (isVal) {
+            for (const s of heartsGroup.children) {
+                const u = s.userData;
+                const cyc = (festClock * 0.09 + u.off) % 1;
+                s.position.set(u.x + Math.sin(festClock * 0.8 + u.off * 9) * u.sway, 0.8 + cyc * 5.2, u.z);
+                s.material.opacity = 0.9 * Math.sin(cyc * Math.PI);
+            }
+        }
+
+        buntingGroup.visible = isChildren;
+        balloonGroup.visible = isChildren;
+        if (isChildren) {
+            for (const b of balloonGroup.children) {
+                b.position.y = Math.sin(festClock * 0.9 + b.userData.phase) * 0.22;
+                b.rotation.z = Math.sin(festClock * 0.6 + b.userData.phase) * 0.05;
+            }
+        }
+
+        carnationGroup.visible = isMothers;
+        chrysGroup.visible = isChongyang;
+
+        // 端午龍舟：前景水面由西向東滑過、繞圈重來；船身隨 festClock 輕晃
+        boatWater.visible = isBoat;
+        boatGroup.visible = isBoat;
+        if (isBoat) {
+            // 沿島前緣水道來回航行（三角波往返，船頭跟著轉向）
+            const ph = (festClock * 0.055) % 2;
+            const fwd = ph < 1;
+            const th = -0.48 + (fwd ? ph : 2 - ph) * 0.96;
+            boatGroup.position.set(Math.sin(th) * 8.6, 0.04 + Math.sin(festClock * 1.7) * 0.02, Math.cos(th) * 8.6);
+            boatGroup.rotation.set(0, th + (fwd ? 0 : Math.PI), Math.sin(festClock * 1.3) * 0.02);
+        }
+        zongziGroup.visible = isBoat;
+
+        // 七夕鵲橋：入夜才亮（太陽落下後），亮度微微呼吸
+        bridgePts.visible = isQixi && lastSunAltDeg < 0.5;
+        if (bridgePts.visible) {
+            bridgePts.material.opacity = 0.42 + 0.15 * Math.sin(festClock * 0.7);
+        }
+
+        tangyuanGroup.visible = isDongzhi;
 
         pumpkinGroup.visible = isHalloween;
         batGroup.visible = isHalloween && lastSunAltDeg < 7;
@@ -1860,6 +2320,8 @@ export function initPark3D() {
     const snowPts = makePrecip(420, 0.17, 0xffffff, 0.85);
 
     let wxKind = null;
+    let envTemp = null; // 訪客當地氣溫（park-env 給；季節雪強度用）
+    let drizzleOn = false; // 清明／雨水／穀雨的細雨（借用雨粒子池、低透明＋慢落速）
     let lampLevel = 0; // 園區燈光亮度 0–1（updateSky 依太陽高度角連續算，applyLampLevel 套用）
     let lampPrecip = 0; // 雨雪程度 0–1（燈暈擴散用）
     let hemiBaseI = 1.7;
@@ -1900,6 +2362,27 @@ export function initPark3D() {
                 mix.colors.fog.lerp(_mixC.setHex(0x3a2a52), tint);
             }
         }
+        // 擴充節日的氛圍染色（同樣只動這次的混合結果）：情人節粉、父親節暖、
+        // 重陽秋橘、清明灰綠、冬至暖橘；節氣再疊一層自己的微染色。
+        if (festivalId === 'valentines') {
+            mix.colors.skyTop.lerp(_mixC.setHex(0xd98bb0), 0.10);
+            mix.colors.skyHorizon.lerp(_mixC.setHex(0xffc7da), 0.18);
+            mix.colors.fog.lerp(_mixC.setHex(0xf3c4d4), 0.16);
+        } else if (festivalId === 'fathersday') {
+            mix.colors.skyHorizon.lerp(_mixC.setHex(0xd9a05b), 0.12);
+            mix.colors.fog.lerp(_mixC.setHex(0xd9a05b), 0.10);
+        } else if (festivalId === 'chongyang') {
+            mix.colors.skyHorizon.lerp(_mixC.setHex(0xd9822b), 0.14);
+            mix.colors.fog.lerp(_mixC.setHex(0xd9822b), 0.12);
+        } else if (festivalId === 'qingming') {
+            mix.colors.skyTop.lerp(_mixC.setHex(0x8a9a86), 0.20);
+            mix.colors.fog.lerp(_mixC.setHex(0x93a48c), 0.22);
+        } else if (festivalId === 'dongzhi') {
+            mix.colors.skyHorizon.lerp(_mixC.setHex(0xf0b269), 0.12);
+            mix.colors.glow.lerp(_mixC.setHex(0xffb45e), 0.20);
+        }
+        const termFx = termId ? SOLAR_TERM_BY_ID[termId] : null;
+        if (termFx && termFx.tint) mix.colors.fog.lerp(_mixC.setHex(termFx.tint), 0.10);
         const cloudDim = 1 - 0.5 * (cloudCover / 100);
 
         // 天空穹頂：漸層 + 光暈朝向（白天跟太陽、深夜跟月亮）
@@ -1918,6 +2401,11 @@ export function initPark3D() {
         scene.fog.color.copy(mix.colors.fog);
         scene.fog.near = Math.max(30, mix.nums.fogNear - cloudCover * 0.18);
         scene.fog.far = Math.max(70, mix.nums.fogFar - cloudCover * 0.35);
+        // 白露／寒露／霜降的清晨：霧收近一點（晨霧感），太陽高起來就散
+        if (termFx && termFx.fx === 'mist' && altDeg > -2 && altDeg < 14) {
+            scene.fog.near *= 0.7;
+            scene.fog.far *= 0.78;
+        }
 
         hemi.color.copy(mix.colors.hemiSky);
         hemi.groundColor.copy(mix.colors.hemiGround);
@@ -1990,6 +2478,41 @@ export function initPark3D() {
         lampPrecip =
             wxKind === 'rain' || wxKind === 'thunder' ? 1 : wxKind === 'snow' ? 0.8 : (cloudCover / 100) * 0.3;
         applyLampLevel();
+
+        /* ── 每日變化層：季節植被＋季節粒子＋螢火蟲 ──
+           全部由「當地季節日序」（半球已校正）連續驅動，平日也成立。 */
+        const sdoy = seasonLocalDoy(date, skyLat);
+        // 樹冠顏色：季節色階為底，清明疊新綠、霜降疊霜白、積雪時再疊雪白
+        foliageColorAt(sdoy, FOLIAGE_MAT.color);
+        if (festivalId === 'qingming') FOLIAGE_MAT.color.lerp(_mixC.setHex(0x86b06a), 0.3);
+        if (termFx && termFx.fx === 'frost') FOLIAGE_MAT.color.lerp(_mixC.setHex(0xdde4e2), 0.28);
+        // 季節粒子三模式取最強：春花瓣（櫻窗）、秋落葉（楓窗）、冬飄雪（冬窗×緯度/天氣）
+        const petalStr = seasonWindow(sdoy, 76, 90, 106, 124);
+        const leafStr = seasonWindow(sdoy, 266, 290, 320, 342);
+        const winterStr = 1 - smoothstep(26, 52, circDist(sdoy, 355));
+        const latSnow = Math.min(1, Math.max(0.12, (Math.abs(skyLat) - 16) / 26));
+        let snowStr = winterStr * (wxKind === 'snow' ? 1 : latSnow * (envTemp != null && envTemp > 12 ? 0.25 : 1));
+        if (termFx && termFx.fx === 'snow') snowStr = Math.max(snowStr, 0.7);
+        if (termFx && termFx.fx === 'frost') FOLIAGE_MAT.color.lerp(_mixC.setHex(0xeef2ee), snowStr * 0.18);
+        let mode = null;
+        let str = 0;
+        if (petalStr > str) { mode = 'petal'; str = petalStr; }
+        if (leafStr > str) { mode = 'leaf'; str = leafStr; }
+        if (snowStr > str) { mode = 'snow'; str = snowStr; }
+        if (mode !== seasonMode) {
+            seasonMode = mode;
+            if (mode === 'petal') { seasonMat.color.setHex(0xf6c9d8); seasonMat.size = 0.34; }
+            if (mode === 'leaf') { seasonMat.color.setHex(0xd9822b); seasonMat.size = 0.36; }
+            if (mode === 'snow') { seasonMat.color.setHex(0xffffff); seasonMat.size = 0.22; }
+        }
+        seasonStrength = str;
+        // 天氣本身在下雪時不疊季節雪（避免雙倍粒子）；reduced 時整池不顯示
+        seasonPts.visible = !reduced && seasonMode != null && seasonStrength > 0.03 && !(seasonMode === 'snow' && wxKind === 'snow');
+        seasonMat.opacity = (seasonMode === 'snow' ? 0.9 : 0.85) * seasonStrength;
+        if (seasonMode === 'snow') FOLIAGE_MAT.color.lerp(_mixC.setHex(0xeef2ee), snowStr * 0.22);
+        // 螢火蟲：當地夏季夜晚，亮度跟 lampLevel（入夜程度）走
+        flyStrength = seasonWindow(sdoy, 148, 175, 222, 248) * lampLevel;
+        flyPts.visible = !reduced && flyStrength > 0.03;
     }
 
     function applyEnv(env) {
@@ -2003,15 +2526,20 @@ export function initPark3D() {
         cloudGroup.visible = cloud > 12;
         cloudMat.opacity = 0.3 + 0.62 * (cloud / 100);
         wxKind = env.wx;
+        envTemp = typeof env.temp === 'number' ? env.temp : null;
+        termId = env.solarTerm || null;
         flashT = -1;
         flashBoost = 0;
-        // reduced-motion：不顯示粒子（雪的飄移與雨的落下都在 step() 裡，迴圈本來就不跑）
-        rainPts.visible = !reduced && (wxKind === 'rain' || wxKind === 'thunder');
-        snowPts.visible = !reduced && wxKind === 'snow';
-        // 節日彩蛋：換節日時更新燈籠顏色（中秋琥珀／春節紅），再放好靜態位置
+        // 節日彩蛋：先定節日，細雨與燈籠顏色都依它（中秋琥珀／春節紅／元宵金）
         festivalId = env.festival || null;
-        if (festivalId === 'midautumn' || festivalId === 'cny') {
-            const lc = festivalId === 'cny' ? 0xff4545 : 0xff9a3c;
+        const termFx0 = termId ? SOLAR_TERM_BY_ID[termId] : null;
+        drizzleOn = festivalId === 'qingming' || (termFx0 != null && termFx0.fx === 'drizzle');
+        // reduced-motion：不顯示粒子（雪的飄移與雨的落下都在 step() 裡，迴圈本來就不跑）
+        rainPts.visible = !reduced && (wxKind === 'rain' || wxKind === 'thunder' || drizzleOn);
+        rainPts.material.opacity = drizzleOn && wxKind !== 'rain' && wxKind !== 'thunder' ? 0.32 : 0.7;
+        snowPts.visible = !reduced && wxKind === 'snow';
+        if (festivalId === 'midautumn' || festivalId === 'cny' || festivalId === 'lanternfest') {
+            const lc = festivalId === 'cny' ? 0xff4545 : festivalId === 'lanternfest' ? 0xffc46b : 0xff9a3c;
             lanternMat.color.setHex(lc);
             for (const one of lanternGroup.children) {
                 for (const ch of one.children) if (ch.isSprite) ch.material.color.setHex(lc);
@@ -2350,12 +2878,42 @@ export function initPark3D() {
         if (cloudGroup.visible) cloudGroup.rotation.y = elapsed * 0.008;
         if (rainPts.visible) {
             const pos = rainPts.geometry.attributes.position;
+            const fall = drizzleOn && wxKind !== 'rain' && wxKind !== 'thunder' ? 5 : 11;
             for (let i = 0; i < pos.count; i++) {
-                let y = pos.getY(i) - dt * 11;
+                let y = pos.getY(i) - dt * fall;
                 if (y < 0) y += 14;
                 pos.setY(i, y);
             }
             pos.needsUpdate = true;
+        }
+        // 季節粒子：下落＋橫向搖擺，落到底回到頂（模式決定落速）
+        if (seasonPts.visible) {
+            const fall = seasonMode === 'petal' ? 0.55 : seasonMode === 'leaf' ? 0.85 : 0.95;
+            const swayAmp = seasonMode === 'snow' ? 0.35 : 0.6;
+            for (let i = 0; i < SEASON_N; i++) {
+                let y = seasonPos[i * 3 + 1] - dt * fall * (0.7 + (seasonSeed[i] % 0.6));
+                seasonPos[i * 3] += Math.sin(elapsed * 1.25 + seasonSeed[i]) * dt * swayAmp;
+                seasonPos[i * 3 + 2] += Math.cos(elapsed * 0.9 + seasonSeed[i] * 1.7) * dt * swayAmp * 0.6;
+                if (y < 0) {
+                    y = 11 + Math.random() * 2;
+                    const r = Math.sqrt(Math.random()) * 12;
+                    const a = Math.random() * Math.PI * 2;
+                    seasonPos[i * 3] = Math.cos(a) * r;
+                    seasonPos[i * 3 + 2] = Math.sin(a) * r;
+                }
+                seasonPos[i * 3 + 1] = y;
+            }
+            seasonGeo.attributes.position.needsUpdate = true;
+        }
+        // 螢火蟲：低空慢漂＋整體明暗呼吸（個別閃爍靠位置錯相位營造，不逐點算）
+        if (flyPts.visible) {
+            for (let i = 0; i < FLY_N; i++) {
+                flyPos[i * 3] += Math.sin(elapsed * 0.55 + flySeed[i] * 3.1) * dt * 0.4;
+                flyPos[i * 3 + 1] += Math.sin(elapsed * 0.8 + flySeed[i] * 5.3) * dt * 0.18;
+                flyPos[i * 3 + 2] += Math.cos(elapsed * 0.45 + flySeed[i] * 2.2) * dt * 0.4;
+            }
+            flyGeo.attributes.position.needsUpdate = true;
+            flyMat.opacity = flyStrength * (0.55 + 0.45 * Math.sin(elapsed * 2.1));
         }
         if (snowPts.visible) {
             const pos = snowPts.geometry.attributes.position;
@@ -2432,6 +2990,8 @@ export function initPark3D() {
         cloud: preview.wx ? WX_DEFAULT_CLOUD[preview.wx] : published ? published.cloud : null,
         date: published && published.date ? published.date : previewMs != null ? previewMs : Date.now(),
         festival: published && published.festival ? published.festival : null,
+        solarTerm: published && published.solarTerm ? published.solarTerm : null,
+        temp: published && typeof published.temp === 'number' ? published.temp : null,
         lat: published && typeof published.lat === 'number' ? published.lat : preview.lat,
         lon: published && typeof published.lon === 'number' ? published.lon : preview.lon,
         preview: preview.active || !!(published && published.preview),
