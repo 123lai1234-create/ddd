@@ -6,7 +6,7 @@
  * 環境狀態，避免兩邊各算各的。太陽／月亮的真實位置由 park-astro.js 依
  * 這裡給的 date + lat/lon 計算，所以不同緯度、不同季節看到的天空不一樣。
  *
- * 狀態形狀：{ tod, wx, cloud, temp, source, date, lat, lon, place, lang, preview, greeting, placeLine }
+ * 狀態形狀：{ tod, wx, cloud, temp, source, date, lat, lon, place, lang, preview, greeting, placeLine, constellationLine, festival }
  *   tod:   'dawn' | 'day' | 'dusk' | 'night'（本地時間四段，給氛圍 CSS 與問候語）
  *   wx:    'clear' | 'cloudy' | 'overcast' | 'rain' | 'thunder' | 'snow' | null
  *          null = 天氣還沒查到／查不到 → 只依時間變化，不要擋首頁。
@@ -33,6 +33,7 @@
  */
 
 import { featuredConstellation } from './park-constellations.js';
+import { festivalOn } from './park-astro.js';
 
 export const TOD_KINDS = ['dawn', 'day', 'dusk', 'night'];
 export const WX_KINDS = ['clear', 'cloudy', 'overcast', 'rain', 'thunder', 'snow'];
@@ -197,6 +198,15 @@ function coordLabel(lat, lon) {
 function decorate(env) {
     const lang = env.lang || 'en';
     env.greeting = (GREETINGS[lang] || GREETINGS.en)[env.tod] || GREETINGS.en.day;
+    // 節日彩蛋：依「訪客當地日期」判定（預覽座標時用太陽時位移後的 UTC 欄位，
+    // 與下方地點標籤的時刻算法一致）；park3d 依 env.festival 決定要不要出彩蛋
+    if (env.preview && typeof env.lon === 'number') {
+        const shifted = new Date(env.date + env.lon * 4 * 60000);
+        env.festival = festivalOn(shifted.getUTCFullYear(), shifted.getUTCMonth() + 1, shifted.getUTCDate());
+    } else {
+        const d = new Date(env.date);
+        env.festival = festivalOn(d.getFullYear(), d.getMonth() + 1, d.getDate());
+    }
     // 主打星座標籤：天夠黑且有星座完整升起才有；位置還沒解析出來時是 null
     const fc =
         typeof env.lat === 'number' && typeof env.lon === 'number'

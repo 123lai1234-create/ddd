@@ -130,3 +130,38 @@ export function moonIllumination(date) {
         angle,
     };
 }
+
+/* ── 節日判定（訪客當地公曆日期 → 節日 id） ──────────────────────────
+   西曆節日直接比月／日；中秋與春節是農曆節日，公曆日期每年不同，
+   這裡用「近年對照表」（2024–2031，日期經公開曆表查核）而非完整
+   農曆演算法：查核錨點 2025 中秋 = 10/6、2026 中秋 = 9/25、
+   2026 春節 = 2/17。表外年份農曆節日不觸發（西曆節日照常）。
+   春節窗口：除夕（初一前 1 天）到初三（初一後 2 天）。 */
+const LUNAR_FESTIVAL_DATES = {
+    2024: { midAutumn: [9, 17], cny: [2, 10] },
+    2025: { midAutumn: [10, 6], cny: [1, 29] },
+    2026: { midAutumn: [9, 25], cny: [2, 17] },
+    2027: { midAutumn: [9, 15], cny: [2, 6] },
+    2028: { midAutumn: [10, 3], cny: [1, 26] },
+    2029: { midAutumn: [9, 22], cny: [2, 13] },
+    2030: { midAutumn: [9, 12], cny: [2, 3] },
+    2031: { midAutumn: [10, 1], cny: [1, 23] },
+};
+
+/**
+ * 依公曆年月日回傳節日 id：
+ * 'christmas'（12/24–25）| 'midautumn'（農曆八月十五）| 'halloween'（10/31）|
+ * 'newyear'（12/31–1/1）| 'cny'（春節窗口）| null（平日）
+ */
+export function festivalOn(y, m, d) {
+    if (m === 12 && (d === 24 || d === 25)) return 'christmas';
+    if (m === 10 && d === 31) return 'halloween';
+    if ((m === 12 && d === 31) || (m === 1 && d === 1)) return 'newyear';
+    const row = LUNAR_FESTIVAL_DATES[y];
+    if (row) {
+        if (row.midAutumn[0] === m && row.midAutumn[1] === d) return 'midautumn';
+        const diff = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(y, row.cny[0] - 1, row.cny[1])) / DAY_MS);
+        if (diff >= -1 && diff <= 2) return 'cny';
+    }
+    return null;
+}

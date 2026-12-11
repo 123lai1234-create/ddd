@@ -1259,6 +1259,523 @@ export function initPark3D() {
         lineGeo.attributes.color.needsUpdate = true;
     }
 
+
+    /* ── 節日彩蛋：全部程式內建產生（低多邊形＋canvas 自繪 sprite，不載外部素材）。
+       哪天是節日由 park-env 依訪客當地日期判定（env.festival），這裡只負責
+       「怎麼呈現」：地面擺設整天在，天上飛的（雪橇／嫦娥／蝙蝠／煙火）要等
+       太陽落下才出現；平日 festivalId 是 null、整組不顯示。
+       reduced-motion：festClock 不推進 → 飛的停在半途靜態呈現，煙火不放。 ── */
+    let festivalId = null;
+    let festClock = 0;
+    let lastSunAltDeg = 90;
+    let lastMoonAltDeg = -90;
+
+    function makeGlowTexture() {
+        const cv = document.createElement('canvas');
+        cv.width = cv.height = 128;
+        const ctx = cv.getContext('2d');
+        const g = ctx.createRadialGradient(64, 64, 2, 64, 64, 64);
+        g.addColorStop(0, 'rgba(255,255,255,1)');
+        g.addColorStop(0.35, 'rgba(255,255,255,0.42)');
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 128, 128);
+        return new THREE.CanvasTexture(cv);
+    }
+    const glowTex = makeGlowTexture();
+    function glowSprite(color, scale, opacity) {
+        const s = new THREE.Sprite(
+            new THREE.SpriteMaterial({
+                map: glowTex,
+                color,
+                transparent: true,
+                opacity,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending,
+            }),
+        );
+        s.scale.set(scale, scale, 1);
+        return s;
+    }
+    const SILHOUETTE = new THREE.MeshBasicMaterial({ color: 0x141b31 });
+
+    // ── 聖誕：雪橇（夜）＋聖誕樹（整天） ──
+    const santaGroup = (() => {
+        const g = new THREE.Group();
+        const red = new THREE.MeshBasicMaterial({ color: 0x9c2b23 });
+        const white = new THREE.MeshBasicMaterial({ color: 0xe9edf5 });
+        function reindeer(front) {
+            const d = new THREE.Group();
+            const body = new THREE.Mesh(box(0.34, 0.4, 0.9), SILHOUETTE);
+            body.position.y = 0.62;
+            d.add(body);
+            for (const [lx, lz, rot] of [
+                [-0.11, 0.3, 0.5],
+                [0.11, 0.3, 0.5],
+                [-0.11, -0.3, -0.5],
+                [0.11, -0.3, -0.5],
+            ]) {
+                const leg = new THREE.Mesh(box(0.07, 0.55, 0.07), SILHOUETTE);
+                leg.position.set(lx, 0.28, lz);
+                leg.rotation.x = rot;
+                d.add(leg);
+            }
+            const neck = new THREE.Mesh(box(0.15, 0.5, 0.15), SILHOUETTE);
+            neck.position.set(0, 0.95, 0.48);
+            neck.rotation.x = -0.55;
+            d.add(neck);
+            const head = new THREE.Mesh(box(0.19, 0.2, 0.44), SILHOUETTE);
+            head.position.set(0, 1.18, 0.66);
+            d.add(head);
+            for (const s of [-1, 1]) {
+                const antler = new THREE.Mesh(cone(0.03, 0.4, 6), SILHOUETTE);
+                antler.position.set(0.09 * s, 1.42, 0.58);
+                antler.rotation.z = -0.5 * s;
+                d.add(antler);
+            }
+            if (front) {
+                const nose = new THREE.Mesh(sphere(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff4038 }));
+                nose.position.set(0, 1.16, 0.9);
+                d.add(nose);
+                const glow = glowSprite(0xff5040, 1.1, 0.85);
+                glow.position.copy(nose.position);
+                d.add(glow);
+            }
+            return d;
+        }
+        const deerA = reindeer(true);
+        deerA.position.z = 2.3;
+        g.add(deerA);
+        const deerB = reindeer(false);
+        deerB.position.z = 1.15;
+        g.add(deerB);
+        const sleigh = new THREE.Group();
+        const tub = new THREE.Mesh(box(0.9, 0.42, 1.5), SILHOUETTE);
+        tub.position.y = 0.45;
+        sleigh.add(tub);
+        const back = new THREE.Mesh(box(0.9, 0.55, 0.12), SILHOUETTE);
+        back.position.set(0, 0.85, -0.72);
+        back.rotation.x = 0.25;
+        sleigh.add(back);
+        const runner = new THREE.Mesh(box(1.02, 0.06, 2.0), SILHOUETTE);
+        runner.position.y = 0.06;
+        sleigh.add(runner);
+        const curl = new THREE.Mesh(cone(0.09, 0.5, 8), SILHOUETTE);
+        curl.position.set(0, 0.22, 1.05);
+        curl.rotation.x = 2.2;
+        sleigh.add(curl);
+        const sack = new THREE.Mesh(sphere(0.3, 10, 8), red);
+        sack.scale.set(1, 0.8, 1);
+        sack.position.set(0.15, 0.85, -0.35);
+        sleigh.add(sack);
+        const santaBody = new THREE.Mesh(cone(0.36, 0.85, 12), red);
+        santaBody.position.set(0, 1.0, -0.55);
+        sleigh.add(santaBody);
+        const beard = new THREE.Mesh(cone(0.16, 0.4, 10), white);
+        beard.position.set(0, 1.32, -0.38);
+        beard.rotation.x = 2.9;
+        sleigh.add(beard);
+        const sHead = new THREE.Mesh(sphere(0.19, 12, 10), SILHOUETTE);
+        sHead.position.set(0, 1.52, -0.5);
+        sleigh.add(sHead);
+        const hat = new THREE.Mesh(cone(0.17, 0.42, 10), red);
+        hat.position.set(0, 1.78, -0.52);
+        hat.rotation.x = 0.35;
+        sleigh.add(hat);
+        sleigh.position.z = -1.1;
+        g.add(sleigh);
+        // 紅光軌跡：身後一片漸層光帶（canvas 漸層貼圖、加色混合）
+        const trailCv = document.createElement('canvas');
+        trailCv.width = 256;
+        trailCv.height = 16;
+        const tctx = trailCv.getContext('2d');
+        const tg = tctx.createLinearGradient(0, 0, 256, 0);
+        tg.addColorStop(0, 'rgba(255,70,50,0)');
+        tg.addColorStop(1, 'rgba(255,70,50,0.55)');
+        tctx.fillStyle = tg;
+        tctx.fillRect(0, 0, 256, 16);
+        const trail = new THREE.Mesh(
+            new THREE.PlaneGeometry(9, 0.55),
+            new THREE.MeshBasicMaterial({
+                map: new THREE.CanvasTexture(trailCv),
+                transparent: true,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending,
+                side: THREE.DoubleSide,
+            }),
+        );
+        trail.rotation.x = -Math.PI / 2;
+        trail.rotation.z = Math.PI / 2;
+        trail.position.set(0, 0.5, -6.4);
+        g.add(trail);
+        g.scale.setScalar(1.35);
+        g.visible = false;
+        scene.add(g);
+        return g;
+    })();
+
+    const xmasTree = (() => {
+        const g = new THREE.Group();
+        const trunk = part(cyl(0.13, 0.19, 0.7, 10), 0x7a5230);
+        trunk.position.y = 0.35;
+        g.add(trunk);
+        const tiers = [
+            [1.08, 1.15, 1.05],
+            [0.82, 1.0, 1.75],
+            [0.54, 0.85, 2.38],
+        ];
+        for (const [r, h, y] of tiers) {
+            const c = part(cone(r, h, 14), 0x2e6b3e);
+            c.position.y = y;
+            g.add(c);
+        }
+        const ornColors = [0xff5252, 0xffd166, 0x6ec3ff, 0xff8fab];
+        const ornSpots = [
+            [0.62, 0.95, 0.55], [-0.7, 1.0, 0.4], [0.3, 0.9, -0.75], [-0.35, 1.15, -0.6],
+            [0.5, 1.62, 0.35], [-0.48, 1.7, 0.3], [0.15, 1.6, -0.55], [0.3, 2.25, 0.25], [-0.28, 2.3, -0.2],
+        ];
+        ornSpots.forEach(([x, y, z], i) => {
+            const o = new THREE.Mesh(sphere(0.075, 8, 8), new THREE.MeshBasicMaterial({ color: ornColors[i % 4] }));
+            o.position.set(x, y, z);
+            g.add(o);
+        });
+        const star = new THREE.Mesh(cone(0.17, 0.36, 4), new THREE.MeshBasicMaterial({ color: 0xffd166 }));
+        star.position.y = 2.95;
+        g.add(star);
+        const glow = glowSprite(0xffd166, 0.9, 0.6);
+        glow.position.y = 2.95;
+        g.add(glow);
+        g.position.set(8.9, 0, 4.4);
+        g.visible = false;
+        scene.add(g);
+        return g;
+    })();
+
+    // ── 中秋：嫦娥＋玉兔剪影 sprite（飛向月亮） ──
+    const changeSprite = (() => {
+        const cv = document.createElement('canvas');
+        cv.width = cv.height = 256;
+        const ctx = cv.getContext('2d');
+        // 身後一圈淡淡月暈，剪影在深色夜空裡才讀得出來
+        const halo = ctx.createRadialGradient(118, 118, 8, 118, 118, 118);
+        halo.addColorStop(0, 'rgba(198,214,255,0.20)');
+        halo.addColorStop(1, 'rgba(198,214,255,0)');
+        ctx.fillStyle = halo;
+        ctx.fillRect(0, 0, 256, 256);
+        ctx.fillStyle = '#1d2a4a';
+        ctx.strokeStyle = '#1d2a4a';
+        // 衣袖與裙擺
+        ctx.beginPath();
+        ctx.moveTo(104, 78);
+        ctx.bezierCurveTo(70, 96, 52, 150, 44, 208);
+        ctx.bezierCurveTo(80, 196, 96, 210, 118, 224);
+        ctx.bezierCurveTo(128, 186, 130, 130, 128, 84);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(126, 84);
+        ctx.bezierCurveTo(152, 92, 168, 112, 176, 138);
+        ctx.bezierCurveTo(152, 138, 136, 122, 128, 104);
+        ctx.closePath();
+        ctx.fill();
+        // 頭與髮髻
+        ctx.beginPath();
+        ctx.arc(112, 62, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(118, 46, 6, 0, Math.PI * 2);
+        ctx.fill();
+        // 飄帶
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(122, 96);
+        ctx.bezierCurveTo(160, 84, 190, 66, 214, 40);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(124, 112);
+        ctx.bezierCurveTo(158, 110, 186, 100, 206, 84);
+        ctx.stroke();
+        // 玉兔（月光白、搗藥）：在嫦娥右下方
+        ctx.fillStyle = '#e9edf8';
+        ctx.beginPath();
+        ctx.ellipse(186, 196, 15, 11, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(197, 180, 7.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(193, 158, 3.2, 13, 0.25, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(203, 157, 3.2, 13, -0.15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(160, 198, 4, 14);
+        ctx.beginPath();
+        ctx.moveTo(154, 212);
+        ctx.lineTo(172, 212);
+        ctx.lineTo(168, 224);
+        ctx.lineTo(158, 224);
+        ctx.closePath();
+        ctx.fill();
+        const tex = new THREE.CanvasTexture(cv);
+        const s = new THREE.Sprite(
+            new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0 }),
+        );
+        s.scale.set(9, 9, 1);
+        s.visible = false;
+        scene.add(s);
+        return s;
+    })();
+
+    // ── 燈籠（中秋琥珀／春節紅，共用一組） ──
+    const lanternMat = new THREE.MeshBasicMaterial({ color: 0xff9a3c });
+    const lanternGroup = (() => {
+        const g = new THREE.Group();
+        for (let i = 0; i < 8; i++) {
+            const a = (i / 8) * Math.PI * 2 + 0.39;
+            const one = new THREE.Group();
+            const body = new THREE.Mesh(sphere(0.3, 12, 10), lanternMat);
+            body.scale.y = 0.8;
+            one.add(body);
+            const cap = new THREE.Mesh(cyl(0.13, 0.13, 0.07, 8), SILHOUETTE);
+            cap.position.y = 0.27;
+            one.add(cap);
+            const glow = glowSprite(0xffffff, 1.35, 0.4);
+            glow.material = glow.material.clone();
+            glow.material.color.setHex(0xff9a3c);
+            one.add(glow);
+            one.position.set(Math.cos(a) * 9.6, 2.3, Math.sin(a) * 9.6);
+            one.userData.baseY = 2.3;
+            one.userData.phase = i * 0.9;
+            g.add(one);
+        }
+        g.visible = false;
+        scene.add(g);
+        return g;
+    })();
+
+    // ── 萬聖節：南瓜燈＋蝙蝠 ──
+    const pumpkinGroup = (() => {
+        const g = new THREE.Group();
+        const dark = new THREE.MeshBasicMaterial({ color: 0x1d1420 });
+        const spots = [
+            [6.5, 6.8], [-7.4, 4.6], [-5.2, -7.6], [8.2, -3.4], [2.8, 9.0],
+        ];
+        for (const [x, z] of spots) {
+            const p = new THREE.Group();
+            const body = part(sphere(0.55, 14, 12), 0xe07b24);
+            body.scale.y = 0.78;
+            body.position.y = 0.43;
+            p.add(body);
+            const stem = part(cone(0.09, 0.24, 8), 0x5a4632);
+            stem.position.y = 0.92;
+            p.add(stem);
+            for (const s of [-1, 1]) {
+                const eye = new THREE.Mesh(cone(0.1, 0.18, 4), dark);
+                eye.position.set(0.17 * s, 0.55, 0.5);
+                eye.rotation.x = Math.PI / 2;
+                p.add(eye);
+            }
+            const mouth = new THREE.Mesh(box(0.36, 0.08, 0.04), dark);
+            mouth.position.set(0, 0.3, 0.52);
+            p.add(mouth);
+            const glow = glowSprite(0xff9a3c, 1.6, 0.4);
+            glow.position.set(0, 0.45, 0.75);
+            p.add(glow);
+            p.position.set(x, 0, z);
+            p.lookAt(x * 2, 0, z * 2);
+            g.add(p);
+        }
+        g.visible = false;
+        scene.add(g);
+        return g;
+    })();
+
+    const batGroup = (() => {
+        const g = new THREE.Group();
+        const wingMat = new THREE.MeshBasicMaterial({ color: 0x191426, side: THREE.DoubleSide });
+        for (let i = 0; i < 4; i++) {
+            const bat = new THREE.Group();
+            const body = new THREE.Mesh(box(0.16, 0.1, 0.32), wingMat);
+            bat.add(body);
+            const wings = [];
+            for (const s of [-1, 1]) {
+                const pivot = new THREE.Group();
+                const wingGeo = new THREE.PlaneGeometry(0.62, 0.24);
+                wingGeo.translate(0.31, 0, 0);
+                const wing = new THREE.Mesh(wingGeo, wingMat);
+                pivot.add(wing);
+                pivot.position.x = 0.08 * s;
+                if (s < 0) pivot.rotation.y = Math.PI;
+                bat.add(pivot);
+                wings.push(pivot);
+            }
+            bat.userData = {
+                r: 13 + i * 1.8,
+                h: 8.5 + (i % 3) * 1.1,
+                speed: (0.13 + i * 0.03) * (i % 2 ? -1 : 1),
+                phase: i * 1.7,
+                wings,
+            };
+            g.add(bat);
+        }
+        g.visible = false;
+        scene.add(g);
+        return g;
+    })();
+
+    // ── 跨年煙火：單一 Points 池（480 粒）輪流放 ──
+    const FW_MAX = 480;
+    const fwPos = new Float32Array(FW_MAX * 3);
+    const fwCol = new Float32Array(FW_MAX * 3);
+    const fwVel = new Float32Array(FW_MAX * 3);
+    const fwLife = new Float32Array(FW_MAX);
+    const fwMaxLife = new Float32Array(FW_MAX);
+    const fwBaseCol = new Float32Array(FW_MAX * 3);
+    for (let i = 0; i < FW_MAX; i++) fwPos[i * 3 + 1] = -999;
+    const fwGeo = new THREE.BufferGeometry();
+    fwGeo.setAttribute('position', new THREE.BufferAttribute(fwPos, 3).setUsage(THREE.DynamicDrawUsage));
+    fwGeo.setAttribute('color', new THREE.BufferAttribute(fwCol, 3).setUsage(THREE.DynamicDrawUsage));
+    const fwPoints = new THREE.Points(
+        fwGeo,
+        new THREE.PointsMaterial({
+            size: 0.7,
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.95,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+        }),
+    );
+    fwPoints.frustumCulled = false;
+    fwPoints.visible = false;
+    scene.add(fwPoints);
+    let fwCursor = 0;
+    let fwWait = 1.2;
+    const FW_COLORS = [0xffd166, 0xff6b6b, 0x7be495, 0x6ec3ff, 0xff8fab, 0xffffff];
+    const _fwDir = new THREE.Vector3();
+    const _fwC = new THREE.Color();
+    function spawnFirework() {
+        dirFromAltAz((10 + Math.random() * 10) * DEG, (Math.random() * 2.4 - 1.2), _fwDir);
+        _fwC.setHex(FW_COLORS[Math.floor(Math.random() * FW_COLORS.length)]);
+        const cx = _fwDir.x * 60;
+        const cy = _fwDir.y * 60;
+        const cz = _fwDir.z * 60;
+        for (let n = 0; n < 80; n++) {
+            const i = fwCursor;
+            fwCursor = (fwCursor + 1) % FW_MAX;
+            const th = Math.random() * Math.PI * 2;
+            const ph = Math.acos(2 * Math.random() - 1);
+            const sp = 3.4 + Math.random() * 2.4;
+            fwVel[i * 3] = Math.sin(ph) * Math.cos(th) * sp;
+            fwVel[i * 3 + 1] = Math.cos(ph) * sp + 1.2;
+            fwVel[i * 3 + 2] = Math.sin(ph) * Math.sin(th) * sp;
+            fwPos[i * 3] = cx;
+            fwPos[i * 3 + 1] = cy;
+            fwPos[i * 3 + 2] = cz;
+            fwBaseCol[i * 3] = _fwC.r;
+            fwBaseCol[i * 3 + 1] = _fwC.g;
+            fwBaseCol[i * 3 + 2] = _fwC.b;
+            fwLife[i] = fwMaxLife[i] = 1.5 + Math.random() * 0.9;
+        }
+    }
+
+    const _fDir = new THREE.Vector3();
+    const _fDir2 = new THREE.Vector3();
+    /** 每幀（或 applyEnv 後以 dt=0）更新彩蛋的可見性與位置 */
+    function updateFestivals(dt) {
+        festClock += dt;
+        const isXmas = festivalId === 'christmas';
+        const isMid = festivalId === 'midautumn';
+        const isCny = festivalId === 'cny';
+        const isHalloween = festivalId === 'halloween';
+        const isNewYear = festivalId === 'newyear';
+
+        santaGroup.visible = isXmas && lastSunAltDeg < 0.5;
+        if (santaGroup.visible) {
+            const p = ((festClock / 52) + 0.3) % 1;
+            const azS = -1.25 + 2.5 * p;
+            const alt = (8 + 3.5 * Math.sin(p * Math.PI)) * DEG;
+            dirFromAltAz(alt, azS, _fDir);
+            santaGroup.position.copy(_fDir).multiplyScalar(52);
+            const p2 = p + 0.004;
+            dirFromAltAz((8 + 3.5 * Math.sin(p2 * Math.PI)) * DEG, -1.25 + 2.5 * p2, _fDir2);
+            _fDir2.multiplyScalar(52);
+            santaGroup.lookAt(_fDir2);
+        }
+        xmasTree.visible = isXmas;
+
+        changeSprite.visible = isMid && lastMoonAltDeg > 2 && lastSunAltDeg < 2;
+        if (changeSprite.visible) {
+            const p = ((festClock / 60) + 0.45) % 1;
+            const ease = p * p * (3 - 2 * p);
+            _fDir.copy(moonDir);
+            // 朝月亮的方位飛，但高度夾在樂園鏡頭拍得到的範圍（月亮太高時取其方位、低空掠向它）
+            _fDir.y = Math.min(Math.max(_fDir.y, 0.05), 0.21);
+            _fDir.normalize();
+            _fDir2.set(_fDir.x, 0.1, _fDir.z).normalize();
+            _fDir2.lerp(_fDir, ease).normalize();
+            changeSprite.position.copy(_fDir2).multiplyScalar(54);
+            changeSprite.material.opacity = Math.pow(Math.sin(p * Math.PI), 0.7) * 0.96;
+        }
+
+        lanternGroup.visible = isMid || isCny;
+        if (lanternGroup.visible) {
+            for (const one of lanternGroup.children) {
+                one.position.y = one.userData.baseY + Math.sin(festClock * 1.3 + one.userData.phase) * 0.08;
+            }
+        }
+
+        pumpkinGroup.visible = isHalloween;
+        batGroup.visible = isHalloween && lastSunAltDeg < 7;
+        if (batGroup.visible) {
+            for (const bat of batGroup.children) {
+                const u = bat.userData;
+                const a = festClock * u.speed + u.phase;
+                bat.position.set(Math.cos(a) * u.r, u.h + Math.sin(festClock * 0.9 + u.phase) * 0.5, Math.sin(a) * u.r);
+                _fDir.set(Math.cos(a + 0.1 * Math.sign(u.speed)) * u.r, bat.position.y, Math.sin(a + 0.1 * Math.sign(u.speed)) * u.r);
+                bat.lookAt(_fDir);
+                const flap = Math.sin(festClock * 10 + u.phase) * 0.7;
+                u.wings[0].rotation.z = flap;
+                u.wings[1].rotation.z = flap;
+            }
+        }
+
+        fwPoints.visible = isNewYear && lastSunAltDeg < -2;
+        if (fwPoints.visible) {
+            if (dt > 0) {
+                fwWait -= dt;
+                if (fwWait <= 0) {
+                    spawnFirework();
+                    fwWait = 2.4 + Math.random() * 1.4;
+                }
+                for (let i = 0; i < FW_MAX; i++) {
+                    if (fwLife[i] <= 0) continue;
+                    fwLife[i] -= dt;
+                    if (fwLife[i] <= 0) {
+                        fwPos[i * 3 + 1] = -999;
+                        continue;
+                    }
+                    fwVel[i * 3 + 1] -= 2.0 * dt;
+                    const drag = 1 - 0.35 * dt;
+                    fwVel[i * 3] *= drag;
+                    fwVel[i * 3 + 1] *= drag;
+                    fwVel[i * 3 + 2] *= drag;
+                    fwPos[i * 3] += fwVel[i * 3] * dt;
+                    fwPos[i * 3 + 1] += fwVel[i * 3 + 1] * dt;
+                    fwPos[i * 3 + 2] += fwVel[i * 3 + 2] * dt;
+                    const f = fwLife[i] / fwMaxLife[i];
+                    fwCol[i * 3] = fwBaseCol[i * 3] * f;
+                    fwCol[i * 3 + 1] = fwBaseCol[i * 3 + 1] * f;
+                    fwCol[i * 3 + 2] = fwBaseCol[i * 3 + 2] * f;
+                }
+                fwGeo.attributes.position.needsUpdate = true;
+                fwGeo.attributes.color.needsUpdate = true;
+            }
+        }
+    }
+
     // 雲：幾坨壓扁的白球（紙模型語彙、不加墨線），雲量決定透明度與是否出現
     const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0 });
     const cloudGroup = new THREE.Group();
@@ -1338,6 +1855,17 @@ export function initPark3D() {
         dirFromAltAz(mp.altitude, mp.azimuth, moonDir);
         const wts = skyWeights(altDeg, compassAz);
         const mix = mixSky(wts);
+        lastSunAltDeg = altDeg;
+        lastMoonAltDeg = moonAltDeg;
+        // 萬聖節傍晚起：天空與霧往紫色偏一點（只動這次的混合結果，不碰色盤本體）
+        if (festivalId === 'halloween') {
+            const tint = (1 - smoothstep(-4, 7, altDeg)) * 0.38;
+            if (tint > 0.003) {
+                mix.colors.skyTop.lerp(_mixC.setHex(0x35205e), tint);
+                mix.colors.skyHorizon.lerp(_mixC.setHex(0x4a2a5e), tint);
+                mix.colors.fog.lerp(_mixC.setHex(0x3a2a52), tint);
+            }
+        }
         const cloudDim = 1 - 0.5 * (cloudCover / 100);
 
         // 天空穹頂：漸層 + 光暈朝向（白天跟太陽、深夜跟月亮）
@@ -1440,7 +1968,17 @@ export function initPark3D() {
         // reduced-motion：不顯示粒子（雪的飄移與雨的落下都在 step() 裡，迴圈本來就不跑）
         rainPts.visible = !reduced && (wxKind === 'rain' || wxKind === 'thunder');
         snowPts.visible = !reduced && wxKind === 'snow';
+        // 節日彩蛋：換節日時更新燈籠顏色（中秋琥珀／春節紅），再放好靜態位置
+        festivalId = env.festival || null;
+        if (festivalId === 'midautumn' || festivalId === 'cny') {
+            const lc = festivalId === 'cny' ? 0xff4545 : 0xff9a3c;
+            lanternMat.color.setHex(lc);
+            for (const one of lanternGroup.children) {
+                for (const ch of one.children) if (ch.isSprite) ch.material.color.setHex(lc);
+            }
+        }
         updateSky(skyFrozen ? skyDate : new Date());
+        updateFestivals(0);
         if (reduced) renderOnce();
     }
 
@@ -1678,6 +2216,7 @@ export function initPark3D() {
         elapsed += dt;
         // 天空連續推進：即時模式每幀照真實時鐘重算太陽／月亮軌跡（預覽模式釘住不動）
         if (!skyFrozen) updateSky(new Date());
+        updateFestivals(dt);
         if (starField.visible && !reduced) starUniforms.uTime.value = elapsed;
         if (constPoints.visible && !reduced) constUniforms.uTime.value = elapsed;
         for (const r of rides) {
@@ -1770,6 +2309,7 @@ export function initPark3D() {
         wx: preview.wx || (published && published.wx) || null,
         cloud: preview.wx ? WX_DEFAULT_CLOUD[preview.wx] : published ? published.cloud : null,
         date: published && published.date ? published.date : previewMs != null ? previewMs : Date.now(),
+        festival: published && published.festival ? published.festival : null,
         lat: published && typeof published.lat === 'number' ? published.lat : preview.lat,
         lon: published && typeof published.lon === 'number' ? published.lon : preview.lon,
         preview: preview.active || !!(published && published.preview),
