@@ -1,0 +1,253 @@
+---
+// /admin 後台統計（僅站主本人）。
+//
+// 這是靜態頁面本體，真正的權限把關在 /api/admin/stats（server 端驗
+// session + 管理員 email）。本頁載入後打該 API：401 導去登入、403 導回
+// 首頁、其他失敗顯示錯誤態。頁面本身不含任何統計資料。
+import Base from '../layouts/Base.astro';
+---
+<Base
+  title="後台統計 | 不說 Portfolio"
+  description="站台會員與流量統計（僅站主可見）。"
+  noPersonSchema={true}
+>
+  <div data-site-nav></div>
+  <main class="admin-wrap">
+    <h1 class="admin-title">後台統計</h1>
+    <p class="admin-sub">會員與流量總覽 · 日期以台北時間切日 · 瀏覽與登入統計已排除站主本人（會員數含站主）</p>
+
+    <div id="admin-loading" class="admin-state">載入統計資料中…</div>
+    <div id="admin-error" class="admin-state admin-error" hidden>
+      <p>統計資料載入失敗。</p>
+      <button id="admin-retry" type="button">重試</button>
+    </div>
+
+    <div id="admin-content" hidden>
+      <section class="admin-cards" id="admin-cards"></section>
+
+      <section class="admin-panel">
+        <h2>每日新增會員（近 30 天）</h2>
+        <div id="chart-new" class="admin-chart"></div>
+      </section>
+
+      <section class="admin-panel">
+        <h2>每日登入（近 30 天）</h2>
+        <div id="chart-logins" class="admin-chart"></div>
+        <p class="admin-note">登入曲線自統計上線日（2026-12-11）起累積，上線前的登入沒有紀錄。</p>
+      </section>
+
+      <section class="admin-panel">
+        <h2>每日瀏覽（近 30 天）</h2>
+        <div id="chart-views" class="admin-chart"></div>
+        <p class="admin-note">瀏覽曲線同樣自統計上線日起累積；只記頁面瀏覽，不含 API 與靜態資源。</p>
+      </section>
+
+      <section class="admin-grid2">
+        <div class="admin-panel">
+          <h2>熱門頁面（近 7 天）</h2>
+          <div id="top7"></div>
+        </div>
+        <div class="admin-panel">
+          <h2>熱門頁面（近 30 天）</h2>
+          <div id="top30"></div>
+        </div>
+      </section>
+
+      <section class="admin-grid2">
+        <div class="admin-panel">
+          <h2>最近註冊</h2>
+          <ul id="recent-users" class="admin-list"></ul>
+        </div>
+        <div class="admin-panel">
+          <h2>最近登入（不含站主）</h2>
+          <ul id="recent-logins" class="admin-list"></ul>
+        </div>
+      </section>
+
+      <p class="admin-foot" id="admin-generated"></p>
+    </div>
+  </main>
+  <div data-site-footer></div>
+
+  <style is:global>
+    /* is:global 是必要的：卡片/長條/名單都是 JS 動態產生的元素，吃不到
+       Astro scoped style 的 cid 屬性。class 都有 admin- 前綴，不汙染全站。 */
+    .admin-wrap { max-width: 960px; margin: 24px auto 40px; padding: 40px 26px 36px;
+      background: #f4edda; border: 1px solid #ddd2b8; border-radius: 18px; color: #33302a;
+      box-shadow: 0 2px 10px rgba(60,48,20,.12); }
+    @media (max-width: 560px) { .admin-wrap { padding: 28px 16px 28px; margin: 12px 10px 28px; } }
+    .admin-title { font-size: 1.9rem; font-weight: 700; color: #2e2a24; margin: 0 0 6px; }
+    .admin-sub { color: #7a7263; font-size: .88rem; margin: 0 0 24px; line-height: 1.6; }
+    .admin-state { padding: 40px 20px; text-align: center; color: var(--muted, #7a7263);
+      background: rgba(255,252,244,.65); border: 1px dashed #cfc4a8; border-radius: 14px; }
+    .admin-error p { margin: 0 0 12px; color: #a33b2e; }
+    .admin-error button { padding: 8px 22px; border-radius: 999px; border: 1px solid #b8ab8a;
+      background: #fbf7ec; color: #4a4436; cursor: pointer; font-size: .9rem; }
+    .admin-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .admin-card { background: #fbf7ec; border: 1px solid #ddd2b8; border-radius: 14px; padding: 16px 14px;
+      box-shadow: 0 1px 3px rgba(80,66,40,.08); }
+    .admin-card .num { font-size: 1.7rem; font-weight: 700; color: #33302a; line-height: 1.15; }
+    .admin-card .lbl { font-size: .8rem; color: #7a7263; margin-top: 4px; }
+    .admin-panel { background: #fbf7ec; border: 1px solid #ddd2b8; border-radius: 14px;
+      padding: 18px 16px; margin-bottom: 20px; }
+    .admin-panel h2 { font-size: 1.02rem; margin: 0 0 12px; color: #2e2a24; }
+    .admin-chart svg { width: 100%; height: auto; display: block; }
+    .admin-note { font-size: .78rem; color: #98917e; margin: 8px 0 0; }
+    .admin-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 720px) { .admin-grid2 { grid-template-columns: 1fr; gap: 0; } }
+    .bar-row { display: flex; align-items: center; gap: 8px; margin: 7px 0; font-size: .82rem; }
+    .bar-row .bp { flex: 0 0 42%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #4a4436; }
+    .bar-row .bt { flex: 1; background: #eee5cd; border-radius: 6px; height: 14px; overflow: hidden; }
+    .bar-row .bf { display: block; height: 100%; background: #c9a86a; border-radius: 6px; }
+    .bar-row .bc { flex: 0 0 3em; text-align: right; color: #7a7263; }
+    .admin-list { list-style: none; margin: 0; padding: 0; }
+    .admin-list li { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px dashed #e2d8bf; font-size: .86rem; }
+    .admin-list li:last-child { border-bottom: none; }
+    .admin-list img { width: 30px; height: 30px; border-radius: 50%; flex: 0 0 auto; }
+    .admin-list .who { flex: 1; min-width: 0; }
+    .admin-list .who .nm { color: #33302a; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .admin-list .who .em { color: #98917e; font-size: .76rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .admin-list .when { color: #7a7263; font-size: .78rem; flex: 0 0 auto; }
+    .admin-empty { color: #98917e; font-size: .85rem; padding: 8px 0; }
+    .admin-foot { color: #98917e; font-size: .76rem; text-align: right; }
+    .legend { display: flex; gap: 16px; font-size: .78rem; color: #7a7263; margin-top: 6px; }
+    .legend i { display: inline-block; width: 18px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+  </style>
+
+  <script is:inline>
+  (function () {
+    var loading = document.getElementById('admin-loading');
+    var errorBox = document.getElementById('admin-error');
+    var content = document.getElementById('admin-content');
+
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    function lineChart(el, dates, series) {
+      var W = 640, H = 190, L = 36, R = 10, T = 12, B = 24;
+      var n = dates.length;
+      var max = 1;
+      series.forEach(function (s) { s.values.forEach(function (v) { if (v > max) max = v; }); });
+      function X(i) { return L + (W - L - R) * (n <= 1 ? 0.5 : i / (n - 1)); }
+      function Y(v) { return T + (H - T - B) * (1 - v / max); }
+      var out = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img">';
+      [0, 0.5, 1].forEach(function (f) {
+        var v = Math.round(max * f), y = Y(v);
+        out += '<line x1="' + L + '" y1="' + y + '" x2="' + (W - R) + '" y2="' + y + '" stroke="#ddd2b8" stroke-width="1"/>';
+        out += '<text x="' + (L - 5) + '" y="' + (y + 4) + '" font-size="10" fill="#98917e" text-anchor="end">' + v + '</text>';
+      });
+      series.forEach(function (s) {
+        var pts = s.values.map(function (v, i) { return X(i).toFixed(1) + ',' + Y(v).toFixed(1); }).join(' ');
+        out += '<polyline points="' + pts + '" fill="none" stroke="' + s.color + '" stroke-width="2" stroke-linejoin="round"/>';
+        var li = s.values.length - 1;
+        if (li >= 0) out += '<circle cx="' + X(li) + '" cy="' + Y(s.values[li]) + '" r="3" fill="' + s.color + '"/>';
+      });
+      if (n > 0) {
+        var idxs = [0, Math.floor((n - 1) / 2), n - 1];
+        idxs.forEach(function (i) {
+          out += '<text x="' + X(i) + '" y="' + (H - 6) + '" font-size="10" fill="#98917e" text-anchor="middle">' + esc(String(dates[i]).slice(5)) + '</text>';
+        });
+      }
+      out += '</svg>';
+      if (series.length > 1) {
+        out += '<div class="legend">' + series.map(function (s) {
+          return '<span><i style="background:' + s.color + '"></i>' + esc(s.label) + '</span>';
+        }).join('') + '</div>';
+      }
+      el.innerHTML = out;
+    }
+
+    function bars(el, rows) {
+      if (!rows || !rows.length) { el.innerHTML = '<p class="admin-empty">尚無資料</p>'; return; }
+      var max = Math.max.apply(null, rows.map(function (r) { return r.count; }).concat([1]));
+      el.innerHTML = rows.map(function (r) {
+        var w = Math.max(2, Math.round(r.count / max * 100));
+        return '<div class="bar-row"><span class="bp" title="' + esc(r.path) + '">' + esc(r.path) +
+          '</span><span class="bt"><span class="bf" style="width:' + w + '%"></span></span>' +
+          '<span class="bc">' + r.count + '</span></div>';
+      }).join('');
+    }
+
+    function render(d) {
+      var t = d.totals || {};
+      var cards = [
+        [t.members, '會員總數'],
+        [t.new30, '近 30 天新增會員'],
+        [t.new7, '近 7 天新增會員'],
+        [t.logins30Total, '近 30 天登入人次'],
+        [t.logins30Unique, '近 30 天登入人數（不重複）'],
+        [t.views30Total, '近 30 天瀏覽量'],
+        [t.views30Unique, '近 30 天訪客（不重複）'],
+        [t.viewsToday, '今日瀏覽量'],
+      ];
+      document.getElementById('admin-cards').innerHTML = cards.map(function (c) {
+        return '<div class="admin-card"><div class="num">' + (c[0] == null ? '–' : c[0]) + '</div><div class="lbl">' + c[1] + '</div></div>';
+      }).join('');
+
+      var dates = (d.dailyNew || []).map(function (r) { return r.date; });
+      lineChart(document.getElementById('chart-new'), dates, [
+        { label: '新增', color: '#b07d4f', values: (d.dailyNew || []).map(function (r) { return r.count; }) },
+      ]);
+      lineChart(document.getElementById('chart-logins'), dates, [
+        { label: '登入人次', color: '#7a9e7e', values: (d.dailyLogins || []).map(function (r) { return r.total; }) },
+        { label: '不重複人數', color: '#4f6f8f', values: (d.dailyLogins || []).map(function (r) { return r.uniq; }) },
+      ]);
+      lineChart(document.getElementById('chart-views'), dates, [
+        { label: '瀏覽量', color: '#8f6fb0', values: (d.dailyViews || []).map(function (r) { return r.total; }) },
+        { label: '不重複訪客', color: '#4f8f87', values: (d.dailyViews || []).map(function (r) { return r.uniq; }) },
+      ]);
+
+      bars(document.getElementById('top7'), d.topPages7);
+      bars(document.getElementById('top30'), d.topPages30);
+
+      var ru = document.getElementById('recent-users');
+      ru.innerHTML = (d.recentUsers && d.recentUsers.length) ? d.recentUsers.map(function (u) {
+        return '<li>' + (u.picture ? '<img src="' + esc(u.picture) + '" alt="" referrerpolicy="no-referrer">' : '') +
+          '<span class="who"><div class="nm">' + esc(u.name || u.email) + '</div><div class="em">' + esc(u.email) + '</div></span>' +
+          '<span class="when">' + esc(u.createdAt) + '</span></li>';
+      }).join('') : '<li class="admin-empty">尚無資料</li>';
+
+      var rl = document.getElementById('recent-logins');
+      rl.innerHTML = (d.recentLogins && d.recentLogins.length) ? d.recentLogins.map(function (u) {
+        return '<li><span class="who"><div class="nm">' + esc(u.name || u.email) + '</div><div class="em">' + esc(u.email) + '</div></span>' +
+          '<span class="when">' + esc(u.lastLoginAt) + '</span></li>';
+      }).join('') : '<li class="admin-empty">尚無資料</li>';
+
+      document.getElementById('admin-generated').textContent =
+        '資料更新時間：' + new Date(d.generatedAt).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei' });
+
+      loading.hidden = true;
+      errorBox.hidden = true;
+      content.hidden = false;
+    }
+
+    function load() {
+      loading.hidden = false;
+      errorBox.hidden = true;
+      content.hidden = true;
+      fetch('/api/admin/stats', { headers: { 'Accept': 'application/json' } })
+        .then(function (res) {
+          if (res.status === 401) { location.replace('/login?next=/admin'); throw new Error('unauthorized'); }
+          if (res.status === 403) { location.replace('/'); throw new Error('forbidden'); }
+          if (!res.ok) throw new Error('http ' + res.status);
+          return res.json();
+        })
+        .then(function (d) {
+          if (!d || !d.ok) throw new Error('bad payload');
+          render(d);
+        })
+        .catch(function () {
+          loading.hidden = true;
+          if (!content.hidden) return;
+          errorBox.hidden = false;
+        });
+    }
+
+    document.getElementById('admin-retry').addEventListener('click', load);
+    load();
+  })();
+  </script>
+</Base>

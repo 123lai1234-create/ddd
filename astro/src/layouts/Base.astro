@@ -420,5 +420,23 @@ const personSchema = {
 
     <!-- Site-wide 3D chatbot assistant -->
     <Chatbot />
+
+    <!-- 後台統計打點（/admin 用）：只送 path、不送其他資料；全程
+         best-effort，端點或網路失敗都不影響頁面。/api、/auth、/admin
+         與帶副檔名的路徑在 server 端也會再擋一次。 -->
+    <script is:inline>
+    (function() {
+      try {
+        var p = location.pathname;
+        if (p.indexOf('/api/') === 0 || p.indexOf('/auth/') === 0 || p.indexOf('/admin') === 0) return;
+        var body = JSON.stringify({ path: p });
+        if (navigator.sendBeacon) {
+          navigator.sendBeacon('/api/track', new Blob([body], { type: 'application/json' }));
+        } else if (window.fetch) {
+          fetch('/api/track', { method: 'POST', body: body, headers: { 'Content-Type': 'application/json' }, keepalive: true }).catch(function() {});
+        }
+      } catch (e) {}
+    })();
+    </script>
 </body>
 </html>

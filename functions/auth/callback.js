@@ -17,6 +17,7 @@ import {
   signSession,
   SESSION_MAX_AGE_SEC,
 } from "../_lib/session.js";
+import { ensureAnalyticsTables, neonQuery } from "../_lib/stats-db.js";
 
 const DEFAULT_REDIRECT_URI = "https://donttalk.pages.dev/auth/callback";
 const enc = new TextEncoder();
@@ -149,6 +150,17 @@ export async function onRequestGet(context) {
     await upsertUser(env, profile);
   } catch (e) {
     console.warn("users upsert skipped:", e && e.message ? e.message : e);
+  }
+
+  // 登入事件（best-effort）：給 /admin 的登入曲線用，users.last_login_at
+  // 只有最後一次、做不出歷史。曲線自本功能上線日起累積。
+  try {
+    await ensureAnalyticsTables(env);
+    await neonQuery(env, "INSERT INTO login_events (user_email) VALUES ($1)", [
+      String(profile.email).toLowerCase(),
+    ]);
+  } catch (e) {
+    console.warn("login event skipped:", e && e.message ? e.message : e);
   }
 
   const now = Math.floor(Date.now() / 1000);
