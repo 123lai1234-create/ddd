@@ -1,4 +1,4 @@
-# Cloudflare Pages redirects — 1:1 移植自根 vercel.json 的 redirects（21 條）。
+# Cloudflare Pages redirects — 1:1 移植自根 vercel.json 的 redirects（21 條）＋ lyric-book.pdf 一條（2026-12-11 審查 #9：PDF 本體改走 jsDelivr、比照 vercel.json 既有規則）。
 # 靜態站搬到 Cloudflare Pages 後，轉址改由這檔負責；Vercel 端設定不動。
 # 格式：<來源路徑> <目標> <狀態碼>（一行一條；來源不支援 regex，可用 * 與 :name）。
 # 注意：Pages 的尾斜線方向與 Vercel 相反——/about 會 308 轉 /about/，
@@ -25,5 +25,6 @@
 /stem_cell.html /stem-cell 301
 /stem_cell /stem-cell 301
 /music.html /music 301
+/music/lyric-book.pdf https://cdn.jsdelivr.net/gh/123lai1234-create/ddd@main/astro/public/music/lyric-book.pdf 301
 /protein-mpnn/demo_notebook.ipynb https://cdn.jsdelivr.net/gh/123lai1234-create/ddd@main/astro/public/protein-mpnn/demo_notebook.ipynb 301
 /report/demo_notebook.ipynb https://cdn.jsdelivr.net/gh/123lai1234-create/ddd@main/astro/public/report/demo_notebook.ipynb 301

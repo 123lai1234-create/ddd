@@ -37,7 +37,9 @@ execSync('npx --no-install astro build', { cwd: astroDir, stdio: 'inherit' });
 console.log('[build] running pagefind index...');
 execSync('npx --no-install pagefind --site dist --output-path dist/pagefind', { cwd: astroDir, stdio: 'inherit' });
 
-// 4. 排除清單 —— 必須跟 astro/scripts/prepare-deploy.ps1 的 EXCLUDE 維持一致。
+// 4. 排除清單 —— 原本必須跟 astro/scripts/prepare-deploy.ps1 的 EXCLUDE 維持一致；
+//    但 prepare-deploy.ps1 已過時停用（見 AGENTS.md），自 2026-12-11 起 EXCLUDE 以本檔為準，
+//    ps1 不再同步。Cloudflare 流程套用同一份清單（只跳過最後一條 Vercel 專用規則，見下）。
 //
 //    為什麼需要：git build 會把整個 astro/dist 原封不動上傳，而 dist 未過濾時約 207MB，
 //    遠超過 Vercel Hobby 的 100MB 上限。平台不會報錯，只會靜默截斷成只收前段 ——
@@ -71,23 +73,44 @@ const EXCLUDE = [
     (rel) => rel.startsWith('music/cards/'),
     // 2026-12-02：靜態站已全數在 Cloudflare Pages（donttalk.pages.dev），
     // Vercel 只留 API 後端 —— 部署輸出不再包含任何靜態檔（只剩 api/ functions）。
-    // 此規則只影響 Vercel；Cloudflare 部署流程在前面就已 return，不受影響。
+    // 此規則只影響 Vercel。⚠️ 本條必須維持在清單最後一條：Cloudflare 分支用
+    // EXCLUDE.slice(0, -1) 套用其餘全部規則、只跳過這一條。
     (rel) => true,
 ];
 
 if (process.env.GITHUB_WORKFLOW === 'Deploy to Cloudflare Pages' || process.env.DEPLOY_TARGET === 'cloudflare') {
     const dist = path.join(astroDir, 'dist');
+    // 2026-12-11（審查 #9 部署瘦身）：Cloudflare 部署也套用與 Vercel 相同的排除清單，
+    // 只跳過最後一條 Vercel 專用規則（(rel) => true —— Vercel 只留 API、不出靜態檔）。
+    // 清單內的檔案皆已改走 jsDelivr CDN 或無任何頁面引用（bg 影片、music 本地副本、
+    // cards、lyric-book.pdf、舊模型）；源檔一律保留在 repo，只是不進 Pages 部署。
+    // lyric-book.pdf 在 Pages 改由 astro/public/_redirects 轉址 jsDelivr（比照 vercel.json）。
+    const CF_EXCLUDE = EXCLUDE.slice(0, -1);
+    let removed = 0;
+    let freed = 0;
     let count = 0;
+    let bytes = 0;
     const oversized = [];
     const scan = (dir) => {
         for (const entry of readdirSync(dir, { withFileTypes: true })) {
             const full = path.join(dir, entry.name);
-            if (entry.isDirectory()) scan(full);
-            else { count++; if (statSync(full).size > 25 * 1048576) oversized.push(path.relative(dist, full)); }
+            if (entry.isDirectory()) { scan(full); continue; }
+            const rel = path.relative(dist, full).split(path.sep).join('/');
+            const size = statSync(full).size;
+            if (CF_EXCLUDE.some((test) => test(rel))) {
+                freed += size;
+                unlinkSync(full);
+                removed++;
+            } else {
+                count++;
+                bytes += size;
+                if (size > 25 * 1048576) oversized.push(rel);
+            }
         }
     };
     scan(dist);
-    console.log('[build] Cloudflare Pages: %d files; no Vercel exclusions', count);
+    console.log('[build] Cloudflare Pages: exclude list removed %d file(s), freed %.1f MB', removed, freed / 1048576);
+    console.log('[build] Cloudflare Pages: %d files, %.1f MB after exclusions', count, bytes / 1048576);
     if (count > 20000 || oversized.length) throw new Error('Cloudflare Pages limits exceeded: ' + oversized.join(', '));
     process.exit(0);
 }
