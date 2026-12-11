@@ -19,7 +19,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { parkTod, readPreview, previewEpoch, WX_DEFAULT_CLOUD } from './park-env.js';
-import { sunPosition, moonPosition, moonIllumination } from './park-astro.js';
+import { sunPosition, moonPosition, moonIllumination, equatorialToAltAz } from './park-astro.js';
+import { STARS, CONSTELLATIONS, ALL_STAR_IDS, starPointSize } from './park-constellations.js';
 
 /* ─── 色票（直接抄首頁 2D 插畫用的那組） ───────────────────────────── */
 const INK = 0x3a2f2a;
@@ -1110,6 +1111,154 @@ export function initPark3D() {
         return pts;
     })();
 
+    /* ── 星座：目錄亮星用真實天文定位（RA/Dec → 地方恆星時 → 高度/方位），
+       不是貼星圖。每幀在 updateSky() 裡重算位置；連線用 LineSegments，
+       只在該星座主要星全升上地平線且天夠黑時淡入（加色混合，黑色=不可見）。 ── */
+    const constUniforms = {
+        uTime: { value: 0 },
+        uTwinkle: { value: reduced ? 0 : 1 },
+        uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+    };
+    const constStarIndex = new Map(ALL_STAR_IDS.map((id, i) => [id, i]));
+    const CONST_R = 82; // 比隨機星場（84）略近、比日月 sprite（76）遠
+    const cPos = new Float32Array(ALL_STAR_IDS.length * 3);
+    const cAlpha = new Float32Array(ALL_STAR_IDS.length);
+    const constGeo = new THREE.BufferGeometry();
+    {
+        const size = new Float32Array(ALL_STAR_IDS.length);
+        const phase = new Float32Array(ALL_STAR_IDS.length);
+        const color = new Float32Array(ALL_STAR_IDS.length * 3);
+        ALL_STAR_IDS.forEach((id, i) => {
+            const s = STARS[id];
+            size[i] = starPointSize(s.mag);
+            phase[i] = (i * 37.7) % 100;
+            const t = s.tint || [1.0, 0.99, 0.94];
+            color[i * 3] = t[0];
+            color[i * 3 + 1] = t[1];
+            color[i * 3 + 2] = t[2];
+        });
+        constGeo.setAttribute('position', new THREE.BufferAttribute(cPos, 3).setUsage(THREE.DynamicDrawUsage));
+        constGeo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
+        constGeo.setAttribute('aPhase', new THREE.BufferAttribute(phase, 1));
+        constGeo.setAttribute('aAlpha', new THREE.BufferAttribute(cAlpha, 1).setUsage(THREE.DynamicDrawUsage));
+        constGeo.setAttribute('aColor', new THREE.BufferAttribute(color, 3));
+    }
+    const constPoints = new THREE.Points(
+        constGeo,
+        new THREE.ShaderMaterial({
+            uniforms: constUniforms,
+            transparent: true,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+            vertexShader: `
+                attribute float aSize;
+                attribute float aPhase;
+                attribute float aAlpha;
+                attribute vec3 aColor;
+                uniform float uTime;
+                uniform float uTwinkle;
+                uniform float uPixelRatio;
+                varying float vA;
+                varying vec3 vC;
+                void main() {
+                    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+                    float tw = 1.0 - uTwinkle * 0.22 * (0.5 + 0.5 * sin(uTime * (0.9 + fract(aPhase * 7.31) * 1.6) + aPhase * 39.0));
+                    vA = aAlpha * tw;
+                    vC = aColor;
+                    gl_PointSize = aSize * uPixelRatio * tw;
+                    gl_Position = projectionMatrix * mv;
+                }`,
+            fragmentShader: `
+                varying float vA;
+                varying vec3 vC;
+                void main() {
+                    float d = length(gl_PointCoord - 0.5);
+                    float a = smoothstep(0.5, 0.05, d) * vA;
+                    if (a < 0.004) discard;
+                    gl_FragColor = vec4(vC, a);
+                    #include <colorspace_fragment>
+                }`,
+        }),
+    );
+    constPoints.frustumCulled = false;
+    constPoints.visible = false;
+    scene.add(constPoints);
+
+    // 連線：每段兩端點，顏色逐幀依「星座完整度 × 天黑程度」寫入（加色混合下黑=隱形）
+    const constSegments = [];
+    for (const c of CONSTELLATIONS) {
+        for (const [a, b] of c.lines) constSegments.push({ c, a, b });
+    }
+    const linePos = new Float32Array(constSegments.length * 6);
+    const lineCol = new Float32Array(constSegments.length * 6);
+    const lineGeo = new THREE.BufferGeometry();
+    lineGeo.setAttribute('position', new THREE.BufferAttribute(linePos, 3).setUsage(THREE.DynamicDrawUsage));
+    lineGeo.setAttribute('color', new THREE.BufferAttribute(lineCol, 3).setUsage(THREE.DynamicDrawUsage));
+    const constLines = new THREE.LineSegments(
+        lineGeo,
+        new THREE.LineBasicMaterial({
+            vertexColors: true,
+            transparent: true,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+        }),
+    );
+    constLines.frustumCulled = false;
+    constLines.visible = false;
+    scene.add(constLines);
+
+    const _cDir = new THREE.Vector3();
+    function updateConstellations(date, starOp) {
+        const show = starOp > 0.015;
+        constPoints.visible = show;
+        constLines.visible = show;
+        if (!show) return;
+        // 每顆目錄星：RA/Dec → 高度/方位 → 場景位置；地平線附近淡出
+        const altById = new Map();
+        for (const id of ALL_STAR_IDS) {
+            const s = STARS[id];
+            const p = equatorialToAltAz(s.ra * 15 * DEG, s.dec * DEG, date, skyLat, skyLon);
+            altById.set(id, p.altitude);
+            dirFromAltAz(p.altitude, p.azimuth, _cDir);
+            const i = constStarIndex.get(id);
+            cPos[i * 3] = _cDir.x * CONST_R;
+            cPos[i * 3 + 1] = _cDir.y * CONST_R;
+            cPos[i * 3 + 2] = _cDir.z * CONST_R;
+            cAlpha[i] = smoothstep(-1.5, 3.5, p.altitude / DEG) * Math.min(1, starOp * 1.25);
+        }
+        constGeo.attributes.position.needsUpdate = true;
+        constGeo.attributes.aAlpha.needsUpdate = true;
+        // 連線：星座最低星還在地平線下就不畫；整體亮度跟星場同一個 starOp（雲雨一起遮）
+        const gateByConst = new Map();
+        for (const c of CONSTELLATIONS) {
+            let minAlt = Infinity;
+            for (const id of c.stars) minAlt = Math.min(minAlt, altById.get(id) / DEG);
+            gateByConst.set(c, smoothstep(-0.5, 4, minAlt) * starOp);
+        }
+        constSegments.forEach((seg, k) => {
+            const gate = gateByConst.get(seg.c) || 0;
+            const ia = constStarIndex.get(seg.a);
+            const ib = constStarIndex.get(seg.b);
+            linePos[k * 6] = cPos[ia * 3];
+            linePos[k * 6 + 1] = cPos[ia * 3 + 1];
+            linePos[k * 6 + 2] = cPos[ia * 3 + 2];
+            linePos[k * 6 + 3] = cPos[ib * 3];
+            linePos[k * 6 + 4] = cPos[ib * 3 + 1];
+            linePos[k * 6 + 5] = cPos[ib * 3 + 2];
+            const r = 0.34 * gate;
+            const g = 0.44 * gate;
+            const b = 0.72 * gate;
+            lineCol[k * 6] = r;
+            lineCol[k * 6 + 1] = g;
+            lineCol[k * 6 + 2] = b;
+            lineCol[k * 6 + 3] = r;
+            lineCol[k * 6 + 4] = g;
+            lineCol[k * 6 + 5] = b;
+        });
+        lineGeo.attributes.position.needsUpdate = true;
+        lineGeo.attributes.color.needsUpdate = true;
+    }
+
     // 雲：幾坨壓扁的白球（紙模型語彙、不加墨線），雲量決定透明度與是否出現
     const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0 });
     const cloudGroup = new THREE.Group();
@@ -1267,6 +1416,9 @@ export function initPark3D() {
         const starOp = starVis * occlusion * (1 - (cloudCover / 100) * 0.55);
         starField.visible = starOp > 0.015;
         if (starField.visible) starUniforms.uOpacity.value = starOp * 0.95;
+
+        // 星座亮星與連線：跟星場共用同一個可見度（雲雨雪一起遮），位置每幀真算
+        updateConstellations(date, starOp);
 
         // 雲坨跟著時段染色（白天白、黃昏粉橘、夜晚深藍）
         cloudMat.color.copy(mix.colors.cloud);
@@ -1527,6 +1679,7 @@ export function initPark3D() {
         // 天空連續推進：即時模式每幀照真實時鐘重算太陽／月亮軌跡（預覽模式釘住不動）
         if (!skyFrozen) updateSky(new Date());
         if (starField.visible && !reduced) starUniforms.uTime.value = elapsed;
+        if (constPoints.visible && !reduced) constUniforms.uTime.value = elapsed;
         for (const r of rides) {
             r.update(elapsed, dt);
             const target = hovered === r ? 1 : 0;

@@ -130,6 +130,7 @@ const pickIndex = dayOfYear % rides.length;
                 <p class="park-greeting" data-park-greeting>早安，今天想先去哪一區？</p>
                 <p class="park-motto">先完成，再完美；先出發，再調整。</p>
                 <p class="park-place" data-park-place hidden></p>
+                <p class="park-constar" data-park-constar hidden></p>
             </div>
             <div class="park-date-block">
                 <span class="park-day" data-park-day>WED</span>
@@ -535,6 +536,15 @@ const pickIndex = dayOfYear % rides.length;
     letter-spacing: 0.06em;
     color: #8a7466;
     margin: 7px 0 0;
+}
+
+/* 目前主打星座標籤：夜裡有星座完整升起時才顯示，跟地點標籤同一套低調小字 */
+.park-constar {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    color: #6d76a0;
+    margin: 3px 0 0;
 }
 
 .park-date-block {
@@ -1884,6 +1894,7 @@ html {
         var mainEl = document.querySelector('.minion-park');
         var greetingEl = document.querySelector('[data-park-greeting]');
         var placeEl = document.querySelector('[data-park-place]');
+        var constarEl = document.querySelector('[data-park-constar]');
         function apply(env) {
             if (!env) return;
             [mapEl, mainEl].forEach(function (el) {
@@ -1896,6 +1907,15 @@ html {
             if (placeEl && env.placeLine) {
                 placeEl.textContent = env.placeLine;
                 placeEl.hidden = false;
+            }
+            // 主打星座：夜裡有星座完整升起才顯示，語言跟問候語一致
+            if (constarEl) {
+                if (env.constellationLine) {
+                    constarEl.textContent = env.constellationLine;
+                    constarEl.hidden = false;
+                } else {
+                    constarEl.hidden = true;
+                }
             }
         }
         apply(startParkEnv());

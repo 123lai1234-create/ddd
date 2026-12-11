@@ -32,6 +32,8 @@
  *   ?wx=clear|cloudy|overcast|rain|thunder|snow
  */
 
+import { featuredConstellation } from './park-constellations.js';
+
 export const TOD_KINDS = ['dawn', 'day', 'dusk', 'night'];
 export const WX_KINDS = ['clear', 'cloudy', 'overcast', 'rain', 'thunder', 'snow'];
 
@@ -195,6 +197,12 @@ function coordLabel(lat, lon) {
 function decorate(env) {
     const lang = env.lang || 'en';
     env.greeting = (GREETINGS[lang] || GREETINGS.en)[env.tod] || GREETINGS.en.day;
+    // 主打星座標籤：天夠黑且有星座完整升起才有；位置還沒解析出來時是 null
+    const fc =
+        typeof env.lat === 'number' && typeof env.lon === 'number'
+            ? featuredConstellation(new Date(env.date), env.lat, env.lon)
+            : null;
+    env.constellationLine = fc ? `✦ ${fc.name[lang] || fc.name.en}` : null;
     if (!env.place || !env.place.name) {
         env.placeLine = null;
         return env;

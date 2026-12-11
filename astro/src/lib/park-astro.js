@@ -96,6 +96,21 @@ export function moonPosition(date, lat, lon) {
     return { altitude: h, azimuth: azimuthFromSouth(H, phi, c.dec), distance: c.dist };
 }
 
+/**
+ * 任意天體的赤道座標 → 地平座標（給星座亮星定位用，park-constellations.js）。
+ * ra／dec 用弧度（dec 北天極為正）；回傳與 sunPosition 相同的慣例：
+ * altitude 高度角（弧度），azimuth 從南方起算往西為正。
+ * 內部走地方恆星時（LST = 恆星時 − 赤經 = 時角），所以同一顆星在不同
+ * 日期／時間／經度會落在不同方位，季節與南北半球差異自然成立。
+ */
+export function equatorialToAltAz(ra, dec, date, lat, lon) {
+    const lw = RAD * -lon;
+    const phi = RAD * lat;
+    const d = toDays(date);
+    const H = siderealTime(d, lw) - ra;
+    return { altitude: altitudeOf(H, phi, dec), azimuth: azimuthFromSouth(H, phi, dec) };
+}
+
 /** 月相：fraction 照亮比例、phase 0–1（0 朔／0.25 上弦／0.5 望／0.75 下弦）、angle 亮緣方位角 */
 export function moonIllumination(date) {
     const d = toDays(date);
