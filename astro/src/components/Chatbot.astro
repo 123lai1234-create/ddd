@@ -709,7 +709,9 @@
     }
 
     /* ── 每隻角色一組動作（/scripts/mascot-motions.js）─────────────
-     * 模型沒有骨架與表情 morph，所以動作與「表情」都是整隻的形變＋鏡頭模擬。
+     * 2026-12-11 起七隻 GLB 都內建骨架動畫（Idle/Wave/Bow，下方骨架輪播
+     * 優先）；mascot-motions.js 的整隻形變假動作退居後備——只有模型沒
+     * 載到骨架片段時才啟用，另保留 play('hop') 的元素級彈跳。
      * canIdle：面板開著、傳訊中、拖曳中、鏡頭動畫中都不跑待機。 */
     let motions = null;
     try {
@@ -730,6 +732,85 @@
             });
         }
     } catch (_) { motions = null; }
+
+    /* ── 骨架動畫輪播（七隻 GLB 內建 Idle/Wave/Bow）────────────────
+     * 節奏比 /3d-mascot 頁慢：待機 9s → 揮手 → 待機 7s → 鞠躬 → 循環。
+     * 模型 load 後偵測 availableAnimations；有骨架片段就停掉
+     * mascot-motions 的 ambient/待機假動作（避免兩套動作疊在一起），
+     * 沒有就維持假動作。prefers-reduced-motion 不自動播（輕點仍可觸發
+     * 一次揮手）；分頁切到背景暫停、回前景續播；換角色重新偵測。 */
+    const reducedMotionChat = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const CLIP_MS_CHAT = { Wave: 2600, Bow: 3100 };
+    let skelTimers = [];
+    let skelToken = 0;
+    let skelActive = false;
+    function skelLater(fn, ms) { skelTimers.push(setTimeout(fn, ms)); }
+    function skelClear() { skelTimers.forEach(clearTimeout); skelTimers = []; }
+    function skelPlayIdle() {
+        try { viewer.animationName = 'Idle'; viewer.currentTime = 0; viewer.play(); } catch (_) {}
+    }
+    function skelPlayOnce(name, after) {
+        const token = skelToken;
+        try { viewer.animationName = name; viewer.currentTime = 0; viewer.play({ repetitions: 1 }); } catch (_) {}
+        skelLater(() => { if (token === skelToken) after(); }, CLIP_MS_CHAT[name] || 2500);
+    }
+    function skelSchedule() {
+        const token = skelToken;
+        skelLater(() => {
+            if (token !== skelToken) return;
+            skelPlayOnce('Wave', () => {
+                skelPlayIdle();
+                skelLater(() => {
+                    if (token !== skelToken) return;
+                    skelPlayOnce('Bow', () => { skelPlayIdle(); skelSchedule(); });
+                }, 7000);
+            });
+        }, 9000);
+    }
+    function skelStart() {
+        skelToken++;
+        skelClear();
+        if (reducedMotionChat) { skelPlayIdle(); try { viewer.pause(); } catch (_) {} return; }
+        skelPlayIdle();
+        skelSchedule();
+    }
+    function skelStop() {
+        skelToken++;
+        skelClear();
+        skelActive = false;
+        try { viewer.pause(); } catch (_) {}
+    }
+    function skelTriggerWave() {
+        if (!skelActive) return false;
+        skelToken++;
+        skelClear();
+        skelPlayOnce('Wave', () => {
+            if (reducedMotionChat) { try { viewer.pause(); } catch (_) {} return; }
+            skelPlayIdle();
+            skelSchedule();
+        });
+        return true;
+    }
+    function skelDetect() {
+        if (!viewer) return;
+        let names = [];
+        try { names = viewer.availableAnimations || []; } catch (_) {}
+        if (names.includes('Idle') && names.includes('Wave') && names.includes('Bow')) {
+            skelActive = true;
+            if (motions) { try { motions.stop(); } catch (_) {} }
+            skelStart();
+        } else {
+            skelStop();
+        }
+    }
+    if (viewer) {
+        viewer.addEventListener('load', () => { setTimeout(skelDetect, 60); });
+        document.addEventListener('visibilitychange', () => {
+            if (!skelActive || reducedMotionChat) return;
+            if (document.hidden) { skelToken++; skelClear(); try { viewer.pause(); } catch (_) {} }
+            else skelStart();
+        });
+    }
 
     /* ── 環形選單（參考 murdergentle.com/hosts：人偶居中、選項圓形扇開） ──
      * 泡泡是連到 c.page 的連結（每隻不同頁），點下去換頁、不在這頁換造型。
@@ -896,6 +977,7 @@
     let reactionIndex = 0;
     function playReaction() {
         if (!viewer) return;
+        if (skelTriggerWave()) return; // 有骨架動畫：真的揮手（骨頭在動）
         if (motions) { motions.react(); return; }
         // 模組沒載到時的舊版後備：跳、轉一圈、左右搖
         const list = ['jump', 'spin', 'wave'];
