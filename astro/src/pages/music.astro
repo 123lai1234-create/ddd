@@ -1,5 +1,44 @@
 ---
 import Base from '../layouts/Base.astro';
+import fs from 'node:fs';
+import path from 'node:path';
+
+// 建置期讀 tracks.json（播放器的單一事實來源），產生 SSR 曲目清單，
+// 讓不跑 JS 的爬蟲也能在原始 HTML 看到全部曲名（審查 #7）。
+function loadTrackList(): { title: string; artist: string }[] {
+    let dir = process.cwd();
+    for (let i = 0; i < 6; i++) {
+        for (const cand of [
+            path.join(dir, 'public', 'music', 'tracks.json'),
+            path.join(dir, 'astro', 'public', 'music', 'tracks.json'),
+        ]) {
+            if (fs.existsSync(cand)) {
+                try {
+                    const data = JSON.parse(fs.readFileSync(cand, 'utf-8'));
+                    return (data.tracks || []).map((t: any) => ({
+                        title: String(t.title || ''),
+                        artist: String(t.artist || ''),
+                    }));
+                } catch { /* 讀不到就回空清單，不擋建置 */ }
+            }
+        }
+        const parent = path.dirname(dir);
+        if (parent === dir) break;
+        dir = parent;
+    }
+    return [];
+}
+const escHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const trackList = loadTrackList();
+const trackListHtml = trackList.length
+    ? `<section class="ck-tracklist" aria-label="全部曲目清單" style="max-width:1100px;margin:0 auto;padding:8px 20px 28px;color:#cfd6e4">
+            <h2 style="font-size:16px;margin:0 0 10px">全部曲目（${trackList.length} 首）</h2>
+            <ol style="margin:0;padding-left:22px;line-height:1.9;font-size:14px">
+${trackList.map((t) => `                <li>${escHtml(t.title)}${t.artist ? ` — ${escHtml(t.artist)}` : ''}</li>`).join('\n')}
+            </ol>
+            <p style="margin:10px 0 0;font-size:13px"><a href="/music/songs/" style="color:#ffb454">瀏覽歌曲作品集（歌詞與社群素材）</a></p>
+        </section>`
+    : '';
 const bodyHtml = `
     <!-- Immersive Background -->
     <div class="immersive-bg"></div>
@@ -538,6 +577,9 @@ const bodyHtml = `
         </footer>
 
     </main>
+
+    <!-- SSR 曲目清單（審查 #7：爬蟲可讀，內容與播放清單一致） -->
+    ${trackListHtml}
 
     <!-- ════════ Playlist Drawer ════════ -->
     <aside class="ck-drawer" id="playlist-drawer" aria-hidden="true">
