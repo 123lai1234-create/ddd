@@ -3,11 +3,11 @@ import Base from '../layouts/Base.astro';
 
 const MODEL_URL = '/models/mascot-3d.glb';
 // 真實數據 —— 由 scripts/sync-mascot-stats.mjs 直接解析 public/models/mascot-3d.glb 得出，不要手填。
-// 解析結果：130,862 tris / 3 materials / 870,672 bytes
-// 大小用截尾（0.8 MB）；改用另一種請加 --round 後重跑。
+// 解析結果：130,862 tris / 3 materials / 1,152,752 bytes
+// 大小用截尾（1.0 MB）；改用另一種請加 --round 後重跑。
 const STAT_TRIS = '131 K';
 const STAT_MATS = '3';
-const STAT_SIZE = '0.8 MB';
+const STAT_SIZE = '1.0 MB';
 
 // 真實數據 —— 由 scripts/sync-mascot-stats.mjs 直接解析 public/models/character-robot.glb 得出，不要手填。
 // 解析結果：185,706 tris / 4 materials / 680,604 bytes
@@ -127,6 +127,15 @@ const STAT_PIG_SIZE = '0.2 MB';
             <p class="mascot-3d-loading" id="mvLoading">載入 3D 模型中…</p>
         </div>
 
+        <!-- 骨架動畫（只有香菇柯基有 skin + 動畫，其餘角色不顯示）：
+             進頁面自動輪播 待機→揮手→待機→鞠躬；按鈕與點模型可手動觸發 -->
+        <div class="anim-controls" id="animControls" hidden>
+            <span class="anim-controls-label">🦴 骨架動畫</span>
+            <button type="button" class="anim-btn" id="animWave">👋 揮手</button>
+            <button type="button" class="anim-btn" id="animBow">🙇 鞠躬</button>
+            <span class="anim-note" id="animNote">自動輪播中：待機擺動 → 揮手 → 待機 → 鞠躬</span>
+        </div>
+
         <div class="stats-row">
             <div><div class="num" id="statTris">{STAT_TRIS}</div><div class="lbl">三角面</div></div>
             <div><div class="num" id="statMats">{STAT_MATS}</div><div class="lbl">材質區</div></div>
@@ -138,6 +147,8 @@ const STAT_PIG_SIZE = '0.2 MB';
             💡 這顆是<b>用照片生成的</b>：把香菇柯基照片上傳到 3DValley，
             以 <b>TRELLIS.2 Standard</b> 免費生成，背面菇帽滲進照片背景的天空藍，
             已在貼圖裡轉成棕色（三輪修正，第三輪後只剩邊緣極淡的灰痕）。
+            現在還補上了 <b>14 根骨頭的骨架與三段動畫</b>（待機擺動、揮手、鞠躬），
+            進頁面會<b>自動輪播</b>，也可以按模型上方的按鈕或輕點模型觸發揮手。
             拖曳 = 旋轉，滾輪 = 縮放。
         </p>
         <p class="mascot-3d-hint char-hint" data-char="robot" hidden>
@@ -249,7 +260,8 @@ const STAT_PIG_SIZE = '0.2 MB';
         if (!viewer) return;
 
         /* ── 每隻角色一組動作（與右下角聊天人偶共用 /scripts/mascot-motions.js）──
-         * 模型沒有骨架與表情 morph，動作與「表情」都是整隻形變＋鏡頭模擬。
+         * 這層是整隻形變＋鏡頭模擬的假動作；香菇柯基另外有真的骨架動畫
+         * （Idle/Wave/Bow），由下方「骨架動畫自動輪播」那段負責，兩層並行。
          * 使用者正在拖曳／縮放時不跑待機，避免搶鏡頭。 */
         let base = { theta: 0, phi: 82, radius: 2.8 };
         let lastInteract = 0;
@@ -274,6 +286,89 @@ const STAT_PIG_SIZE = '0.2 MB';
             }
         } catch (_) { motions = null; }
 
+        /* ── 骨架動畫自動輪播（只有香菇柯基的 GLB 有 skin + Idle/Wave/Bow 三段）──
+         * 進頁面自動播：待機 6s → 揮手 → 待機 5.5s → 鞠躬 → 循環。
+         * prefers-reduced-motion 時不自動播，只留按鈕／點模型手動觸發。 */
+        const animControls = document.getElementById('animControls');
+        const animNote = document.getElementById('animNote');
+        const reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        const CLIP_MS = { Wave: 2600, Bow: 3100 };
+        const IDLE_BEFORE_WAVE = 6000;
+        const IDLE_BEFORE_BOW = 5500;
+        let animTimers = [];
+        let animToken = 0;
+        let currentCharId = 'corgi';
+        let modelLoaded = false;
+
+        function animLater(fn, ms) { animTimers.push(setTimeout(fn, ms)); }
+        function animClear() { animTimers.forEach(clearTimeout); animTimers = []; }
+        function playIdle() {
+            try {
+                viewer.animationName = 'Idle';
+                viewer.currentTime = 0;
+                viewer.play();
+            } catch (_) {}
+        }
+        function playOnce(name, after) {
+            const token = animToken;
+            try {
+                viewer.animationName = name;
+                viewer.currentTime = 0;
+                viewer.play({ repetitions: 1 });
+            } catch (_) {}
+            animLater(() => { if (token === animToken) after(); }, CLIP_MS[name] || 2500);
+        }
+        function scheduleCarousel() {
+            const token = animToken;
+            animLater(() => {
+                if (token !== animToken) return;
+                playOnce('Wave', () => {
+                    playIdle();
+                    animLater(() => {
+                        if (token !== animToken) return;
+                        playOnce('Bow', () => { playIdle(); scheduleCarousel(); });
+                    }, IDLE_BEFORE_BOW);
+                });
+            }, IDLE_BEFORE_WAVE);
+        }
+        function startCorgiAnim() {
+            if (animControls) animControls.hidden = false;
+            if (reducedMotion) {
+                if (animNote) animNote.textContent = '已依減少動態偏好暫停自動播放，可用按鈕手動觸發';
+                return;
+            }
+            if (animNote) animNote.textContent = '自動輪播中：待機擺動 → 揮手 → 待機 → 鞠躬';
+            animToken++;
+            animClear();
+            playIdle();
+            scheduleCarousel();
+        }
+        function stopCorgiAnim() {
+            animToken++;
+            animClear();
+            if (animControls) animControls.hidden = true;
+            try { viewer.pause(); viewer.animationName = ''; } catch (_) {}
+        }
+        function triggerClip(name) {
+            if (currentCharId !== 'corgi') return;
+            animToken++;
+            animClear();
+            playOnce(name, () => {
+                if (reducedMotion) { try { viewer.pause(); } catch (_) {} return; }
+                playIdle();
+                scheduleCarousel();
+            });
+        }
+        const waveBtn = document.getElementById('animWave');
+        const bowBtn = document.getElementById('animBow');
+        if (waveBtn) waveBtn.addEventListener('click', () => triggerClip('Wave'));
+        if (bowBtn) bowBtn.addEventListener('click', () => triggerClip('Bow'));
+        document.addEventListener('visibilitychange', () => {
+            if (currentCharId !== 'corgi' || reducedMotion) return;
+            if (document.hidden) { animToken++; animClear(); try { viewer.pause(); } catch (_) {} }
+            else if (modelLoaded) startCorgiAnim();
+        });
+
         ['pointerdown', 'wheel', 'pointermove'].forEach((ev) => {
             viewer.addEventListener(ev, () => { lastInteract = performance.now(); }, { passive: true });
         });
@@ -286,6 +381,7 @@ const STAT_PIG_SIZE = '0.2 MB';
             const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
             downPos = null;
             if (moved > 6) return;
+            if (currentCharId === 'corgi') { triggerClip('Wave'); return; }
             if (motions) motions.react();
         });
 
@@ -295,6 +391,8 @@ const STAT_PIG_SIZE = '0.2 MB';
         }
 
         const done = () => {
+            modelLoaded = true;
+            if (currentCharId === 'corgi') startCorgiAnim();
             if (loading) {
                 loading.textContent = '';
                 loading.hidden = true;
@@ -334,6 +432,13 @@ const STAT_PIG_SIZE = '0.2 MB';
             subtitles.forEach((el) => { el.hidden = el.dataset.char !== d.id; });
             hints.forEach((el) => { el.hidden = el.dataset.char !== d.id; });
             infos.forEach((el) => { el.hidden = el.dataset.char !== d.id; });
+            currentCharId = d.id;
+            if (d.id === 'corgi') {
+                if (animControls) animControls.hidden = false;
+                if (modelLoaded) startCorgiAnim();
+            } else {
+                stopCorgiAnim();
+            }
         }
 
         buttons.forEach((btn) => btn.addEventListener('click', () => {
@@ -420,6 +525,46 @@ const STAT_PIG_SIZE = '0.2 MB';
         color: #3a2f2a;
         background: #fbca1f;
         border-color: #3a2f2a;
+    }
+
+    .anim-controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.6rem;
+        margin: 1rem 0 0;
+    }
+
+    .anim-controls[hidden] {
+        display: none;
+    }
+
+    .anim-controls-label {
+        font-size: 0.92rem;
+        font-weight: 700;
+        color: var(--text, #e9f0ec);
+    }
+
+    .anim-btn {
+        padding: 0.5rem 0.95rem;
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: var(--text, #e9f0ec);
+        background: rgba(123, 240, 190, 0.08);
+        border: 1.5px solid rgba(123, 240, 190, 0.4);
+        border-radius: 999px;
+        cursor: pointer;
+        transition: background 0.15s, transform 0.15s;
+    }
+
+    .anim-btn:hover {
+        transform: translateY(-2px);
+        background: rgba(123, 240, 190, 0.18);
+    }
+
+    .anim-note {
+        font-size: 0.82rem;
+        color: var(--muted, #8b949e);
     }
 
     /* 關鍵：model-viewer 是 height:100%，父容器必須給「明確高度」，
