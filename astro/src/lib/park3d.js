@@ -18,6 +18,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { parkTod, readPreview, WX_DEFAULT_CLOUD } from './park-env.js';
 
 /* ─── 色票（直接抄首頁 2D 插畫用的那組） ───────────────────────────── */
 const INK = 0x3a2f2a;
@@ -830,6 +831,102 @@ export function initPark3D() {
     sun.shadow.normalBias = 0.03;
     scene.add(sun);
 
+    /* ── 時間 × 天氣環境 ──────────────────────────────────────────────
+       狀態由 park-env.js 解析（本地時鐘 + Open-Meteo），這裡只負責把狀態
+       變成光線、霧、雲與雨雪。狀態還沒到就先用本地時鐘，天氣查到後
+       會再收到一次 'park-env' 事件補上；查不到就維持只有時間變化。 */
+    scene.fog = new THREE.Fog(0xf6efe2, 70, 160);
+
+    const TOD_PALETTES = {
+        dawn: { sun: [13, 4.5, 7], sunColor: 0xffd9a8, sunI: 1.15, hemiSky: 0xfff1dd, hemiGround: 0xe8dcc6, hemiI: 1.3, fog: 0xf3e3c8, fogNear: 55, fogFar: 135 },
+        day: { sun: [8, 16, 10], sunColor: 0xfff4e0, sunI: 1.55, hemiSky: 0xfffaf0, hemiGround: 0xe8dcc6, hemiI: 1.7, fog: 0xf6efe2, fogNear: 70, fogFar: 160 },
+        dusk: { sun: [-13, 3.8, 7], sunColor: 0xffab7a, sunI: 1.05, hemiSky: 0xffe3c4, hemiGround: 0xdcc4a4, hemiI: 1.15, fog: 0xf0c39c, fogNear: 50, fogFar: 125 },
+        night: { sun: [-7, 15, 5], sunColor: 0x9db8e8, sunI: 0.5, hemiSky: 0x8d9cc0, hemiGround: 0x3c3a4e, hemiI: 0.55, fog: 0x33324a, fogNear: 45, fogFar: 115 },
+    };
+
+    // 雲：幾坨壓扁的白球（紙模型語彙、不加墨線），雲量決定透明度與是否出現
+    const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0 });
+    const cloudGroup = new THREE.Group();
+    for (const [x, y, z, s] of [
+        [-7.5, 11.5, -5.5, 1.6],
+        [4.5, 12.5, -7.5, 2.0],
+        [8.5, 11.0, 2.5, 1.4],
+        [-3.0, 12.0, 5.5, 1.8],
+        [0.5, 13.0, -1.5, 1.3],
+        [-9.0, 11.8, 3.0, 1.2],
+    ]) {
+        const puff = new THREE.Group();
+        for (const [ox, oz, os] of [
+            [0, 0, 1],
+            [0.9, 0.15, 0.7],
+            [-0.85, -0.1, 0.75],
+        ]) {
+            const m = new THREE.Mesh(sphere(0.62, 12, 9), cloudMat);
+            m.position.set(ox, 0, oz);
+            m.scale.set(os, os * 0.55, os);
+            puff.add(m);
+        }
+        puff.position.set(x, y, z);
+        puff.scale.setScalar(s);
+        cloudGroup.add(puff);
+    }
+    cloudGroup.visible = false;
+    scene.add(cloudGroup);
+
+    // 雨／雪粒子（Points，量小、不載任何額外資源）
+    function makePrecip(count, size, color, opacity) {
+        const pos = new Float32Array(count * 3);
+        for (let i = 0; i < count; i++) {
+            pos[i * 3] = (Math.random() - 0.5) * 26;
+            pos[i * 3 + 1] = Math.random() * 14;
+            pos[i * 3 + 2] = (Math.random() - 0.5) * 26;
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        const pts = new THREE.Points(
+            geo,
+            new THREE.PointsMaterial({ color, size, transparent: true, opacity, depthWrite: false }),
+        );
+        pts.visible = false;
+        pts.frustumCulled = false;
+        scene.add(pts);
+        return pts;
+    }
+    const rainPts = makePrecip(900, 0.21, 0xa8c4dc, 0.7);
+    const snowPts = makePrecip(420, 0.17, 0xffffff, 0.85);
+
+    let wxKind = null;
+    let sunBaseI = 1.55;
+    let hemiBaseI = 1.7;
+    let flashT = -1;
+    let flashWait = 5;
+
+    function applyEnv(env) {
+        if (!env || !env.tod) return;
+        const p = TOD_PALETTES[env.tod] || TOD_PALETTES.day;
+        const cloud = env.cloud != null ? env.cloud : env.wx ? WX_DEFAULT_CLOUD[env.wx] : 0;
+        const dim = 1 - 0.5 * (cloud / 100); // 雲越厚，主光越弱
+        sun.position.set(p.sun[0], p.sun[1], p.sun[2]);
+        sun.color.setHex(p.sunColor);
+        sunBaseI = p.sunI * dim;
+        sun.intensity = sunBaseI;
+        hemi.color.setHex(p.hemiSky);
+        hemi.groundColor.setHex(p.hemiGround);
+        hemiBaseI = p.hemiI * (1 - 0.25 * (cloud / 100));
+        hemi.intensity = hemiBaseI;
+        scene.fog.color.setHex(p.fog);
+        scene.fog.near = Math.max(30, p.fogNear - cloud * 0.18);
+        scene.fog.far = Math.max(70, p.fogFar - cloud * 0.35);
+        cloudGroup.visible = cloud > 12;
+        cloudMat.opacity = 0.3 + 0.62 * (cloud / 100);
+        wxKind = env.wx;
+        flashT = -1;
+        // reduced-motion：不顯示粒子（雪的飄移與雨的落下都在 step() 裡，迴圈本來就不跑）
+        rainPts.visible = !reduced && (wxKind === 'rain' || wxKind === 'thunder');
+        snowPts.visible = !reduced && wxKind === 'snow';
+        if (reduced) renderOnce();
+    }
+
     // 只鋪在島的外緣一圈：鋪太大張的話，後排高設施（鐘塔、摩天輪）的影子會
     // 落在「島外的空白處」，看起來像一塊灰板浮在紙上。
     const ground = new THREE.Mesh(new THREE.CircleGeometry(10.8, 56), new THREE.ShadowMaterial({ opacity: 0.16 }));
@@ -1068,6 +1165,46 @@ export function initPark3D() {
             r.hover += (target - r.hover) * Math.min(1, dt * 10);
             r.holder.scale.setScalar(LAYOUT[r.id].scale * (1 + r.hover * 0.07));
         }
+        if (cloudGroup.visible) cloudGroup.rotation.y = elapsed * 0.008;
+        if (rainPts.visible) {
+            const pos = rainPts.geometry.attributes.position;
+            for (let i = 0; i < pos.count; i++) {
+                let y = pos.getY(i) - dt * 11;
+                if (y < 0) y += 14;
+                pos.setY(i, y);
+            }
+            pos.needsUpdate = true;
+        }
+        if (snowPts.visible) {
+            const pos = snowPts.geometry.attributes.position;
+            for (let i = 0; i < pos.count; i++) {
+                let y = pos.getY(i) - dt * 1.15;
+                if (y < 0) y += 14;
+                pos.setY(i, y);
+            }
+            pos.needsUpdate = true;
+            snowPts.position.x = Math.sin(elapsed * 0.45) * 0.5;
+            snowPts.position.z = Math.cos(elapsed * 0.32) * 0.4;
+        }
+        // 雷雨閃光：每 5–14 秒一次雙閃，只抬半球光、不動其他狀態；
+        // reduced-motion 時雨粒子已被 applyEnv 關掉，這裡也直接不進來。
+        if (wxKind === 'thunder' && !reduced) {
+            if (flashT >= 0) {
+                flashT += dt;
+                const on = flashT < 0.09 || (flashT > 0.17 && flashT < 0.27);
+                hemi.intensity = hemiBaseI + (on ? 1.5 : 0);
+                if (flashT > 0.45) {
+                    flashT = -1;
+                    hemi.intensity = hemiBaseI;
+                }
+            } else {
+                flashWait -= dt;
+                if (flashWait <= 0) {
+                    flashT = 0;
+                    flashWait = 5 + Math.random() * 9;
+                }
+            }
+        }
     }
 
     function renderOnce() {
@@ -1099,6 +1236,20 @@ export function initPark3D() {
     ro.observe(stage);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(resize);
 
+    /* 環境狀態啟動：預覽參數 > park-env 已發布的狀態 > 本地時鐘；
+       之後訂閱 'park-env' 事件（天氣查到後會再發布一次）。 */
+    const preview = readPreview();
+    const published = window.__parkEnv || null;
+    applyEnv({
+        tod: preview.tod || (published && published.tod) || parkTod(),
+        wx: preview.wx || (published && published.wx) || null,
+        cloud: preview.wx ? WX_DEFAULT_CLOUD[preview.wx] : published ? published.cloud : null,
+    });
+    const onParkEnv = (e) => {
+        if (!disposed) applyEnv(e.detail);
+    };
+    window.addEventListener('park-env', onParkEnv);
+
     resize();
     step(0);
     renderOnce();
@@ -1108,6 +1259,7 @@ export function initPark3D() {
         disposed = true;
         io.disconnect();
         ro.disconnect();
+        window.removeEventListener('park-env', onParkEnv);
         renderer.dispose();
     });
 }

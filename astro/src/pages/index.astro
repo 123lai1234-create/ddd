@@ -155,6 +155,7 @@ const pickIndex = dayOfYear % rides.length;
                         <circle cx="30" cy="30" r="10" fill="#f9c74f" stroke="#c44536" stroke-width="2" />
                     </svg>
                 </div>
+                <div class="park-moon" aria-hidden="true"></div>
                 <div class="cloud cloud-1" aria-hidden="true"></div>
                 <div class="cloud cloud-2" aria-hidden="true"></div>
                 <div class="cloud cloud-3" aria-hidden="true"></div>
@@ -1736,23 +1737,97 @@ html {
     .park-map--3d .ride-name { font-size: 0.74rem; }
     .park-map--3d .ride[data-pick="true"] { padding-top: 20px; }
 }
+
+/* ════════ 時間 × 天氣氛圍 ════════
+   data-tod 由 inline script 首屏就設好；data-wx 由 park-env 查到天氣後補上
+   （沒有 data-wx = 只有時間變化）。3D 場景內的光線／霧／雲／雨雪在 park3d.js。 */
+
+/* 月亮：夜晚才出現（CSS 圓 + 內陰影做月牙感），太陽同時收掉 */
+.park-moon {
+    position: absolute;
+    top: 8px;
+    left: 48%;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #f6ead2;
+    border: 1.6px solid #3a2f2a;
+    box-shadow: inset -9px 3px 0 0 rgba(58, 47, 42, 0.20);
+    display: none;
+    pointer-events: none;
+}
+.park-map[data-tod="night"] .park-sun { display: none; }
+.park-map[data-tod="night"] .park-moon { display: block; }
+.park-map[data-tod="dawn"] .park-sun { filter: drop-shadow(0 0 12px rgba(249, 199, 79, 0.45)) brightness(1.06); }
+.park-map[data-tod="dusk"] .park-sun { filter: drop-shadow(0 0 14px rgba(224, 122, 95, 0.65)) saturate(1.3); }
+
+/* 2D 雲：夜晚與壞天氣時壓暗、變灰 */
+.park-map[data-tod="night"] .cloud,
+.park-map[data-tod="night"] .cloud::before,
+.park-map[data-tod="night"] .cloud::after { background: rgba(112, 108, 134, 0.92); }
+.park-map[data-wx="overcast"] .cloud,
+.park-map[data-wx="overcast"] .cloud::before,
+.park-map[data-wx="overcast"] .cloud::after { background: rgba(206, 200, 188, 0.97); }
+.park-map[data-wx="rain"] .cloud,
+.park-map[data-wx="rain"] .cloud::before,
+.park-map[data-wx="rain"] .cloud::after,
+.park-map[data-wx="thunder"] .cloud,
+.park-map[data-wx="thunder"] .cloud::before,
+.park-map[data-wx="thunder"] .cloud::after { background: rgba(186, 182, 176, 0.97); }
+
+/* 3D 舞台底色（天空）跟著時段換；scene 的霧色在 park3d.js 裡與這裡對齊 */
+.park-map--3d[data-tod="dawn"] .park-stage {
+    background: radial-gradient(120% 90% at 50% 0%, #fdf3e2 0%, #f7e7cd 55%, #eed9ba 100%);
+}
+.park-map--3d[data-tod="dusk"] .park-stage {
+    background: radial-gradient(120% 90% at 50% 0%, #fce0c6 0%, #f2c9a2 55%, #e5ac7e 100%);
+}
+.park-map--3d[data-tod="night"] .park-stage {
+    background: radial-gradient(120% 90% at 50% 0%, #4c4864 0%, #383550 55%, #2c2a42 100%);
+}
+
+/* 天氣壓暗層：疊在畫布上、控制 UI 之下（.park-stage-ui 是 z-index 2） */
+.park-map--3d .park-stage::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: rgba(70, 74, 88, 0);
+    transition: background 1s ease;
+}
+.park-map--3d[data-wx="overcast"] .park-stage::after { background: rgba(84, 86, 100, 0.13); }
+.park-map--3d[data-wx="rain"] .park-stage::after { background: rgba(70, 78, 96, 0.20); }
+.park-map--3d[data-wx="thunder"] .park-stage::after { background: rgba(52, 54, 72, 0.28); }
+.park-map--3d[data-wx="snow"] .park-stage::after { background: rgba(240, 244, 248, 0.10); }
 </style>
 
 <script is:inline>
     (function () {
+        // 時段（清晨 05–08／白天 08–17／黃昏 17–19／夜晚 19–05）：先用本地時鐘
+        // 把 data-tod 標上，氛圍 CSS 立刻生效不等模組載入；?tod= 可預覽任一時段。
+        // 天氣的 data-wx 由後面的 park-env 模組查到後補上，查不到就只有時間變化。
+        var todParam = new URLSearchParams(window.location.search).get('tod');
+        var hh = new Date().getHours();
+        var tod = ['dawn', 'day', 'dusk', 'night'].indexOf(todParam) >= 0
+            ? todParam
+            : hh >= 5 && hh < 8 ? 'dawn' : hh >= 8 && hh < 17 ? 'day' : hh >= 17 && hh < 19 ? 'dusk' : 'night';
+        var mapEl = document.querySelector('.park-map');
+        var mainEl = document.querySelector('.minion-park');
+        if (mapEl) mapEl.setAttribute('data-tod', tod);
+        if (mainEl) mainEl.setAttribute('data-tod', tod);
+
         // Time-based greeting
         var g = document.querySelector('[data-park-greeting]');
         var dayEl = document.querySelector('[data-park-day]');
         var dateEl = document.querySelector('[data-park-date]');
         if (g) {
-            var h = new Date().getHours();
-            var msg = '早安';
-            if (h >= 5  && h < 11) msg = '早安';
-            else if (h >= 11 && h < 13) msg = '午安';
-            else if (h >= 13 && h < 17) msg = '下午安';
-            else if (h >= 17 && h < 22) msg = '晚安';
-            else msg = '夜深了';
-            g.textContent = msg + '，今天想先去哪一區？';
+            var msg;
+            if (tod === 'dawn') msg = '早安，今天想先去哪一區？';
+            else if (tod === 'day') msg = '你好，今天想先去哪一區？';
+            else if (tod === 'dusk') msg = '晚安，今天想先去哪一區？';
+            else msg = '夜深了，星星都出來了。';
+            g.textContent = msg;
         }
         if (dayEl || dateEl) {
             var d = new Date();
@@ -1783,6 +1858,27 @@ html {
                 map.style.setProperty('--my', '0');
             });
         }
+    })();
+</script>
+
+<script>
+    // 時間 × 天氣氛圍：park-env 先同步給「只有時間」的狀態，天氣（Open-Meteo）
+    // 查到後再透過 'park-env' 事件補上 data-wx；park3d.js 也訂閱同一個事件。
+    // 任何一步失敗都靜默，頁面維持只有時間變化。
+    import { startParkEnv } from '../lib/park-env.js';
+    (function () {
+        var mapEl = document.querySelector('.park-map');
+        var mainEl = document.querySelector('.minion-park');
+        function apply(env) {
+            if (!env) return;
+            [mapEl, mainEl].forEach(function (el) {
+                if (!el) return;
+                if (env.tod) el.setAttribute('data-tod', env.tod);
+                if (env.wx) el.setAttribute('data-wx', env.wx);
+            });
+        }
+        apply(startParkEnv());
+        window.addEventListener('park-env', function (e) { apply(e.detail); });
     })();
 </script>
 
