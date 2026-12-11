@@ -154,10 +154,16 @@ const pickIndex = dayOfYear % rides.length;
                                 return <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#c44536" stroke-width="2" stroke-linecap="round" />;
                             })}
                         </g>
-                        <circle cx="30" cy="30" r="10" fill="#f9c74f" stroke="#c44536" stroke-width="2" />
+                        <circle class="sun-disc" cx="30" cy="30" r="10" fill="#f9c74f" stroke="#c44536" stroke-width="2" />
                     </svg>
                 </div>
-                <div class="park-moon" aria-hidden="true"></div>
+                <div class="park-moon" aria-hidden="true">
+                    <svg viewBox="0 0 60 60" width="46" height="46">
+                        <circle cx="30" cy="30" r="24" fill="rgba(150, 160, 190, 0.35)" />
+                        <g class="moon-flip"><path class="moon-lit" d="" fill="#f6ead2" /></g>
+                        <circle cx="30" cy="30" r="24" fill="none" stroke="rgba(58, 47, 42, 0.85)" stroke-width="2" />
+                    </svg>
+                </div>
                 <div class="cloud cloud-1" aria-hidden="true"></div>
                 <div class="cloud cloud-2" aria-hidden="true"></div>
                 <div class="cloud cloud-3" aria-hidden="true"></div>
@@ -440,12 +446,16 @@ const pickIndex = dayOfYear % rides.length;
 
 .minion-park {
     min-height: calc(100vh - 64px);
-    background-color: #f0ebe0;
+    /* 頁面底色與文字墨色走 --amb-* 變數：park-env 模組依太陽高度角連續混色
+       （白天米色 → 黃昏暖橘 → 夜晚深靛），整頁跟著 3D 場景一起沉下來；
+       變數沒設時（JS 未跑）就是原本的白天配色。 */
+    background-color: var(--amb-bg, #f0ebe0);
     background-image:
-        radial-gradient(circle, rgba(58, 47, 42, 0.18) 0.6px, transparent 0.6px);
+        radial-gradient(circle, var(--amb-dot-strong, rgba(58, 47, 42, 0.18)) 0.6px, transparent 0.6px);
     background-size: 18px 18px;
     background-position: 0 0;
-    color: #2a201c;
+    color: var(--amb-ink, #2a201c);
+    transition: background-color 1.2s ease, color 1.2s ease;
     font-family: "Inter", "Microsoft JhengHei", system-ui, sans-serif;
     padding: 48px 24px 80px;
     position: relative;
@@ -457,7 +467,7 @@ const pickIndex = dayOfYear % rides.length;
     inset: 0;
     pointer-events: none;
     background-image:
-        radial-gradient(circle, rgba(58, 47, 42, 0.06) 1.4px, transparent 1.4px);
+        radial-gradient(circle, var(--amb-dot-soft, rgba(58, 47, 42, 0.06)) 1.4px, transparent 1.4px);
     background-size: 36px 36px;
     background-position: 9px 9px;
     opacity: 0.7;
@@ -472,7 +482,7 @@ const pickIndex = dayOfYear % rides.length;
     grid-template-columns: auto 1fr auto;
     align-items: end;
     gap: 32px;
-    border-bottom: 1.5px dashed var(--rule);
+    border-bottom: 1.5px dashed var(--amb-line, #3a2f2a);
     padding-bottom: 28px;
 }
 
@@ -486,7 +496,7 @@ const pickIndex = dayOfYear % rides.length;
     font-family: "JetBrains Mono", "Space Mono", monospace;
     font-size: 0.75rem;
     letter-spacing: 0.18em;
-    color: #6a554a;
+    color: var(--amb-soft, #6a554a);
     margin: 0;
     font-weight: 500;
 }
@@ -497,13 +507,13 @@ const pickIndex = dayOfYear % rides.length;
     font-weight: 800;
     letter-spacing: 0.04em;
     margin: 0;
-    color: #2a201c;
+    color: var(--amb-ink, #2a201c);
     line-height: 1;
 }
 
 .park-subtitle {
     font-size: 0.85rem;
-    color: #6a554a;
+    color: var(--amb-soft, #6a554a);
     margin: 4px 0 0;
     font-family: "JetBrains Mono", monospace;
     letter-spacing: 0.05em;
@@ -518,13 +528,13 @@ const pickIndex = dayOfYear % rides.length;
     font-size: clamp(1.4rem, 2.4vw, 2rem);
     font-weight: 600;
     margin: 0 0 8px;
-    color: #2a201c;
+    color: var(--amb-ink, #2a201c);
     letter-spacing: 0.02em;
 }
 
 .park-motto {
     font-size: 0.9rem;
-    color: #6a554a;
+    color: var(--amb-soft, #6a554a);
     margin: 0;
     font-style: italic;
 }
@@ -534,7 +544,7 @@ const pickIndex = dayOfYear % rides.length;
     font-family: "JetBrains Mono", monospace;
     font-size: 0.72rem;
     letter-spacing: 0.06em;
-    color: #8a7466;
+    color: var(--amb-faint, #8a7466);
     margin: 7px 0 0;
 }
 
@@ -553,10 +563,10 @@ const pickIndex = dayOfYear % rides.length;
     gap: 6px;
     font-family: "JetBrains Mono", monospace;
     font-size: 0.95rem;
-    color: #2a201c;
-    background: rgba(58, 47, 42, 0.06);
+    color: var(--amb-ink, #2a201c);
+    background: var(--amb-chip, rgba(58, 47, 42, 0.06));
     padding: 8px 14px;
-    border: 1.2px dashed #3a2f2a;
+    border: 1.2px dashed var(--amb-line, #3a2f2a);
     border-radius: 4px;
     white-space: nowrap;
 }
@@ -567,7 +577,7 @@ const pickIndex = dayOfYear % rides.length;
 }
 
 .park-dot {
-    color: #6a554a;
+    color: var(--amb-soft, #6a554a);
 }
 
 .park-date-num {
@@ -589,6 +599,16 @@ const pickIndex = dayOfYear % rides.length;
     left: 48%;
     pointer-events: none;
     filter: drop-shadow(0 0 12px rgba(249, 199, 79, 0.5));
+    /* 位置／大小／顏色由 park-env 模組依真實太陽高度角・方位角即時設定（見頁尾 script）；
+       這裡的 left/top 只是 JS 還沒跑時的預設。transform 的 -50% 讓 left 指的是太陽中心。 */
+    transform: translateX(-50%);
+    transition: left 0.9s ease, top 0.9s ease, opacity 0.9s ease, filter 0.9s ease;
+    z-index: 2;
+}
+
+.park-sun .sun-disc {
+    fill: var(--sun-disc, #f9c74f);
+    transition: fill 0.9s ease;
 }
 
 .sun-spin {
@@ -604,18 +624,21 @@ const pickIndex = dayOfYear % rides.length;
 
 .cloud {
     position: absolute;
-    background: rgba(255, 255, 255, 0.95);
+    background: var(--cloud-bg, rgba(255, 255, 255, 0.95));
+    opacity: var(--cloud-op, 1);
     border: 1.2px solid #3a2f2a;
     border-radius: 30px;
     pointer-events: none;
+    transition: background 1s ease, opacity 1s ease;
 }
 
 .cloud::before, .cloud::after {
     content: "";
     position: absolute;
-    background: rgba(255, 255, 255, 0.95);
+    background: var(--cloud-bg, rgba(255, 255, 255, 0.95));
     border: 1.2px solid #3a2f2a;
     border-radius: 50%;
+    transition: background 1s ease;
 }
 
 .cloud-1 {
@@ -1055,9 +1078,9 @@ const pickIndex = dayOfYear % rides.length;
 .dolls-title {
     font-family: "JetBrains Mono", monospace;
     font-size: clamp(1.5rem, 3.2vw, 2.2rem);
-    font-weight: 800; margin: 0 0 8px; color: #2a201c; line-height: 1.2;
+    font-weight: 800; margin: 0 0 8px; color: var(--amb-ink, #2a201c); line-height: 1.2;
 }
-.dolls-sub { font-size: 0.9rem; color: #6a554a; margin: 0; }
+.dolls-sub { font-size: 0.9rem; color: var(--amb-soft, #6a554a); margin: 0; }
 .dolls-grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -1256,16 +1279,16 @@ const pickIndex = dayOfYear % rides.length;
 .park-about {
     max-width: 1200px;
     margin: 56px auto 0;
-    border-top: 1.5px dashed #3a2f2a;
+    border-top: 1.5px dashed var(--amb-line, #3a2f2a);
     padding-top: 24px;
     font-family: "JetBrains Mono", monospace;
-    color: #6a554a;
+    color: var(--amb-soft, #6a554a);
 }
 
 .park-about-title {
     font-size: 1rem;
     font-weight: 700;
-    color: #2a201c;
+    color: var(--amb-ink, #2a201c);
     letter-spacing: 0.08em;
     margin-bottom: 10px;
 }
@@ -1369,24 +1392,29 @@ const pickIndex = dayOfYear % rides.length;
 }
 
 /* ════════ Index-only overrides: paper-theme the rest of the shell ════════ */
+/* 底色／墨色改走 --amb-*（park-env 模組依太陽高度角連續混色、設在 <html> 上）：
+   以前這裡寫死米色，入夜後只有中間場景變暗、nav 與 .park-header 還是一條
+   亮帶（.park-header 是 <header> 也被這條蓋到），而且淺色墨字落在亮帶上會消失。
+   變數沒設時退回原本的白天紙色。 */
 body[data-page="index"] {
-    background-color: #f0ebe0;
+    background-color: var(--amb-bg, #f0ebe0);
 }
 
 /* Top nav: paper background + dark text + dashed border */
 body[data-page="index"] nav,
-body[data-page="index"] header {
-    background: #f0ebe0 !important;
-    background-color: #f0ebe0 !important;
-    color: #2a201c !important;
-    border-bottom: 1.5px dashed #3a2f2a !important;
+body[data-page="index"] header,
+body[data-page="index"] footer {
+    background: var(--amb-bg, #f0ebe0) !important;
+    background-color: var(--amb-bg, #f0ebe0) !important;
+    color: var(--amb-ink, #2a201c) !important;
+    border-bottom: 1.5px dashed var(--amb-line, #3a2f2a) !important;
     box-shadow: none !important;
 }
 body[data-page="index"] nav a,
 body[data-page="index"] header a,
 body[data-page="index"] nav .nav-links a,
 body[data-page="index"] nav .nav-brand {
-    color: #2a201c !important;
+    color: var(--amb-ink, #2a201c) !important;
     text-decoration: none;
 }
 body[data-page="index"] nav a:hover,
@@ -1538,6 +1566,9 @@ body[data-page="index"] #pf-modal #pf-results a {
 .park-sky { transform: translate(calc(var(--mx, 0) * 8px), calc(var(--my, 0) * 4px)); transition: transform 0.3s ease-out; }
 .park-tree-left { transform: translate(calc(var(--mx, 0) * -6px), 0); transition: transform 0.3s ease-out; }
 .park-tree-right { transform: translate(calc(var(--mx, 0) * 6px), 0); transition: transform 0.3s ease-out; }
+/* 舞台兩側的 2D 樹跟著夜色壓暗（亮度 --amb-tree-b 由 park-env 模組依夜晚權重給）；
+   transition 要把上面視差的 transform 一起列，否則會蓋掉視差的緩動 */
+.park-tree { filter: brightness(var(--amb-tree-b, 1)); transition: transform 0.3s ease-out, filter 1.2s ease; }
 
 
 /* 摩天輪：輪子轉、柯基反向轉保持正立（與 .ferris-spin 同 24s） */
@@ -1762,38 +1793,30 @@ html {
    data-tod 由 inline script 首屏就設好；data-wx 由 park-env 查到天氣後補上
    （沒有 data-wx = 只有時間變化）。3D 場景內的光線／霧／雲／雨雪在 park3d.js。 */
 
-/* 月亮：夜晚才出現（CSS 圓 + 內陰影做月牙感），太陽同時收掉 */
+/* 月亮：形狀（月相路徑）、位置、透明度都由 park-env 模組依 park-astro 的
+   真實月亮位置與月相即時設定，跟 3D 場景裡的月亮本體同一份計算；
+   太陽圖示同理。以前這裡用 data-tod 四段粗判定切換太陽/月亮，17:05 這種
+   「時鐘還在黃昏段、太陽其實已落下」的時刻就會跟場景不一致，已改掉。 */
 .park-moon {
     position: absolute;
-    top: 8px;
+    top: 6px;
     left: 48%;
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    background: #f6ead2;
-    border: 1.6px solid #3a2f2a;
-    box-shadow: inset -9px 3px 0 0 rgba(58, 47, 42, 0.20);
-    display: none;
+    width: 46px;
+    height: 46px;
+    line-height: 0;
+    opacity: 0;
     pointer-events: none;
+    transform: translateX(-50%);
+    transition: left 0.9s ease, top 0.9s ease, opacity 0.9s ease;
+    z-index: 2;
 }
-.park-map[data-tod="night"] .park-sun { display: none; }
-.park-map[data-tod="night"] .park-moon { display: block; }
-.park-map[data-tod="dawn"] .park-sun { filter: drop-shadow(0 0 12px rgba(249, 199, 79, 0.45)) brightness(1.06); }
-.park-map[data-tod="dusk"] .park-sun { filter: drop-shadow(0 0 14px rgba(224, 122, 95, 0.65)) saturate(1.3); }
 
-/* 2D 雲：夜晚與壞天氣時壓暗、變灰 */
-.park-map[data-tod="night"] .cloud,
-.park-map[data-tod="night"] .cloud::before,
-.park-map[data-tod="night"] .cloud::after { background: rgba(112, 108, 134, 0.92); }
-.park-map[data-wx="overcast"] .cloud,
-.park-map[data-wx="overcast"] .cloud::before,
-.park-map[data-wx="overcast"] .cloud::after { background: rgba(206, 200, 188, 0.97); }
-.park-map[data-wx="rain"] .cloud,
-.park-map[data-wx="rain"] .cloud::before,
-.park-map[data-wx="rain"] .cloud::after,
-.park-map[data-wx="thunder"] .cloud,
-.park-map[data-wx="thunder"] .cloud::before,
-.park-map[data-wx="thunder"] .cloud::after { background: rgba(186, 182, 176, 0.97); }
+@media (prefers-reduced-motion: reduce) {
+    .park-sun, .park-moon, .cloud, .cloud::before, .cloud::after { transition: none; }
+}
+
+/* 2D 雲的顏色走 --cloud-bg（park-env 模組依太陽高度角連續混色＋雲量/天氣壓暗，
+   與 park3d 的雲色盤同錨點），不再用 data-tod/data-wx 分段規則。 */
 
 /* 3D 舞台底色（天空）跟著時段換；scene 的霧色在 park3d.js 裡與這裡對齊 */
 .park-map--3d[data-tod="dawn"] .park-stage {
@@ -1888,13 +1911,199 @@ html {
     // 時間 × 天氣氛圍：park-env 先同步給「只有時間」的狀態，天氣（Open-Meteo）
     // 查到後再透過 'park-env' 事件補上 data-wx；park3d.js 也訂閱同一個事件。
     // 任何一步失敗都靜默，頁面維持只有時間變化。
-    import { startParkEnv } from '../lib/park-env.js';
+    import { startParkEnv, WX_DEFAULT_CLOUD } from '../lib/park-env.js';
+    import { sunPosition, moonPosition, moonIllumination } from '../lib/park-astro.js';
     (function () {
         var mapEl = document.querySelector('.park-map');
         var mainEl = document.querySelector('.minion-park');
         var greetingEl = document.querySelector('[data-park-greeting]');
         var placeEl = document.querySelector('[data-park-place]');
         var constarEl = document.querySelector('[data-park-constar]');
+        var sunEl = document.querySelector('.park-sun');
+        var moonEl = document.querySelector('.park-moon');
+        var moonLitEl = document.querySelector('.moon-lit');
+        var moonFlipEl = document.querySelector('.moon-flip');
+        var lastEnv = null;
+
+        /* ── 頁面層天空：跟 park3d 共用同一份環境狀態與同一套天文計算 ──
+           以前頁面裝飾（太陽圖示／雲／頁面底色）用 data-tod 四段粗判定，
+           場景用連續太陽高度角，17:05 這種「時鐘還在黃昏段、太陽已落下」
+           的時刻兩邊就不一致。這裡改成跟 park3d 完全相同的 skyWeights
+           權重與平滑函數，頁面與場景永遠是同一個天空。 */
+        var DEG = Math.PI / 180;
+        var TAIPEI = { lat: 25.03, lon: 121.56 };
+        function sstep(a, b, x) {
+            var t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+            return t * t * (3 - 2 * t);
+        }
+        function hexRgb(h) {
+            return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+        }
+        function mixRgb(c1, c2, f) {
+            return [c1[0] + (c2[0] - c1[0]) * f, c1[1] + (c2[1] - c1[1]) * f, c1[2] + (c2[2] - c1[2]) * f];
+        }
+        function rgbCss(c, a) {
+            var s = Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]);
+            return a == null ? 'rgb(' + s + ')' : 'rgba(' + s + ',' + a + ')';
+        }
+        // 與 park3d.js 的 skyWeights 同式：太陽高度角 → 白天／金色／夜晚權重
+        function skyWeights(altDeg, azCompass) {
+            return {
+                day: sstep(6, 16, altDeg),
+                golden: sstep(-7, -1, altDeg) * (1 - sstep(1, 7, altDeg)),
+                night: 1 - sstep(-8, -2, altDeg),
+                goldenKind: azCompass < 180 ? 'dawn' : 'dusk',
+            };
+        }
+        // 頁面層色盤錨點（cloud 與 park3d 色盤同值，其餘是紙色系的對應色）
+        var PAGE_PALETTES = {
+            bg: { day: '#f0ebe0', dawn: '#f2e2c6', dusk: '#eec39b', night: '#252136' },
+            ink: { day: '#2a201c', dawn: '#33241a', dusk: '#38231a', night: '#f0e9da' },
+            soft: { day: '#6a554a', dawn: '#75573f', dusk: '#7c4b32', night: '#b3aac6' },
+            faint: { day: '#8a7466', dawn: '#96755a', dusk: '#96684a', night: '#9890b3' },
+            line: { day: '#3a2f2a', dawn: '#4a3423', dusk: '#54301e', night: '#8f88a8' },
+            cloud: { day: '#ffffff', dawn: '#ffe9d2', dusk: '#ffc2a0', night: '#43466a' },
+        };
+        function mixPalette(key, kind, w) {
+            var p = PAGE_PALETTES[key];
+            var day = hexRgb(p.day);
+            var golden = hexRgb(p[kind]);
+            var night = hexRgb(p.night);
+            var tot = w.day + w.golden + w.night || 1;
+            return [
+                (day[0] * w.day + golden[0] * w.golden + night[0] * w.night) / tot,
+                (day[1] * w.day + golden[1] * w.golden + night[1] * w.night) / tot,
+                (day[2] * w.day + golden[2] * w.golden + night[2] * w.night) / tot,
+            ];
+        }
+        // 相對亮度（WCAG）：給文字墨色決定翻不翻淺色用
+        function lum(c) {
+            function f(v) {
+                v /= 255;
+                return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+            }
+            return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
+        }
+        // 只混白天＋金色兩組錨點（暗色側）：暮色時墨色留在暗色側、帶一點暖調
+        function mixPaletteDark(key, kind, w) {
+            var p = PAGE_PALETTES[key];
+            var day = hexRgb(p.day);
+            var golden = hexRgb(p[kind]);
+            var tot = w.day + w.golden;
+            if (tot < 1e-4) return day;
+            return [
+                (day[0] * w.day + golden[0] * w.golden) / tot,
+                (day[1] * w.day + golden[1] * w.golden) / tot,
+                (day[2] * w.day + golden[2] * w.golden) / tot,
+            ];
+        }
+        // 月相亮部路徑：與 park3d 的 drawMoonPhase 同算法（外緣半圓＋terminator 半橢圓）
+        function moonPath(phase) {
+            var r = 24;
+            var cx = 30;
+            var cy = 30;
+            var k = Math.cos(2 * Math.PI * phase);
+            var rx = Math.max(0.4, Math.abs(k) * r).toFixed(2);
+            var top = cx + ',' + (cy - r);
+            var bot = cx + ',' + (cy + r);
+            if (phase <= 0.5) {
+                return 'M ' + top + ' A ' + r + ',' + r + ' 0 0 1 ' + bot + ' A ' + rx + ',' + r + ' 0 0 ' + (k > 0 ? 0 : 1) + ' ' + top + ' Z';
+            }
+            return 'M ' + top + ' A ' + r + ',' + r + ' 0 0 0 ' + bot + ' A ' + rx + ',' + r + ' 0 0 ' + (k < 0 ? 0 : 1) + ' ' + top + ' Z';
+        }
+        // 天體在頁首天空帶的位置：方位角 → 水平（東左西右，正午置中），高度角 → 垂直
+        function skyStripPos(altDeg, azCompass) {
+            var x = 50 + 44 * Math.sin((azCompass - 180) * DEG);
+            var clamped = Math.min(45, Math.max(-3, altDeg));
+            var y = 34 - ((clamped + 3) / 48) * 44;
+            return { x: x, y: y };
+        }
+
+        function updateSkyLayer(env) {
+            if (!mapEl || !mainEl || !env) return;
+            var lat = typeof env.lat === 'number' ? env.lat : TAIPEI.lat;
+            var lon = typeof env.lon === 'number' ? env.lon : TAIPEI.lon;
+            var date = env.preview ? new Date(env.date) : new Date();
+            var sp = sunPosition(date, lat, lon);
+            var mp = moonPosition(date, lat, lon);
+            var illum = moonIllumination(date);
+            var alt = sp.altitude / DEG;
+            var azC = ((sp.azimuth / DEG + 180) % 360 + 360) % 360;
+            var w = skyWeights(alt, azC);
+            var kind = w.goldenKind;
+
+            /* 整頁氛圍：底色跟著太陽高度連續變；墨色階梯式翻面——
+               底色亮度跨過門檻才把文字翻淺色。連續混色會在暮光中段出現
+               「底色與字色一起卡在中間調」的對比谷（實測只剩 1.7:1），
+               階梯翻面讓兩側對比都守在 3.4:1 以上。 */
+            var bg = mixPalette('bg', kind, w);
+            // 萬聖節傍晚起整頁往紫色偏（與 park3d 場景同式同量）
+            if (env.festival === 'halloween') {
+                var tint = (1 - sstep(-4, 7, alt)) * 0.38;
+                if (tint > 0.003) bg = mixRgb(bg, hexRgb('#3a2547'), tint);
+            }
+            var onDark = lum(bg) < 0.18;
+            function inkFor(key) {
+                return onDark ? hexRgb(PAGE_PALETTES[key].night) : mixPaletteDark(key, kind, w);
+            }
+            var ink = inkFor('ink');
+            var line = inkFor('line');
+            // --amb-* 設在 <html> 上：除了 main 本體，body／固定 nav／.park-header／footer
+            // 這些 shell 元素（在 index-only override 裡用同一組變數）也要一起繼承到
+            var rootEl = document.documentElement;
+            rootEl.style.setProperty('--amb-bg', rgbCss(bg));
+            rootEl.style.setProperty('--amb-ink', rgbCss(ink));
+            rootEl.style.setProperty('--amb-soft', rgbCss(inkFor('soft')));
+            rootEl.style.setProperty('--amb-faint', rgbCss(inkFor('faint')));
+            rootEl.style.setProperty('--amb-line', rgbCss(line));
+            rootEl.style.setProperty('--amb-chip', rgbCss(line, 0.06));
+            rootEl.style.setProperty('--amb-dot-strong', rgbCss(ink, 0.18));
+            rootEl.style.setProperty('--amb-dot-soft', rgbCss(ink, 0.06));
+            rootEl.style.setProperty('--amb-tree-b', (1 - 0.45 * w.night).toFixed(3));
+
+            /* 太陽圖示：沿天空帶弧線走；落下淡出（與場景 sunSprite 同門檻），
+               貼地平線時變大、變橘紅（與場景同式） */
+            var sunOp = sstep(-2.6, -0.6, alt);
+            if (sunEl) {
+                sunEl.style.opacity = sunOp.toFixed(3);
+                if (sunOp > 0.01) {
+                    var pos = skyStripPos(alt, azC);
+                    var low = 1 - sstep(0, 16, alt);
+                    sunEl.style.left = pos.x.toFixed(1) + '%';
+                    sunEl.style.top = pos.y.toFixed(1) + 'px';
+                    sunEl.style.transform = 'translateX(-50%) scale(' + (1 + 0.38 * low).toFixed(3) + ')';
+                    sunEl.style.setProperty('--sun-disc', rgbCss(mixRgb(hexRgb('#f9c74f'), hexRgb('#f0762e'), low * 0.85)));
+                    sunEl.style.filter =
+                        'drop-shadow(0 0 ' + Math.round(12 + 6 * low) + 'px ' + rgbCss(mixRgb(hexRgb('#f9c74f'), hexRgb('#ff8a3d'), low * 0.8), 0.55) + ')';
+                }
+            }
+
+            /* 月亮圖示：太陽落下後依真實月亮位置浮現，形狀是當日月相 */
+            var mAlt = mp.altitude / DEG;
+            var mAzC = ((mp.azimuth / DEG + 180) % 360 + 360) % 360;
+            var moonOp = sstep(-2, 0.5, mAlt) * (1 - sstep(-0.5, 5, alt));
+            if (moonEl) {
+                moonEl.style.opacity = moonOp.toFixed(3);
+                if (moonOp > 0.01) {
+                    var mpos = skyStripPos(mAlt, mAzC);
+                    moonEl.style.left = mpos.x.toFixed(1) + '%';
+                    moonEl.style.top = mpos.y.toFixed(1) + 'px';
+                    if (moonLitEl) moonLitEl.setAttribute('d', moonPath(illum.phase));
+                    if (moonFlipEl) moonFlipEl.setAttribute('transform', lat < 0 ? 'translate(60,0) scale(-1,1)' : '');
+                }
+            }
+
+            /* 2D 雲：與場景雲同色盤混色，再依雲量與天氣壓暗 */
+            var cloud = mixPalette('cloud', kind, w);
+            var cover = typeof env.cloud === 'number' ? env.cloud : env.wx ? WX_DEFAULT_CLOUD[env.wx] : 0;
+            var wxDim = env.wx === 'overcast' ? 0.18 : env.wx === 'rain' ? 0.32 : env.wx === 'thunder' ? 0.42 : 0;
+            if (wxDim) cloud = mixRgb(cloud, hexRgb('#7e7a88'), wxDim * Math.min(1, cover / 70));
+            if (env.wx === 'snow') cloud = mixRgb(cloud, hexRgb('#ffffff'), 0.25);
+            mapEl.style.setProperty('--cloud-bg', rgbCss(cloud, 0.95));
+            var cloudOp = !env.wx && typeof env.cloud !== 'number' ? 1 : cover <= 12 ? 0.35 : 0.6 + 0.4 * (cover / 100);
+            mapEl.style.setProperty('--cloud-op', cloudOp.toFixed(2));
+        }
+
         function apply(env) {
             if (!env) return;
             [mapEl, mainEl].forEach(function (el) {
@@ -1917,9 +2126,17 @@ html {
                     constarEl.hidden = true;
                 }
             }
+            // 頁面層天空（太陽/月亮圖示、雲色、整頁氛圍）跟場景共用同一份狀態
+            lastEnv = env;
+            updateSkyLayer(env);
         }
         apply(startParkEnv());
         window.addEventListener('park-env', function (e) { apply(e.detail); });
+        // 非預覽模式：頁面開著不關時，每分鐘用真實時鐘重算一次頁面層天空，
+        // 跟 park3d 場景的即時推進保持一致（預覽模式時間是釘住的，不重算）
+        window.setInterval(function () {
+            if (lastEnv && !lastEnv.preview) updateSkyLayer(lastEnv);
+        }, 60000);
     })();
 </script>
 
