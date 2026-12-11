@@ -248,6 +248,7 @@
 }
 #chatbot-input {
   flex: 1;
+  min-width: 0;
   background: var(--surface, rgba(18, 26, 33, 0.92));
   border: 1px solid var(--border, rgba(151, 190, 181, 0.1));
   border-radius: 8px;

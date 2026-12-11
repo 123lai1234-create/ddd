@@ -962,17 +962,37 @@
     const chips  = document.querySelectorAll('.chat-chip');
 
     /* ── Open / close panel ───────────────────────────────────────── */
+    /* 面板絕對定位在可拖曳的人偶 anchor 內，人偶被拖離最右側（或位置被
+       localStorage 還原到中間／左邊）時，近全寬的面板會超出視口左緣。
+       用 layout 幾何（不受開合 transform 動畫影響）算出水平位移，
+       以 CSS translate 屬性推回視口內（與 transform 分開，不干擾動畫）。 */
+    function clampPanel() {
+        if (!panel) return;
+        const vw = window.innerWidth;
+        const margin = 12;
+        const anchorRect = anchor.getBoundingClientRect();
+        const rightOff = parseFloat(getComputedStyle(panel).right) || 0;
+        const panelRight = anchorRect.right - rightOff;
+        const panelLeft = panelRight - panel.offsetWidth;
+        let dx = 0;
+        if (panelLeft < margin) dx = margin - panelLeft;
+        else if (panelRight > vw - margin) dx = (vw - margin) - panelRight;
+        panel.style.translate = dx ? `${dx}px 0px` : '';
+    }
     function openPanel() {
         closeFan();
         anchor.classList.add('panel-open');
+        clampPanel();
         setView('side'); // chat mode: peeks at the user sideways
         setTimeout(() => input?.focus(), 200);
     }
     function closePanel() {
         closeFan();
         anchor.classList.remove('panel-open');
+        if (panel) panel.style.translate = '';
         setView('front');
     }
+    window.addEventListener('resize', () => { if (isPanelOpen()) clampPanel(); });
     function isPanelOpen() { return anchor.classList.contains('panel-open'); }
 
     /* ── Drag-to-move the character anywhere on screen ─────────────
@@ -1029,6 +1049,7 @@
         anchor.style.left = `${x}px`;
         anchor.style.top = `${y}px`;
         didDrag = true;
+        if (isPanelOpen()) clampPanel();
     }
 
     function onPointerUp(e) {
