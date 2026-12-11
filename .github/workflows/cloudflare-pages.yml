@@ -20,6 +20,8 @@ on:
     branches: [main]
     paths:
       - 'astro/**'
+      - 'functions/**'
+      - 'migrations/**'
       - 'frontend/**'
       - 'vercel-build.mjs'
       - '.github/workflows/cloudflare-pages.yml'
