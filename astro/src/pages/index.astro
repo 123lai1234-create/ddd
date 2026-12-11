@@ -129,6 +129,7 @@ const pickIndex = dayOfYear % rides.length;
             <div class="park-greeting-block">
                 <p class="park-greeting" data-park-greeting>早安，今天想先去哪一區？</p>
                 <p class="park-motto">先完成，再完美；先出發，再調整。</p>
+                <p class="park-place" data-park-place hidden></p>
             </div>
             <div class="park-date-block">
                 <span class="park-day" data-park-day>WED</span>
@@ -525,6 +526,15 @@ const pickIndex = dayOfYear % rides.length;
     color: #6a554a;
     margin: 0;
     font-style: italic;
+}
+
+/* 訪客所在地標籤（城市 · 當地時間 · 天氣）：park-env 查到地點後才顯示，低調一行小字 */
+.park-place {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    color: #8a7466;
+    margin: 7px 0 0;
 }
 
 .park-date-block {
@@ -1805,10 +1815,13 @@ html {
 <script is:inline>
     (function () {
         // 時段（清晨 05–08／白天 08–17／黃昏 17–19／夜晚 19–05）：先用本地時鐘
-        // 把 data-tod 標上，氛圍 CSS 立刻生效不等模組載入；?tod= 可預覽任一時段。
+        // 把 data-tod 標上，氛圍 CSS 立刻生效不等模組載入；?tod= 可預覽任一時段，
+        // 也接受 ?tod=HH:MM 精確時刻（這裡只需要換算成四段給 CSS 用）。
         // 天氣的 data-wx 由後面的 park-env 模組查到後補上，查不到就只有時間變化。
         var todParam = new URLSearchParams(window.location.search).get('tod');
         var hh = new Date().getHours();
+        var todMatch = todParam && todParam.match(/^(\d{1,2}):(\d{2})$/);
+        if (todMatch) hh = Math.min(23, Math.max(0, parseInt(todMatch[1], 10)));
         var tod = ['dawn', 'day', 'dusk', 'night'].indexOf(todParam) >= 0
             ? todParam
             : hh >= 5 && hh < 8 ? 'dawn' : hh >= 8 && hh < 17 ? 'day' : hh >= 17 && hh < 19 ? 'dusk' : 'night';
@@ -1869,6 +1882,8 @@ html {
     (function () {
         var mapEl = document.querySelector('.park-map');
         var mainEl = document.querySelector('.minion-park');
+        var greetingEl = document.querySelector('[data-park-greeting]');
+        var placeEl = document.querySelector('[data-park-place]');
         function apply(env) {
             if (!env) return;
             [mapEl, mainEl].forEach(function (el) {
@@ -1876,6 +1891,12 @@ html {
                 if (env.tod) el.setAttribute('data-tod', env.tod);
                 if (env.wx) el.setAttribute('data-wx', env.wx);
             });
+            // 問候語依訪客國家切語言（中／英／日）；地點標籤查到地點後才亮出來
+            if (greetingEl && env.greeting) greetingEl.textContent = env.greeting;
+            if (placeEl && env.placeLine) {
+                placeEl.textContent = env.placeLine;
+                placeEl.hidden = false;
+            }
         }
         apply(startParkEnv());
         window.addEventListener('park-env', function (e) { apply(e.detail); });

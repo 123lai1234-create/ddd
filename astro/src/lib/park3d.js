@@ -18,7 +18,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { parkTod, readPreview, WX_DEFAULT_CLOUD } from './park-env.js';
+import { parkTod, readPreview, previewEpoch, WX_DEFAULT_CLOUD } from './park-env.js';
+import { sunPosition, moonPosition, moonIllumination } from './park-astro.js';
 
 /* ─── 色票（直接抄首頁 2D 插畫用的那組） ───────────────────────────── */
 const INK = 0x3a2f2a;
@@ -832,17 +833,282 @@ export function initPark3D() {
     scene.add(sun);
 
     /* ── 時間 × 天氣環境 ──────────────────────────────────────────────
-       狀態由 park-env.js 解析（本地時鐘 + Open-Meteo），這裡只負責把狀態
-       變成光線、霧、雲與雨雪。狀態還沒到就先用本地時鐘，天氣查到後
-       會再收到一次 'park-env' 事件補上；查不到就維持只有時間變化。 */
+       狀態由 park-env.js 解析（本地時鐘 + Open-Meteo + 概略定位），這裡把狀態
+       變成天空、太陽／月亮本體、星星、光線、霧、雲與雨雪。太陽／月亮位置由
+       park-astro.js 依「絕對時間 × 經緯度」即時計算（連續軌跡、不是四段跳變），
+       色盤則依太陽高度角連續混色：白天／金色時段（清晨或黃昏）／夜晚三組錨點
+       依權重混合，所以高緯度冬天的低太陽、熱帶的近直射、南半球的反季節
+       都會自然呈現；極圈永晝／永夜時高度角整天不跨零，權重就停在對應那側。
+       天氣查到後會再收到一次 'park-env' 事件補上；查不到就維持只有時間變化。 */
     scene.fog = new THREE.Fog(0xf6efe2, 70, 160);
 
-    const TOD_PALETTES = {
-        dawn: { sun: [13, 4.5, 7], sunColor: 0xffd9a8, sunI: 1.15, hemiSky: 0xfff1dd, hemiGround: 0xe8dcc6, hemiI: 1.3, fog: 0xf3e3c8, fogNear: 55, fogFar: 135 },
-        day: { sun: [8, 16, 10], sunColor: 0xfff4e0, sunI: 1.55, hemiSky: 0xfffaf0, hemiGround: 0xe8dcc6, hemiI: 1.7, fog: 0xf6efe2, fogNear: 70, fogFar: 160 },
-        dusk: { sun: [-13, 3.8, 7], sunColor: 0xffab7a, sunI: 1.05, hemiSky: 0xffe3c4, hemiGround: 0xdcc4a4, hemiI: 1.15, fog: 0xf0c39c, fogNear: 50, fogFar: 125 },
-        night: { sun: [-7, 15, 5], sunColor: 0x9db8e8, sunI: 0.5, hemiSky: 0x8d9cc0, hemiGround: 0x3c3a4e, hemiI: 0.55, fog: 0x33324a, fogNear: 45, fogFar: 115 },
+    const DEG = Math.PI / 180;
+    const smoothstep = (a, b, x) => {
+        const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+        return t * t * (3 - 2 * t);
     };
+
+    /* 四組色盤錨點（day / dawn / dusk / night）。位置不再寫死在色盤裡：
+       主光源位置一律由天文計算給，色盤只管顏色、強度與霧。 */
+    const TOD_PALETTES = {
+        dawn: { sunColor: 0xffd9a8, sunI: 1.2, hemiSky: 0xfff1dd, hemiGround: 0xe8dcc6, hemiI: 1.35, fog: 0xf3e0c2, fogNear: 55, fogFar: 135, skyTop: 0x8fb0dd, skyHorizon: 0xf8ddb0, glow: 0xffbe78, cloud: 0xffe9d2 },
+        day: { sunColor: 0xfff4e0, sunI: 1.55, hemiSky: 0xfffaf0, hemiGround: 0xe8dcc6, hemiI: 1.7, fog: 0xf6efe2, fogNear: 70, fogFar: 160, skyTop: 0x6ea3da, skyHorizon: 0xf3ecd9, glow: 0xfff0c0, cloud: 0xffffff },
+        dusk: { sunColor: 0xffab7a, sunI: 1.1, hemiSky: 0xffe3c4, hemiGround: 0xdcc4a4, hemiI: 1.2, fog: 0xf0bd96, fogNear: 50, fogFar: 125, skyTop: 0x595c96, skyHorizon: 0xffa25e, glow: 0xff8a3d, cloud: 0xffc2a0 },
+        night: { sunColor: 0x9db8e8, sunI: 0.5, hemiSky: 0x8d9cc0, hemiGround: 0x3c3a4e, hemiI: 0.55, fog: 0x33324a, fogNear: 45, fogFar: 115, skyTop: 0x0e0e26, skyHorizon: 0x2e2c48, glow: 0x8fa8d8, cloud: 0x43466a },
+    };
+    const SKY_COLOR_KEYS = ['sunColor', 'hemiSky', 'hemiGround', 'fog', 'skyTop', 'skyHorizon', 'glow', 'cloud'];
+    const SKY_NUM_KEYS = ['sunI', 'hemiI', 'fogNear', 'fogFar'];
+
+    /** 太陽高度角 → 三組色盤的混合權重；金色時段依太陽方位（東=dawn／西=dusk）選錨點 */
+    function skyWeights(altDeg, compassAzDeg) {
+        return {
+            day: smoothstep(6, 16, altDeg),
+            golden: smoothstep(-7, -1, altDeg) * (1 - smoothstep(1, 7, altDeg)),
+            night: 1 - smoothstep(-8, -2, altDeg),
+            goldenKind: compassAzDeg < 180 ? 'dawn' : 'dusk',
+        };
+    }
+
+    const _mixC = new THREE.Color();
+    function mixSky(w) {
+        const parts = [
+            [TOD_PALETTES.day, w.day],
+            [TOD_PALETTES[w.goldenKind], w.golden],
+            [TOD_PALETTES.night, w.night],
+        ];
+        let total = w.day + w.golden + w.night;
+        if (total < 1e-4) {
+            parts.push([TOD_PALETTES.night, 1]);
+            total = 1;
+        }
+        const colors = {};
+        const nums = {};
+        for (const key of SKY_COLOR_KEYS) {
+            const c = new THREE.Color(0, 0, 0);
+            for (const [p, wt] of parts) {
+                _mixC.setHex(p[key]);
+                c.r += _mixC.r * wt;
+                c.g += _mixC.g * wt;
+                c.b += _mixC.b * wt;
+            }
+            c.multiplyScalar(1 / total);
+            colors[key] = c;
+        }
+        for (const key of SKY_NUM_KEYS) {
+            let v = 0;
+            for (const [p, wt] of parts) v += p[key] * wt;
+            nums[key] = v / total;
+        }
+        return { colors, nums };
+    }
+
+    /** 高度角 + 方位角（SunCalc 慣例：南起算）→ 場景方向。場景約定：+X 東、-Z 北、+Z 南 */
+    function dirFromAltAz(alt, azSouth, out) {
+        const az = azSouth + Math.PI; // 轉羅盤方位：北 = 0、東 = π/2、南 = π
+        const cosAlt = Math.cos(alt);
+        out.set(Math.sin(az) * cosAlt, Math.sin(alt), -Math.cos(az) * cosAlt);
+        return out;
+    }
+
+    /* ── 天空穹頂：漸層 + 地平線晚霞光帶（shader，不載外部貼圖） ── */
+    const skyUniforms = {
+        topColor: { value: new THREE.Color(0x6ea3da) },
+        horizonColor: { value: new THREE.Color(0xf3ecd9) },
+        glowColor: { value: new THREE.Color(0xfff0c0) },
+        glowDir: { value: new THREE.Vector3(0, 1, 0) },
+        glowStrength: { value: 0 },
+    };
+    const skyDome = new THREE.Mesh(
+        new THREE.SphereGeometry(88, 32, 16),
+        new THREE.ShaderMaterial({
+            side: THREE.BackSide,
+            depthWrite: false,
+            uniforms: skyUniforms,
+            vertexShader: `
+                varying vec3 vDir;
+                void main() {
+                    vDir = position;
+                    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                }`,
+            fragmentShader: `
+                uniform vec3 topColor;
+                uniform vec3 horizonColor;
+                uniform vec3 glowColor;
+                uniform vec3 glowDir;
+                uniform float glowStrength;
+                varying vec3 vDir;
+                void main() {
+                    vec3 dir = normalize(vDir);
+                    float h = dir.y;
+                    float t = pow(clamp((h + 0.22) / 0.5, 0.0, 1.0), 0.75);
+                    vec3 col = mix(horizonColor, topColor, t);
+                    if (h < 0.0) col *= 1.0 - 0.18 * clamp(-h * 3.0, 0.0, 1.0);
+                    vec3 flatDir = normalize(vec3(dir.x, 0.0, dir.z) + vec3(0.001, 0.0, 0.0));
+                    vec3 flatGlow = normalize(vec3(glowDir.x, 0.0, glowDir.z) + vec3(0.001, 0.0, 0.0));
+                    float az = max(dot(flatDir, flatGlow), 0.0);
+                    float band = exp(-abs(h) * 5.0);
+                    col += glowColor * (pow(az, 3.0) * band * glowStrength);
+                    float sd = max(dot(dir, normalize(glowDir)), 0.0);
+                    col += glowColor * (pow(sd, 20.0) * glowStrength * 0.3);
+                    gl_FragColor = vec4(col, 1.0);
+                    #include <colorspace_fragment>
+                }`,
+        }),
+    );
+    skyDome.frustumCulled = false;
+    scene.add(skyDome);
+
+    /* ── 太陽本體：canvas 畫的光暈 + 圓盤 + 墨線圈（紙模型語彙、零外部資源） ── */
+    function makeSunTexture() {
+        const cv = document.createElement('canvas');
+        cv.width = cv.height = 256;
+        const ctx = cv.getContext('2d');
+        const g = ctx.createRadialGradient(128, 128, 8, 128, 128, 128);
+        g.addColorStop(0, 'rgba(255,238,190,0.85)');
+        g.addColorStop(0.3, 'rgba(255,220,150,0.35)');
+        g.addColorStop(1, 'rgba(255,215,140,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 256, 256);
+        ctx.beginPath();
+        ctx.arc(128, 128, 45, 0, Math.PI * 2);
+        ctx.fillStyle = '#fff6da';
+        ctx.fill();
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = 'rgba(58,47,42,0.9)';
+        ctx.stroke();
+        const t = new THREE.CanvasTexture(cv);
+        t.colorSpace = THREE.SRGBColorSpace;
+        return t;
+    }
+    const sunSprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({ map: makeSunTexture(), transparent: true, depthWrite: false, fog: false }),
+    );
+    sunSprite.visible = false;
+    scene.add(sunSprite);
+
+    /* ── 月亮本體：canvas 依月相逐次重畫（盈虧的 terminator 是半橢圓） ──
+       北半球視角：上弦月亮右邊、下弦月亮左邊；南半球 flip 左右相反。 */
+    const moonCanvas = document.createElement('canvas');
+    moonCanvas.width = moonCanvas.height = 256;
+    const moonTex = new THREE.CanvasTexture(moonCanvas);
+    moonTex.colorSpace = THREE.SRGBColorSpace;
+    let moonTexKey = -1;
+    function drawMoonPhase(phase, flip) {
+        const ctx = moonCanvas.getContext('2d');
+        const cx = 128;
+        const cy = 128;
+        const r = 46;
+        ctx.clearRect(0, 0, 256, 256);
+        const g = ctx.createRadialGradient(cx, cy, r * 0.6, cx, cy, 126);
+        g.addColorStop(0, 'rgba(190,205,240,0.30)');
+        g.addColorStop(1, 'rgba(190,205,240,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 256, 256);
+        ctx.save();
+        if (flip) {
+            ctx.translate(256, 0);
+            ctx.scale(-1, 1);
+        }
+        // 未亮部：淡淡的地球光圓盤
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(168,182,214,0.30)';
+        ctx.fill();
+        // 亮部：外緣半圓 + terminator 半橢圓（k = cos(2π·phase)：朔 1、弦 0、望 -1）
+        const k = Math.cos(2 * Math.PI * phase);
+        const rx = Math.max(0.001, Math.abs(k) * r);
+        ctx.beginPath();
+        if (phase <= 0.5) {
+            ctx.arc(cx, cy, r, -Math.PI / 2, Math.PI / 2, false); // 右半圓（上弦側）
+            ctx.ellipse(cx, cy, rx, r, 0, Math.PI / 2, -Math.PI / 2, k > 0);
+        } else {
+            ctx.arc(cx, cy, r, -Math.PI / 2, Math.PI / 2, true); // 左半圓（下弦側）
+            ctx.ellipse(cx, cy, rx, r, 0, Math.PI / 2, -Math.PI / 2, k < 0);
+        }
+        ctx.closePath();
+        ctx.fillStyle = '#f6ead2';
+        ctx.fill();
+        ctx.restore();
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.lineWidth = 4.5;
+        ctx.strokeStyle = 'rgba(58,47,42,0.85)';
+        ctx.stroke();
+        moonTex.needsUpdate = true;
+    }
+    const moonSprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({ map: moonTex, transparent: true, depthWrite: false, fog: false }),
+    );
+    moonSprite.scale.set(12.5, 12.5, 1);
+    moonSprite.visible = false;
+    scene.add(moonSprite);
+
+    /* ── 星場：Points + 小 shader（亮度不一、部分閃爍；reduced-motion 不閃） ── */
+    const starUniforms = {
+        uTime: { value: 0 },
+        uOpacity: { value: 0 },
+        uTwinkle: { value: reduced ? 0 : 1 },
+        uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+    };
+    const starField = (() => {
+        const N = 1000;
+        const pos = new Float32Array(N * 3);
+        const size = new Float32Array(N);
+        const phase = new Float32Array(N);
+        const v = new THREE.Vector3();
+        for (let i = 0; i < N; i++) {
+            do {
+                v.set(Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 2 - 1);
+            } while (v.lengthSq() > 1 || v.lengthSq() < 0.04);
+            v.normalize();
+            if (v.y < 0.03) v.y = Math.abs(v.y) + 0.03;
+            v.normalize().multiplyScalar(84);
+            pos[i * 3] = v.x;
+            pos[i * 3 + 1] = v.y;
+            pos[i * 3 + 2] = v.z;
+            size[i] = Math.random() < 0.12 ? 2.8 + Math.random() * 1.2 : 1.2 + Math.random() * 0.9;
+            phase[i] = Math.random() * 100;
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
+        geo.setAttribute('aPhase', new THREE.BufferAttribute(phase, 1));
+        const mat = new THREE.ShaderMaterial({
+            uniforms: starUniforms,
+            transparent: true,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+            vertexShader: `
+                attribute float aSize;
+                attribute float aPhase;
+                uniform float uTime;
+                uniform float uTwinkle;
+                uniform float uPixelRatio;
+                varying float vTw;
+                void main() {
+                    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+                    float tw = 1.0 - uTwinkle * 0.4 * (0.5 + 0.5 * sin(uTime * (0.9 + fract(aPhase * 7.31) * 1.6) + aPhase * 39.0));
+                    vTw = tw;
+                    gl_PointSize = aSize * uPixelRatio * tw;
+                    gl_Position = projectionMatrix * mv;
+                }`,
+            fragmentShader: `
+                uniform float uOpacity;
+                varying float vTw;
+                void main() {
+                    float d = length(gl_PointCoord - 0.5);
+                    float a = smoothstep(0.5, 0.06, d) * uOpacity * vTw;
+                    if (a < 0.004) discard;
+                    gl_FragColor = vec4(1.0, 0.99, 0.94, a);
+                    #include <colorspace_fragment>
+                }`,
+        });
+        const pts = new THREE.Points(geo, mat);
+        pts.frustumCulled = false;
+        pts.visible = false;
+        scene.add(pts);
+        return pts;
+    })();
 
     // 雲：幾坨壓扁的白球（紙模型語彙、不加墨線），雲量決定透明度與是否出現
     const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0 });
@@ -896,34 +1162,133 @@ export function initPark3D() {
     const snowPts = makePrecip(420, 0.17, 0xffffff, 0.85);
 
     let wxKind = null;
-    let sunBaseI = 1.55;
     let hemiBaseI = 1.7;
     let flashT = -1;
     let flashWait = 5;
+    let flashBoost = 0;
+    /* 天空狀態：位置（park-env 給，預設台北）、雲量、以及時間模式。
+       skyFrozen = 預覽模式 → 時間釘在 env.date；否則每幀用真實時鐘連續推進。 */
+    let skyLat = 25.03;
+    let skyLon = 121.56;
+    let cloudCover = 0;
+    let skyFrozen = false;
+    let skyDate = new Date();
+    const sunDir = new THREE.Vector3(0, 1, 0);
+    const moonDir = new THREE.Vector3(0, 1, 0);
+    const lightPos = new THREE.Vector3();
+
+    /** 依給定時刻重算整個天空：太陽／月亮位置與本體、主光來源、色盤混合、星星、雲色 */
+    function updateSky(date) {
+        const sp = sunPosition(date, skyLat, skyLon);
+        const mp = moonPosition(date, skyLat, skyLon);
+        const illum = moonIllumination(date);
+        const altDeg = sp.altitude / DEG;
+        const moonAltDeg = mp.altitude / DEG;
+        const compassAz = ((sp.azimuth / DEG + 180) % 360 + 360) % 360;
+        dirFromAltAz(sp.altitude, sp.azimuth, sunDir);
+        dirFromAltAz(mp.altitude, mp.azimuth, moonDir);
+        const wts = skyWeights(altDeg, compassAz);
+        const mix = mixSky(wts);
+        const cloudDim = 1 - 0.5 * (cloudCover / 100);
+
+        // 天空穹頂：漸層 + 光暈朝向（白天跟太陽、深夜跟月亮）
+        skyUniforms.topColor.value.copy(mix.colors.skyTop);
+        skyUniforms.horizonColor.value.copy(mix.colors.skyHorizon);
+        if (altDeg > -7) {
+            skyUniforms.glowDir.value.copy(sunDir);
+            skyUniforms.glowColor.value.copy(mix.colors.glow);
+            skyUniforms.glowStrength.value = (0.3 + wts.golden * 1.2) * (1 - cloudCover / 130);
+        } else {
+            skyUniforms.glowDir.value.copy(moonDir);
+            skyUniforms.glowColor.value.copy(mix.colors.glow);
+            skyUniforms.glowStrength.value = 0.16 * illum.fraction;
+        }
+
+        scene.fog.color.copy(mix.colors.fog);
+        scene.fog.near = Math.max(30, mix.nums.fogNear - cloudCover * 0.18);
+        scene.fog.far = Math.max(70, mix.nums.fogFar - cloudCover * 0.35);
+
+        hemi.color.copy(mix.colors.hemiSky);
+        hemi.groundColor.copy(mix.colors.hemiGround);
+        hemiBaseI = mix.nums.hemiI * (1 - 0.25 * (cloudCover / 100));
+        hemi.intensity = hemiBaseI + flashBoost;
+
+        /* 主光（唯一投影光）：太陽還在地平線附近以上就用太陽，入夜換月亮。
+           交接點 alt ≈ -2.2° 時太陽光強已被 sunVis 壓到 0，不會跳變；
+           光源高度夾下限 0.05，避免太陽貼地平線時光從地下打上來。 */
+        if (altDeg > -2.2) {
+            lightPos.copy(sunDir);
+            lightPos.y = Math.max(lightPos.y, 0.05);
+            sun.position.copy(lightPos).multiplyScalar(34);
+            sun.color.copy(mix.colors.sunColor);
+            sun.intensity = mix.nums.sunI * cloudDim * smoothstep(-2.2, 0.8, altDeg);
+        } else {
+            lightPos.copy(moonDir);
+            lightPos.y = Math.max(lightPos.y, 0.05);
+            sun.position.copy(lightPos).multiplyScalar(34);
+            sun.color.setHex(0xa9c2ee);
+            sun.intensity = (0.16 + 0.5 * illum.fraction) * smoothstep(-1.5, 3.5, moonAltDeg) * (1 - 0.35 * (cloudCover / 100));
+        }
+
+        // 太陽本體：貼地平線時變大、變橘紅；沉下去就淡出
+        const sunOp = smoothstep(-2.6, -0.6, altDeg);
+        sunSprite.visible = sunOp > 0.01;
+        if (sunSprite.visible) {
+            sunSprite.position.copy(sunDir).multiplyScalar(76);
+            sunSprite.material.opacity = sunOp;
+            const low = 1 - smoothstep(0, 16, altDeg);
+            const s = 15 * (1 + 0.38 * low);
+            sunSprite.scale.set(s, s, 1);
+            sunSprite.material.color.setHex(0xffffff).lerp(_mixC.setHex(0xff9550), low * 0.75);
+        }
+
+        // 月亮本體：太陽落下後才浮現；月相貼圖只在相位真的變了才重畫
+        const moonOp = smoothstep(-2, 0.5, moonAltDeg) * (1 - smoothstep(-0.5, 5, altDeg));
+        moonSprite.visible = moonOp > 0.01;
+        if (moonSprite.visible) {
+            moonSprite.position.copy(moonDir).multiplyScalar(76);
+            moonSprite.material.opacity = moonOp;
+            const key = Math.round(illum.phase * 240) + (skyLat < 0 ? 1000 : 0);
+            if (key !== moonTexKey) {
+                moonTexKey = key;
+                drawMoonPhase(illum.phase, skyLat < 0);
+            }
+        }
+
+        // 星星：黃昏（alt < 1°）開始浮現、深夜全亮；壞天氣被雲遮掉
+        const starVis = 1 - smoothstep(-7, 1, altDeg);
+        const occlusion =
+            wxKind === 'overcast' ? 0.1
+            : wxKind === 'rain' ? 0.04
+            : wxKind === 'thunder' ? 0.06
+            : wxKind === 'snow' ? 0.18
+            : wxKind === 'cloudy' ? 0.55
+            : 1;
+        const starOp = starVis * occlusion * (1 - (cloudCover / 100) * 0.55);
+        starField.visible = starOp > 0.015;
+        if (starField.visible) starUniforms.uOpacity.value = starOp * 0.95;
+
+        // 雲坨跟著時段染色（白天白、黃昏粉橘、夜晚深藍）
+        cloudMat.color.copy(mix.colors.cloud);
+    }
 
     function applyEnv(env) {
         if (!env || !env.tod) return;
-        const p = TOD_PALETTES[env.tod] || TOD_PALETTES.day;
+        if (typeof env.lat === 'number') skyLat = env.lat;
+        if (typeof env.lon === 'number') skyLon = env.lon;
+        skyFrozen = !!env.preview;
+        if (env.date) skyDate = new Date(env.date);
         const cloud = env.cloud != null ? env.cloud : env.wx ? WX_DEFAULT_CLOUD[env.wx] : 0;
-        const dim = 1 - 0.5 * (cloud / 100); // 雲越厚，主光越弱
-        sun.position.set(p.sun[0], p.sun[1], p.sun[2]);
-        sun.color.setHex(p.sunColor);
-        sunBaseI = p.sunI * dim;
-        sun.intensity = sunBaseI;
-        hemi.color.setHex(p.hemiSky);
-        hemi.groundColor.setHex(p.hemiGround);
-        hemiBaseI = p.hemiI * (1 - 0.25 * (cloud / 100));
-        hemi.intensity = hemiBaseI;
-        scene.fog.color.setHex(p.fog);
-        scene.fog.near = Math.max(30, p.fogNear - cloud * 0.18);
-        scene.fog.far = Math.max(70, p.fogFar - cloud * 0.35);
+        cloudCover = cloud;
         cloudGroup.visible = cloud > 12;
         cloudMat.opacity = 0.3 + 0.62 * (cloud / 100);
         wxKind = env.wx;
         flashT = -1;
+        flashBoost = 0;
         // reduced-motion：不顯示粒子（雪的飄移與雨的落下都在 step() 裡，迴圈本來就不跑）
         rainPts.visible = !reduced && (wxKind === 'rain' || wxKind === 'thunder');
         snowPts.visible = !reduced && wxKind === 'snow';
+        updateSky(skyFrozen ? skyDate : new Date());
         if (reduced) renderOnce();
     }
 
@@ -1159,6 +1524,9 @@ export function initPark3D() {
 
     function step(dt) {
         elapsed += dt;
+        // 天空連續推進：即時模式每幀照真實時鐘重算太陽／月亮軌跡（預覽模式釘住不動）
+        if (!skyFrozen) updateSky(new Date());
+        if (starField.visible && !reduced) starUniforms.uTime.value = elapsed;
         for (const r of rides) {
             r.update(elapsed, dt);
             const target = hovered === r ? 1 : 0;
@@ -1188,14 +1556,15 @@ export function initPark3D() {
         }
         // 雷雨閃光：每 5–14 秒一次雙閃，只抬半球光、不動其他狀態；
         // reduced-motion 時雨粒子已被 applyEnv 關掉，這裡也直接不進來。
+        // 走 flashBoost 是因為 updateSky 每幀會重設 hemi.intensity，兩邊才不會打架。
         if (wxKind === 'thunder' && !reduced) {
             if (flashT >= 0) {
                 flashT += dt;
                 const on = flashT < 0.09 || (flashT > 0.17 && flashT < 0.27);
-                hemi.intensity = hemiBaseI + (on ? 1.5 : 0);
+                flashBoost = on ? 1.5 : 0;
                 if (flashT > 0.45) {
                     flashT = -1;
-                    hemi.intensity = hemiBaseI;
+                    flashBoost = 0;
                 }
             } else {
                 flashWait -= dt;
@@ -1204,6 +1573,7 @@ export function initPark3D() {
                     flashWait = 5 + Math.random() * 9;
                 }
             }
+            hemi.intensity = hemiBaseI + flashBoost;
         }
     }
 
@@ -1237,13 +1607,19 @@ export function initPark3D() {
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(resize);
 
     /* 環境狀態啟動：預覽參數 > park-env 已發布的狀態 > 本地時鐘；
-       之後訂閱 'park-env' 事件（天氣查到後會再發布一次）。 */
+       之後訂閱 'park-env' 事件（天氣與地點查到後會再發布一次）。
+       date/lat/lon 一起帶進來，太陽軌跡才會跟著地點與季節走。 */
     const preview = readPreview();
     const published = window.__parkEnv || null;
+    const previewMs = previewEpoch(preview);
     applyEnv({
         tod: preview.tod || (published && published.tod) || parkTod(),
         wx: preview.wx || (published && published.wx) || null,
         cloud: preview.wx ? WX_DEFAULT_CLOUD[preview.wx] : published ? published.cloud : null,
+        date: published && published.date ? published.date : previewMs != null ? previewMs : Date.now(),
+        lat: published && typeof published.lat === 'number' ? published.lat : preview.lat,
+        lon: published && typeof published.lon === 'number' ? published.lon : preview.lon,
+        preview: preview.active || !!(published && published.preview),
     });
     const onParkEnv = (e) => {
         if (!disposed) applyEnv(e.detail);
