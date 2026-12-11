@@ -131,6 +131,7 @@ const pickIndex = dayOfYear % rides.length;
                 <p class="park-motto">先完成，再完美；先出發，再調整。</p>
                 <p class="park-place" data-park-place hidden></p>
                 <p class="park-constar" data-park-constar hidden></p>
+                <p class="park-daily" data-park-daily hidden></p>
             </div>
             <div class="park-date-block">
                 <span class="park-day" data-park-day>WED</span>
@@ -554,6 +555,15 @@ const pickIndex = dayOfYear % rides.length;
     font-size: 0.72rem;
     letter-spacing: 0.06em;
     color: #6d76a0;
+    margin: 3px 0 0;
+}
+
+/* 每日資訊標籤（節日／節氣／今日月相）：park-env 每天都會給值，平日也有月相名 */
+.park-daily {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    color: var(--amb-faint, #8a7466);
     margin: 3px 0 0;
 }
 
@@ -1919,6 +1929,7 @@ html {
         var greetingEl = document.querySelector('[data-park-greeting]');
         var placeEl = document.querySelector('[data-park-place]');
         var constarEl = document.querySelector('[data-park-constar]');
+        var dailyEl = document.querySelector('[data-park-daily]');
         var sunEl = document.querySelector('.park-sun');
         var moonEl = document.querySelector('.park-moon');
         var moonLitEl = document.querySelector('.moon-lit');
@@ -2042,6 +2053,10 @@ html {
                 var tint = (1 - sstep(-4, 7, alt)) * 0.38;
                 if (tint > 0.003) bg = mixRgb(bg, hexRgb('#3a2547'), tint);
             }
+            // 情人節整頁淡淡粉色（全天候、量比萬聖節輕）
+            if (env.festival === 'valentines') {
+                bg = mixRgb(bg, hexRgb('#eec3d2'), 0.22);
+            }
             var onDark = lum(bg) < 0.18;
             function inkFor(key) {
                 return onDark ? hexRgb(PAGE_PALETTES[key].night) : mixPaletteDark(key, kind, w);
@@ -2124,6 +2139,15 @@ html {
                     constarEl.hidden = false;
                 } else {
                     constarEl.hidden = true;
+                }
+            }
+            // 每日資訊（節日／節氣／月相）：park-env 每天都給，平日至少有月相名
+            if (dailyEl) {
+                if (env.dailyLine) {
+                    dailyEl.textContent = env.dailyLine;
+                    dailyEl.hidden = false;
+                } else {
+                    dailyEl.hidden = true;
                 }
             }
             // 頁面層天空（太陽/月亮圖示、雲色、整頁氛圍）跟場景共用同一份狀態
