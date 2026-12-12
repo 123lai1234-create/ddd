@@ -161,7 +161,7 @@
 
 .section-tag {
     display: inline-block;
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     color: var(--accent);
     letter-spacing: 0.14em;
     font-weight: 600;
@@ -568,7 +568,7 @@
 }
 
 .site-tag {
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     padding: 3px 9px;
     border-radius: 6px;
     background: var(--code-bg);
@@ -675,7 +675,7 @@
 
 .qc-tag {
     display: inline-block;
-    font-size: 0.74rem;
+    font-size: 0.75rem;
     color: var(--go);
     letter-spacing: 0.14em;
     font-weight: 700;
@@ -797,7 +797,7 @@
     .col-nogo::before {
         display: inline-block;
         font-family: inherit;
-        font-size: 0.72rem;
+        font-size: 0.75rem;
         font-weight: 800;
         letter-spacing: 0.08em;
         margin-right: 8px;

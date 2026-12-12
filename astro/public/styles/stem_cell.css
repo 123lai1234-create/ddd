@@ -117,7 +117,7 @@
 .sc-meta-row:last-child { border-bottom: none; }
 
 .sc-meta-k {
-  font-size: .72rem;
+  font-size: .75rem;
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: .06em;
@@ -303,7 +303,7 @@
 }
 
 .sc-project-tags span {
-  font-size: .72rem;
+  font-size: .75rem;
   font-family: 'JetBrains Mono', monospace;
   padding: 4px 8px;
   border-radius: 6px;
@@ -343,7 +343,7 @@
 }
 
 .sc-pipe-sub {
-  font-size: .74rem;
+  font-size: .75rem;
   color: var(--muted);
   line-height: 1.6;
 }
@@ -580,7 +580,7 @@
 }
 @media (max-width: 759px) {
   .sc-if-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .sc-if-caption { font-size: 0.72rem; padding: 6px 8px 8px; }
+  .sc-if-caption { font-size: 0.75rem; padding: 6px 8px 8px; }
 }
 
 /* Chart panels and tabs */
@@ -808,7 +808,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   color: var(--muted, #94a59f);
   padding: 4px 10px;
   border-radius: 999px;
