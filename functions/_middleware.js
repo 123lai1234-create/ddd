@@ -30,9 +30,46 @@
 //   內容就是未來正式版的草稿，違規只會出現在瀏覽器 console、不擋功能；
 //   待違規收斂後再把同一條 policy 轉正式。
 
-import { getSessionUser } from "./_lib/session.js";
+import {
+  getSessionUser,
+  signSession,
+  sessionCookieHeader,
+  SESSION_MAX_AGE_SEC,
+} from "./_lib/session.js";
 
 const WHITELIST_EXACT = new Set(["/login", "/favicon.svg", "/favicon.ico", "/robots.txt"]);
+
+// 滑動續期門檻（健檢 #8）：session 簽發超過 7 天才在回應時順手重簽一顆
+// 新的 30 天 cookie。活躍使用者因此不會被固定 30 天效期踢出；門檻設 7 天
+// 是避免每個請求都 Set-Cookie（每週最多重簽一次）。
+const RENEW_AFTER_SEC = 7 * 24 * 60 * 60;
+
+// session 還夠新就不動作；夠舊才重簽並把新 cookie 附加到本次回應。
+// 保留原 payload 的 sub/email/name/picture，只更新 iat/exp。
+// 重簽失敗不影響本次回應（舊 session 在原 exp 前仍有效）。
+async function maybeRenewSession(user, env, response) {
+  if (!env || !env.SESSION_SECRET) return;
+  if (typeof user.iat !== "number") return;
+  const now = Math.floor(Date.now() / 1000);
+  if (now - user.iat <= RENEW_AFTER_SEC) return;
+  try {
+    const fresh = await signSession(
+      {
+        sub: user.sub,
+        email: user.email,
+        name: user.name || "",
+        picture: user.picture || "",
+        iat: now,
+        exp: now + SESSION_MAX_AGE_SEC,
+      },
+      env.SESSION_SECRET,
+    );
+    response.headers.append("Set-Cookie", sessionCookieHeader(fresh));
+  } catch {
+    // 重簽失敗就略過，不擋使用者看頁面。
+  }
+}
+
 const PUBLIC_PAGE_PREFIX = "/p/5s5lwh08vy/";
 
 const CSP_ENFORCING = [
@@ -109,10 +146,14 @@ export async function onRequest(context) {
   const user = await getSessionUser(request, env);
   if (user) {
     context.data.user = user;
-    return withSecurityHeaders(await next());
+    const response = withSecurityHeaders(await next());
+    await maybeRenewSession(user, env, response);
+    return response;
   }
 
-  const loginUrl = new URL("/login", url.origin);
+  // 直接導 /login/（含尾斜線）：登入頁是 directory 產出，導 /login 會被
+  // Pages 再 308 到 /login/，每次登入多一跳（健檢 #8）。
+  const loginUrl = new URL("/login/", url.origin);
   loginUrl.searchParams.set("next", pathname + url.search);
   return withSecurityHeaders(Response.redirect(loginUrl.toString(), 302));
 }

@@ -94,7 +94,7 @@ async function upsertUser(env, profile) {
 }
 
 function fail(origin, message) {
-  const loginUrl = new URL("/login", origin);
+  const loginUrl = new URL("/login/", origin);
   loginUrl.searchParams.set("error", message);
   return Response.redirect(loginUrl.toString(), 302);
 }

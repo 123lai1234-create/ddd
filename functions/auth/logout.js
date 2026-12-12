@@ -4,7 +4,7 @@ import { clearCookieHeader, SESSION_COOKIE } from "../_lib/session.js";
 
 export async function onRequest(context) {
   const url = new URL(context.request.url);
-  const headers = new Headers({ Location: new URL("/login", url.origin).toString() });
+  const headers = new Headers({ Location: new URL("/login/", url.origin).toString() });
   headers.append("Set-Cookie", clearCookieHeader(SESSION_COOKIE, "/"));
   return new Response(null, { status: 302, headers });
 }

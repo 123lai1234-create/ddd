@@ -230,7 +230,7 @@ import Base from '../layouts/Base.astro';
       content.hidden = true;
       fetch('/api/admin/stats', { headers: { 'Accept': 'application/json' } })
         .then(function (res) {
-          if (res.status === 401) { location.replace('/login?next=/admin'); throw new Error('unauthorized'); }
+          if (res.status === 401) { location.replace('/login/?next=/admin'); throw new Error('unauthorized'); }
           if (res.status === 403) { location.replace('/'); throw new Error('forbidden'); }
           if (!res.ok) throw new Error('http ' + res.status);
           return res.json();
