@@ -68,13 +68,26 @@ jobs:
       - name: Smoke check
         run: |
           sleep 20
-          curl -fsSI "https://${{ env.CLOUDFLARE_PROJECT_NAME }}.pages.dev/about" | head -n 1
+          # 全站 Google 登入制（2026-12-11 上線）：匿名請求受保護頁面的
+          # 正確行為是 302 → /login?next=...，不是 200。這裡驗狀態碼＋
+          # 轉址目標；302 同時證明該路由／部署產物存在（404 或匿名放行
+          # 200 都會讓這步紅）。公開路徑與內容層級的檢查在
+          # production-readonly-smoke.yml。
+          about_headers=$(mktemp)
+          about_status=$(curl -sS --max-time 20 -o /dev/null -D "$about_headers" -w '%{http_code}' \
+            "https://${{ env.CLOUDFLARE_PROJECT_NAME }}.pages.dev/about")
+          echo "GET /about -> $about_status"
+          [[ "$about_status" == 302 ]]
+          grep -qiE '^location:.*/login\?next=' "$about_headers"
           curl -fsS "https://donttalk.vercel.app/api/healthz" | head -c 200
           echo
+          # /demo_notebook.ipynb 同樣在 gate 後面：匿名只能驗 302 → /login
+          # （產物存在）。它原本驗的 attachment header 與 nbformat 內容
+          # 需登入狀態才能取得，登入制下改以 gate 行為為準。
           notebook_headers=$(mktemp)
-          notebook_body=$(mktemp)
-          curl -fsS --max-time 20 -D "$notebook_headers" -o "$notebook_body" \
-            "https://${{ env.CLOUDFLARE_PROJECT_NAME }}.pages.dev/demo_notebook.ipynb?deploy=${{ github.sha }}"
-          grep -qiE '^content-disposition:[[:space:]]*attachment;.*filename="demo_notebook\.ipynb"' "$notebook_headers"
-          jq -e '.nbformat == 4 and (.cells | type == "array" and length > 0)' "$notebook_body" >/dev/null
-          echo 'Notebook attachment header and content verified'
+          notebook_status=$(curl -sS --max-time 20 -o /dev/null -D "$notebook_headers" -w '%{http_code}' \
+            "https://${{ env.CLOUDFLARE_PROJECT_NAME }}.pages.dev/demo_notebook.ipynb?deploy=${{ github.sha }}")
+          echo "GET /demo_notebook.ipynb -> $notebook_status"
+          [[ "$notebook_status" == 302 ]]
+          grep -qiE '^location:.*/login\?next=' "$notebook_headers"
+          echo 'Gate behavior verified: gated pages return 302 -> /login'

@@ -15,6 +15,13 @@ jobs:
         run: |
           set -u
           failed=0
+          # 全站 Google 登入制（2026-12-11 上線）後，匿名請求的正確行為分三類：
+          #   1. 受保護頁面 → 302 且 Location 指向 /login?next=...（probe_gate）
+          #      302 同時證明該路由／部署產物存在；若 gate 壞掉放行匿名（200）
+          #      或頁面不存在（404），這裡都會紅。
+          #   2. 公開路徑 → 200（公開作品頁、/login 本身、/robots.txt；probe）
+          #      驗這些是為了確保 gate 沒有把該開的也擋掉。
+          #   3. Vercel API → 不經 gate，照舊驗 200＋內容（probe）。
           probe() {
             local label="$1" url="$2" kind="$3" status
             status=$(curl -sS -L --max-time 15 -o /tmp/probe-body -w '%{http_code}' "$url") || { echo "$label transport failure"; failed=1; return; }
@@ -28,17 +35,33 @@ jobs:
               grep -qi '<html' /tmp/probe-body || failed=1
             fi
           }
-          probe pages-home https://donttalk.pages.dev/ html
-          probe pages-about https://donttalk.pages.dev/about html
+          probe_gate() {
+            local label="$1" url="$2" status location
+            status=$(curl -sS --max-time 15 -o /tmp/probe-body -D /tmp/probe-headers -w '%{http_code}' "$url") || { echo "$label transport failure" | tee -a "$GITHUB_STEP_SUMMARY"; failed=1; return; }
+            location=$(grep -i '^location:' /tmp/probe-headers | head -n 1 | tr -d '\r' | awk '{print $2}')
+            echo "$label HTTP $status -> $location" | tee -a "$GITHUB_STEP_SUMMARY"
+            if [[ "$status" != 302 ]]; then failed=1; return; fi
+            case "$location" in
+              */login?next=*|*/login) ;;
+              *) echo "$label unexpected redirect target: $location" | tee -a "$GITHUB_STEP_SUMMARY"; failed=1 ;;
+            esac
+          }
+          # 1. 受保護頁面：匿名應被 gate 導去 /login
+          probe_gate pages-home https://donttalk.pages.dev/
+          probe_gate pages-about https://donttalk.pages.dev/about
+          probe_gate notebook https://donttalk.pages.dev/demo_notebook.ipynb
+          probe_gate protein-page https://donttalk.pages.dev/protein-mpnn
+          probe_gate mascot-page https://donttalk.pages.dev/3d-mascot
+          probe_gate music-page https://donttalk.pages.dev/music
+          probe_gate search-index https://donttalk.pages.dev/pagefind/pagefind.js
+          # 2. 公開路徑：匿名應直接 200（/login 經 308 補尾斜線後 200，probe 有 -L）
+          probe public-portfolio https://donttalk.pages.dev/p/5s5lwh08vy/ html
+          probe login-page https://donttalk.pages.dev/login html
+          probe robots https://donttalk.pages.dev/robots.txt asset
+          # 3. Vercel API（不經 gate）
           probe vercel-health https://donttalk.vercel.app/api/healthz health
           probe stocks https://donttalk.vercel.app/api/stocks json
           probe scan-status https://donttalk.vercel.app/api/intraday_scan/status json
           jq -e '.enabled == true and .source != "stub"' /tmp/probe-body >/dev/null || { echo "P0 scan unavailable or stub" | tee -a "$GITHUB_STEP_SUMMARY"; failed=1; }
-          probe notebook https://donttalk.pages.dev/demo_notebook.ipynb json
-          jq -e '(.cells | type == "array") and (.nbformat | type == "number")' /tmp/probe-body >/dev/null || failed=1
-          probe protein-page https://donttalk.pages.dev/protein-mpnn html
-          probe mascot-page https://donttalk.pages.dev/3d-mascot html
-          probe music-page https://donttalk.pages.dev/music html
-          probe search-index https://donttalk.pages.dev/pagefind/pagefind.js asset
-          echo "NOT TESTED: AI POST/SSE, WebGL, 51 character renders, audio playback, mobile interactions" >> "$GITHUB_STEP_SUMMARY"
+          echo "NOT TESTED: AI POST/SSE, WebGL, 51 character renders, audio playback, mobile interactions, logged-in page content" >> "$GITHUB_STEP_SUMMARY"
           exit "$failed"
