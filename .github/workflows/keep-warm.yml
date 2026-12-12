@@ -1,0 +1,76 @@
+name: Keep-warm — fly.dev + Render catchall
+
+# 健檢 #2：fly.dev 與 Render 免費層冷啟動 8–14 秒（實測 fly 7.8s、Render
+# catchall 13.8s，熱機皆 ~0.6s）。用定時 ping 保溫，讓台北 07:00–24:00
+# 活躍時段的第一個訪客不用等冷啟動；半夜放它睡，省免費額度。
+#
+# 為什麼不用 */10 cron 反覆觸發、而是「一天啟動 3 次、每次長駐循環」：
+#   GitHub 對高頻 schedule 的實際投遞率很差——本帳號實測 */5（line repo 的
+#   broadcast-tick）與 */14（render-keepalive）排程都只投遞約 1–2 次/天，
+#   撐不住 Render 的 15 分鐘 idle 睡眠計時。每日型的排程投遞則穩定。
+#   所以改成 3 個每日啟動點，每個 job 自己每 10 分鐘 ping 一次、最長跑
+#   340 分鐘，三段互相重疊，涵蓋整個活躍視窗。本 repo 是 public，
+#   Actions 分鐘免費，這個跑法不花錢。
+#
+# 保溫對象與額度計算：
+#   - donttalk-api.fly.dev /healthz：多數頁面的主 API。Fly machine 按秒
+#     計費，保溫 17h/天約當 always-on 的 17/24，量級約 US$1–2/月。
+#   - donttalk-catchall.onrender.com /api/healthz：stock-app 子頁寫死走它。
+#     保溫 07:00–24:00 ≈ 17h/天 ≈ 510 instance-hours/月，Render 免費
+#     workspace 配額 750h/月，同 workspace 其他服務大多在睡，留有餘裕。
+#   - line-bot-api 故意不放進來：它在 line repo 已有自己的
+#     render-keepalive.yml；且它與 catchall 是否同一 workspace 無法從
+#     這邊確認——若同 workspace，兩個一起保溫 ≈ 1020h 會超過 750h、
+#     月中被整批停權，反而更糟。LINE webhook 冷啟動時 LINE 會自動
+#     retry，可接受（見 line repo render.yaml 的取捨紀錄）。
+
+on:
+  schedule:
+    - cron: '0 23 * * *' # 台北 07:00 啟動，涵蓋到約 12:40
+    - cron: '30 4 * * *' # 台北 12:30 啟動，涵蓋到約 18:10
+    - cron: '0 10 * * *' # 台北 18:00 啟動，涵蓋到約 23:40
+  workflow_dispatch:
+    inputs:
+      loop_minutes:
+        description: '保溫循環分鐘數（留空 = 340；測試可用 1）'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  keepwarm:
+    name: Ping loop
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - name: Ping fly.dev + Render catchall every 10 min
+        env:
+          LOOP_MINUTES: ${{ inputs.loop_minutes }}
+        run: |
+          set -u
+          mins="${LOOP_MINUTES:-340}"
+          case "$mins" in ''|*[!0-9]*) mins=340 ;; esac
+          if [ "$mins" -gt 340 ]; then mins=340; fi
+          start=$(date +%s)
+          deadline=$(( start + mins * 60 ))
+          # 視窗結束保護：不跨過 UTC 16:05（= 台北 24:05）。
+          # 今天的 16:05 若還沒到且比 deadline 早，就以它為 deadline；
+          # 23:00 UTC 那班啟動時 16:05 已過，自動忽略這條。
+          cap=$(date -u -d 'today 16:05' +%s)
+          if [ "$cap" -gt "$start" ] && [ "$cap" -lt "$deadline" ]; then
+            deadline=$cap
+          fi
+          echo "keep-warm start $(date -u '+%F %T UTC'), loop=${mins}min, deadline $(date -u -d "@$deadline" '+%F %T UTC')"
+          while : ; do
+            for u in "https://donttalk-api.fly.dev/healthz" "https://donttalk-catchall.onrender.com/api/healthz"; do
+              code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 90 "$u" || echo 000)
+              echo "$(date -u '+%T UTC') $u -> HTTP $code"
+            done
+            now=$(date +%s)
+            if [ "$now" -ge "$deadline" ]; then break; fi
+            remain=$(( deadline - now ))
+            if [ "$remain" -gt 600 ]; then sleep 600; else sleep "$remain"; fi
+          done
+          echo "keep-warm done $(date -u '+%F %T UTC')"

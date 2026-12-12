@@ -9,13 +9,36 @@
   (function(){
     var _f = window.fetch;
     var _RENDER = 'https://donttalk-catchall.onrender.com';
+    var _pend = 0, _wakeT = null, _wakeEl = null;
+    function _wakeShow(){
+      if (_wakeEl || !document.body) return;
+      _wakeEl = document.createElement('div');
+      _wakeEl.textContent = '伺服器喚醒中…免費主機剛睡醒，第一筆資料約需 10–15 秒';
+      _wakeEl.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99999;background:#161a22;color:#e6eaf2;border:1px solid #4da3ff;border-radius:10px;padding:10px 16px;font-size:13px;box-shadow:0 4px 18px rgba(0,0,0,.45);max-width:92vw;text-align:center;';
+      document.body.appendChild(_wakeEl);
+    }
+    function _wakeDone(){
+      _pend--;
+      if (_pend <= 0){
+        _pend = 0;
+        if (_wakeT){ clearTimeout(_wakeT); _wakeT = null; }
+        if (_wakeEl){ _wakeEl.remove(); _wakeEl = null; }
+      }
+    }
+    function _wakeTrack(p){
+      _pend++;
+      if (!_wakeT && !_wakeEl) _wakeT = setTimeout(_wakeShow, 3500);
+      return p.then(function(v){ _wakeDone(); return v; }, function(e){ _wakeDone(); throw e; });
+    }
     window.fetch = function(r, i){
       if (typeof r === 'string' && r.indexOf('/api/') === 0) {
         r = _RENDER + r;
       } else if (r && typeof r.url === 'string' && r.url.indexOf('/api/') === 0) {
         r = new Request(_RENDER + r.url, r);
       }
-      return _f.call(this, r, i);
+      var _p = _f.call(this, r, i);
+      var _u = (typeof r === 'string') ? r : ((r && r.url) || '');
+      return (_u.indexOf(_RENDER) === 0) ? _wakeTrack(_p) : _p;
     };
   })();
   </script>
