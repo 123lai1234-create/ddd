@@ -54,6 +54,13 @@ for i in range(0, len(codes), 10):
         except (KeyError,ValueError,ArithmeticError): continue
     time.sleep(1)
 if not values:
+    if failed_batches == 0:
+        # 所有 TWSE 批次都請求成功、只是沒有當日行情可寫：開盤前、假日，
+        # 或排程遲到抓到的已是非當日資料被日期過濾丟光。這是正常 no-op、
+        # 不是故障，不要 raise——舊行為會把每一班遲到的 run 都變成硬失敗
+        # （2026-12-10 後三班 run 全死在這裡，TWSE 其實全數請求成功）。
+        print("No-op: all TWSE batches succeeded but no current-day quotes to write (pre-open, non-trading day, or stale quotes filtered out); nothing to upsert.")
+        raise SystemExit(0)
     raise RuntimeError(f"No valid current-day quotes; {failed_batches} request batches failed")
 # Deduplicate symbols before upsert.
 psql("INSERT INTO market_intraday_quotes(symbol,price,quoted_at) SELECT DISTINCT ON(symbol) symbol,price::numeric,quoted_at::timestamptz FROM (VALUES "+",".join(values)+") AS v(symbol,price,quoted_at) ORDER BY symbol,quoted_at::timestamptz DESC ON CONFLICT(symbol) DO UPDATE SET price=excluded.price,quoted_at=excluded.quoted_at,fetched_at=now() WHERE excluded.quoted_at>=market_intraday_quotes.quoted_at")

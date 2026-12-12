@@ -62,6 +62,27 @@ jobs:
           probe vercel-health https://donttalk.vercel.app/api/healthz health
           probe stocks https://donttalk.vercel.app/api/stocks json
           probe scan-status https://donttalk.vercel.app/api/intraday_scan/status json
-          jq -e '.enabled == true and .source != "stub"' /tmp/probe-body >/dev/null || { echo "P0 scan unavailable or stub" | tee -a "$GITHUB_STEP_SUMMARY"; failed=1; }
+          # intraday 斷言改驗 last_run 新鮮度，不再驗 enabled：
+          #   enabled 是即時算的（fresh_count>0 才 true），非交易時段必然
+          #   false，舊斷言讓 smoke 在夜間/週末恆紅（且掩蓋真正的停擺）。
+          #   source == "stub" 是後端查 DB 失敗的 fallback，任何時段都算壞。
+          #   台北週一至五且已過 10:00（盤中、ingestion 應已跑過數輪）時，
+          #   last_run 必須是台北當日——2026-12-10 那種資料凍結抓得到；
+          #   其餘時段（夜間/週末/開盤前）只驗端點有回應（上面的 probe）。
+          jq -e '.source != "stub"' /tmp/probe-body >/dev/null || { echo "P0 scan returned stub fallback" | tee -a "$GITHUB_STEP_SUMMARY"; failed=1; }
+          tpe_dow=$(TZ=Asia/Taipei date '+%u')
+          tpe_hour=$((10#$(TZ=Asia/Taipei date '+%H')))
+          tpe_today=$(TZ=Asia/Taipei date '+%F')
+          if [[ "$tpe_dow" -le 5 && "$tpe_hour" -ge 10 ]]; then
+            last_run=$(jq -r '.last_run // empty' /tmp/probe-body)
+            last_run_tpe=$(TZ=Asia/Taipei date -d "$last_run" '+%F' 2>/dev/null || echo 'unparseable')
+            echo "intraday last_run=$last_run (Taipei date $last_run_tpe, today $tpe_today)" | tee -a "$GITHUB_STEP_SUMMARY"
+            if [[ "$last_run_tpe" != "$tpe_today" ]]; then
+              echo "P0 intraday ingestion stale: last_run is not today (Taipei)" | tee -a "$GITHUB_STEP_SUMMARY"
+              failed=1
+            fi
+          else
+            echo "intraday freshness check skipped (Taipei dow=$tpe_dow hour=$tpe_hour, outside trading-day window)" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
           echo "NOT TESTED: AI POST/SSE, WebGL, 51 character renders, audio playback, mobile interactions, logged-in page content" >> "$GITHUB_STEP_SUMMARY"
           exit "$failed"

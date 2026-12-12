@@ -1,21 +1,77 @@
 name: Intraday quote ingestion
+
+# 台股盤中行情同步（scripts/sync_intraday.py → Neon market_intraday_quotes）。
+#
+# 為什麼不用 */15 cron 逐次觸發、而是「交易日啟動長駐 job、自己每 15 分鐘跑」：
+#   GitHub 對高頻 schedule 的實際投遞率很差——本 workflow 原本每交易日應跑
+#   19 次，實測只投遞約 2 次且遲到 10–19 小時，intraday 資料自 2026-12-10
+#   凍結（keep-warm.yml 的註解有同一帳號的完整實測紀錄）。每日型的排程
+#   投遞則穩定，所以比照 keep-warm 改成長駐循環：3 個啟動點互相重疊備援，
+#   job 啟動後先判斷是否還在交易時段內，過了就直接結束（遲到的班次不會
+#   在收盤後亂跑）。本 repo 是 public，Actions 分鐘免費。
+#
+# 時段定義：台北 09:00–13:30（UTC 01:00–05:30），循環多留 5 分鐘收尾到
+# UTC 05:35。GitHub cron 以 UTC 計，週一至五 UTC 與台北同為週一至五。
+# 注意：長駐循環在真實交易時段的行為要等 2026-12-14（一）開盤後才能
+# 線上驗證；週末手動觸發只驗證 no-op 路徑。
+
 on:
-  workflow_dispatch:
   schedule:
-    - cron: '*/15 1-4 * * 1-5'
-    - cron: '0,15,30 5 * * 1-5'
+    - cron: '55 0 * * 1-5' # 台北 08:55 啟動，主班，涵蓋整個交易時段
+    - cron: '0 2 * * 1-5'  # 台北 10:00 啟動，備援（主班沒投遞/中途死掉時補上）
+    - cron: '0 4 * * 1-5'  # 台北 12:00 啟動，備援
+  workflow_dispatch:
+
 permissions:
   contents: read
+
 concurrency:
   group: intraday-quotes
   cancel-in-progress: false
+
 jobs:
   collect:
+    name: Resident sync loop
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 300
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
     steps:
       - uses: actions/checkout@v4
-      - name: Collect quotes
-        run: python3 scripts/sync_intraday.py
+      - name: Sync every 15 min until Taipei 13:35 (manual dispatch = one round)
+        env:
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
+        run: |
+          set -u
+          # 視窗結束保護：UTC 05:35（= 台北 13:35）。啟動時已過就直接結束。
+          cap=$(date -u -d 'today 05:35' +%s)
+          now=$(date +%s)
+          if [ -z "${MANUAL:-}" ] && [ "$now" -ge "$cap" ]; then
+            echo "Started after the trading window (cap $(date -u -d "@$cap" '+%F %T UTC')); exiting."
+            exit 0
+          fi
+          echo "intraday loop start $(date -u '+%F %T UTC'), manual=${MANUAL:-0}, cap $(date -u -d "@$cap" '+%F %T UTC')"
+          rounds=0
+          ok_rounds=0
+          while : ; do
+            rounds=$(( rounds + 1 ))
+            echo "--- round $rounds $(date -u '+%T UTC') ---"
+            if python3 scripts/sync_intraday.py; then
+              ok_rounds=$(( ok_rounds + 1 ))
+            else
+              echo "round $rounds failed (exit $?)"
+              # 手動觸發只跑一輪：把 sync 的成敗直接反映在 run 結果上。
+              if [ -n "${MANUAL:-}" ]; then exit 1; fi
+            fi
+            if [ -n "${MANUAL:-}" ]; then break; fi
+            now=$(date +%s)
+            if [ "$now" -ge "$cap" ]; then break; fi
+            remain=$(( cap - now ))
+            if [ "$remain" -gt 900 ]; then sleep 900; else sleep "$remain"; fi
+          done
+          echo "intraday loop done: $ok_rounds/$rounds rounds ok"
+          # 排程模式下整天每一輪都失敗才讓 run 紅；個別輪失敗靠 smoke 的
+          # last_run 新鮮度斷言把關（見 production-readonly-smoke.yml）。
+          if [ -z "${MANUAL:-}" ] && [ "$rounds" -gt 0 ] && [ "$ok_rounds" -eq 0 ]; then
+            exit 1
+          fi
