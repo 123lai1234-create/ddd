@@ -42,7 +42,7 @@ jobs:
             echo "$label HTTP $status -> $location" | tee -a "$GITHUB_STEP_SUMMARY"
             if [[ "$status" != 302 ]]; then failed=1; return; fi
             case "$location" in
-              */login?next=*|*/login) ;;
+              */login?next=*|*/login/?next=*|*/login|*/login/) ;;
               *) echo "$label unexpected redirect target: $location" | tee -a "$GITHUB_STEP_SUMMARY"; failed=1 ;;
             esac
           }

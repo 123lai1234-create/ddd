@@ -78,7 +78,7 @@ jobs:
             "https://${{ env.CLOUDFLARE_PROJECT_NAME }}.pages.dev/about")
           echo "GET /about -> $about_status"
           [[ "$about_status" == 302 ]]
-          grep -qiE '^location:.*/login\?next=' "$about_headers"
+          grep -qiE '^location:.*/login/?\?next=' "$about_headers"
           curl -fsS "https://donttalk.vercel.app/api/healthz" | head -c 200
           echo
           # /demo_notebook.ipynb 同樣在 gate 後面：匿名只能驗 302 → /login
@@ -89,5 +89,5 @@ jobs:
             "https://${{ env.CLOUDFLARE_PROJECT_NAME }}.pages.dev/demo_notebook.ipynb?deploy=${{ github.sha }}")
           echo "GET /demo_notebook.ipynb -> $notebook_status"
           [[ "$notebook_status" == 302 ]]
-          grep -qiE '^location:.*/login\?next=' "$notebook_headers"
+          grep -qiE '^location:.*/login/?\?next=' "$notebook_headers"
           echo 'Gate behavior verified: gated pages return 302 -> /login'
