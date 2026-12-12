@@ -24,6 +24,7 @@ const STATIC_ROUTES: Array<[string, number]> = [
     ['/ngs/', 0.8],
     ['/stem-cell/', 0.7],
     ['/firmware/', 0.7],
+    ['/cnc-plotter/', 0.7],
     ['/nano130-lab/', 0.6],
     ['/interview/', 0.6],
     ['/ai-demo/', 0.6],
