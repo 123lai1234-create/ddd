@@ -2,6 +2,20 @@
 # 靜態站搬到 Cloudflare Pages 後，快取規則改由這檔負責；Vercel 端設定不動。
 # 格式：[路徑樣式] 換行後縮排寫標頭（* 可跨 / 匹配；不支援 regex，
 # 所以 confinement-escape 的媒體副檔名拆成 10 條規則，語義與 vercel.json 相同）。
+#
+# 安全標頭（2026-12-13 健檢 #1）：/* 全站套用，與 functions/_middleware.js
+# 的 SECURITY_HEADERS 同一份值（middleware 負責 Functions 回應與 gate 302，
+# 這裡負責靜態資產，兩層值一致、middleware 的 set() 會覆蓋成單一值）。
+# CSP 正式版只放低風險指令，完整 policy 以 Report-Only 上線（理由見
+# functions/_middleware.js 的註解）。
+/*
+  X-Frame-Options: SAMEORIGIN
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Permissions-Policy: camera=(), microphone=(), payment=(), usb=(), magnetometer=(), interest-cohort=(), geolocation=(self)
+  Content-Security-Policy: object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://cdn.plot.ly https://www.gstatic.com https://browser.sentry-cdn.com https://www.youtube.com https://aframe.io https://3dmol.org; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://cdn.plot.ly https://fonts.googleapis.com https://fonts.googleapis.cn; font-src 'self' data: https://fonts.gstatic.com https://fonts.googleapis.cn https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; media-src 'self' blob: https:; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://wokwi.com https://calendar.google.com https://www.windguru.cz https://www.investing.com; connect-src 'self' https://donttalk.vercel.app https://donttalk-api.fly.dev https://donttalk-catchall.onrender.com wss://donttalk.vercel.app wss://donttalk-api.fly.dev wss://donttalk-catchall.onrender.com https://*.supabase.co wss://*.supabase.co https://dayongjian.replit.app https://finmind.replit.app https://donttalk123-web.hf.space https://api.open-meteo.com https://ipapi.co https://ipwho.is https://files.rcsb.org https://data.rcsb.org https://search.rcsb.org https://models.rcsb.org https://rest.uniprot.org https://rest.ensembl.org https://eutils.ncbi.nlm.nih.gov https://api.esmatlas.com https://api.github.com https://openapi.twse.com.tw https://mopsov.twse.com.tw https://wttr.in; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'
 /games/confinement-escape/*.webp
   Cache-Control: public, max-age=31536000, immutable
 /games/confinement-escape/*.png

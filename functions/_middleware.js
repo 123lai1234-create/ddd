@@ -13,11 +13,74 @@
 //                     站上無任何連結指向它、不寫進 robots.txt/sitemap，頁面與
 //                     回應皆帶 noindex。只放行這個前綴，/p/ 其他路徑照舊擋。
 // /api/* 不在這個 gate 的範圍（API 走 Vercel／fly.dev，不經 Pages），直接放行。
+//
+// 安全標頭（2026-12-13 健檢 #1）：所有經這支 middleware 的回應（gate 302、
+// /api/*、/auth/*、靜態頁面）一律補上 SECURITY_HEADERS。_headers 只涵蓋
+// 靜態資產、涵蓋不到 Functions 回應，所以在這裡統一補；astro/public/_headers
+// 另有一份 /* 規則當第二層（靜態資產直出時也帶得到）。
+//
+// CSP 分兩層：
+// - 正式（enforcing）只放與來源清單無關的低風險指令：object-src 'none'、
+//   base-uri 'self'、frame-ancestors 'self'、form-action 'self'（站上表單
+//   全是站內相對路徑、登入是連結導向 Google 而非 form，已盤點確認）。
+// - 完整 policy 先以 Report-Only 上線：站台大量使用 inline script 且無
+//   nonce 機制，加上外部來源長尾很長（jsdelivr／cdnjs／unpkg／plot.ly、
+//   RCSB／UniProt／Ensembl／ESM Atlas 等瀏覽器直打 API、YouTube／Wokwi
+//   嵌入），一次上正式版只要漏一個來源就會打壞某頁功能。Report-Only 的
+//   內容就是未來正式版的草稿，違規只會出現在瀏覽器 console、不擋功能；
+//   待違規收斂後再把同一條 policy 轉正式。
 
 import { getSessionUser } from "./_lib/session.js";
 
 const WHITELIST_EXACT = new Set(["/login", "/favicon.svg", "/favicon.ico", "/robots.txt"]);
 const PUBLIC_PAGE_PREFIX = "/p/5s5lwh08vy/";
+
+const CSP_ENFORCING = [
+  "object-src 'none'",
+  "base-uri 'self'",
+  "frame-ancestors 'self'",
+  "form-action 'self'",
+].join("; ");
+
+// 未來正式版草稿（現以 Report-Only 上線）。來源清單依 2026-12-13 盤點：
+// script/style CDN、字型、嵌入（YouTube/Wokwi/Calendar/Windguru/Investing）、
+// 瀏覽器直打的 API（本站後端三家、生醫資料庫群、天氣、Supabase）。
+const CSP_REPORT_ONLY = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://cdn.plot.ly https://www.gstatic.com https://browser.sentry-cdn.com https://www.youtube.com https://aframe.io https://3dmol.org",
+  "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://cdn.plot.ly https://fonts.googleapis.com https://fonts.googleapis.cn",
+  "font-src 'self' data: https://fonts.gstatic.com https://fonts.googleapis.cn https://cdn.jsdelivr.net",
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' blob: https:",
+  "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://wokwi.com https://calendar.google.com https://www.windguru.cz https://www.investing.com",
+  "connect-src 'self' https://donttalk.vercel.app https://donttalk-api.fly.dev https://donttalk-catchall.onrender.com wss://donttalk.vercel.app wss://donttalk-api.fly.dev wss://donttalk-catchall.onrender.com https://*.supabase.co wss://*.supabase.co https://dayongjian.replit.app https://finmind.replit.app https://donttalk123-web.hf.space https://api.open-meteo.com https://ipapi.co https://ipwho.is https://files.rcsb.org https://data.rcsb.org https://search.rcsb.org https://models.rcsb.org https://rest.uniprot.org https://rest.ensembl.org https://eutils.ncbi.nlm.nih.gov https://api.esmatlas.com https://api.github.com https://openapi.twse.com.tw https://mopsov.twse.com.tw https://wttr.in",
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "frame-ancestors 'self'",
+  "form-action 'self'",
+].join("; ");
+
+const SECURITY_HEADERS = {
+  "X-Frame-Options": "SAMEORIGIN",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  // 首頁樂園用 Geolocation（park-env.js），geolocation 只留 self；
+  // 全站無 getUserMedia 使用、model-viewer 皆 ar-modes="none"，camera／
+  // microphone 可全關；payment／usb／magnetometer 站上用不到。
+  "Permissions-Policy":
+    "camera=(), microphone=(), payment=(), usb=(), magnetometer=(), interest-cohort=(), geolocation=(self)",
+  "Content-Security-Policy": CSP_ENFORCING,
+  "Content-Security-Policy-Report-Only": CSP_REPORT_ONLY,
+};
+
+function withSecurityHeaders(res, extra) {
+  const out = new Response(res.body, res);
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) out.headers.set(k, v);
+  if (extra) for (const [k, v] of Object.entries(extra)) out.headers.set(k, v);
+  return out;
+}
 
 function isPublicPage(pathname) {
   return pathname === PUBLIC_PAGE_PREFIX.slice(0, -1) || pathname.startsWith(PUBLIC_PAGE_PREFIX);
@@ -35,22 +98,21 @@ export async function onRequest(context) {
   const url = new URL(request.url);
   const { pathname } = url;
 
-  if (pathname.startsWith("/api/")) return next();
+  if (pathname.startsWith("/api/")) return withSecurityHeaders(await next());
   if (isPublicPage(pathname)) {
-    const res = await next();
-    const out = new Response(res.body, res);
-    out.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
-    return out;
+    return withSecurityHeaders(await next(), {
+      "X-Robots-Tag": "noindex, nofollow, noarchive",
+    });
   }
-  if (isWhitelisted(pathname)) return next();
+  if (isWhitelisted(pathname)) return withSecurityHeaders(await next());
 
   const user = await getSessionUser(request, env);
   if (user) {
     context.data.user = user;
-    return next();
+    return withSecurityHeaders(await next());
   }
 
   const loginUrl = new URL("/login", url.origin);
   loginUrl.searchParams.set("next", pathname + url.search);
-  return Response.redirect(loginUrl.toString(), 302);
+  return withSecurityHeaders(Response.redirect(loginUrl.toString(), 302));
 }
