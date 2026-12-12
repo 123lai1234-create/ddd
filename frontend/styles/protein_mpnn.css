@@ -669,3 +669,10 @@
   color: var(--muted);
 }
 .ppi-stats-bar strong { color: var(--fg); }
+
+@media (max-width: 760px) {
+  .footer-links {
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+}
