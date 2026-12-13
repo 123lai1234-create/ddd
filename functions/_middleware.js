@@ -146,7 +146,8 @@ export async function onRequest(context) {
   const { pathname } = url;
 
   if (pathname === "/line" || pathname === "/line/") {
-    return withSecurityHeaders(Response.redirect(LINE_ADMIN_URL, 302));
+    // Response.redirect 只吃絕對網址，相對路徑要先補上本站 origin。
+    return withSecurityHeaders(Response.redirect(new URL(LINE_ADMIN_URL, url.origin), 302));
   }
   if (pathname.startsWith("/api/")) return withSecurityHeaders(await next());
   if (isPublicPage(pathname)) {
