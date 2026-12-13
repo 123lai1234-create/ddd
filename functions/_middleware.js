@@ -12,6 +12,8 @@
 //   /p/<token>/       104 履歷專用公開作品頁（2026-12-12）：路徑含隨機 token、
 //                     站上無任何連結指向它、不寫進 robots.txt/sitemap，頁面與
 //                     回應皆帶 noindex。只放行這個前綴，/p/ 其他路徑照舊擋。
+//   /line             LINE 機器人後台短入口（2026-12-13）：302 轉到 Render 上
+//                     的管理面板（面板自有密碼登入），讓站主不用記 Render 網址。
 // /api/* 不在這個 gate 的範圍（API 走 Vercel／fly.dev，不經 Pages），直接放行。
 //
 // 安全標頭（2026-12-13 健檢 #1）：所有經這支 middleware 的回應（gate 302、
@@ -71,6 +73,10 @@ async function maybeRenewSession(user, env, response) {
 }
 
 const PUBLIC_PAGE_PREFIX = "/p/5s5lwh08vy/";
+
+// LINE 後台短入口：/line（或 /line/）直接 302 到管理面板，不經登入 gate
+// （面板本身有管理員密碼）。站主 2026-12-13 要求加開，方便記網址。
+const LINE_ADMIN_URL = "https://line-bot-api-sxhz.onrender.com/";
 
 const CSP_ENFORCING = [
   "object-src 'none'",
@@ -135,6 +141,9 @@ export async function onRequest(context) {
   const url = new URL(request.url);
   const { pathname } = url;
 
+  if (pathname === "/line" || pathname === "/line/") {
+    return withSecurityHeaders(Response.redirect(LINE_ADMIN_URL, 302));
+  }
   if (pathname.startsWith("/api/")) return withSecurityHeaders(await next());
   if (isPublicPage(pathname)) {
     return withSecurityHeaders(await next(), {
