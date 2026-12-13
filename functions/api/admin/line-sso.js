@@ -9,7 +9,10 @@
 import { getSessionUser } from "../../_lib/session.js";
 import { isAdminUser } from "../../_lib/stats-db.js";
 
-const LINE_ADMIN_ORIGIN = "https://line-bot-api-sxhz.onrender.com";
+// 2026-12-14 起改導向本站 /line-admin/ 代理路徑：瀏覽器全程只碰
+// donttalk.pages.dev，避開 onrender.com 被 Chrome 安全瀏覽誤判的問題；
+// 代理會把請求轉給 Render 上的 LINE 後台驗證 token。
+const LINE_SSO_URL = "https://donttalk.pages.dev/line-admin/api/auth/sso";
 const SSO_TTL_MS = 60_000;
 
 export async function onRequestGet(context) {
@@ -35,5 +38,5 @@ export async function onRequestGet(context) {
   const sig = await crypto.subtle.sign("HMAC", key, enc.encode(payload));
   const hex = [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
 
-  return Response.redirect(`${LINE_ADMIN_ORIGIN}/api/auth/sso?token=${payload}.${hex}`, 302);
+  return Response.redirect(`${LINE_SSO_URL}?token=${payload}.${hex}`, 302);
 }

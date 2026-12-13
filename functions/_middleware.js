@@ -76,7 +76,9 @@ const PUBLIC_PAGE_PREFIX = "/p/5s5lwh08vy/";
 
 // LINE 後台短入口：/line（或 /line/）直接 302 到管理面板，不經登入 gate
 // （面板本身有管理員密碼）。站主 2026-12-13 要求加開，方便記網址。
-const LINE_ADMIN_URL = "https://line-bot-api-sxhz.onrender.com/";
+// 2026-12-14 起改導向本站 /line-admin/（反向代理到 Render）：onrender.com
+// 免費子網域被 Chrome 安全瀏覽誤判為危險網站，瀏覽器不再直接碰它。
+const LINE_ADMIN_URL = "/line-admin/";
 
 const CSP_ENFORCING = [
   "object-src 'none'",
@@ -131,6 +133,8 @@ function isPublicPage(pathname) {
 
 function isWhitelisted(pathname) {
   if (pathname.startsWith("/auth/")) return true;
+  // LINE 後台面板自有密碼＋SSO 登入，放行 gate，交給面板自己把關。
+  if (pathname === "/line-admin" || pathname.startsWith("/line-admin/")) return true;
   if (isPublicPage(pathname)) return true;
   const p = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
   return WHITELIST_EXACT.has(p);
