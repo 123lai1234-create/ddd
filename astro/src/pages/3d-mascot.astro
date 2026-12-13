@@ -531,38 +531,79 @@ const STAT_PIG_SIZE = '0.2 MB';
             lowpoly:  { filter: 'url(#stylePosterize) saturate(1.32) contrast(1.12)', pixel: 260, note: '90s 低多邊形：色階壓平＋輕像素的硬派色塊感（模型面數不變，是渲染近似）。' },
         };
 
-        let pixTimer = null;
+        let pixRaf = null;
         function stopPixel() {
-            if (pixTimer) { clearInterval(pixTimer); pixTimer = null; }
+            if (pixRaf) { cancelAnimationFrame(pixRaf); pixRaf = null; }
             if (cvs) cvs.hidden = true;
             viewer.style.opacity = '';
         }
         function startPixel(w) {
             stopPixel();
-            if (!cvs || typeof viewer.toDataURL !== 'function') return;
+            if (!cvs) return;
             const ctx = cvs.getContext('2d');
             if (!ctx) return;
+            /* 直接鏡像 model-viewer 內部的 WebGL canvas（跟著它的 render loop 抓同一幀）。
+               不用 viewer.toDataURL()：它會另外重渲一張，model-viewer 動態降解析度時
+               匯出圖的取景會縮到左上角，畫面會越跑越小（2026-12-13 本機實測）。 */
+            const src = viewer.shadowRoot && viewer.shadowRoot.querySelector('canvas');
+            if (!src) return;
             cvs.hidden = false;
             viewer.style.opacity = '0';
-            const draw = () => {
-                if (document.hidden) return;
+            /* 兩段式取樣：先縮到離屏小 canvas（像素化），再以原尺寸放大畫回主 canvas。
+               主 canvas 保持與舞台 1:1，避免極端放大倍率在部分瀏覽器出現拼貼瑕疵。 */
+            const tmp = document.createElement('canvas');
+            const tctx = tmp.getContext('2d');
+            let lastDraw = 0;
+            let blankFrames = 0;
+            let fallback = false;
+            const drawFallback = () => {
                 try {
                     const url = viewer.toDataURL('image/png');
                     const img = new Image();
                     img.onload = () => {
                         const r = stage.getBoundingClientRect();
                         const ratio = r.width > 0 ? r.height / r.width : 0.66;
-                        cvs.width = w;
-                        cvs.height = Math.max(2, Math.round(w * ratio));
+                        tmp.width = w;
+                        tmp.height = Math.max(2, Math.round(w * ratio));
+                        tctx.imageSmoothingEnabled = false;
+                        tctx.clearRect(0, 0, tmp.width, tmp.height);
+                        tctx.drawImage(img, 0, 0, tmp.width, tmp.height);
+                        cvs.width = Math.max(2, Math.round(r.width));
+                        cvs.height = Math.max(2, Math.round(r.height));
                         ctx.imageSmoothingEnabled = false;
                         ctx.clearRect(0, 0, cvs.width, cvs.height);
-                        ctx.drawImage(img, 0, 0, cvs.width, cvs.height);
+                        ctx.drawImage(tmp, 0, 0, cvs.width, cvs.height);
                     };
                     img.src = url;
-                } catch (_) { stopPixel(); }
+                } catch (_) {}
             };
-            draw();
-            pixTimer = setInterval(draw, 150);
+            const draw = (ts) => {
+                pixRaf = requestAnimationFrame(draw);
+                if (document.hidden || ts - lastDraw < 120) return;
+                lastDraw = ts;
+                if (fallback) { drawFallback(); return; }
+                const r = stage.getBoundingClientRect();
+                const ratio = r.width > 0 ? r.height / r.width : 0.66;
+                tmp.width = w;
+                tmp.height = Math.max(2, Math.round(w * ratio));
+                tctx.imageSmoothingEnabled = false;
+                tctx.clearRect(0, 0, tmp.width, tmp.height);
+                try { tctx.drawImage(src, 0, 0, tmp.width, tmp.height); } catch (_) { fallback = true; return; }
+                cvs.width = Math.max(2, Math.round(r.width));
+                cvs.height = Math.max(2, Math.round(r.height));
+                ctx.imageSmoothingEnabled = false;
+                ctx.clearRect(0, 0, cvs.width, cvs.height);
+                ctx.drawImage(tmp, 0, 0, cvs.width, cvs.height);
+                /* 連續抓到全透明（WebGL buffer 被清掉）就改走 toDataURL 後備：
+                   取 5 個取樣點，全透明才算空白，避免姿勢讓中心點剛好落在背景 */
+                try {
+                    const pts = [[0.5, 0.5], [0.35, 0.4], [0.65, 0.4], [0.5, 0.7], [0.5, 0.3]];
+                    const anyOpaque = pts.some(([fx, fy]) =>
+                        ctx.getImageData(Math.floor(cvs.width * fx), Math.floor(cvs.height * fy), 1, 1).data[3] > 0);
+                    if (!anyOpaque) { if (++blankFrames >= 5) fallback = true; } else blankFrames = 0;
+                } catch (_) {}
+            };
+            pixRaf = requestAnimationFrame(draw);
         }
 
         function applyStyle(name, pushUrl) {
@@ -570,6 +611,8 @@ const STAT_PIG_SIZE = '0.2 MB';
             styleBtns.forEach((b) => b.setAttribute('aria-pressed', b.dataset.style === name ? 'true' : 'false'));
             stopPixel();
             viewer.style.filter = s.filter || '';
+            /* 像素模式時 viewer 被藏起來，濾鏡要改套在取樣 canvas 上才有效 */
+            if (cvs) cvs.style.filter = s.pixel ? (s.filter || '') : '';
             if (s.stage) stage.dataset.style = s.stage; else delete stage.dataset.style;
             if (vig) vig.hidden = !s.vignette;
             if (grain) grain.hidden = !s.grain;
