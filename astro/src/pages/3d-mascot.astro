@@ -103,6 +103,34 @@ const STAT_PIG_SIZE = '0.2 MB';
             <button type="button" class="char-btn" data-id="pangpang" data-src="/models/character-pangpang.glb" data-orbit="20deg 82deg 5.2m" data-target="0m 1.05m 0m" data-tris="77.4 K" data-mats="6" data-size="1.8 MB" data-engine="Blender 程序化" data-title="胖胖星人 · 原創扁圓版" aria-pressed="false">胖胖星人</button>
         </div>
 
+        <!-- 風格切換：十種動畫風格即時套在同一隻角色上（濾鏡／取樣／舞台，不改模型本體） -->
+        <div class="style-switcher" role="group" aria-label="選擇動畫風格">
+            <span class="style-switcher-label">🎨 風格</span>
+            <button type="button" class="style-btn" data-style="original" aria-pressed="true">原版</button>
+            <button type="button" class="style-btn" data-style="plush" aria-pressed="false">🧸 真人布偶</button>
+            <button type="button" class="style-btn" data-style="gothic" aria-pressed="false">🦇 哥德定格</button>
+            <button type="button" class="style-btn" data-style="blocky" aria-pressed="false">🧱 方塊遊戲角</button>
+            <button type="button" class="style-btn" data-style="clay" aria-pressed="false">🏺 農場黏土</button>
+            <button type="button" class="style-btn" data-style="flat" aria-pressed="false">✏️ 平面卡通</button>
+            <button type="button" class="style-btn" data-style="ink" aria-pressed="false">🖌️ 水墨剪影</button>
+            <button type="button" class="style-btn" data-style="rubber" aria-pressed="false">🎞️ 橡皮管</button>
+            <button type="button" class="style-btn" data-style="pixel" aria-pressed="false">👾 16-bit 像素</button>
+            <button type="button" class="style-btn" data-style="cardboard" aria-pressed="false">📦 紙板剪紙</button>
+            <button type="button" class="style-btn" data-style="lowpoly" aria-pressed="false">🔺 90s 低多邊形</button>
+        </div>
+        <p class="style-note" id="styleNote">原本的 3D 渲染。</p>
+        <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+            <defs>
+                <filter id="stylePosterize">
+                    <feComponentTransfer>
+                        <feFuncR type="discrete" tableValues="0 0.25 0.5 0.75 1" />
+                        <feFuncG type="discrete" tableValues="0 0.25 0.5 0.75 1" />
+                        <feFuncB type="discrete" tableValues="0 0.25 0.5 0.75 1" />
+                    </feComponentTransfer>
+                </filter>
+            </defs>
+        </svg>
+
         <!-- model-viewer 需要「父容器有明確高度」，這裡是整頁能不能看到模型的關鍵 -->
         <div class="mascot-3d-stage" id="stage">
             <model-viewer
@@ -123,6 +151,9 @@ const STAT_PIG_SIZE = '0.2 MB';
             >
                 <div slot="progress-bar" class="mascot-3d-progress" aria-hidden="true"></div>
             </model-viewer>
+            <canvas id="styleCanvas" class="style-canvas" hidden aria-hidden="true"></canvas>
+            <div class="style-vignette" id="styleVignette" hidden aria-hidden="true"></div>
+            <div class="style-grain" id="styleGrain" hidden aria-hidden="true"></div>
             <div class="mascot-3d-floor" aria-hidden="true"></div>
             <p class="mascot-3d-loading" id="mvLoading">載入 3D 模型中…</p>
         </div>
@@ -475,6 +506,93 @@ const STAT_PIG_SIZE = '0.2 MB';
         } catch (_) {}
     })();
     </script>
+    <script>
+    (() => {
+        const viewer = document.getElementById('chibiViewer');
+        const stage = document.getElementById('stage');
+        const cvs = document.getElementById('styleCanvas');
+        const vig = document.getElementById('styleVignette');
+        const grain = document.getElementById('styleGrain');
+        const note = document.getElementById('styleNote');
+        const styleBtns = Array.from(document.querySelectorAll('.style-btn'));
+        if (!viewer || !stage || !styleBtns.length) return;
+
+        const STYLES = {
+            original: { filter: '', note: '原本的 3D 渲染。' },
+            plush:    { filter: 'saturate(1.18) contrast(0.94) brightness(1.07)', note: '真人布偶：柔光＋暖色調，毛絨感以濾鏡近似——近看仍是 3D 模型。' },
+            gothic:   { filter: 'grayscale(0.72) contrast(1.3) brightness(0.76)', vignette: true, jitter: true, note: '哥德定格：暗色高反差＋暗角＋頓格抖動，模仿逐格動畫的陰森感。' },
+            blocky:   { filter: 'saturate(1.5) contrast(1.1)', pixel: 84, note: '方塊遊戲角：粗像素取樣＋高飽和，近似方塊遊戲世界的色塊感。' },
+            clay:     { filter: 'saturate(0.85) contrast(0.92) brightness(1.08)', note: '農場黏土：霧面柔色、降低對比，像手捏黏土定格。' },
+            flat:     { filter: 'url(#stylePosterize) saturate(1.3) contrast(1.08)', note: '平面 2D 卡通：色階壓平成立體插畫感（部分瀏覽器不支援 SVG 濾鏡時效果較弱）。' },
+            ink:      { filter: 'brightness(0)', stage: 'paper', note: '水墨剪影：只剩純黑剪影，舞台換成宣紙白底。' },
+            rubber:   { filter: 'grayscale(1) contrast(1.24) brightness(1.03)', vignette: true, grain: true, note: '橡皮管：1930 年代黑白卡通＋底片噪點與暗角。' },
+            pixel:    { filter: 'saturate(1.22) contrast(1.06)', pixel: 168, note: '16-bit 像素：低解析取樣再放大，家用主機時代的顆粒感。' },
+            cardboard:{ filter: 'sepia(0.45) saturate(0.72) contrast(0.97) brightness(1.06)', stage: 'kraft', note: '紙板剪紙：牛皮紙色調，舞台也換成紙板色。' },
+            lowpoly:  { filter: 'url(#stylePosterize) saturate(1.32) contrast(1.12)', pixel: 260, note: '90s 低多邊形：色階壓平＋輕像素的硬派色塊感（模型面數不變，是渲染近似）。' },
+        };
+
+        let pixTimer = null;
+        function stopPixel() {
+            if (pixTimer) { clearInterval(pixTimer); pixTimer = null; }
+            if (cvs) cvs.hidden = true;
+            viewer.style.opacity = '';
+        }
+        function startPixel(w) {
+            stopPixel();
+            if (!cvs || typeof viewer.toDataURL !== 'function') return;
+            const ctx = cvs.getContext('2d');
+            if (!ctx) return;
+            cvs.hidden = false;
+            viewer.style.opacity = '0';
+            const draw = () => {
+                if (document.hidden) return;
+                try {
+                    const url = viewer.toDataURL('image/png');
+                    const img = new Image();
+                    img.onload = () => {
+                        const r = stage.getBoundingClientRect();
+                        const ratio = r.width > 0 ? r.height / r.width : 0.66;
+                        cvs.width = w;
+                        cvs.height = Math.max(2, Math.round(w * ratio));
+                        ctx.imageSmoothingEnabled = false;
+                        ctx.clearRect(0, 0, cvs.width, cvs.height);
+                        ctx.drawImage(img, 0, 0, cvs.width, cvs.height);
+                    };
+                    img.src = url;
+                } catch (_) { stopPixel(); }
+            };
+            draw();
+            pixTimer = setInterval(draw, 150);
+        }
+
+        function applyStyle(name, pushUrl) {
+            const s = STYLES[name] || STYLES.original;
+            styleBtns.forEach((b) => b.setAttribute('aria-pressed', b.dataset.style === name ? 'true' : 'false'));
+            stopPixel();
+            viewer.style.filter = s.filter || '';
+            if (s.stage) stage.dataset.style = s.stage; else delete stage.dataset.style;
+            if (vig) vig.hidden = !s.vignette;
+            if (grain) grain.hidden = !s.grain;
+            stage.classList.toggle('fx-jitter', !!s.jitter);
+            if (note) note.textContent = s.note;
+            if (s.pixel) startPixel(s.pixel);
+            if (pushUrl) {
+                try {
+                    const url = new URL(location.href);
+                    if (name === 'original') url.searchParams.delete('style'); else url.searchParams.set('style', name);
+                    history.replaceState(null, '', url.toString());
+                } catch (_) {}
+            }
+        }
+
+        styleBtns.forEach((b) => b.addEventListener('click', () => applyStyle(b.dataset.style, true)));
+
+        try {
+            const wanted = new URLSearchParams(location.search).get('style');
+            if (wanted && STYLES[wanted] && wanted !== 'original') applyStyle(wanted, false);
+        } catch (_) {}
+    })();
+    </script>
 </Base>
 
 <style>
@@ -708,5 +826,128 @@ const STAT_PIG_SIZE = '0.2 MB';
     .mascot-3d-foot {
         font-size: 0.85em;
         opacity: 0.78;
+    }
+
+    /* —— 風格切換器 —— */
+    .style-switcher {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.6rem;
+        margin: 1rem 0 0;
+    }
+
+    .style-switcher-label {
+        font-size: 0.92rem;
+        font-weight: 700;
+        color: var(--text, #e9f0ec);
+    }
+
+    .style-btn {
+        padding: 0.5rem 0.9rem;
+        font-size: 0.88rem;
+        font-weight: 700;
+        color: var(--text, #e9f0ec);
+        background: rgba(88, 215, 255, 0.06);
+        border: 1.5px solid rgba(88, 215, 255, 0.35);
+        border-radius: 999px;
+        cursor: pointer;
+        transition: background 0.15s, border-color 0.15s, transform 0.15s;
+    }
+
+    .style-btn:hover {
+        transform: translateY(-2px);
+        border-color: rgba(88, 215, 255, 0.8);
+    }
+
+    .style-btn[aria-pressed="true"] {
+        color: #0b2231;
+        background: #58d7ff;
+        border-color: #0b2231;
+    }
+
+    .style-note {
+        margin: 0.6rem 0 0;
+        font-size: 0.85rem;
+        color: var(--muted, #8b949e);
+    }
+
+    /* 像素取樣層：蓋在 viewer 上面、點擊穿透，讓拖曳縮放照常作用在 viewer */
+    .style-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 3;
+        pointer-events: none;
+        image-rendering: pixelated;
+    }
+
+    .style-vignette {
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        pointer-events: none;
+        background: radial-gradient(ellipse at center, transparent 52%, rgba(0, 0, 0, 0.55) 100%);
+    }
+
+    .style-grain {
+        position: absolute;
+        inset: -60px;
+        z-index: 5;
+        pointer-events: none;
+        opacity: 0.14;
+        mix-blend-mode: overlay;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)' opacity='0.85'/%3E%3C/svg%3E");
+        animation: styleGrain 0.6s steps(4) infinite;
+    }
+
+    @keyframes styleGrain {
+        0% { transform: translate(0, 0); }
+        25% { transform: translate(-18px, 10px); }
+        50% { transform: translate(12px, -14px); }
+        75% { transform: translate(-8px, -6px); }
+        100% { transform: translate(0, 0); }
+    }
+
+    /* 哥德定格：整台頓格抖動 */
+    .mascot-3d-stage.fx-jitter {
+        animation: styleJitter 0.5s steps(1) infinite;
+    }
+
+    @keyframes styleJitter {
+        0% { transform: translate(0, 0) rotate(0deg); }
+        25% { transform: translate(0.6px, -0.4px) rotate(0.06deg); }
+        50% { transform: translate(-0.5px, 0.3px) rotate(-0.05deg); }
+        75% { transform: translate(0.3px, 0.5px) rotate(0.04deg); }
+        100% { transform: translate(0, 0) rotate(0deg); }
+    }
+
+    /* 水墨剪影：宣紙白舞台 */
+    .mascot-3d-stage[data-style="paper"] {
+        background:
+            radial-gradient(120% 90% at 50% 16%, #fffdf4, transparent 62%),
+            linear-gradient(180deg, #f7f2e3 0%, #e7ddc4 100%);
+        border-color: rgba(90, 80, 50, 0.3);
+    }
+
+    .mascot-3d-stage[data-style="paper"] .mascot-3d-loading {
+        color: #5a5142;
+    }
+
+    .mascot-3d-stage[data-style="paper"] .mascot-3d-floor {
+        opacity: 0.3;
+    }
+
+    /* 紙板剪紙：牛皮紙舞台 */
+    .mascot-3d-stage[data-style="kraft"] {
+        background:
+            radial-gradient(120% 90% at 50% 16%, rgba(255, 220, 160, 0.18), transparent 62%),
+            linear-gradient(180deg, #7d5c36 0%, #52401f 100%);
+        border-color: rgba(255, 220, 160, 0.28);
+    }
+
+    .mascot-3d-loading {
+        z-index: 6;
     }
 </style>
