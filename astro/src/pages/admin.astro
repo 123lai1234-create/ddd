@@ -53,6 +53,12 @@ import Base from '../layouts/Base.astro';
         </div>
       </section>
 
+      <section class="admin-panel">
+        <h2>LINE 機器人後台</h2>
+        <p class="admin-note">廣播推播、機器人設定與好友名單在 LINE 後台管理。點下方按鈕會用站主身份直接進入，不用再輸入密碼（連結效期 60 秒）。</p>
+        <p style="margin: 12px 0 4px;"><a class="admin-line-btn" href="/api/admin/line-sso">前往 LINE 機器人後台 →</a></p>
+      </section>
+
       <section class="admin-grid2">
         <div class="admin-panel">
           <h2>最近註冊</h2>
@@ -93,6 +99,9 @@ import Base from '../layouts/Base.astro';
     .admin-panel h2 { font-size: 1.02rem; margin: 0 0 12px; color: #2e2a24; }
     .admin-chart svg { width: 100%; height: auto; display: block; }
     .admin-note { font-size: .78rem; color: #98917e; margin: 8px 0 0; }
+    .admin-line-btn { display: inline-block; padding: 10px 22px; border-radius: 999px;
+      background: #06c755; color: #fff; font-weight: 700; font-size: .92rem; text-decoration: none; }
+    .admin-line-btn:hover { background: #05a847; }
     .admin-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
     @media (max-width: 720px) { .admin-grid2 { grid-template-columns: 1fr; gap: 0; } }
     .bar-row { display: flex; align-items: center; gap: 8px; margin: 7px 0; font-size: .82rem; }
