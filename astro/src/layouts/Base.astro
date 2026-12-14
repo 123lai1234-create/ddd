@@ -22,6 +22,8 @@ interface Props {
     bodyPage?: string;
     pageStyles?: string[];
     pageScripts?: string[];
+    /** Emit pageScripts with `defer` (order preserved, run after parse, before DOMContentLoaded). Opt-in per page; default off so other pages are untouched. */
+    deferPageScripts?: boolean;
     headInline?: string;
     /** Override page type for Schema.org (defaults to 'WebPage'). Use 'ProfilePage' for /, 'Article' for blog posts. */
     schemaType?: string;
@@ -37,6 +39,7 @@ const {
     bodyPage,
     pageStyles = [],
     pageScripts = [],
+    deferPageScripts = false,
     headInline = '',
     schemaType = 'WebPage',
     noPersonSchema = false,
@@ -240,7 +243,7 @@ const personSchema = {
           手動 bump）：不再疊加 &v=BUILD_STAMP，讓手動 buster 單獨生效，
           避免每次部署就把音樂頁腳本快取全部洗掉。 */}
     {pageScripts.map((src) => (
-        <script src={src.includes('?') ? src : `${src}?v=${BUILD_STAMP}`}></script>
+        <script src={src.includes('?') ? src : `${src}?v=${BUILD_STAMP}`} defer={deferPageScripts || undefined}></script>
     ))}
     {/* <Analytics /> */}
 
