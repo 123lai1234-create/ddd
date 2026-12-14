@@ -25,6 +25,7 @@
     // 可在 tracks.json 內每首加 "mvVideoId" 欄位，但這層是 fallback 跟本地開發用
     // （tracks.json 完整掃描的成本比直接維護這個 mapping 還高）
     const MV_VIDEO_IDS = {
+        "不服輸__未知藝術家": "Gcv-m-j-aXs",
         "不服輸 (優化版)__未知藝術家": "QoktDsbm4yk",
         "兄弟本色__未知藝術家": "rbq70OUqra0",
         "等天亮 (優化版)__未知藝術家": "Z_wunm2MNhE",
