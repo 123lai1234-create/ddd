@@ -664,7 +664,6 @@ const bodyHtml = `
     <!-- Footer -->
     <div data-site-footer></div>
 `;
-const headInline = "<script is:inline>if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => { });</script>";
 ---
 <Base
     title="🎵 音樂混音台"
@@ -681,7 +680,6 @@ const headInline = "<script is:inline>if ('serviceWorker' in navigator) navigato
         "/scripts/music-shortcuts.js?v=20261007a",
         "/scripts/music-view.js?v=20261127a"
     ]}
-    headInline={headInline}
 >
     <Fragment set:html={bodyHtml} />
 </Base>
