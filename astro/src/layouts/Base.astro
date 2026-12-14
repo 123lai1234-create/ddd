@@ -231,12 +231,16 @@ const personSchema = {
     {pageScripts.includes('/scripts/index-charts.js') && (
         <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" defer></script>
     )}
-    {/* pageScripts 全部自動附 build stamp。沒有這段的話，/scripts/*.js 沒有
-        cache buster，瀏覽器與 CDN 會長期 serve 舊檔 —— 改完 JS 部署上去，
-        回訪的使用者還是看到舊行為（2026-10-21 diving 海況不見就是這個）。
-        已自帶 ?v= 的（music.astro 手動 bump 版）用 & 接在後面，兩者都保留。 */}
+    {/* pageScripts 自動附 build stamp 的規則（2026-12-14 優化 #7 修訂）：
+        - 未自帶 ?v= 的：一律附 ?v=BUILD_STAMP。沒有這段的話，/scripts/*.js
+          沒有 cache buster，瀏覽器與 CDN 會長期 serve 舊檔 —— 改完 JS 部署
+          上去，回訪的使用者還是看到舊行為（2026-10-21 diving 海況不見就是
+          這個）。全站多數頁面的 pageScripts 仍靠這層當唯一 buster，不可移除。
+        - 已自帶手動 ?v= 的（目前只有 music.astro，改 JS 後照 AGENTS.md 慣例
+          手動 bump）：不再疊加 &v=BUILD_STAMP，讓手動 buster 單獨生效，
+          避免每次部署就把音樂頁腳本快取全部洗掉。 */}
     {pageScripts.map((src) => (
-        <script src={`${src}${src.includes('?') ? '&' : '?'}v=${BUILD_STAMP}`}></script>
+        <script src={src.includes('?') ? src : `${src}?v=${BUILD_STAMP}`}></script>
     ))}
     {/* <Analytics /> */}
 
