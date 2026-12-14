@@ -279,7 +279,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             <h2 class="chibi-styles-title">🧒 元嬰不說 · 小男孩十種風格</h2>
             <p class="chibi-styles-sub">同一個角色、同一套藍 polo 與托腮姿勢，換上十種視覺風格。點下方按鈕即時切換。</p>
             <div class="chibi-styles-stage">
-                <img id="chibiStyleImg" src="/img/chibi-styles/style-01.webp" alt="元嬰不說小男孩・原始Q版（主風格）" width="296" height="402" />
+                <img id="chibiStyleImg" src="/img/chibi-styles/style-01.webp" alt="元嬰不說小男孩・原始Q版（主風格）" width="296" height="402" loading="lazy" decoding="async" />
             </div>
             <div class="chibi-style-switcher" role="group" aria-label="選擇小男孩風格">
                 <button type="button" class="chibi-style-btn" data-img="/img/chibi-styles/style-01.webp" data-name="原始Q版（主風格）" data-note="清晰線條、可愛表情、品牌主視覺" aria-pressed="true">① 原始Q版</button>
@@ -303,7 +303,19 @@ const STAT_PIG_SIZE = '0.3 MB';
         var note = document.getElementById('chibiStyleNote');
         var btns = Array.prototype.slice.call(document.querySelectorAll('.chibi-style-btn'));
         if (!img || !btns.length) return;
-        btns.forEach(function (b) { var p = new Image(); p.src = b.dataset.img; });
+        var warmed = false;
+        function warm() {
+            if (warmed) return; warmed = true;
+            btns.forEach(function (b) { var p = new Image(); p.src = b.dataset.img; });
+        }
+        var stage = document.querySelector('.chibi-styles');
+        if ('IntersectionObserver' in window && stage) {
+            var io = new IntersectionObserver(function (es) {
+                if (es.some(function (e) { return e.isIntersecting; })) { warm(); io.disconnect(); }
+            }, { rootMargin: '400px' });
+            io.observe(stage);
+        } else if ('requestIdleCallback' in window) { requestIdleCallback(warm); }
+        else { window.addEventListener('load', warm); }
         btns.forEach(function (b) {
             b.addEventListener('click', function () {
                 btns.forEach(function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
