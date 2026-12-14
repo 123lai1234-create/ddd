@@ -31,6 +31,7 @@
         "等天亮 (優化版)__未知藝術家": "Z_wunm2MNhE",
         "不死的腳_熱血搖滾__未知藝術家": "Yn-U8aPaeMg",
         "老家的巷子__未知藝術家": "UklF3mxZTGE",
+        "再站起來__未知藝術家": "SrBgZNk0INA",
     };
 
     let mvMode = localStorage.getItem(LS_MODE_KEY) === "1";
