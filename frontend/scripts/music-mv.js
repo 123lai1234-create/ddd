@@ -249,7 +249,8 @@
         setupToggle();
         setupTrackObserver();
         hookAudioSync();
-        ensureYTApi();
+        // YT IFrame API 懶載入：init 不再無條件載入；
+        // 改由 tryRenderIframe() 在 MV 模式開啟且曲目有綁定時才呼叫 ensureYTApi()。
         if (mvMode) {
             activeTrackKey = getCurrentTrackKey();
             tryRenderIframe();
