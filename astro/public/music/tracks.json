@@ -13,6 +13,7 @@
       "cover": "🎵",
       "favorite": false,
       "lyricsUrl": "/music/01_兄弟本色.lrc",
+      "mvVideoId": "rbq70OUqra0",
       "lyricsTimed": [
         {
           "time": 0.0,
@@ -138,6 +139,7 @@
       "cover": "🎵",
       "favorite": false,
       "lyricsUrl": "/music/不服輸(優化版).lrc",
+      "mvVideoId": "QoktDsbm4yk",
       "lyricsTimed": [
         {
           "time": 0.0,
@@ -258,7 +260,6 @@
       "url": "https://cdn.jsdelivr.net/gh/123lai1234-create/ddd@123lai1234-create/astro/public/music/03_不服輸.mp3",
       "cover": "🎵",
       "lyricsUrl": "/music/03_不服輸.lrc",
-      "mvVideoId": "vAIZv1NSAHY",
       "favorite": false,
       "lyricsTimed": [
         {
@@ -2548,6 +2549,7 @@
       "cover": "🎵",
       "favorite": false,
       "lyricsUrl": "/music/等天亮(優化版).lrc",
+      "mvVideoId": "Z_wunm2MNhE",
       "lyricsTimed": [
         {
           "time": 0.0,
