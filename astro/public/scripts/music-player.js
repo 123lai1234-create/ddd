@@ -271,9 +271,9 @@
             updateStats();
             // 重新接上上一回上傳、保存在 IndexedDB 的音檔（blob -> objectURL）
             restoreLocalAudio();
-            // 預載所有 LRC：延遲 8 秒讓用戶完全看完頁面再背景跑
-            // 避免與用戶操作時的 rAF + 音訊播放競爭 CPU/網路
-            setTimeout(preloadAllLyrics, 8000);
+            // 只預載「下一首」的 LRC：延遲 8 秒等頁面穩定後再背景跑，
+            // 不再全量預載（省流量、避免與用戶操作時的 rAF + 音訊播放競爭網路）
+            setTimeout(preloadNextLyric, 8000);
         });
         loadStatsFromStorage();
 
@@ -306,25 +306,17 @@
         _rafId = requestAnimationFrame(tick);
     }
 
-    // 預載所有 LRC（背景 fetch + parse）
-    async function preloadAllLyrics() {
-        const tracks = [];
-        for (let i = 0; i < state.playlist.length; i++) {
-            const t = state.playlist[i];
-            if (t && t.lyricsUrl && !t.lyricsTimed && !t.lyrics) {
-                tracks.push(t);
-            }
-        }
-        if (tracks.length === 0) return;
-        // 平行但節流（一次 2 個，避免太多同時請求拖慢網路）
-        const CONCURRENCY = 2;
-        let successCount = 0;
-        for (let i = 0; i < tracks.length; i += CONCURRENCY) {
-            const batch = tracks.slice(i, i + CONCURRENCY);
-            const results = await Promise.all(batch.map(t => preloadLyric(t)));
-            successCount += results.filter(Boolean).length;
-        }
-        console.log(`[music] preloaded ${successCount}/${tracks.length} LRC files`);
+    // 只預載「下一首」的 LRC（背景 fetch + parse）
+    // 下一首跟 nextTrack() 的順序邏輯一致：清單順序的下一曲，尾端繞回第一首；
+    // 隨機模式無法預知下一曲，同樣預載順序下一首。
+    // 尚未選曲（currentIndex = -1）時預載第一首。
+    async function preloadNextLyric() {
+        if (!state.playlist || state.playlist.length === 0) return;
+        const nextIndex = (state.currentIndex + 1) % state.playlist.length;
+        const track = state.playlist[nextIndex];
+        if (!track || !track.lyricsUrl || track.lyricsTimed || track.lyrics) return;
+        const ok = await preloadLyric(track);
+        console.log(`[music] preloaded next LRC (${nextIndex}): ${ok ? "ok" : "failed"}`);
     }
 
     // 讀 response 並強制用 UTF-8 解碼（避開 application/octet-stream 預設 Latin-1）
@@ -336,8 +328,8 @@
     async function preloadLyric(track) {
         if (!track.lyricsUrl) return false;
         try {
-            // 用 cache: 'reload' 確保不走 cache（避免舊 404 殘留）
-            const r = await fetch(track.lyricsUrl, { cache: "reload" });
+            // 與點歌路徑一致用 force-cache，不再以 reload 繞過快取重抓
+            const r = await fetch(track.lyricsUrl, { cache: "force-cache" });
             if (!r.ok) return false;
             const text = await readResponseAsUtf8(r);
             if (isLrcFormat(text)) {
