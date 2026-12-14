@@ -272,8 +272,54 @@ const STAT_PIG_SIZE = '0.2 MB';
                 轉 GLB 時用 Draco 壓縮。
             </p>
         </div>
+
+        <!-- 元嬰不說・小男孩十種風格：同一角色、同一托腮姿勢，十種視覺風格切換 -->
+        <section class="chibi-styles" aria-label="元嬰不說小男孩十種風格">
+            <h2 class="chibi-styles-title">🧒 元嬰不說 · 小男孩十種風格</h2>
+            <p class="chibi-styles-sub">同一個角色、同一套藍 polo 與托腮姿勢，換上十種視覺風格。點下方按鈕即時切換。</p>
+            <div class="chibi-styles-stage">
+                <img id="chibiStyleImg" src="/img/chibi-styles/style-01.webp" alt="元嬰不說小男孩・原始Q版（主風格）" width="296" height="402" />
+            </div>
+            <div class="chibi-style-switcher" role="group" aria-label="選擇小男孩風格">
+                <button type="button" class="chibi-style-btn" data-img="/img/chibi-styles/style-01.webp" data-name="原始Q版（主風格）" data-note="清晰線條、可愛表情、品牌主視覺" aria-pressed="true">① 原始Q版</button>
+                <button type="button" class="chibi-style-btn" data-img="/img/chibi-styles/style-02.webp" data-name="3D卡通（Pixar風）" data-note="立體建模、柔和光影、角色生動" aria-pressed="false">② 3D卡通</button>
+                <button type="button" class="chibi-style-btn" data-img="/img/chibi-styles/style-03.webp" data-name="手繪水彩風" data-note="水彩筆觸、溫潤色彩、文藝感" aria-pressed="false">③ 手繪水彩</button>
+                <button type="button" class="chibi-style-btn" data-img="/img/chibi-styles/style-04.webp" data-name="日系動漫風" data-note="日系動畫、乾淨線條、情感豐富" aria-pressed="false">④ 日系動漫</button>
+                <button type="button" class="chibi-style-btn" data-img="/img/chibi-styles/style-05.webp" data-name="黏土手作風" data-note="手作黏土質感、溫暖療癒" aria-pressed="false">⑤ 黏土手作</button>
+                <button type="button" class="chibi-style-btn" data-img="/img/chibi-styles/style-06.webp" data-name="像素風（Pixel Art）" data-note="8-bit 像素、經典遊戲風、輕量可愛" aria-pressed="false">⑥ 像素風</button>
+                <button type="button" class="chibi-style-btn" data-img="/img/chibi-styles/style-07.webp" data-name="手繪線稿風" data-note="鉛筆手繪、質樸線條、創作草稿感" aria-pressed="false">⑦ 手繪線稿</button>
+                <button type="button" class="chibi-style-btn" data-img="/img/chibi-styles/style-08.webp" data-name="賽璐璐美式卡通風" data-note="美式卡通、鮮明線條、活潑張力" aria-pressed="false">⑧ 賽璐璐美式</button>
+                <button type="button" class="chibi-style-btn" data-img="/img/chibi-styles/style-09.webp" data-name="3D擬真風（寫實Q）" data-note="擬真材質、細緻皮膚、電影感" aria-pressed="false">⑨ 3D擬真</button>
+                <button type="button" class="chibi-style-btn" data-img="/img/chibi-styles/style-10.webp" data-name="國風水墨風" data-note="水墨筆觸、留白意境、東方風格" aria-pressed="false">⑩ 國風水墨</button>
+            </div>
+            <p class="style-note" id="chibiStyleNote">原始Q版（主風格）・清晰線條、可愛表情、品牌主視覺</p>
+        </section>
     </div>
 
+    <script is:inline>
+    (function () {
+        var img = document.getElementById('chibiStyleImg');
+        var note = document.getElementById('chibiStyleNote');
+        var btns = Array.prototype.slice.call(document.querySelectorAll('.chibi-style-btn'));
+        if (!img || !btns.length) return;
+        btns.forEach(function (b) { var p = new Image(); p.src = b.dataset.img; });
+        btns.forEach(function (b) {
+            b.addEventListener('click', function () {
+                btns.forEach(function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+                img.style.opacity = '0';
+                var next = new Image();
+                next.onload = function () {
+                    img.src = b.dataset.img;
+                    img.alt = '元嬰不說小男孩・' + b.dataset.name;
+                    img.style.opacity = '1';
+                };
+                next.onerror = function () { img.style.opacity = '1'; };
+                next.src = b.dataset.img;
+                if (note) note.textContent = b.dataset.name + '・' + b.dataset.note;
+            });
+        });
+    })();
+    </script>
     <script is:inline src="/scripts/mascot-motions.js"></script>
     <script is:inline>
     (function () {
@@ -992,5 +1038,71 @@ const STAT_PIG_SIZE = '0.2 MB';
 
     .mascot-3d-loading {
         z-index: 6;
+    }
+
+    /* —— 元嬰不說・小男孩十種風格 —— */
+    .chibi-styles {
+        margin-top: 2.5rem;
+        padding-top: 1.5rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .chibi-styles-title {
+        font-size: 1.35rem;
+        margin: 0 0 0.4rem;
+    }
+
+    .chibi-styles-sub {
+        margin: 0 0 1rem;
+        font-size: 0.92rem;
+        color: var(--muted, #8b949e);
+    }
+
+    .chibi-styles-stage {
+        display: flex;
+        justify-content: center;
+    }
+
+    .chibi-styles-stage img {
+        width: min(340px, 86vw);
+        height: auto;
+        border-radius: 18px;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+        transition: opacity 0.18s ease;
+    }
+
+    .chibi-style-switcher {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.6rem;
+        margin: 1rem 0 0;
+    }
+
+    .chibi-style-btn {
+        padding: 0.5rem 0.9rem;
+        font-size: 0.88rem;
+        font-weight: 700;
+        color: var(--text, #e9f0ec);
+        background: rgba(88, 215, 255, 0.06);
+        border: 1.5px solid rgba(88, 215, 255, 0.35);
+        border-radius: 999px;
+        cursor: pointer;
+        transition: background 0.15s, border-color 0.15s, transform 0.15s;
+    }
+
+    .chibi-style-btn:hover {
+        transform: translateY(-2px);
+        border-color: rgba(88, 215, 255, 0.8);
+    }
+
+    .chibi-style-btn[aria-pressed="true"] {
+        color: #0b2231;
+        background: #58d7ff;
+        border-color: #0b2231;
+    }
+
+    .chibi-styles .style-note {
+        text-align: center;
     }
 </style>
