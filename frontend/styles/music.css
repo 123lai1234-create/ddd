@@ -1375,6 +1375,17 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC"
     .ck-lyrics-actions { width: 100%; justify-content: flex-start; }
     /* 手機版搜尋浮鈕改到左下角：右下角會蓋住卡片右側的偏移按鈕（音準偏移等） */
     body[data-page="music"] #pf-btn { left: 16px !important; right: auto !important; bottom: 16px !important; width: 48px !important; height: 48px !important; }
+    /* 觸控目標放大：主播放 44px、控制鈕 40px（原 36/30px 太小難按）；
+       清單收藏/刪除鈕原本無尺寸規則，給 36px 透明點擊區，圖示大小不變 */
+    .ck-play-btn { width: 44px; height: 44px; font-size: 16px; }
+    .ck-ctrl-btn { width: 40px; height: 40px; font-size: 15px; }
+    .ck-icon-btn { min-height: 36px; padding: 8px 10px; }
+    .playlist-item-actions { display: inline-flex; gap: 2px; }
+    .playlist-item-action {
+        min-width: 36px; min-height: 36px;
+        display: inline-flex; align-items: center; justify-content: center;
+        background: transparent; border: none; padding: 6px; cursor: pointer;
+    }
 }
 
 /* Music views share the same player, lyrics and mixer controls. */
