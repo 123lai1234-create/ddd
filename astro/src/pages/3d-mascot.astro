@@ -103,7 +103,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             <button type="button" class="char-btn" data-id="pangpang" data-src="/models/character-pangpang.glb" data-orbit="20deg 82deg 5.2m" data-target="0m 1.05m 0m" data-tris="77.4 K" data-mats="6" data-size="0.2 MB" data-engine="Blender 程序化" data-title="胖胖星人 · 原創扁圓版" aria-pressed="false">胖胖星人</button>
         </div>
 
-        <!-- 風格切換：十種動畫風格即時套在同一隻角色上（濾鏡／取樣／舞台，不改模型本體） -->
+        <!-- 風格切換：十三種動畫風格即時套在同一隻角色上（濾鏡／取樣／舞台，不改模型本體） -->
         <div class="style-switcher" role="group" aria-label="選擇動畫風格">
             <span class="style-switcher-label">🎨 風格</span>
             <button type="button" class="style-btn" data-style="original" aria-pressed="true">原版</button>
@@ -117,6 +117,9 @@ const STAT_PIG_SIZE = '0.3 MB';
             <button type="button" class="style-btn" data-style="pixel" aria-pressed="false">👾 16-bit 像素</button>
             <button type="button" class="style-btn" data-style="cardboard" aria-pressed="false">📦 紙板剪紙</button>
             <button type="button" class="style-btn" data-style="lowpoly" aria-pressed="false">🔺 90s 低多邊形</button>
+            <button type="button" class="style-btn" data-style="felt" aria-pressed="false">🧶 毛氈</button>
+            <button type="button" class="style-btn" data-style="watercolor" aria-pressed="false">🎨 水彩</button>
+            <button type="button" class="style-btn" data-style="anime" aria-pressed="false">✨ 動畫風</button>
         </div>
         <p class="style-note" id="styleNote">原本的 3D 渲染。</p>
         <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -127,6 +130,29 @@ const STAT_PIG_SIZE = '0.3 MB';
                         <feFuncG type="discrete" tableValues="0 0.25 0.5 0.75 1" />
                         <feFuncB type="discrete" tableValues="0 0.25 0.5 0.75 1" />
                     </feComponentTransfer>
+                </filter>
+                <filter id="styleFelt" x="-10%" y="-10%" width="120%" height="120%">
+                    <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="3" result="fuzz" />
+                    <feDisplacementMap in="SourceGraphic" in2="fuzz" scale="3" xChannelSelector="R" yChannelSelector="G" result="disp" />
+                    <feGaussianBlur in="disp" stdDeviation="0.55" />
+                </filter>
+                <filter id="styleWatercolor" x="-10%" y="-10%" width="120%" height="120%">
+                    <feTurbulence type="fractalNoise" baseFrequency="0.012 0.02" numOctaves="2" seed="7" result="warp" />
+                    <feDisplacementMap in="SourceGraphic" in2="warp" scale="7" xChannelSelector="R" yChannelSelector="G" />
+                </filter>
+                <filter id="styleCel" x="-10%" y="-10%" width="120%" height="120%">
+                    <feComponentTransfer result="cel">
+                        <feFuncR type="discrete" tableValues="0 0.33 0.66 1" />
+                        <feFuncG type="discrete" tableValues="0 0.33 0.66 1" />
+                        <feFuncB type="discrete" tableValues="0 0.33 0.66 1" />
+                    </feComponentTransfer>
+                    <feMorphology in="cel" operator="dilate" radius="2" result="fat" />
+                    <feFlood flood-color="#20140e" result="inkcolor" />
+                    <feComposite in="inkcolor" in2="fat" operator="in" result="outline" />
+                    <feMerge>
+                        <feMergeNode in="outline" />
+                        <feMergeNode in="cel" />
+                    </feMerge>
                 </filter>
             </defs>
         </svg>
@@ -588,6 +614,9 @@ const STAT_PIG_SIZE = '0.3 MB';
             pixel:    { filter: 'saturate(1.22) contrast(1.06)', pixel: 168, note: '16-bit 像素：低解析取樣再放大，家用主機時代的顆粒感。' },
             cardboard:{ filter: 'sepia(0.45) saturate(0.72) contrast(0.97) brightness(1.06)', stage: 'kraft', note: '紙板剪紙：牛皮紙色調，舞台也換成紙板色。' },
             lowpoly:  { filter: 'url(#stylePosterize) saturate(1.32) contrast(1.12)', pixel: 260, note: '90s 低多邊形：色階壓平＋輕像素的硬派色塊感（模型面數不變，是渲染近似）。' },
+            felt:     { filter: 'url(#styleFelt) saturate(1.06) contrast(0.95) brightness(1.05)', grain: true, note: '毛氈：邊緣以亂流位移＋柔化做出氈布的毛邊感，再覆一層噪點近似纖維顆粒（渲染近似，模型本體不變）。' },
+            watercolor:{ filter: 'url(#styleWatercolor) saturate(1.12) contrast(0.94) brightness(1.06)', grain: true, stage: 'washi', note: '水彩：邊緣以亂流位移暈開成滲色感，舞台換成米白紙色＋紙紋噪點（部分瀏覽器不支援 SVG 濾鏡時效果較弱）。' },
+            anime:    { filter: 'url(#styleCel) saturate(1.45) contrast(1.1) brightness(1.02)', note: '動畫風：色階壓成賽璐璐色塊＋高飽和，並以膨脹遮罩描深色輪廓邊（部分瀏覽器不支援 SVG 濾鏡時只剩色彩效果）。' },
         };
 
         let pixRaf = null;
@@ -1047,6 +1076,22 @@ const STAT_PIG_SIZE = '0.3 MB';
             radial-gradient(120% 90% at 50% 16%, rgba(255, 220, 160, 0.18), transparent 62%),
             linear-gradient(180deg, #7d5c36 0%, #52401f 100%);
         border-color: rgba(255, 220, 160, 0.28);
+    }
+
+    /* 水彩：米白紙舞台 */
+    .mascot-3d-stage[data-style="washi"] {
+        background:
+            radial-gradient(120% 90% at 50% 16%, #fffef9, transparent 62%),
+            linear-gradient(180deg, #faf5ea 0%, #eee4cd 100%);
+        border-color: rgba(120, 100, 60, 0.25);
+    }
+
+    .mascot-3d-stage[data-style="washi"] .mascot-3d-loading {
+        color: #6b5f45;
+    }
+
+    .mascot-3d-stage[data-style="washi"] .mascot-3d-floor {
+        opacity: 0.35;
     }
 
     .mascot-3d-loading {
