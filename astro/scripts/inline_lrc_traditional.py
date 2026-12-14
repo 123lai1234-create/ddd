@@ -1,9 +1,17 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Inline all .lrc files referenced by tracks.json into each track's lyricsTimed field.
-Convert lyric text from simplified -> traditional (Taiwan) via OpenCC s2twp.
-Source .lrc files are NOT modified — conversion happens at inline time only.
+Ensure tracks.json carries NO inline lyricsTimed field.
+
+History: this script used to inline every .lrc into tracks.json as
+lyricsTimed (with OpenCC s2twp conversion at inline time). Since
+2026-12-14 (音樂頁優化 #9 第二步) lyrics load on demand instead: the
+player fetches the track's lyricsUrl (.lrc files are deployed — see
+vercel-build.mjs EXCLUDE) and parseLrc()s it at runtime, so the inline
+copy is dead weight (~57KB). This script now does the opposite of its
+name: it strips any lyricsTimed field and keeps tracks.json compact.
+The filename is kept for continuity; nothing else references it.
+
 Idempotent: safe to re-run.
 
 Usage:
@@ -13,47 +21,13 @@ Usage:
 import argparse
 import io
 import json
-import re
 import sys
 from pathlib import Path
-
-try:
-    from opencc import OpenCC
-    cc = OpenCC("s2twp")
-except ImportError:
-    print("[inline] FATAL: opencc-python-reimplemented required. pip install opencc-python-reimplemented",
-          file=sys.stderr)
-    sys.exit(2)
 
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
 
 PUBLIC_MUSIC = Path(__file__).resolve().parent.parent / "public" / "music"
 TRACKS_JSON = PUBLIC_MUSIC / "tracks.json"
-
-TIME_RE = re.compile(r"\[(\d{1,2}):(\d{1,2})(?:\.(\d{1,3}))?\]")
-META_RE = re.compile(r"^\[(ti|ar|al|length|by|offset|re|ve):", re.I)
-
-
-def parse_lrc_traditional(text):
-    """Parse LRC, convert lyric text to traditional via OpenCC s2twp."""
-    out = []
-    for raw in text.splitlines():
-        line = raw.strip()
-        if not line or META_RE.match(line):
-            continue
-        times = []
-        for m in TIME_RE.finditer(line):
-            mn = int(m.group(1)); sc = int(m.group(2))
-            ms = m.group(3); ms_v = int(ms.ljust(3, "0")[:3]) if ms else 0
-            times.append(mn * 60 + sc + ms_v / 1000.0)
-        if not times:
-            continue
-        lyric = TIME_RE.sub("", line).strip()
-        lyric_trad = cc.convert(lyric)
-        for t in times:
-            out.append({"time": round(t, 3), "text": lyric_trad})
-    out.sort(key=lambda x: x["time"])
-    return out
 
 
 def main():
@@ -62,41 +36,23 @@ def main():
     args = p.parse_args()
 
     if not TRACKS_JSON.exists():
-        print(f"[inline] FATAL: {TRACKS_JSON} not found", file=sys.stderr)
+        print(f"[strip] FATAL: {TRACKS_JSON} not found", file=sys.stderr)
         return 2
 
     data = json.loads(TRACKS_JSON.read_text(encoding="utf-8"))
     tracks = data["tracks"]
-    matched = 0
-    missing = []
 
+    stripped = 0
     for tr in tracks:
-        url = tr.get("lyricsUrl")
-        if not url:
-            continue
-        fname = url.rsplit("/", 1)[-1]
-        p_lrc = PUBLIC_MUSIC / fname
-        if not p_lrc.exists():
-            missing.append(fname)
-            continue
-        raw = p_lrc.read_text(encoding="utf-8")
-        timed = parse_lrc_traditional(raw)
-        if not timed:
-            missing.append(fname + " (parse-empty)")
-            continue
-        tr["lyricsTimed"] = timed
-        matched += 1
+        if "lyricsTimed" in tr:
+            del tr["lyricsTimed"]
+            stripped += 1
 
-    final = sum(1 for t in tracks if t.get("lyricsTimed"))
-    print(f"[inline] inlined {matched} tracks (with s2twp traditional conversion)")
-    if missing:
-        print(f"[inline] missing/empty {len(missing)}:")
-        for m in missing:
-            print(f"        - {m}")
-    print(f"[inline] final tracks with lyricsTimed: {final}/{len(tracks)}")
+    print(f"[strip] removed lyricsTimed from {stripped} track(s)")
+    print(f"[strip] tracks total: {len(tracks)}")
 
     if args.check:
-        print(f"[inline] --check: not writing")
+        print("[strip] --check: not writing")
         return 0
 
     # Compact separators (no indent): tracks.json is fetched+parsed by the player
@@ -104,7 +60,7 @@ def main():
     out_text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     TRACKS_JSON.write_text(out_text, encoding="utf-8")
     new_size = TRACKS_JSON.stat().st_size
-    print(f"[inline] {TRACKS_JSON} -> {new_size} bytes")
+    print(f"[strip] {TRACKS_JSON} -> {new_size} bytes")
     return 0
 
 
