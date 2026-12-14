@@ -14,6 +14,12 @@ name: Intraday quote ingestion
 # UTC 05:35。GitHub cron 以 UTC 計，週一至五 UTC 與台北同為週一至五。
 # 注意：長駐循環在真實交易時段的行為要等 2026-12-14（一）開盤後才能
 # 線上驗證；週末手動觸發只驗證 no-op 路徑。
+#
+# 2026-12-14 實測：三個 schedule 啟動點當天仍全滅（零 run），改由
+# keep-warm.yml 的 watchdog 外部觸發為主：keep-warm 在交易時窗內發現
+# last_run 過期就 workflow_dispatch 本 workflow 並帶 resident=1，
+# 行為與 schedule 啟動相同（長駐循環到 13:35）。本 workflow 的
+# schedule 自此降為備援；手動 dispatch 不帶 resident 時仍只跑一輪。
 
 on:
   schedule:
@@ -21,6 +27,11 @@ on:
     - cron: '0 2 * * 1-5'  # 台北 10:00 啟動，備援（主班沒投遞/中途死掉時補上）
     - cron: '0 4 * * 1-5'  # 台北 12:00 啟動，備援
   workflow_dispatch:
+    inputs:
+      resident:
+        description: '1 = 長駐循環到台北 13:35（keep-warm 外部觸發用）；留空 = 只跑一輪'
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -40,7 +51,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Sync every 15 min until Taipei 13:35 (manual dispatch = one round)
         env:
-          MANUAL: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
+          # workflow_dispatch 帶 resident=1（keep-warm 外部觸發）時視同
+          # schedule 啟動：長駐循環；不帶才是手動一輪模式。
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' && inputs.resident != '1' && '1' || '' }}
         run: |
           set -u
           # 視窗結束保護：UTC 05:35（= 台北 13:35）。啟動時已過就直接結束。

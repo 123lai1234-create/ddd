@@ -28,6 +28,17 @@ name: Keep-warm — fly.dev + Render catchall + LINE bot
 #     ≈ 10h/天 ≈ 300 instance-hours/月。它與 catchall 不同 workspace
 #     （2026-12-13 經 Render API 查實），同 workspace 的 chat-bot 大多
 #     在睡，不會互搶額度。
+#
+# intraday 外部觸發 watchdog（2026-12-14 新增）：
+#   intraday-quotes.yml 改成長駐循環後，2026-12-14（一）實測三個 schedule
+#   啟動點仍被 GitHub 餓死、整天零 run，資料凍結在 12-10。長駐循環只
+#   解決「啟動後」的同步，「啟動」本身不能再單靠 schedule。所以由本
+#   workflow 順帶當觸發器：台北週一至五 08:50–13:40 內，每輪迭代檢查
+#   intraday status 的 last_run，若超過 20 分鐘未更新且沒有 intraday
+#   run 在跑，就 workflow_dispatch 它（resident=1，長駐到 13:35）。
+#   intraday 自己的 schedule 保留當備援。上限要講清楚：若某天連
+#   keep-warm 的每日型排程都沒投遞到，intraday 仍會斷——但每日型排程
+#   的實測投遞率遠高於交易時段的高頻/定時排程，這是目前最可靠的組合。
 
 on:
   schedule:
@@ -43,6 +54,7 @@ on:
 
 permissions:
   contents: read
+  actions: write # intraday watchdog 需要 workflow_dispatch 其他 workflow
 
 jobs:
   keepwarm:
@@ -53,6 +65,7 @@ jobs:
       - name: Ping fly.dev + Render catchall (+ LINE bot 09–19) every 10 min
         env:
           LOOP_MINUTES: ${{ inputs.loop_minutes }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -u
           mins="${LOOP_MINUTES:-340}"
@@ -68,6 +81,7 @@ jobs:
             deadline=$cap
           fi
           echo "keep-warm start $(date -u '+%F %T UTC'), loop=${mins}min, deadline $(date -u -d "@$deadline" '+%F %T UTC')"
+          last_dispatch=0
           while : ; do
             for u in "https://donttalk-api.fly.dev/healthz" "https://donttalk-catchall.onrender.com/api/healthz"; do
               code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 90 "$u" || echo 000)
@@ -78,6 +92,37 @@ jobs:
             if [ "$tp" -ge 900 ] && [ "$tp" -lt 1905 ]; then
               code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 90 "https://line-bot-api-sxhz.onrender.com/api/healthz" || echo 000)
               echo "$(date -u '+%T UTC') https://line-bot-api-sxhz.onrender.com/api/healthz -> HTTP $code"
+            fi
+            # --- intraday 外部觸發 watchdog（見檔頭說明）---
+            # 台北週一至五 08:50–13:40 內才檢查；dispatch 間隔至少 20 分鐘；
+            # 任何失敗都只記 log，|| true 保證不讓保溫主循環掛掉。
+            tp_hm=$(TZ=Asia/Taipei date +%H%M)
+            tp_dow=$(TZ=Asia/Taipei date +%u)
+            if [ "$tp_dow" -le 5 ] && [ "$tp_hm" -ge 850 ] && [ "$tp_hm" -le 1340 ]; then
+              now_s=$(date +%s)
+              if [ $(( now_s - last_dispatch )) -ge 1200 ]; then
+                status_json=$(curl -s --max-time 60 "https://donttalk.vercel.app/api/intraday_scan/status" || echo '')
+                last_run=$(printf '%s' "$status_json" | sed -n 's/.*"last_run":"\([^"]*\)".*/\1/p')
+                stale=1
+                if [ -n "$last_run" ]; then
+                  lr_s=$(date -u -d "$last_run" +%s 2>/dev/null || echo 0)
+                  if [ "$lr_s" -gt 0 ] && [ $(( now_s - lr_s )) -le 1200 ]; then stale=0; fi
+                fi
+                if [ "$stale" -eq 1 ]; then
+                  active=$(gh run list --workflow intraday-quotes.yml --limit 5 --json status --jq '[.[] | select(.status=="in_progress" or .status=="queued" or .status=="pending" or .status=="waiting")] | length' 2>/dev/null || echo '?')
+                  if [ "$active" = "0" ]; then
+                    echo "$(date -u '+%T UTC') intraday watchdog: last_run='${last_run:-unknown}' stale >20min, dispatching intraday-quotes (resident=1)"
+                    if gh workflow run intraday-quotes.yml --ref main -f resident=1; then
+                      last_dispatch=$now_s
+                      echo "$(date -u '+%T UTC') intraday watchdog: dispatch ok"
+                    else
+                      echo "$(date -u '+%T UTC') intraday watchdog: dispatch FAILED (ignored)"
+                    fi
+                  else
+                    echo "$(date -u '+%T UTC') intraday watchdog: last_run stale but active intraday runs=$active, skip dispatch"
+                  fi
+                fi
+              fi
             fi
             now=$(date +%s)
             if [ "$now" -ge "$deadline" ]; then break; fi
