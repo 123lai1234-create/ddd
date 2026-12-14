@@ -1369,7 +1369,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC"
     :root { --ck-gap: 8px; }
     .ck-card { padding: 10px 10px; }
     .ck-card-title { font-size: 13px; }
-    .ck-card-sub { font-size: 10px; }
+    .ck-card-sub { font-size: 12px; line-height: 1.3; }
     .ck-drawer { width: 100vw; }
     .ck-brand { font-size: 14px; }
     .ck-lyrics-actions { width: 100%; justify-content: flex-start; }
@@ -1385,6 +1385,21 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC"
         min-width: 36px; min-height: 36px;
         display: inline-flex; align-items: center; justify-content: center;
         background: transparent; border: none; padding: 6px; cursor: pointer;
+    }
+    /* 手機字體下限：桌面維持原尺寸，僅 ≤480px 拉下限——
+       原 9–10px 的標籤至少 11px、原 11px 的一般輔助文字至少 12px */
+    .ck-peak, .ck-knob-label, .ck-visualizer-idle::before,
+    .eq-band-val, .eq-band-freq, .playlist-artist, .mini-player-artist {
+        font-size: 11px;
+    }
+    .ck-brand-sub, .ck-version, .ck-tb-artist, .ck-time,
+    .ck-vol-label, .ck-vol-val, .ck-body-label, .ck-slider-label,
+    .ck-slider-val, .ck-segmented-mini, .ck-knob-val, .ck-select-mini,
+    .timbre-item .timbre-label > span:first-child,
+    .timbre-item .timbre-label > span.timbre-val,
+    .ck-track-artist, .ck-sleep-label, .sleep-btn, .ck-drawer-stats,
+    .input-group label, .ck-shortcuts-popover dt {
+        font-size: 12px;
     }
 }
 
