@@ -4,8 +4,9 @@
  * 與既有 karaoke 字幕、混音台共存。
  *
  * MV video ID 來源（依序）：
- *   1. track.mvVideoId（tracks.json 內每首可設）
- *   2. localStorage["music_mv_overrides"]（使用者手動設定）
+ *   1. localStorage["music_mv_overrides"]（使用者手動設定）
+ *   2. tracks.json 的 mvVideoId（播放器載入曲目時注入 window.__currentTrackMvVideoId）
+ *      —— MV 綁定的單一事實來源，綁定只改 tracks.json
  *
  * 與 audio 同步（best-effort）：
  *   audio.play  → YT.playVideo()
@@ -17,21 +18,6 @@
 
     const LS_MODE_KEY = "music_mv_mode";
     const LS_OVERRIDES_KEY = "music_mv_overrides";
-
-    // 預設綁定：track title → YouTube video ID
-    // 可在 tracks.json 內每首加 "mvVideoId" 欄位，但這層是 fallback 跟本地開發用
-    // （tracks.json 完整掃描的成本比直接維護這個 mapping 還高）
-    const MV_VIDEO_IDS = {
-        "不服輸__未知藝術家": "Gcv-m-j-aXs",
-        "不服輸 (優化版)__未知藝術家": "QoktDsbm4yk",
-        "兄弟本色__未知藝術家": "rbq70OUqra0",
-        "等天亮 (優化版)__未知藝術家": "Z_wunm2MNhE",
-        "不死的腳_熱血搖滾__未知藝術家": "Yn-U8aPaeMg",
-        "老家的巷子__未知藝術家": "UklF3mxZTGE",
-        "再站起來__未知藝術家": "SrBgZNk0INA",
-        "水泥森林__未知藝術家": "P6UttwEdu7M",
-        "趁現在__未知藝術家": "aI44HKeomMo",
-    };
 
     // ── State ───────────────────────────────────────────────────
     let mvMode = localStorage.getItem(LS_MODE_KEY) === "1";
@@ -80,9 +66,9 @@
         if (!container) return;
         const trackKey = activeTrackKey;
         if (!trackKey) { clearContainer(); return; }
-        // 優先序：localStorage override > 預設 mapping
+        // 優先序：localStorage override > tracks.json 的 mvVideoId
         const overrides = JSON.parse(localStorage.getItem(LS_OVERRIDES_KEY) || "{}");
-        const ytId = overrides[trackKey] || MV_VIDEO_IDS[trackKey] || window.__currentTrackMvVideoId || null;
+        const ytId = overrides[trackKey] || window.__currentTrackMvVideoId || null;
         if (!ytId) { clearContainer(); return; }
 
         container.hidden = false;
@@ -195,7 +181,7 @@
             // 有綁定才寫開／關；沒綁定就明講點按是去設定，避免看起來像按鈕壞了
             const key = getCurrentTrackKey();
             const overrides = JSON.parse(localStorage.getItem(LS_OVERRIDES_KEY) || "{}");
-            const bound = !!(key && (overrides[key] || MV_VIDEO_IDS[key] || window.__currentTrackMvVideoId));
+            const bound = !!(key && (overrides[key] || window.__currentTrackMvVideoId));
             btn.title = mvMode ? "MV 模式（開）" : (bound ? "MV 模式（關）" : "MV 模式（這首未綁定，點按設定）");
         };
         // 切歌時也要更新標題（綁定狀態跟著歌走）
@@ -208,8 +194,8 @@
                 return;
             }
             const overrides = JSON.parse(localStorage.getItem(LS_OVERRIDES_KEY) || "{}");
-            // 已綁定的 MV 優先序跟 tryRenderIframe 一致：手動設定 > 內建對照表 > tracks.json 欄位
-            const haveMv = !!(overrides[key] || MV_VIDEO_IDS[key] || window.__currentTrackMvVideoId);
+            // 已綁定的 MV 優先序跟 tryRenderIframe 一致：手動設定 > tracks.json 欄位
+            const haveMv = !!(overrides[key] || window.__currentTrackMvVideoId);
 
             if (mvMode) {
                 // 關閉
