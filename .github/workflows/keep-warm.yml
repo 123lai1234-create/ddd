@@ -66,6 +66,9 @@ jobs:
         env:
           LOOP_MINUTES: ${{ inputs.loop_minutes }}
           GH_TOKEN: ${{ github.token }}
+          # 本 workflow 沒有 checkout，gh 無法從 git remote 推斷 repo，
+          # 必須明給 GH_REPO，否則 watchdog 的 gh 查詢會失敗（2026-12-14 實測）。
+          GH_REPO: ${{ github.repository }}
         run: |
           set -u
           mins="${LOOP_MINUTES:-340}"
