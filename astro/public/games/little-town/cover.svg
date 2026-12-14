@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180">
+  <rect width="320" height="180" fill="#f3ead8"/>
+  <circle cx="272" cy="34" r="17" fill="#f2c14e" stroke="#4a3f30" stroke-width="2"/>
+  <path d="M0 128 Q 60 118 120 126 T 320 122 V180 H0 Z" fill="#a8c686" stroke="#4a3f30" stroke-width="2"/>
+  <path d="M0 152 Q 80 144 170 150 T 320 148 V180 H0 Z" fill="#7fb3c8" stroke="#4a3f30" stroke-width="2"/>
+  <g stroke="#4a3f30" stroke-width="2" stroke-linejoin="round">
+    <g>
+      <rect x="38" y="96" width="34" height="26" fill="#fdf6e3"/>
+      <path d="M33 97 L55 80 L77 97 Z" fill="#c96f4a"/>
+      <rect x="50" y="108" width="9" height="14" fill="#8a5a3b"/>
+    </g>
+    <g>
+      <rect x="92" y="88" width="30" height="34" fill="#fdf6e3"/>
+      <path d="M87 89 L107 70 L127 89 Z" fill="#7a9e7e"/>
+      <path d="M107 70 V58 M100 63 H114" stroke="#b03a2e" fill="none"/>
+      <path d="M101 108 a6 8 0 0 1 12 0 v14 h-12 Z" fill="#8a5a3b"/>
+    </g>
+    <g>
+      <rect x="140" y="72" width="22" height="50" fill="#e8ddc4"/>
+      <path d="M135 73 L151 58 L167 73 Z" fill="#5b7fa6"/>
+      <rect x="147" y="98" width="8" height="12" fill="#f2c14e"/>
+    </g>
+    <g>
+      <path d="M238 122 L246 78 H262 L270 122 Z" fill="#fdf6e3"/>
+      <path d="M241 100 H267 M244 84 H264" stroke="#c0392b" stroke-width="6"/>
+      <rect x="247" y="66" width="14" height="12" fill="#f2c14e"/>
+      <path d="M243 66 L254 56 L265 66 Z" fill="#c0392b"/>
+      <path d="M247 72 L214 62 M261 72 L292 60" stroke="#f2c14e" stroke-width="3" stroke-dasharray="4 3"/>
+    </g>
+    <g fill="none">
+      <path d="M196 158 q6 -5 12 0 q6 -5 12 0" stroke="#4a6d8c"/>
+      <path d="M52 166 q6 -5 12 0 q6 -5 12 0" stroke="#4a6d8c"/>
+    </g>
+    <g>
+      <path d="M176 138 h26 l-5 8 h-16 Z" fill="#c96f4a"/>
+      <path d="M189 138 v-12 M189 126 l10 6 h-10" fill="#fdf6e3"/>
+    </g>
+  </g>
+  <text x="160" y="34" text-anchor="middle" font-family="'Noto Serif TC', serif" font-size="26" font-weight="700" fill="#4a3f30" letter-spacing="6">不說小鎮</text>
+</svg>

@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>不說小鎮</title>
+<style>
+  :root{
+    --ink:#4a3423;
+    --paper:#f4ead3;
+    --paper2:#efe2c4;
+    --accent:#c8553d;
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ height:100%; }
+  body{
+    margin:0;
+    background:var(--paper2);
+    color:var(--ink);
+    font-family:"PingFang TC","PingFang SC","Microsoft JhengHei","Noto Sans TC",sans-serif;
+    display:flex; flex-direction:column;
+    overflow:hidden;
+  }
+  header{
+    padding:10px 14px 6px;
+    display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;
+  }
+  header h1{
+    margin:0; font-size:26px; letter-spacing:2px;
+    font-family:"Comic Sans MS","Chalkboard SE","PingFang TC","Microsoft JhengHei",sans-serif;
+  }
+  header .sub{ font-size:13px; opacity:.75; }
+  header .stats{ margin-left:auto; font-size:13px; opacity:.85; }
+  .controls{
+    padding:4px 14px 10px;
+    display:flex; gap:8px; flex-wrap:wrap; align-items:center;
+  }
+  button{
+    font:inherit; font-size:14px; color:var(--ink);
+    background:#fffaf0;
+    border:2px solid var(--ink);
+    border-radius:255px 15px 225px 15px/15px 225px 15px 255px;
+    padding:6px 14px; cursor:pointer;
+    box-shadow:1px 2px 0 rgba(74,52,35,.35);
+    transition:transform .08s ease, background .15s ease;
+  }
+  button:hover{ background:#ffeec9; }
+  button:active{ transform:translateY(2px) rotate(-.4deg); box-shadow:0 0 0 rgba(0,0,0,0); }
+  #stageWrap{
+    flex:1; min-height:0; margin:0 10px;
+    border:2.5px solid var(--ink);
+    border-radius:18px 4px 20px 6px/6px 20px 4px 18px;
+    overflow:hidden; position:relative;
+    background:var(--paper);
+    box-shadow:2px 3px 0 rgba(74,52,35,.25);
+  }
+  canvas{ display:block; width:100%; height:100%; touch-action:none; cursor:pointer; }
+  footer{
+    padding:8px 14px 12px; font-size:13px; line-height:1.7; opacity:.9;
+  }
+  footer .rule b{ color:var(--accent); }
+  @media (max-aspect-ratio: 1/1){
+    /* 直式螢幕：舞台高度貼合地圖比例，不要留大片空白 */
+    #stageWrap{ flex:none; height: calc((100vw - 20px) * 10 / 14 + 10px); }
+  }
+  @media (max-width:480px){
+    header h1{ font-size:21px; }
+    header .stats{ margin-left:0; width:100%; }
+    footer{ font-size:12px; }
+    button{ font-size:13px; padding:5px 11px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="townTitle">小鎮</h1>
+  <span class="sub">放一塊積木，它自己長成一座小鎮</span>
+  <span class="stats" id="statsLine"></span>
+</header>
+<div class="controls">
+  <button id="btnAuto" type="button">🏘️ 自動生成小鎮</button>
+  <button id="btnClear" type="button">🧹 清除</button>
+  <button id="btnSeason" type="button">🌸 季節：春</button>
+  <button id="btnTime" type="button">🕐 時間：自動流動</button>
+</div>
+<div id="stageWrap"><canvas id="game"></canvas></div>
+<footer>
+  <div class="rule">玩法：點草地<b>放積木</b>，再點同格<b>疊高</b>；疊 3 塊變<b>高塔</b>、靠海疊 4 塊變<b>燈塔</b>；房子緊鄰高塔會變<b>教堂</b>；靠水邊的積木變<b>碼頭</b>。右鍵（或長按）可拆掉一層。</div>
+</footer>
+
+<script>
+'use strict';
+/* ============================================================
+   《不說小鎮》v1 — 手繪風小鎮建造
+   玩法借自 Little City 的設計精神（放積木→情境變身），
+   程式、美術、規則皆為原創實作。
+   改名：只改下面這一個常數即可。
+   ============================================================ */
+const TOWN_NAME = '不說小鎮';
+
+const COLS = 14, ROWS = 10;
+const MAX_STACK = 5;
+
+/* ---------- 工具：雜湊與隨機（讓手抖線條每幀穩定不閃爍） ---------- */
+function hash2(x, y){
+  const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+  return h - Math.floor(h);
+}
+function mulberry32(seed){
+  let a = seed >>> 0;
+  return function(){
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+let rng = mulberry32((Math.random() * 1e9) | 0);
+
+/* ---------- 狀態 ---------- */
+let grid = [];            // grid[r][c] = {terrain, stack, btype, tree, pop}
+let seasonIdx = 0;        // 0春 1夏 2秋 3冬
+const SEASONS = ['春', '夏', '秋', '冬'];
+let phase = 0.16;         // 一天進度 0..1（0.16 = 上午）
+let villagers = [];
+let boats = [];
+let glows = [];           // 夜間發光點（每幀重建）
+let lampPos = [];         // 燈塔燈位置（每幀重建）
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const wrap = document.getElementById('stageWrap');
+let VW = 0, VH = 0, TILE = 32, OX = 0, OY = 0;
+
+/* ---------- 地圖生成：四周是海、內陸一條小河灣 ---------- */
+function genMap(){
+  for (let attempt = 0; attempt < 60; attempt++){
+    const g = [];
+    for (let r = 0; r < ROWS; r++){
+      const row = [];
+      for (let c = 0; c < COLS; c++) row.push({ terrain:'grass', stack:0, btype:null, tree:false, pop:0 });
+      g.push(row);
+    }
+    // 海岸線：越靠邊越容易是水
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++){
+      const d = Math.min(c, r, COLS - 1 - c, ROWS - 1 - r);
+      const p = d === 0 ? 0.92 : d === 1 ? 0.30 : d === 2 ? 0.07 : 0;
+      if (rng() < p) g[r][c].terrain = 'water';
+    }
+    // 小河：從某一邊隨機漫步進內陸
+    let rc = (rng() * COLS) | 0, rr = 0;
+    const steps = 4 + ((rng() * 3) | 0);
+    for (let i = 0; i < steps; i++){
+      if (rr >= 0 && rr < ROWS && rc >= 0 && rc < COLS) g[rr][rc].terrain = 'water';
+      rr += 1; rc += rng() < 0.4 ? (rng() < 0.5 ? -1 : 1) : 0;
+      rc = Math.max(1, Math.min(COLS - 2, rc));
+    }
+    // 檢查草地與臨海草地數量是否夠玩
+    let grass = 0, shore = 0;
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++){
+      if (g[r][c].terrain === 'grass'){ grass++; if (adjWaterIn(g, c, r)) shore++; }
+    }
+    if (grass >= 74 && shore >= 8 || attempt === 59){
+      grid = g;
+      // 樹：撒在空格上
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++){
+        if (grid[r][c].terrain === 'grass' && rng() < 0.15) grid[r][c].tree = true;
+      }
+      return;
+    }
+  }
+}
+function n4(c, r){
+  const out = [];
+  if (c > 0) out.push([c - 1, r]);
+  if (c < COLS - 1) out.push([c + 1, r]);
+  if (r > 0) out.push([c, r - 1]);
+  if (r < ROWS - 1) out.push([c, r + 1]);
+  return out;
+}
+function adjWaterIn(g, c, r){ return n4(c, r).some(([x, y]) => g[y][x].terrain === 'water'); }
+function adjWater(c, r){ return adjWaterIn(grid, c, r); }
+
+/* ---------- 情境規則：即時重算所有格子的建築型態 ---------- */
+function recompute(){
+  // 第一遍：先定高塔/燈塔（教堂判定要先知道誰是高塔）
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++){
+    const cell = grid[r][c];
+    if (cell.stack === 0){ cell.btype = null; continue; }
+    if (cell.stack >= 4 && adjWater(c, r)) cell.btype = 'lighthouse';
+    else if (cell.stack >= 3) cell.btype = 'tower';
+    else cell.btype = '__house__';
+  }
+  // 第二遍：房子家族依鄰居變身
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++){
+    const cell = grid[r][c];
+    if (cell.btype !== '__house__') continue;
+    const nearTower = n4(c, r).some(([x, y]) => {
+      const t = grid[y][x].btype;
+      return t === 'tower' || t === 'lighthouse';
+    });
+    if (nearTower) cell.btype = 'church';
+    else if (cell.stack === 1 && adjWater(c, r)) cell.btype = 'dock';
+    else if (cell.stack === 2) cell.btype = 'tallhouse';
+    else cell.btype = 'house';
+  }
+  updateStats();
+}
+function buildingCount(){
+  let n = 0;
+  for (const row of grid) for (const cell of row) if (cell.btype) n++;
+  return n;
+}
+function updateStats(){
+  const el = document.getElementById('statsLine');
+  if (el) el.textContent = '建築 ' + buildingCount() + ' 棟 · 居民 ' + villagers.length + ' 人';
+}
+
+/* ---------- 放置 / 拆除 ---------- */
+function place(c, r, delta){
+  if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return false;
+  const cell = grid[r][c];
+  if (cell.terrain !== 'grass') return false;
+  const next = cell.stack + delta;
+  if (next < 0 || next > MAX_STACK) return false;
+  cell.stack = next;
+  if (next > 0) cell.tree = false;
+  cell.pop = performance.now();
+  recompute();
+  return true;
+}
+function clearAll(){
+  for (const row of grid) for (const cell of row){ cell.stack = 0; cell.btype = null; }
+  recompute();
+}
+
+/* ---------- 自動生成小鎮 ---------- */
+function autoTown(full){
+  clearAll();
+  const grassCells = [];
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++)
+    if (grid[r][c].terrain === 'grass') grassCells.push([c, r]);
+  const shuffled = grassCells.slice();
+  for (let i = shuffled.length - 1; i > 0; i--){
+    const j = (rng() * (i + 1)) | 0;
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  const target = full ? 30 : 17;
+  let placed = 0;
+  // 先保證有燈塔：挑 1~2 個臨海格疊到 4
+  const shore = shuffled.filter(([c, r]) => adjWater(c, r));
+  const lighthouses = full ? 2 : 1;
+  for (let i = 0; i < Math.min(lighthouses, shore.length); i++){
+    const [c, r] = shore[i];
+    grid[r][c].stack = 4; grid[r][c].tree = false; placed++;
+  }
+  // 再保證有教堂：挑一個內陸格當高塔、鄰格放房子
+  outer:
+  for (const [c, r] of shuffled){
+    if (grid[r][c].stack > 0) continue;
+    const ns = n4(c, r).filter(([x, y]) => grid[y][x].terrain === 'grass' && grid[y][x].stack === 0);
+    if (ns.length){
+      grid[r][c].stack = 3; grid[r][c].tree = false; placed++;
+      const [nx, ny] = ns[0];
+      grid[ny][nx].stack = 1; grid[ny][nx].tree = false; placed++;
+      break outer;
+    }
+  }
+  // 其餘隨機撒，疊高機率遞減
+  for (const [c, r] of shuffled){
+    if (placed >= target) break;
+    if (grid[r][c].stack > 0) continue;
+    if (rng() < 0.22) continue; // 留些空地與樹
+    const roll = rng();
+    grid[r][c].stack = roll < 0.52 ? 1 : roll < 0.78 ? 2 : roll < 0.93 ? 3 : 4;
+    grid[r][c].tree = false;
+    placed++;
+  }
+  recompute();
+}
+
+/* ============================================================
+   繪圖：手繪風（墨線 + 淡彩 + 穩定抖動）
+   ============================================================ */
+const INK = '#4a3423';
+const ROOFS = ['#d96f4e', '#c8553d', '#e0a458', '#7d9b76', '#6a8caf', '#a26769'];
+const WALLS = ['#fdf6e3', '#f7e8c9', '#f3dfC0'.toLowerCase(), '#eef0e0', '#f9e8e0'];
+const SHIRTS = ['#c8553d', '#6a8caf', '#7d9b76', '#e0a458', '#a26769', '#5d6e8c'];
+
+function darkness(p){
+  if (p < 0.36) return 0;
+  if (p < 0.48) return (p - 0.36) / 0.12 * 0.85;
+  if (p < 0.82) return 0.85;
+  if (p < 0.94) return 0.85 * (1 - (p - 0.82) / 0.12);
+  return 0;
+}
+function phaseLabel(p){
+  if (p < 0.36) return '☀️ 白天';
+  if (p < 0.48) return '🌇 傍晚';
+  if (p < 0.82) return '🌙 夜晚';
+  return '🌅 清晨';
+}
+const SEASON_STYLE = [
+  { grass:['#b7dc9c','#add493','#c0e2a6'], tree:['#8fce7e','#f2b8c6','#7cc473'], water:'#a9d4e8', sand:'#ecdcb0' }, // 春
+  { grass:['#9ed08a','#93c67e','#a8d695'], tree:['#4f9e57','#3f8f4f','#66b06a'], water:'#9fd0e8', sand:'#eedcae' }, // 夏
+  { grass:['#ccd29b','#c2c48d','#d6daa8'], tree:['#e0a458','#c96f3f','#d94f3f'], water:'#a5cfe4', sand:'#ecd9ac' }, // 秋
+  { grass:['#dde0cd','#d2d6c2','#e6e8d8'], tree:['#b9c4bb','#aebbb2','#c7cfc6'], water:'#c2dcea', sand:'#efe6c8' }  // 冬
+];
+
+/* 以頂點座標為種子的抖動多邊形：填色 + 墨線 */
+function sketchPoly(pts, fill, seed){
+  const j = 1.1;
+  ctx.beginPath();
+  pts.forEach(([x, y], i) => {
+    const ox = (hash2(x * 3.1 + seed, y * 1.7) - 0.5) * j;
+    const oy = (hash2(x * 1.3, y * 2.9 + seed) - 0.5) * j;
+    if (i === 0) ctx.moveTo(x + ox, y + oy); else ctx.lineTo(x + ox, y + oy);
+  });
+  ctx.closePath();
+  if (fill){ ctx.fillStyle = fill; ctx.fill(); }
+  ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.1, TILE * 0.035);
+  ctx.lineJoin = 'round'; ctx.stroke();
+}
+function sketchRect(x, y, w, h, fill, seed){
+  sketchPoly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], fill, seed);
+}
+function inkLine(x1, y1, x2, y2, seed, width){
+  const mx = (x1 + x2) / 2 + (hash2(seed, x1) - 0.5) * 2.2;
+  const my = (y1 + y2) / 2 + (hash2(y1, seed) - 0.5) * 2.2;
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(mx, my); ctx.lineTo(x2, y2);
+  ctx.strokeStyle = INK; ctx.lineWidth = width || Math.max(1, TILE * 0.03); ctx.stroke();
+}
+function ellipse(x, y, rx, ry, fill){
+  ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fillStyle = fill; ctx.fill();
+}
+function windowRect(x, y, w, h, dark){
+  ctx.fillStyle = dark > 0.22 ? '#ffd873' : '#7a94a6';
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.strokeRect(x, y, w, h);
+  if (dark > 0.22) glows.push({ x: x + w / 2, y: y + h / 2, r: Math.max(6, TILE * 0.22) });
+}
+
+/* ---------- 地磚 ---------- */
+function drawTile(c, r, now){
+  const cell = grid[r][c];
+  const x = OX + c * TILE, y = OY + r * TILE;
+  const st = SEASON_STYLE[seasonIdx];
+  const seed = c * 13 + r * 71;
+  if (cell.terrain === 'water'){
+    ctx.fillStyle = st.water;
+    ctx.fillRect(x - 1, y - 1, TILE + 2, TILE + 2);
+    // 波紋：兩條隨時間漂移的短弧線
+    ctx.strokeStyle = 'rgba(255,255,255,.55)';
+    ctx.lineWidth = Math.max(1, TILE * 0.03);
+    for (let i = 0; i < 2; i++){
+      const wy = y + TILE * (0.32 + i * 0.36);
+      const off = Math.sin(now * 0.0012 + hash2(c + i * 9, r) * 6.28) * TILE * 0.05;
+      ctx.beginPath();
+      ctx.arc(x + TILE * 0.5 + off, wy, TILE * 0.16, Math.PI * 1.08, Math.PI * 1.55);
+      ctx.stroke();
+    }
+    return;
+  }
+  // 草地（臨水格先鋪沙灘色當岸邊）
+  const shore = adjWater(c, r);
+  ctx.fillStyle = shore ? st.sand : st.grass[(seed >> 2) % 3];
+  ctx.fillRect(x - 1, y - 1, TILE + 2, TILE + 2);
+  if (shore){
+    ctx.fillStyle = st.grass[(seed >> 2) % 3];
+    const inset = TILE * 0.16;
+    ctx.fillRect(x + inset, y + inset, TILE - inset * 2, TILE - inset * 2);
+  }
+  // 草葉小筆觸
+  ctx.strokeStyle = 'rgba(74,52,35,.28)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 3; i++){
+    const gx = x + TILE * (0.2 + hash2(c * 7 + i, r * 3) * 0.6);
+    const gy = y + TILE * (0.25 + hash2(c, r * 5 + i) * 0.55);
+    ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + 1.5, gy - TILE * 0.09); ctx.stroke();
+  }
+}
+
+/* ---------- 樹 ---------- */
+function drawTree(c, r, now){
+  const x = OX + c * TILE + TILE / 2, yBase = OY + r * TILE + TILE * 0.86;
+  const u = TILE;
+  const sway = Math.sin(now * 0.001 + hash2(c, r) * 6.28) * u * 0.02;
+  const st = SEASON_STYLE[seasonIdx];
+  inkLine(x, yBase, x + sway * 0.4, yBase - u * 0.3, c + r, Math.max(1.4, u * 0.045));
+  if (seasonIdx === 3){
+    // 冬：光枝
+    inkLine(x, yBase - u * 0.28, x - u * 0.16 + sway, yBase - u * 0.46, c * 3 + r, 1.2);
+    inkLine(x, yBase - u * 0.28, x + u * 0.15 + sway, yBase - u * 0.5, c + r * 7, 1.2);
+    return;
+  }
+  const cols = st.tree;
+  const col = cols[((c * 7 + r * 13) % cols.length + cols.length) % cols.length];
+  [[0, -0.52, 0.30], [-0.16, -0.4, 0.22], [0.16, -0.42, 0.24]].forEach(([dx, dy, rad], i) => {
+    ctx.beginPath();
+    ctx.arc(x + dx * u + sway, yBase + dy * u, rad * u, 0, Math.PI * 2);
+    ctx.fillStyle = col; ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1, u * 0.028); ctx.stroke();
+  });
+}
+
+/* ---------- 建築（原點 = 格底中心，u = TILE） ---------- */
+function popScale(cell, now){
+  if (!cell.pop) return 1;
+  const t = (now - cell.pop) / 240;
+  if (t >= 1) return 1;
+  return 1 + Math.sin(t * Math.PI) * 0.16;
+}
+function drawBuilding(c, r, now, dark){
+  const cell = grid[r][c];
+  const u = TILE;
+  const bx = OX + c * TILE + u / 2;
+  const by = OY + r * TILE + u * 0.94;
+  const seed = c * 31 + r * 17;
+  const roof = ROOFS[Math.abs(seed) % ROOFS.length];
+  const wall = WALLS[Math.abs(seed >> 2) % WALLS.length];
+  const s = popScale(cell, now);
+  ctx.save();
+  ctx.translate(bx, by); ctx.scale(s, s); ctx.translate(-bx, -by);
+  ellipse(bx, by + u * 0.02, u * 0.36, u * 0.07, 'rgba(74,52,35,.16)');
+  switch (cell.btype){
+    case 'house': drawHouse(bx, by, u, wall, roof, seed, dark, 0.42); break;
+    case 'tallhouse': drawHouse(bx, by, u, wall, roof, seed, dark, 0.74); break;
+    case 'church': drawChurch(bx, by, u, seed, dark); break;
+    case 'tower': drawTower(bx, by, u, wall, roof, seed, dark, cell.stack); break;
+    case 'lighthouse': drawLighthouse(bx, by, u, seed, dark, now); break;
+    case 'dock': drawDock(c, r, bx, by, u, seed, now); break;
+  }
+  ctx.restore();
+}
+function drawHouse(bx, by, u, wall, roof, seed, dark, wallH){
+  const w = u * 0.68, top = by - wallH * u;
+  sketchRect(bx - w / 2, top, w, wallH * u, wall, seed);
+  sketchPoly([[bx - w / 2 - u * 0.07, top], [bx + w / 2 + u * 0.07, top], [bx, top - u * 0.34]], roof, seed + 5);
+  // 門與窗
+  ctx.fillStyle = '#8a5a3b';
+  ctx.fillRect(bx - u * 0.055, by - u * 0.24, u * 0.11, u * 0.24);
+  ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.strokeRect(bx - u * 0.055, by - u * 0.24, u * 0.11, u * 0.24);
+  windowRect(bx - w / 2 + u * 0.09, top + u * 0.1, u * 0.11, u * 0.11, dark);
+  windowRect(bx + w / 2 - u * 0.2, top + u * 0.1, u * 0.11, u * 0.11, dark);
+  if (wallH > 0.6) windowRect(bx - u * 0.055, top + u * 0.38, u * 0.11, u * 0.11, dark);
+}
+function drawChurch(bx, by, u, seed, dark){
+  const w = u * 0.72, wallH = 0.5 * u, top = by - wallH;
+  sketchRect(bx - w / 2, top, w, wallH, '#fdf8ec', seed);
+  sketchPoly([[bx - w / 2 - u * 0.07, top], [bx + w / 2 + u * 0.07, top], [bx, top - u * 0.4]], '#5d6e8c', seed + 5);
+  // 小尖塔 + 十字
+  sketchRect(bx - u * 0.07, top - u * 0.62, u * 0.14, u * 0.24, '#fdf8ec', seed + 9);
+  sketchPoly([[bx - u * 0.11, top - u * 0.62], [bx + u * 0.11, top - u * 0.62], [bx, top - u * 0.8]], '#5d6e8c', seed + 11);
+  inkLine(bx, top - u * 0.95, bx, top - u * 0.8, seed + 13, Math.max(1.2, u * 0.035));
+  inkLine(bx - u * 0.05, top - u * 0.9, bx + u * 0.05, top - u * 0.9, seed + 14, Math.max(1.2, u * 0.035));
+  // 拱窗（夜裡發光）
+  ctx.beginPath();
+  ctx.moveTo(bx - u * 0.08, by - u * 0.12);
+  ctx.lineTo(bx - u * 0.08, by - u * 0.3);
+  ctx.arc(bx, by - u * 0.3, u * 0.08, Math.PI, 0);
+  ctx.lineTo(bx + u * 0.08, by - u * 0.12);
+  ctx.closePath();
+  ctx.fillStyle = dark > 0.22 ? '#ffd873' : '#8fb6c9'; ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.stroke();
+  if (dark > 0.22) glows.push({ x: bx, y: by - u * 0.22, r: u * 0.3 });
+}
+function drawTower(bx, by, u, wall, roof, seed, dark, stack){
+  const w = u * 0.52;
+  const bodyH = (stack >= 5 ? 2.15 : stack === 4 ? 1.85 : 1.5) * u;
+  const top = by - bodyH;
+  sketchRect(bx - w / 2, top, w, bodyH, wall, seed);
+  sketchPoly([[bx - w / 2 - u * 0.08, top], [bx + w / 2 + u * 0.08, top], [bx, top - u * 0.36]], roof, seed + 5);
+  // 旗子
+  inkLine(bx, top - u * 0.36, bx, top - u * 0.56, seed + 7, Math.max(1.2, u * 0.03));
+  sketchPoly([[bx, top - u * 0.56], [bx + u * 0.16, top - u * 0.5], [bx, top - u * 0.44]], '#d94f3f', seed + 8);
+  const rows = stack >= 4 ? 3 : 2;
+  for (let i = 0; i < rows; i++)
+    windowRect(bx - u * 0.05, top + u * (0.3 + i * 0.42), u * 0.1, u * 0.12, dark);
+  ctx.fillStyle = '#8a5a3b';
+  ctx.fillRect(bx - u * 0.06, by - u * 0.26, u * 0.12, u * 0.26);
+  ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.strokeRect(bx - u * 0.06, by - u * 0.26, u * 0.12, u * 0.26);
+}
+function drawLighthouse(bx, by, u, seed, dark, now){
+  const bodyH = u * 1.72, top = by - bodyH;
+  const wBot = u * 0.56, wTop = u * 0.4;
+  // 紅白橫紋塔身
+  const bands = 4;
+  for (let i = 0; i < bands; i++){
+    const y1 = by - (bodyH / bands) * i, y2 = by - (bodyH / bands) * (i + 1);
+    const wb = wBot - (wBot - wTop) * (i / bands), wt = wBot - (wBot - wTop) * ((i + 1) / bands);
+    sketchPoly([[bx - wb / 2, y1], [bx + wb / 2, y1], [bx + wt / 2, y2], [bx - wt / 2, y2]],
+               i % 2 ? '#e8e0cd' : '#d94f3f', seed + i * 3);
+  }
+  // 燈室
+  sketchRect(bx - u * 0.17, top - u * 0.2, u * 0.34, u * 0.2, '#37474f', seed + 21);
+  ctx.fillStyle = dark > 0.15 ? '#ffe066' : '#cfd8dc';
+  ctx.fillRect(bx - u * 0.1, top - u * 0.17, u * 0.2, u * 0.13);
+  ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.strokeRect(bx - u * 0.1, top - u * 0.17, u * 0.2, u * 0.13);
+  sketchPoly([[bx - u * 0.22, top - u * 0.2], [bx + u * 0.22, top - u * 0.2], [bx, top - u * 0.38]], '#37474f', seed + 23);
+  lampPos.push({ x: bx, y: top - u * 0.1 });
+  if (dark > 0.15) glows.push({ x: bx, y: top - u * 0.1, r: u * 0.42 });
+  windowRect(bx - u * 0.05, by - bodyH * 0.52, u * 0.1, u * 0.12, dark);
+}
+function drawDock(c, r, bx, by, u, seed, now){
+  // 找第一個相鄰水格的方向，棧板朝水伸出去
+  const dir = n4(c, r).map(([x, y]) => [x - c, y - r]).find(([dx, dy]) => grid[r + dy][c + dx].terrain === 'water') || [0, 1];
+  const [dx, dy] = dir;
+  const ex = bx + dx * u * 0.62, ey = by - u * 0.06 + dy * u * 0.62;
+  const sy = by - u * 0.06;
+  // 棧板
+  ctx.strokeStyle = '#8a5a3b'; ctx.lineWidth = Math.max(2, u * 0.09); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(bx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+  ctx.strokeStyle = INK; ctx.lineWidth = 1;
+  for (let i = 1; i <= 3; i++){
+    const px = bx + (ex - bx) * i / 3.4, py = sy + (ey - sy) * i / 3.4;
+    ctx.beginPath(); ctx.moveTo(px - u * 0.05, py - u * 0.05); ctx.lineTo(px + u * 0.05, py + u * 0.05); ctx.stroke();
+  }
+  ctx.lineCap = 'butt';
+  // 小燈柱
+  inkLine(bx - u * 0.2, by, bx - u * 0.2, by - u * 0.3, seed + 3, Math.max(1.4, u * 0.04));
+  ctx.beginPath(); ctx.arc(bx - u * 0.2, by - u * 0.34, u * 0.055, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffd873'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.stroke();
+  // 停靠的小船（隨水輕晃）
+  const bob = Math.sin(now * 0.0016 + seed) * u * 0.03;
+  drawBoatShape(ex + dx * u * 0.18, ey + bob, u * 0.62, seed, true);
+}
+function drawBoatShape(x, y, w, seed, moored){
+  const h = w * 0.26;
+  sketchPoly([[x - w / 2, y], [x + w / 2, y], [x + w * 0.32, y + h], [x - w * 0.32, y + h]], '#c8553d', seed);
+  inkLine(x, y, x, y - w * 0.42, seed + 2, Math.max(1.2, w * 0.045));
+  sketchPoly([[x, y - w * 0.42], [x, y - w * 0.04], [x + w * 0.3, y - w * 0.04]], '#f7f2df', seed + 4);
+}
+
+/* ============================================================
+   活氣氛圍：居民散步、漁船漂移
+   ============================================================ */
+function cellCenter(c, r){ return [OX + c * TILE + TILE / 2, OY + r * TILE + TILE / 2]; }
+function randomCellWhere(pred){
+  const list = [];
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (pred(grid[r][c], c, r)) list.push([c, r]);
+  return list.length ? list[(rng() * list.length) | 0] : null;
+}
+function spawnAmbient(){
+  villagers = [];
+  for (let i = 0; i < 6; i++){
+    const cell = randomCellWhere((cl) => cl.terrain === 'grass' && cl.stack === 0) || [1, 1];
+    const [x, y] = cellCenter(cell[0], cell[1]);
+    villagers.push({ x, y, tx: x, ty: y, speed: 0.32 + rng() * 0.25, color: SHIRTS[i % SHIRTS.length], bob: rng() * 6.28, wait: rng() * 2 });
+  }
+  boats = [];
+  for (let i = 0; i < 3; i++){
+    const cell = randomCellWhere((cl) => cl.terrain === 'water');
+    if (!cell) break;
+    const [x, y] = cellCenter(cell[0], cell[1]);
+    boats.push({ x, y, tx: x, ty: y, speed: 0.16 + rng() * 0.12, seed: i * 37 + 5, flip: 1 });
+  }
+  updateStats();
+}
+function updateAmbient(dt){
+  for (const v of villagers){
+    const dx = v.tx - v.x, dy = v.ty - v.y, dist = Math.hypot(dx, dy);
+    if (dist < 3){
+      if (v.wait > 0){ v.wait -= dt; }
+      else {
+        const cell = randomCellWhere((cl) => cl.terrain === 'grass' && cl.stack === 0);
+        if (cell){ const [x, y] = cellCenter(cell[0], cell[1]); v.tx = x; v.ty = y; }
+        v.wait = 0.4 + rng() * 2.4;
+      }
+    } else {
+      const sp = v.speed * TILE * dt;
+      v.x += dx / dist * sp; v.y += dy / dist * sp;
+      v.bob += dt * 9;
+    }
+  }
+  for (const b of boats){
+    const dx = b.tx - b.x, dy = b.ty - b.y, dist = Math.hypot(dx, dy);
+    if (dist < 4){
+      const cell = randomCellWhere((cl) => cl.terrain === 'water');
+      if (cell){ const [x, y] = cellCenter(cell[0], cell[1]); b.tx = x; b.ty = y; }
+    } else {
+      const sp = b.speed * TILE * dt;
+      b.x += dx / dist * sp; b.y += dy / dist * sp;
+      b.flip = dx >= 0 ? 1 : -1;
+    }
+  }
+}
+function drawVillager(v, now){
+  const u = TILE;
+  const bobY = Math.abs(Math.sin(v.bob)) * u * 0.045;
+  const x = v.x, y = v.y - bobY;
+  ellipse(x, v.y + u * 0.1, u * 0.13, u * 0.04, 'rgba(74,52,35,.18)');
+  // 身體與頭
+  ctx.fillStyle = v.color;
+  ctx.beginPath();
+  ctx.roundRect(x - u * 0.075, y - u * 0.2, u * 0.15, u * 0.2, u * 0.05);
+  ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, y - u * 0.27, u * 0.085, 0, Math.PI * 2);
+  ctx.fillStyle = '#f2c297'; ctx.fill(); ctx.stroke();
+  // 頭髮弧
+  ctx.beginPath(); ctx.arc(x, y - u * 0.285, u * 0.085, Math.PI * 1.05, Math.PI * 1.95);
+  ctx.strokeStyle = '#5a4028'; ctx.lineWidth = Math.max(1.4, u * 0.045); ctx.stroke();
+}
+function drawFreeBoat(b, now){
+  const u = TILE;
+  const bob = Math.sin(now * 0.0013 + b.seed) * u * 0.035;
+  ctx.save();
+  ctx.translate(b.x, b.y + bob);
+  ctx.scale(b.flip, 1);
+  drawBoatShape(0, 0, u * 0.78, b.seed, false);
+  ctx.restore();
+}
+
+/* ============================================================
+   主繪製
+   ============================================================ */
+const speckles = [];
+for (let i = 0; i < 240; i++) speckles.push([Math.random(), Math.random(), Math.random() * 1.6 + 0.4]);
+function draw(now){
+  ctx.fillStyle = '#f4ead3';
+  ctx.fillRect(0, 0, VW, VH);
+  ctx.fillStyle = 'rgba(160,130,80,.10)';
+  for (const [sx, sy, sr] of speckles) { ctx.beginPath(); ctx.arc(sx * VW, sy * VH, sr, 0, Math.PI * 2); ctx.fill(); }
+
+  const dark = darkness(phase);
+  glows = []; lampPos = [];
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) drawTile(c, r, now);
+  for (const b of boats) drawFreeBoat(b, now);
+  // 由北到南逐列畫建築/樹，下方建築自然蓋住上方根部
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++){
+    const cell = grid[r][c];
+    if (cell.btype) drawBuilding(c, r, now, dark);
+    else if (cell.tree && cell.terrain === 'grass') drawTree(c, r, now);
+  }
+  for (const v of villagers) drawVillager(v, now);
+
+  // 日夜罩色
+  if (dark > 0.01){
+    ctx.fillStyle = 'rgba(22,26,64,' + (dark * 0.52).toFixed(3) + ')';
+    ctx.fillRect(0, 0, VW, VH);
+    if (phase > 0.36 && phase < 0.55){ ctx.fillStyle = 'rgba(255,138,60,.08)'; ctx.fillRect(0, 0, VW, VH); }
+  }
+  // 燈光暈
+  if (dark > 0.15){
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const g of glows){
+      const rad = ctx.createRadialGradient(g.x, g.y, 0, g.x, g.y, g.r);
+      rad.addColorStop(0, 'rgba(255,205,90,.5)');
+      rad.addColorStop(1, 'rgba(255,205,90,0)');
+      ctx.fillStyle = rad;
+      ctx.beginPath(); ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2); ctx.fill();
+    }
+    // 燈塔旋轉光束
+    for (const lp of lampPos){
+      for (const flip of [0, Math.PI]){
+        const ang = now * 0.00045 + flip;
+        const len = TILE * 3.4;
+        const grad = ctx.createRadialGradient(lp.x, lp.y, 0, lp.x, lp.y, len);
+        grad.addColorStop(0, 'rgba(255,230,140,.34)');
+        grad.addColorStop(1, 'rgba(255,230,140,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(lp.x, lp.y);
+        ctx.arc(lp.x, lp.y, len, ang - 0.16, ang + 0.16);
+        ctx.closePath(); ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+}
+
+/* ---------- 版面與迴圈 ---------- */
+function resize(){
+  const rect = wrap.getBoundingClientRect();
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  // 注意：VW/VH 必須等於元素實際尺寸，否則畫布會被拉伸、點擊座標跟著錯位
+  VW = rect.width; VH = rect.height;
+  canvas.width = VW * dpr; canvas.height = VH * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  TILE = Math.floor(Math.min(VW / COLS, VH / (ROWS + 1.5)));
+  OX = Math.floor((VW - TILE * COLS) / 2);
+  OY = Math.floor((VH - TILE * ROWS) / 2) + Math.floor(TILE * 0.7);
+}
+new ResizeObserver(resize).observe(wrap);
+
+let lastTs = 0;
+function loop(ts){
+  const dt = Math.min(0.05, lastTs ? (ts - lastTs) / 1000 : 0.016);
+  lastTs = ts;
+  phase = (phase + dt / 80) % 1;   // 80 秒走完一整天
+  updateAmbient(dt);
+  draw(ts);
+  requestAnimationFrame(loop);
+}
+
+/* ---------- 輸入：滑鼠 / 觸控 ---------- */
+function eventCell(e){
+  const rect = canvas.getBoundingClientRect();
+  const x = e.clientX - rect.left, y = e.clientY - rect.top;
+  const c = Math.floor((x - OX) / TILE), r = Math.floor((y - OY) / TILE);
+  return [c, r];
+}
+let longPressTimer = null;
+canvas.addEventListener('pointerdown', (e) => {
+  const [c, r] = eventCell(e);
+  if (e.button === 2){ place(c, r, -1); return; }
+  longPressTimer = setTimeout(() => { place(c, r, -1); longPressTimer = null; }, 550);
+  place(c, r, +1);
+});
+canvas.addEventListener('pointerup', () => { if (longPressTimer){ clearTimeout(longPressTimer); longPressTimer = null; } });
+canvas.addEventListener('pointerleave', () => { if (longPressTimer){ clearTimeout(longPressTimer); longPressTimer = null; } });
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+/* ---------- UI ---------- */
+document.getElementById('townTitle').textContent = '🏘️ ' + TOWN_NAME;
+document.title = TOWN_NAME;
+const btnSeason = document.getElementById('btnSeason');
+const btnTime = document.getElementById('btnTime');
+function refreshButtons(){
+  btnSeason.textContent = ['🌸', '🌿', '🍂', '❄️'][seasonIdx] + ' 季節：' + SEASONS[seasonIdx];
+  btnTime.textContent = '🕐 ' + phaseLabel(phase);
+}
+btnSeason.addEventListener('click', () => { seasonIdx = (seasonIdx + 1) % 4; refreshButtons(); });
+const TIME_STOPS = [0.16, 0.44, 0.66, 0.9];
+btnTime.addEventListener('click', () => {
+  let next = TIME_STOPS.find((p) => p > phase + 0.02);
+  if (next === undefined) next = TIME_STOPS[0];
+  phase = next;
+  refreshButtons();
+});
+document.getElementById('btnAuto').addEventListener('click', () => autoTown(true));
+document.getElementById('btnClear').addEventListener('click', () => clearAll());
+setInterval(refreshButtons, 1500);
+
+/* ---------- 啟動 ---------- */
+genMap();
+resize();
+autoTown(false);       // 開場先長一座小鎮當示範
+spawnAmbient();
+refreshButtons();
+requestAnimationFrame(loop);
+
+/* ---------- 測試掛鉤（供自動化驗證讀寫狀態） ---------- */
+window.TOWN = {
+  name: TOWN_NAME, COLS, ROWS,
+  grid, place, clearAll, auto: () => autoTown(true),
+  recompute,
+  typeAt: (c, r) => grid[r][c].btype,
+  cellAt: (c, r) => ({ terrain: grid[r][c].terrain, stack: grid[r][c].stack, type: grid[r][c].btype }),
+  buildings: buildingCount,
+  setPhase: (p) => { phase = p; },
+  getPhase: () => phase,
+  layout: () => ({ TILE, OX, OY, VW, VH }),
+  setSeason: (i) => { seasonIdx = i; refreshButtons(); }
+};
+</script>
+</body>
+</html>

@@ -51,6 +51,7 @@ const STATIC_ROUTES: Array<[string, number]> = [
     ['/facility-review/', 0.5],
     ['/games/farm/', 0.6],
     ['/games/inkwild/', 0.6],
+    ['/games/little-town/', 0.6],
     ['/games/kitchen/', 0.6],
     ['/games/confinement-escape/', 0.6],
     ['/games/lockdown-survival/', 0.6],
