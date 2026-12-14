@@ -99,7 +99,9 @@ def main():
         print(f"[inline] --check: not writing")
         return 0
 
-    out_text = json.dumps(data, ensure_ascii=False, indent=2)
+    # Compact separators (no indent): tracks.json is fetched+parsed by the player
+    # only, pretty-printing cost ~50KB of whitespace for zero benefit (2026-12-14 瘦身).
+    out_text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     TRACKS_JSON.write_text(out_text, encoding="utf-8")
     new_size = TRACKS_JSON.stat().st_size
     print(f"[inline] {TRACKS_JSON} -> {new_size} bytes")
