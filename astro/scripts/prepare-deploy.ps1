@@ -73,7 +73,9 @@ EXCLUDE = [
     'images/chibi-hero-run.jpg',
     'music/*.mp3',               # the player streams audio from jsDelivr (tracks.json url field)
     'music/*.txt',               # legacy plain-text lyrics
-    'music/*.lrc',               # timed lyrics are embedded in tracks.json (lyricsTimed field)
+    # NOTE: music/*.lrc is NOT excluded anymore - lyrics load on demand
+    # (the player fetches lyricsUrl .lrc and parses it when lyricsTimed is
+    # absent; tracks.json no longer embeds lyricsTimed).
     'music/cards/**/*.jpg',      # song lyric-card images now served from jsDelivr (see vercel-build.mjs)
     'music/lyric-book.pdf',      # lyric-book PDF now served from jsDelivr via vercel.json redirect (2026-12-02 deploy slimming)
     # 2026-12-02: static site is fully on Cloudflare Pages; Vercel keeps only the
