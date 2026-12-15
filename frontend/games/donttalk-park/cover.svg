@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180">
+  <rect width="320" height="180" fill="#8ec9ee"/>
+  <circle cx="284" cy="30" r="16" fill="#ffd94d" stroke="#4a3f30" stroke-width="2"/>
+  <ellipse cx="52" cy="30" rx="26" ry="9" fill="#ffffff" opacity="0.85"/>
+  <ellipse cx="150" cy="20" rx="20" ry="7" fill="#ffffff" opacity="0.7"/>
+  <path d="M0 138 Q 80 128 170 136 T 320 132 V180 H0 Z" fill="#8fce6e"/>
+  <path d="M0 158 Q 90 150 200 156 T 320 154 V180 H0 Z" fill="#6fb84f"/>
+  <!-- ferris wheel -->
+  <g stroke="#4a3f30" stroke-width="2" stroke-linejoin="round">
+    <circle cx="66" cy="66" r="40" fill="none" stroke="#e2603f" stroke-width="3"/>
+    <circle cx="66" cy="66" r="30" fill="none" stroke="#e2603f" stroke-width="1.5"/>
+    <g stroke="#e2603f" stroke-width="1.5">
+      <path d="M66 26 V106 M26 66 H106 M38 38 L94 94 M94 38 L38 94"/>
+    </g>
+    <g fill="#ffb62e">
+      <rect x="60" y="20" width="12" height="10" rx="3"/>
+      <rect x="60" y="102" width="12" height="10" rx="3"/>
+      <rect x="20" y="60" width="12" height="10" rx="3"/>
+      <rect x="100" y="60" width="12" height="10" rx="3"/>
+      <rect x="92" y="26" width="12" height="10" rx="3"/>
+      <rect x="28" y="92" width="12" height="10" rx="3"/>
+    </g>
+    <circle cx="66" cy="66" r="5" fill="#14507e"/>
+    <path d="M66 70 L50 138 M66 70 L82 138" fill="none" stroke="#14507e" stroke-width="3"/>
+  </g>
+  <!-- carousel -->
+  <g stroke="#4a3f30" stroke-width="2" stroke-linejoin="round">
+    <path d="M222 62 L252 38 L282 62 Z" fill="#e2603f"/>
+    <rect x="226" y="62" width="52" height="5" fill="#ffb62e"/>
+    <path d="M232 67 V112 M252 67 V112 M272 67 V112" stroke="#14507e" stroke-width="2.5"/>
+    <path d="M224 96 q6 -8 12 0 q6 -8 12 0 q6 -8 12 0 q6 -8 12 0 q6 -8 8 0 V104 H224 Z" fill="#fdf6e3"/>
+    <rect x="218" y="112" width="68" height="6" rx="3" fill="#ffb62e"/>
+    <circle cx="252" cy="34" r="4" fill="#ffb62e"/>
+  </g>
+  <!-- entrance gate -->
+  <g stroke="#4a3f30" stroke-width="2" stroke-linejoin="round">
+    <rect x="128" y="86" width="14" height="52" fill="#b08968"/>
+    <rect x="186" y="86" width="14" height="52" fill="#b08968"/>
+    <path d="M122 88 Q164 62 206 88 L206 98 Q164 74 122 98 Z" fill="#c8553d"/>
+    <rect x="146" y="118" width="36" height="20" fill="#8a5a3b"/>
+  </g>
+  <text x="164" y="90" text-anchor="middle" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans TC',sans-serif" font-size="15" font-weight="700" fill="#ffffff" stroke="#4a3f30" stroke-width="0.4">不說樂園</text>
+  <!-- path -->
+  <path d="M150 180 L160 138 H168 L180 180 Z" fill="#e8ddc4"/>
+</svg>

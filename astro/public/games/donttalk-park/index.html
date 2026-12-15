@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>不說樂園 DontTalk Park</title>
+<style>
+  html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#8ec9ee; font-family:"Noto Sans CJK TC","Noto Serif CJK TC",sans-serif; }
+  #app { position:fixed; inset:0; }
+  canvas { display:block; }
+  #hud { position:fixed; top:10px; left:10px; z-index:10; color:#fff; pointer-events:none; }
+  #hud h1 { margin:0; font-size:26px; letter-spacing:4px; text-shadow:0 2px 8px rgba(0,40,80,.55); }
+  #hud p { margin:2px 0 0; font-size:13px; text-shadow:0 1px 5px rgba(0,40,80,.6); }
+  #bar { position:fixed; left:50%; bottom:14px; transform:translateX(-50%); z-index:10; display:flex; gap:8px; flex-wrap:wrap; justify-content:center; max-width:96vw; }
+  #bar button { pointer-events:auto; border:2px solid rgba(255,255,255,.85); background:rgba(20,60,110,.55); color:#fff;
+    font-size:15px; padding:9px 16px; border-radius:999px; cursor:pointer; backdrop-filter:blur(4px); font-family:inherit; }
+  #bar button.on { background:#ffb62e; color:#5a3400; border-color:#fff2cf; font-weight:700; }
+  #bar button:active { transform:scale(.96); }
+  #loading { position:fixed; inset:0; z-index:20; background:linear-gradient(180deg,#7ec3f2,#cfeeff);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; color:#14507e; transition:opacity .5s; }
+  #loading h2 { letter-spacing:6px; margin:0 0 14px; font-size:30px; }
+  #loadtrack { width:min(420px,80vw); height:12px; background:rgba(255,255,255,.55); border-radius:99px; overflow:hidden; }
+  #loadfill { height:100%; width:0%; background:#ffb62e; border-radius:99px; transition:width .2s; }
+  #loadmsg { margin-top:10px; font-size:13px; }
+</style>
+<script type="importmap">
+{ "imports": {
+    "three": "/games/donttalk-park/vendor/three/three.module.js",
+    "three/addons/": "/games/donttalk-park/vendor/three/addons/"
+} }
+</script>
+</head>
+<body>
+<div id="app"></div>
+<div id="hud"><h1>🎡 不說樂園</h1><p>拖動旋轉・滾輪/雙指縮放・右鍵平移</p></div>
+<div id="bar">
+  <button id="btn-tour">▶ 自動導覽</button>
+  <button data-view="entrance">🏰 入口</button>
+  <button data-view="panorama">🌏 全景</button>
+  <button data-view="ferris">🎡 摩天輪</button>
+  <button data-view="carousel">🎠 旋轉木馬</button>
+  <button data-view="coaster">🎢 雲霄飛車</button>
+</div>
+<div id="loading"><h2>不說樂園</h2><div id="loadtrack"><div id="loadfill"></div></div><div id="loadmsg">載入中…</div></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+
+window.__errors = [];
+window.addEventListener('error', e => window.__errors.push(String(e.message || e.error)));
+
+// ---------- renderer / scene / camera ----------
+const app = document.getElementById('app');
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+app.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x8ec9ee);
+scene.fog = new THREE.Fog(0x8ec9ee, 130, 300);
+
+const camera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, 0.1, 600);
+camera.position.set(0, 5.5, 66);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 4, 26);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.maxPolarAngle = Math.PI * 0.495;
+controls.minDistance = 4;
+controls.maxDistance = 160;
+controls.autoRotateSpeed = 0.7;
+
+// ---------- lights ----------
+scene.add(new THREE.HemisphereLight(0xcfe5ff, 0x8a7a5a, 0.95));
+const sun = new THREE.DirectionalLight(0xfff1d6, 1.7);
+sun.position.set(45, 65, 35);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -80; sun.shadow.camera.right = 80;
+sun.shadow.camera.top = 80; sun.shadow.camera.bottom = -80;
+sun.shadow.camera.far = 220; sun.shadow.bias = -0.0006;
+scene.add(sun);
+
+// ---------- helpers ----------
+const M = (c, r=0.85, m=0) => new THREE.MeshStandardMaterial({ color:c, roughness:r, metalness:m });
+function box(w,h,d,mat,x=0,y=0,z=0,shadow=true){
+  const o = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat);
+  o.position.set(x,y,z); if(shadow){ o.castShadow = true; o.receiveShadow = true; } return o;
+}
+function cyl(rt,rb,h,mat,x=0,y=0,z=0,seg=14){
+  const o = new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg), mat);
+  o.position.set(x,y,z); o.castShadow = true; o.receiveShadow = true; return o;
+}
+function textTexture(lines, opt={}){
+  const { w=1024, h=320, bg='#a33327', fg='#ffe9a8', sub='#ffffff', border='#ffd76a' } = opt;
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const g = cv.getContext('2d');
+  g.fillStyle = bg; g.fillRect(0,0,w,h);
+  g.strokeStyle = border; g.lineWidth = 18; g.strokeRect(14,14,w-28,h-28);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = fg;
+  g.font = `900 ${lines.length>1 ? h*0.42 : h*0.52}px "Noto Sans CJK TC","Noto Serif CJK TC",sans-serif`;
+  g.fillText(lines[0], w/2, lines.length>1 ? h*0.36 : h*0.52);
+  if(lines[1]){ g.fillStyle = sub; g.font = `700 ${h*0.17}px "Noto Sans CJK TC",sans-serif`; g.fillText(lines[1], w/2, h*0.74); }
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+}
+function stripeTexture(c1, c2, n=10){
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128;
+  const g = cv.getContext('2d');
+  for(let i=0;i<n;i++){ g.fillStyle = i%2 ? c1 : c2; g.fillRect(i*512/n, 0, 512/n+1, 128); }
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping;
+  return t;
+}
+
+// ---------- ground / plaza / roads ----------
+const grass = new THREE.Mesh(new THREE.CircleGeometry(110, 56), M(0x79b657, 1));
+grass.rotation.x = -Math.PI/2; grass.receiveShadow = true; scene.add(grass);
+
+const plaza = new THREE.Mesh(new THREE.CircleGeometry(19, 40), M(0xdcc9a3, 1));
+plaza.rotation.x = -Math.PI/2; plaza.position.y = 0.02; plaza.receiveShadow = true; scene.add(plaza);
+
+function makeRoad(w, l, x, z, rotY=0){
+  const o = new THREE.Mesh(new THREE.PlaneGeometry(w, l), M(0xd3c5a5, 1));
+  o.rotation.x = -Math.PI/2; o.rotation.z = rotY;
+  o.position.set(x, 0.03, z); o.receiveShadow = true; scene.add(o); return o;
+}
+makeRoad(9, 42, 0, 33);                 // main road: gate -> plaza
+makeRoad(6, 30, -19, -10, Math.PI/4);   // to ferris wheel
+makeRoad(6, 30, 19, -10, -Math.PI/4);   // to carousel
+makeRoad(7, 26, 0, -31);                // to coaster
+
+// flower ring around plaza
+{
+  const cols = [0xff6b9d, 0xffd93d, 0xff8c42, 0xc084fc, 0xffffff];
+  for(let i=0;i<44;i++){
+    const a = i/44 * Math.PI*2, r = 20.4;
+    const f = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 6), M(cols[i%5], 0.7));
+    f.position.set(Math.cos(a)*r, 0.3, Math.sin(a)*r); f.castShadow = true; scene.add(f);
+    const s = cyl(0.05, 0.05, 0.35, M(0x3f7a2e), Math.cos(a)*r, 0.15, Math.sin(a)*r, 6); scene.add(s);
+  }
+}
+// ---------- entrance gate ----------
+const gate = new THREE.Group(); gate.position.z = 52; scene.add(gate);
+{
+  const stone = M(0x9aa7b1, 0.95), roofM = M(0xb5502f, 0.8), wood = M(0x8a5a33, 0.9);
+  for(const s of [-1, 1]){
+    gate.add(box(3.2, 9.5, 3.2, stone, s*6.4, 4.75, 0));
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(3.1, 2.6, 4), roofM);
+    roof.position.set(s*6.4, 10.8, 0); roof.rotation.y = Math.PI/4; roof.castShadow = true; gate.add(roof);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 8), M(0xffc93d, 0.4, 0.4));
+    ball.position.set(s*6.4, 12.4, 0); gate.add(ball);
+    // flag
+    const flag = box(1.7, 1.0, 0.06, M(s<0 ? 0xff5d5d : 0x4da3ff, 0.7), s*6.4 + (s<0?-0.9:0.9), 11.6, 0);
+    gate.add(flag);
+    // open door panel
+    const door = box(0.18, 5.4, 3.4, wood, s*4.2, 2.7, 1.4);
+    door.rotation.y = s * -0.7; gate.add(door);
+  }
+  gate.add(box(16.4, 1.6, 2.2, wood, 0, 8.6, 0));                 // beam
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(11.6, 3.1, 0.35),
+    [wood,wood,wood,wood, new THREE.MeshStandardMaterial({ map:textTexture(['不說樂園','歡 樂 主 題 樂 園']), roughness:0.7 }), wood]);
+  sign.position.set(0, 8.6, 1.35); sign.castShadow = true; gate.add(sign);
+  const signBack = sign.clone(); signBack.rotation.y = Math.PI; signBack.position.z = -1.35; gate.add(signBack);
+  // ticket booths
+  for(const s of [-1, 1]){
+    const b = new THREE.Group(); b.position.set(s*10.5, 0, 2.5); gate.add(b);
+    b.add(box(2.6, 2.6, 2.2, M(0xf3e2b8, 0.9), 0, 1.3, 0));
+    const r = new THREE.Mesh(new THREE.ConeGeometry(2.3, 1.2, 4), roofM);
+    r.position.y = 3.2; r.rotation.y = Math.PI/4; r.castShadow = true; b.add(r);
+    b.add(box(1.2, 0.9, 0.1, M(0x33475b, 0.4), 0, 1.5, -1.12));
+  }
+}
+
+// ---------- ferris wheel ----------
+const ferris = new THREE.Group(); ferris.position.set(-33, 0, -29); ferris.rotation.y = Math.PI/5; scene.add(ferris);
+const wheel = new THREE.Group(); const cabins = [];
+{
+  const steel = M(0xe8edf2, 0.5, 0.5), red = M(0xd64545, 0.6);
+  for(const s of [-1,1]){
+    const leg = cyl(0.28, 0.34, 14.5, steel, s*4.4, 6.4, 0);
+    leg.rotation.z = s * 0.33; ferris.add(leg);
+  }
+  ferris.add(cyl(0.5, 0.5, 2.6, red, 0, 12.6, 0)).children;
+  ferris.children[ferris.children.length-1].rotation.x = Math.PI/2;
+  wheel.position.set(0, 12.6, 0); ferris.add(wheel);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(10, 0.28, 10, 56), red);
+  rim.castShadow = true; wheel.add(rim);
+  const rim2 = new THREE.Mesh(new THREE.TorusGeometry(6.8, 0.16, 8, 44), steel);
+  wheel.add(rim2);
+  const cabCols = [0xff8fab, 0xffd166, 0x7bd88f, 0x6ec6ff, 0xc39bff, 0xffa26b, 0x7fe3d0, 0xf78fb3];
+  for(let i=0;i<8;i++){
+    const a = i/8 * Math.PI*2;
+    const spoke = cyl(0.09, 0.09, 10, steel, Math.cos(a)*5, Math.sin(a)*5, 0, 6);
+    spoke.rotation.z = a + Math.PI/2; wheel.add(spoke);
+    const cab = new THREE.Group();
+    cab.position.set(Math.cos(a)*10, Math.sin(a)*10, 0);
+    const bodyC = box(1.9, 1.7, 1.7, M(cabCols[i], 0.6), 0, -1.5, 0);
+    const roofC = new THREE.Mesh(new THREE.ConeGeometry(1.6, 0.8, 4), M(0xffffff, 0.6));
+    roofC.position.y = -0.35; roofC.rotation.y = Math.PI/4; roofC.castShadow = true;
+    cab.add(bodyC, roofC); wheel.add(cab); cabins.push(cab);
+  }
+  const hub = new THREE.Mesh(new THREE.SphereGeometry(0.9, 14, 10), M(0xffc93d, 0.35, 0.6));
+  hub.position.copy(wheel.position); ferris.add(hub);
+  const base = cyl(7, 7.6, 0.5, M(0xd3c5a5, 1), 0, 0.25, 0, 28); ferris.add(base);
+}
+
+// ---------- carousel ----------
+const carousel = new THREE.Group(); carousel.position.set(30, 0, -25); scene.add(carousel);
+const carSpin = new THREE.Group(); carousel.add(carSpin);
+{
+  const baseC = cyl(6.6, 7, 0.55, M(0xb5502f, 0.8), 0, 0.28, 0, 28); carousel.add(baseC);
+  carSpin.add(cyl(0.42, 0.42, 5.4, M(0xffc93d, 0.35, 0.6), 0, 3.2, 0));
+  const drum = cyl(1.5, 1.5, 3.4, M(0x7a4fd0, 0.55), 0, 3.1, 0, 18); carSpin.add(drum);
+  const floor = cyl(6.4, 6.4, 0.22, M(0xf3e2b8, 0.8), 0, 0.66, 0, 28); carSpin.add(floor);
+  const roofTex = stripeTexture('#d64545', '#ffffff', 16);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(7.8, 3.1, 28),
+    new THREE.MeshStandardMaterial({ map:roofTex, roughness:0.75 }));
+  roof.position.y = 7.6; roof.castShadow = true; carousel.add(roof);
+  const topBall = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 10), M(0xffc93d, 0.3, 0.6));
+  topBall.position.y = 9.5; carousel.add(topBall);
+  const horseCols = [0xffffff, 0xffb6c9, 0xa8d8ff, 0xffe28a, 0xb5f0c0, 0xe3c6ff];
+  window.__horses = [];
+  for(let i=0;i<6;i++){
+    const a = i/6 * Math.PI*2, r = 4.6;
+    const hx = Math.cos(a)*r, hz = Math.sin(a)*r;
+    carSpin.add(cyl(0.07, 0.07, 4.6, M(0xd9d9d9, 0.3, 0.7), hx, 3, hz, 8));
+    const horse = new THREE.Group(); horse.position.set(hx, 1.9, hz); horse.rotation.y = -a + Math.PI;
+    const c = M(horseCols[i], 0.55);
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.42, 0.85, 4, 10), c);
+    body.rotation.z = Math.PI/2; body.castShadow = true; horse.add(body);
+    const head = box(0.42, 0.5, 0.85, c, 0, 0.38, 0.78); horse.add(head);
+    const ear = box(0.12, 0.3, 0.12, c, 0, 0.72, 0.5); horse.add(ear);
+    for(const [lx,lz] of [[-0.22,0.42],[0.22,0.42],[-0.22,-0.42],[0.22,-0.42]])
+      horse.add(cyl(0.09, 0.07, 0.85, c, lx, -0.62, lz, 6));
+    const saddle = box(0.62, 0.16, 0.6, M(0xd64545, 0.6), 0, 0.42, -0.05); horse.add(saddle);
+    const tail = cyl(0.07, 0.12, 0.7, M(0x6b4a2b, 0.8), 0, 0.1, -0.85, 6); tail.rotation.x = 0.5; horse.add(tail);
+    carSpin.add(horse); window.__horses.push({ g:horse, phase:i*1.05 });
+  }
+}
+// ---------- roller coaster ----------
+const coaster = new THREE.Group(); coaster.position.set(2, 0, -58); scene.add(coaster);
+let coasterCurve, cart;
+{
+  const pts = [];
+  const raw = [
+    [-26, 3], [-20, 10], [-12, 15], [-4, 8], [4, 13], [12, 17], [20, 9], [26, 4],
+    [22, 2.2], [10, 5], [0, 2.2], [-10, 5], [-20, 2.2]
+  ];
+  for(const [x, y] of raw) pts.push(new THREE.Vector3(x, y, 0));
+  // make it a shallow loop in plan view too: offset z by sine
+  pts.forEach((p, i) => { p.z = Math.sin(i / raw.length * Math.PI * 2) * 7; });
+  coasterCurve = new THREE.CatmullRomCurve3(pts, true, 'catmullrom', 0.6);
+  const track = new THREE.Mesh(new THREE.TubeGeometry(coasterCurve, 220, 0.16, 8, true), M(0xd64545, 0.45, 0.4));
+  track.castShadow = true; coaster.add(track);
+  const track2 = new THREE.Mesh(new THREE.TubeGeometry(coasterCurve, 220, 0.07, 6, true), M(0x666f78, 0.4, 0.6));
+  track2.position.y = -0.45; coaster.add(track2);
+  for(let i=0;i<26;i++){
+    const p = coasterCurve.getPointAt(i/26);
+    if(p.y < 1.2) continue;
+    const h = p.y - 0.4;
+    coaster.add(cyl(0.14, 0.18, h, M(0x8b95a1, 0.5, 0.5), p.x, h/2, p.z, 8));
+  }
+  cart = new THREE.Group();
+  const cartBody = box(1.7, 0.75, 1.05, M(0xffc93d, 0.5), 0, 0.45, 0);
+  const cartBack = box(1.7, 0.6, 0.25, M(0xd64545, 0.55), 0, 0.95, -0.42);
+  cart.add(cartBody, cartBack); coaster.add(cart);
+  const st = new THREE.Group(); st.position.set(-14, 0, 9); coaster.add(st);
+  st.add(box(4.5, 0.3, 2.6, M(0xd3c5a5, 1), 0, 0.15, 0));
+  st.add(box(4.5, 2.4, 0.25, M(0x7a4fd0, 0.7), 0, 1.5, -1.1));
+}
+
+// ---------- stalls ----------
+function stall(x, z, rotY, awnA, awnB, label){
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rotY; scene.add(g);
+  g.add(box(3.4, 1.05, 1.5, M(0xa9743f, 0.85), 0, 0.53, 0));
+  g.add(box(3.6, 0.12, 1.7, M(0x7c4f24, 0.85), 0, 1.1, 0));
+  for(const s of [-1,1]) g.add(cyl(0.07, 0.07, 2.6, M(0x6b4a2b, 0.8), s*1.6, 1.3, -0.6, 8));
+  const awn = new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.08, 2.2),
+    new THREE.MeshStandardMaterial({ map:stripeTexture(awnA, awnB, 8), roughness:0.8 }));
+  awn.position.set(0, 2.55, -0.25); awn.rotation.x = 0.32; awn.castShadow = true; g.add(awn);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 0.78),
+    new THREE.MeshStandardMaterial({ map:textTexture([label], { h:200, bg:'#fff7e0', fg:'#c0392b', border:'#e8a13a' }), roughness:0.8 }));
+  sign.position.set(0, 1.95, -0.83); sign.rotation.y = Math.PI; g.add(sign);
+  const sign2 = sign.clone(); sign2.rotation.y = 0; sign2.position.z = 0.83; g.add(sign2);
+  return g;
+}
+stall(33, 6, -Math.PI/2, '#ff5d5d', '#ffffff', '射氣球');
+stall(33, 14, -Math.PI/2, '#4da3ff', '#ffffff', '套圈圈');
+stall(33, 22, -Math.PI/2, '#ff9f1c', '#fff3d6', '棉花糖');
+stall(33, 30, -Math.PI/2, '#57c785', '#ffffff', '冰淇淋');
+
+// ---------- trees & lamps & clouds ----------
+function tree(x, z, s=1){
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); scene.add(g);
+  g.add(cyl(0.16, 0.24, 1.3, M(0x7a5230, 0.95), 0, 0.65, 0, 8));
+  const greens = [0x4e9b3a, 0x5cab47, 0x3f8a30];
+  const f1 = new THREE.Mesh(new THREE.SphereGeometry(1.35, 10, 8), M(greens[Math.floor(Math.random()*3)], 0.9));
+  f1.position.y = 2.1; f1.castShadow = true; g.add(f1);
+  const f2 = new THREE.Mesh(new THREE.SphereGeometry(0.95, 10, 8), M(greens[Math.floor(Math.random()*3)], 0.9));
+  f2.position.set(0.6, 2.9, 0.25); f2.castShadow = true; g.add(f2);
+  return g;
+}
+const treeSpots = [
+  [-14,44],[14,44],[-20,30],[22,34],[-26,12],[16,48],[-12,16],[12,8],
+  [-44,-6],[-46,-34],[-16,-30],[16,-34],[44,-32],[46,2],[44,40],[-40,22],
+  [-8,-18],[10,-16],[-52,-14],[52,-20],[-24,-44],[28,-46],[6,58],[-18,58]
+];
+treeSpots.forEach(([x,z], i) => tree(x, z, 0.9 + (i%4)*0.18));
+
+function lamp(x, z){
+  const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
+  g.add(cyl(0.07, 0.09, 3.4, M(0x37424e, 0.6, 0.4), 0, 1.7, 0, 8));
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8),
+    new THREE.MeshStandardMaterial({ color:0xfff3b0, emissive:0xffdf7e, emissiveIntensity:0.9 }));
+  bulb.position.y = 3.55; g.add(bulb);
+  g.add(cyl(0.34, 0.4, 0.18, M(0x37424e, 0.6, 0.4), 0, 3.82, 0, 10));
+}
+for(let z=16; z<=48; z+=10.5){ lamp(-5.6, z); lamp(5.6, z); }
+lamp(-13, -3); lamp(13, -3); lamp(-24, -18); lamp(24, -18); lamp(0, -42);
+
+for(let i=0;i<7;i++){
+  const cl = new THREE.Group();
+  const cx = -70 + i*22 + (i%3)*6, cy = 34 + (i%3)*5, cz = -60 + (i%4)*26;
+  cl.position.set(cx, cy, cz);
+  const cm = M(0xffffff, 1);
+  for(let j=0;j<4;j++){
+    const s = new THREE.Mesh(new THREE.SphereGeometry(2.2 + (j%2)*1.1, 10, 8), cm);
+    s.position.set(j*2.4 - 3.4, (j%2)*0.7, (j%3)*0.8); s.scale.y = 0.55; cl.add(s);
+  }
+  scene.add(cl);
+}
+
+// ---------- characters ----------
+const CHARACTERS = [
+  { file:'boy.glb',        name:'不說小男孩', pos:[0, 43.5],    h:1.5, face:0 },
+  { file:'philosopher.glb',name:'哲學家',     pos:[-4.6, 39.5], h:1.85, face:0.25 },
+  { file:'robot.glb',      name:'機器人',     pos:[4.8, 38.5],  h:2.05, face:-0.25 },
+  { file:'pangpang.glb',   name:'胖胖星人',   pos:[-3.4, 26],   h:1.65, face:0.15 },
+  { file:'cat.glb',        name:'貓咪',       pos:[3.6, 19.5],  h:1.55, face:-0.2 },
+  { file:'chair.glb',      name:'椅子先生',   pos:[-7.5, 1],    h:1.7, face:1.2 },
+  { file:'torch.glb',      name:'火炬手',     pos:[7.5, -3.5],  h:1.85, face:-1.1 },
+  { file:'hacker.glb',     name:'駭客',       pos:[-20.5, -12], h:1.8, face:2.4 },
+  { file:'frog.glb',       name:'睡衣蛙',     pos:[22, -14.5],  h:1.45, face:-2.2 },
+  { file:'bear.glb',       name:'睡衣熊',     pos:[36.5, -15],  h:1.5, face:2.6 },
+  { file:'pig.glb',        name:'小豬',       pos:[27.5, 10.5], h:1.5, face:-1.4 },
+  { file:'vampire.glb',    name:'吸血鬼',     pos:[-8.5, -39],  h:1.85, face:0.5 },
+];
+const mixers = [];
+const manager = new THREE.LoadingManager();
+const loadfill = document.getElementById('loadfill');
+const loadmsg = document.getElementById('loadmsg');
+manager.onProgress = (u, done, total) => {
+  loadfill.style.width = Math.round(done/total*100) + '%';
+  loadmsg.textContent = `載入角色中 ${done}/${total}`;
+};
+const loader = new GLTFLoader(manager);
+const draco = new DRACOLoader();
+draco.setDecoderPath("/games/donttalk-park/vendor/three/addons/libs/draco/gltf/");
+loader.setDRACOLoader(draco);
+let loadedCount = 0;
+await Promise.all(CHARACTERS.map(async (c) => {
+  try {
+    const gltf = await loader.loadAsync("/games/donttalk-park/assets/" + c.file);
+    const obj = gltf.scene;
+    obj.traverse(o => { if(o.isMesh){ o.castShadow = true; o.receiveShadow = false; } });
+    // settle into the idle/dance pose BEFORE measuring: some rigs have a squashed bind pose
+    if(gltf.animations && gltf.animations.length){
+      const mx = new THREE.AnimationMixer(obj);
+      const pick = gltf.animations.find(a => /idle/i.test(a.name))
+        || gltf.animations.find(a => /dance/i.test(a.name))
+        || gltf.animations.find(a => /walk|run/i.test(a.name))
+        || gltf.animations.find(a => /wave/i.test(a.name))
+        || gltf.animations[0];
+      mx.clipAction(pick).play();
+      mx.update(0.4);
+      mixers.push(mx);
+    }
+    obj.updateWorldMatrix(true, true);
+    const bb = new THREE.Box3().setFromObject(obj);
+    const size = new THREE.Vector3(); bb.getSize(size);
+    const scale = c.h / size.y;
+    const wrap = new THREE.Group();
+    obj.scale.setScalar(scale);
+    obj.position.set(-(bb.min.x + bb.max.x)/2 * scale, -bb.min.y * scale, -(bb.min.z + bb.max.z)/2 * scale);
+    wrap.add(obj);
+    wrap.position.set(c.pos[0], 0, c.pos[1]);
+    wrap.rotation.y = c.face;
+    scene.add(wrap);
+  } catch(e){ window.__errors.push(c.file + ': ' + e.message); }
+  loadedCount++;
+}));
+loadmsg.textContent = '開園！';
+const loadingEl = document.getElementById('loading');
+loadingEl.style.opacity = '0';
+setTimeout(() => loadingEl.remove(), 600);
+
+// ---------- camera views & tour ----------
+const VIEWS = {
+  entrance: { pos:[0, 5.5, 66],    tgt:[0, 4, 26] },
+  panorama: { pos:[52, 40, 56],    tgt:[0, 0, -10] },
+  ferris:   { pos:[-13, 7.5, -4],  tgt:[-33, 11, -29] },
+  carousel: { pos:[15, 4.5, -7],   tgt:[30, 3.5, -25] },
+  coaster:  { pos:[24, 9, -30],    tgt:[0, 7, -56] },
+};
+let camAnim = null;
+function flyTo(name, instant=false){
+  const v = VIEWS[name]; if(!v) return;
+  if(instant){
+    camera.position.fromArray(v.pos); controls.target.fromArray(v.tgt); controls.update(); return;
+  }
+  camAnim = { t:0, fromP:camera.position.clone(), toP:new THREE.Vector3(...v.pos),
+              fromT:controls.target.clone(), toT:new THREE.Vector3(...v.tgt) };
+}
+window.__setView = (n) => flyTo(n, true);
+document.querySelectorAll('#bar [data-view]').forEach(b =>
+  b.addEventListener('click', () => flyTo(b.dataset.view)));
+
+const btnTour = document.getElementById('btn-tour');
+let tour = false;
+function setTour(on){
+  tour = on; controls.autoRotate = on;
+  btnTour.textContent = on ? '⏸ 停止導覽' : '▶ 自動導覽';
+  btnTour.classList.toggle('on', on);
+}
+btnTour.addEventListener('click', () => setTour(!tour));
+controls.addEventListener('start', () => { if(tour) setTour(false); camAnim = null; });
+
+// ---------- main loop ----------
+const clock = new THREE.Clock();
+let cartT = 0;
+function animate(){
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+  wheel.rotation.z -= dt * 0.22;
+  for(const cab of cabins) cab.rotation.z = -wheel.rotation.z;
+  carSpin.rotation.y += dt * 0.55;
+  for(const h of window.__horses) h.g.position.y = 1.9 + Math.sin(t*2.4 + h.phase) * 0.28;
+  cartT = (cartT + dt * 0.028) % 1;
+  const p = coasterCurve.getPointAt(cartT);
+  const p2 = coasterCurve.getPointAt((cartT + 0.012) % 1);
+  cart.position.copy(p); cart.position.y += 0.28;
+  cart.lookAt(p2.x, p2.y + 0.28, p2.z);
+  for(const mx of mixers) mx.update(dt);
+  if(camAnim){
+    camAnim.t += dt / 1.4;
+    const k = camAnim.t >= 1 ? 1 : (1 - Math.pow(1 - camAnim.t, 3));
+    camera.position.lerpVectors(camAnim.fromP, camAnim.toP, k);
+    controls.target.lerpVectors(camAnim.fromT, camAnim.toT, k);
+    if(camAnim.t >= 1) camAnim = null;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+window.__grab = () => { renderer.render(scene, camera); return renderer.domElement.toDataURL('image/png'); };
+requestAnimationFrame(() => requestAnimationFrame(() => { window.__parkReady = true; }));
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
