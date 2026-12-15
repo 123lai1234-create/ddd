@@ -17,6 +17,7 @@
     /* ═══════════════════════════════════════════════════════════════
      *  純邏輯核心
      * ═══════════════════════════════════════════════════════════════ */
+    /* 第二段改版（照範本）：總和 10、速度至少 1；武力／負重可為 0。 */
     function validGenes(g) {
         if (!g || typeof g !== 'object') return null;
         const keys = ['might', 'weight', 'speed'];
@@ -24,17 +25,32 @@
         let total = 0;
         for (const k of keys) {
             const n = Math.round(Number(g[k]));
-            if (!Number.isFinite(n) || n < 1 || n > 10) return null;
+            if (!Number.isFinite(n) || n < 0 || n > 10) return null;
             out[k] = n; total += n;
         }
+        if (out.speed < 1) return null;
         return total === 10 ? out : null;
     }
 
-    /* humans: [{ serverId, name, spawn, genes }]，第一位必須是房主。
-       seats = maxPlayers；不足的人數用機器人補位。 */
+    /* 志願驗證：恰好 3 個、互不重複、皆為有效職業 id。通過回傳清理後陣列。 */
+    function validWishes(w) {
+        if (!Array.isArray(w) || w.length !== 3) return null;
+        const seen = new Set();
+        const out = [];
+        for (const id of w) {
+            if (typeof id !== 'string' || !D.CAREER_MAP.has(id) || seen.has(id)) return null;
+            seen.add(id);
+            out.push(id);
+        }
+        return out;
+    }
+
+    /* humans: [{ serverId, name, spawn, genes, career }]，第一位必須是房主。
+       seats = maxPlayers（2–12）；不足的人數用機器人補位，
+       opts.aiCareers = [careerId...] 依 AI 座位順序對應機器人座位。 */
     function buildOnlineGame(opts) {
         const humans = (opts.humans || []).slice();
-        const maxPlayers = Math.max(2, Math.min(8, Math.round(opts.maxPlayers) || humans.length));
+        const maxPlayers = Math.max(2, Math.min(12, Math.round(opts.maxPlayers) || humans.length));
         const state = E.createGame({
             playerName: humans[0] ? humans[0].name : '房主',
             difficulty: 'normal',
@@ -43,13 +59,19 @@
         });
         const engineIdByServerId = {};
         const serverIdByEngineId = {};
+        const aiCareers = Array.isArray(opts.aiCareers) ? opts.aiCareers : [];
         state.players.forEach((p, i) => {
-            if (i >= humans.length) return;
+            if (i >= humans.length) {
+                const ac = aiCareers[i - humans.length];
+                p.career = D.CAREER_MAP.has(ac) ? ac : null;
+                return;
+            }
             const h = humans[i];
             p.isBot = false;
             p.policy = null;
             p.name = String(h.name || p.name).slice(0, 10);
             p.genes = validGenes(h.genes) || Object.assign({}, D.DEFAULT_GENES);
+            p.career = D.CAREER_MAP.has(h.career) ? h.career : null;
             engineIdByServerId[h.serverId] = p.id;
             serverIdByEngineId[p.id] = h.serverId;
         });
@@ -241,7 +263,7 @@
             round: state.round,
             phase: c.phase || state.phase,
             players: state.players.map((p) => ({
-                id: p.id, name: p.name, isBot: p.isBot,
+                id: p.id, name: p.name, isBot: p.isBot, career: p.career || null,
                 roomId: p.roomId, hp: p.hp, maxHp: p.maxHp,
                 isShadow: p.isShadow, shadowHp: p.shadowHp,
                 orderCard: p.orderCard, helicopter: !!p.helicopter,
@@ -275,7 +297,7 @@
             }
         });
         return {
-            you: p.id, name: p.name,
+            you: p.id, name: p.name, career: p.career || null,
             genes: Object.assign({}, p.genes),
             hp: p.hp, maxHp: p.maxHp, isShadow: p.isShadow, shadowHp: p.shadowHp,
             items: p.items.map((i) => ({ itemId: i.itemId, quantity: i.quantity })),
@@ -420,10 +442,141 @@
         };
     }
 
+    /* ── SHA-256（同步純 JS 實作；供職業分配抽籤與種子指紋，輸入皆短字串）── */
+    function sha256Hex(str) {
+        const K = [
+            0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+            0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+            0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+            0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+            0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+            0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+            0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+            0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+        ];
+        const s = String(str);
+        const bytes = [];
+        for (let i = 0; i < s.length; i++) {
+            const c = s.charCodeAt(i);
+            if (c < 0x80) bytes.push(c);
+            else if (c < 0x800) bytes.push(0xc0 | (c >> 6), 0x80 | (c & 0x3f));
+            else bytes.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f));
+        }
+        const bitLen = bytes.length * 8;
+        bytes.push(0x80);
+        while (bytes.length % 64 !== 56) bytes.push(0);
+        bytes.push(0, 0, 0, 0, (bitLen >>> 24) & 0xff, (bitLen >>> 16) & 0xff, (bitLen >>> 8) & 0xff, bitLen & 0xff);
+        let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
+        let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+        const w = new Array(64);
+        const rotr = (x, n) => ((x >>> n) | (x << (32 - n))) >>> 0;
+        for (let chunk = 0; chunk < bytes.length; chunk += 64) {
+            for (let i = 0; i < 16; i++) {
+                const j = chunk + i * 4;
+                w[i] = ((bytes[j] << 24) | (bytes[j + 1] << 16) | (bytes[j + 2] << 8) | bytes[j + 3]) >>> 0;
+            }
+            for (let i = 16; i < 64; i++) {
+                const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+                const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+                w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+            }
+            let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+            for (let i = 0; i < 64; i++) {
+                const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+                const ch = (e & f) ^ (~e & g);
+                const t1 = (h + S1 + ch + K[i] + w[i]) >>> 0;
+                const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+                const maj = (a & b) ^ (a & c) ^ (b & c);
+                const t2 = (S0 + maj) >>> 0;
+                h = g; g = f; f = e; e = (d + t1) >>> 0;
+                d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+            }
+            h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
+            h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;
+        }
+        return [h0, h1, h2, h3, h4, h5, h6, h7].map((x) => x.toString(16).padStart(8, '0')).join('');
+    }
+
+    /* 職業分配（照範本戰報規則）：依志願序逐段判定；同段多人搶同一職業用 SHA-256 抽籤：
+       sha256(`${seed}|R{輪}|S{志願}|{職業}|{候選人編號列表}`) 前 8 碼（16 進位）
+       除以候選人數的餘數 = 中籤者（0 起算）。三志願都沒分到的人在第 2 輪
+       由剩餘職業抽籤補位（wishRank = 0）。entries 順序即座位序，key = server playerId。 */
+    function assignCareers(entries, seed) {
+        const seedStr = String(seed || '');
+        const assignment = {};
+        const wishesOf = {};
+        const unassigned = new Set();
+        for (const e of entries) {
+            wishesOf[e.key] = validWishes(e.wishes) || [];
+            unassigned.add(e.key);
+        }
+        const taken = new Set();
+        const sections = [];
+        for (let rank = 1; rank <= 3; rank++) {
+            const byCareer = new Map();
+            for (const e of entries) {
+                if (!unassigned.has(e.key)) continue;
+                const want = wishesOf[e.key][rank - 1];
+                if (!want || taken.has(want)) continue;
+                if (!byCareer.has(want)) byCareer.set(want, []);
+                byCareer.get(want).push(e.key);
+            }
+            const lines = [];
+            for (const c of D.CAREERS) {
+                const cands = byCareer.get(c.id);
+                if (!cands || !cands.length) continue;
+                if (cands.length === 1) {
+                    assignment[cands[0]] = { career: c.id, wishRank: rank };
+                    lines.push({ key: cands[0], career: c.id, via: 'bound', candidates: cands.slice() });
+                } else {
+                    const h = sha256Hex(`${seedStr}|R1|S${rank}|${c.id}|${cands.join(',')}`);
+                    const winIdx = parseInt(h.slice(0, 8), 16) % cands.length;
+                    assignment[cands[winIdx]] = { career: c.id, wishRank: rank };
+                    lines.push({ key: cands[winIdx], career: c.id, via: 'lottery', candidates: cands.slice(), winnerIndex: winIdx });
+                }
+                taken.add(c.id);
+                for (const k of cands) if (assignment[k]) unassigned.delete(k);
+            }
+            sections.push({ wishRank: rank, lines });
+        }
+        const leftovers = [];
+        if (unassigned.size) {
+            const pool = D.CAREERS.map((c) => c.id).filter((id) => !taken.has(id));
+            for (const e of entries) {
+                if (!unassigned.has(e.key) || !pool.length) continue;
+                const h = sha256Hex(`${seedStr}|R2|S0|${e.key}|${pool.join(',')}`);
+                const idx = parseInt(h.slice(0, 8), 16) % pool.length;
+                const career = pool.splice(idx, 1)[0];
+                assignment[e.key] = { career, wishRank: 0 };
+                leftovers.push({ key: e.key, career, via: 'random' });
+            }
+        }
+        return { assignment, report: { seed: seedStr, sections, leftovers, wishes: wishesOf } };
+    }
+
+    /* AI 自動行為：隨機 3 志願、隨機合法基因（總和 10、速度 ≥1） */
+    function autoWishes(rand) {
+        const r = typeof rand === 'function' ? rand : Math.random;
+        const ids = D.CAREERS.map((c) => c.id);
+        for (let i = ids.length - 1; i > 0; i--) {
+            const j = Math.floor(r() * (i + 1));
+            const t = ids[i]; ids[i] = ids[j]; ids[j] = t;
+        }
+        return ids.slice(0, 3);
+    }
+    function autoGenes(rand) {
+        const r = typeof rand === 'function' ? rand : Math.random;
+        const speed = 1 + Math.floor(r() * 4);
+        const rest = 10 - speed;
+        const might = Math.floor(r() * (rest + 1));
+        return { might, weight: rest - might, speed };
+    }
+
     LS.onlineCore = {
-        validGenes, buildOnlineGame, assignSpawnsOnline,
+        validGenes, validWishes, buildOnlineGame, assignSpawnsOnline,
         applyMoves, applyDecides, defaultDecide, runBots, applyInstant,
         buildSnapshot, buildPrivate, describeSteps, summarizeSteps,
+        sha256Hex, assignCareers, autoWishes, autoGenes,
     };
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -707,8 +860,9 @@
             const row = el('div', 'pl-row' + (mine ? ' me' : '') + (p.isShadow ? ' dead' : ''));
             const col = mine ? '#9dff8a' : colors[ci++ % colors.length];
             const wait = snap.waitingFor && snap.waitingFor.includes(p.id);
+            const career = p.career ? D.CAREER_MAP.get(p.career) : null;
             row.innerHTML = `<span class="dot" style="background:${p.isShadow ? 'transparent' : col};border:1.5px solid ${col}"></span>
-                <span class="nm">${esc(p.name)}${p.isBot ? ' <span class="tag">BOT</span>' : ''}${mine ? ' <span class="tag">你</span>' : ''}</span>
+                <span class="nm">${esc(p.name)}${career ? ` <span class="tag" style="border:1px solid ${career.color};color:${career.color}">${career.icon} ${esc(career.name)}</span>` : ''}${p.isBot ? ' <span class="tag">BOT</span>' : ''}${mine ? ' <span class="tag">你</span>' : ''}</span>
                 <span class="rm">${esc(p.roomId || '—')}</span>
                 <span class="hp ${p.hp <= 3 && !p.isShadow ? 'low' : p.hp >= 8 ? 'ok' : ''}">${p.isShadow ? '暗影' : p.hp}</span>
                 ${wait ? '<span class="tag">未行動</span>' : ''}`;

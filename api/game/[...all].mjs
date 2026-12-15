@@ -232,7 +232,9 @@ async function gameLeaderboardHandler(request) {
 //     ready    { token, ready }             準備切換
 //     add-ai   { token }                    房主限定：AI 虛擬玩家補位（自動準備）
 //     start    { token }                    房主限定：滿員＋全員準備後開始 → status=setup
-//     action   { token, phase, payload }    送出行動（setup/move/decide/instant/answer-trade）
+//     action   { token, phase, payload }    送出行動（setup/career/genes/move/decide/instant/answer-trade；
+//                                            career/genes/setup 限 setup 階段且伺服器驗證：志願 3 個不重複
+//                                            且僅能送一次、基因合計 10 且速度 ≥1、出生房限 6 間）
 //     actions  { token }                    房主限定：拉未處理的行動（不自動 consume）
 //     consume  { token, ids:[...] }         房主限定：標記行動已套用
 //     snapshot { token, snapshot, privates, status? }  房主限定：寫公開快照＋各人私有切片
@@ -277,8 +279,40 @@ function hashPassword(code, password) {
   if (!password) return null;
   return createHash("sha256").update(`${code}:${password}`).digest("hex");
 }
-const ACTION_PHASES = new Set(["setup", "move", "decide", "instant", "answer-trade"]);
+const ACTION_PHASES = new Set(["setup", "career", "genes", "move", "decide", "instant", "answer-trade"]);
 const ROOM_STATUSES = new Set(["lobby", "setup", "playing", "ended"]);
+
+/* 第二段改版（開局三段）：職業 id 與出生房 id 白名單（與前端 data.js 的
+   LS.CAREERS／LS.SPAWN_POINTS 對應；本檔依 repo 慣例不跨檔 import，故各存一份）。 */
+const CAREER_IDS = new Set([
+  "shadow_envoy", "beast_tamer", "hacker", "bartender", "mortician", "detective",
+  "influencer", "mercenary", "truck_driver", "chemist", "hypnotist", "virus_carrier",
+  "vampire", "monk", "warlock", "poisoner", "gene_freak", "lucky", "cheerleader",
+  "phantom_thief", "succubus",
+]);
+const SPAWN_IDS = new Set(["103", "B103", "B303", "B307", "B402", "B603"]);
+/* 基因規則（照範本）：三項合計 = 10、速度 ≥ 1、武力／負重可為 0、單項 0–10。 */
+function validGenesPayload(g) {
+  if (!g || typeof g !== "object" || Array.isArray(g)) return null;
+  const out = {};
+  let total = 0;
+  for (const k of ["might", "weight", "speed"]) {
+    const n = Math.round(Number(g[k]));
+    if (!Number.isFinite(n) || n < 0 || n > 10) return null;
+    out[k] = n; total += n;
+  }
+  if (out.speed < 1 || total !== 10) return null;
+  return out;
+}
+function validWishesPayload(w) {
+  if (!Array.isArray(w) || w.length !== 3) return null;
+  const seen = new Set();
+  for (const id of w) {
+    if (typeof id !== "string" || !CAREER_IDS.has(id) || seen.has(id)) return null;
+    seen.add(id);
+  }
+  return w.slice();
+}
 
 let _roomsReady = false;
 async function ensureRoomTables() {
@@ -547,6 +581,33 @@ async function opAction(code, room, me, body) {
     return json({ ok: false, error: "invalid payload" }, { status: 400 });
   }
   if (JSON.stringify(payload).length > 20000) return json({ ok: false, error: "payload too large" }, { status: 413 });
+  /* 第二段（開局三段）：setup 階段限定的三種行動，伺服器端驗證規則 */
+  if (phase === "career" || phase === "genes" || phase === "setup") {
+    if (room.status !== "setup") return json({ ok: false, error: "目前不在開局設定階段" }, { status: 409 });
+    if (phase === "career") {
+      if (!validWishesPayload(payload.wishes)) {
+        return json({ ok: false, error: "志願必須是 3 個不重複的有效職業" }, { status: 400 });
+      }
+      const dup = await q(
+        `SELECT id FROM game_room_actions WHERE code = $1 AND player_id = $2 AND phase = 'career' LIMIT 1`,
+        [code, me.player_id],
+      );
+      if (dup.rows && dup.rows.length) {
+        return json({ ok: false, error: "志願已送出，不能重複送出" }, { status: 409 });
+      }
+    } else if (phase === "genes") {
+      if (!validGenesPayload(payload.genes)) {
+        return json({ ok: false, error: "基因必須合計 10 點且速度至少 1" }, { status: 400 });
+      }
+    } else {
+      if (!SPAWN_IDS.has(String(payload.spawn || ""))) {
+        return json({ ok: false, error: "出生房不合法" }, { status: 400 });
+      }
+      if (payload.genes != null && !validGenesPayload(payload.genes)) {
+        return json({ ok: false, error: "基因必須合計 10 點且速度至少 1" }, { status: 400 });
+      }
+    }
+  }
   const round = Math.max(0, Math.min(99, Math.round(Number(payload.round) || 0)));
   const res = await q(
     `INSERT INTO game_room_actions (code, player_id, round, phase, payload)

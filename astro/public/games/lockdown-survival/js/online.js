@@ -326,22 +326,40 @@
         data: null,
         pollTimer: null,
         myReady: false,
+        /* 第二段（開局三段）本機狀態 */
+        myWishes: [],               /* 已點選的志願（依序，最多 3） */
+        careerSubmitted: false,
+        myGenes: { might: 0, weight: 0, speed: 0 },
+        genesSubmitted: false,
         setupSpawn: null,
-        setupGenes: { might: 4, weight: 3, speed: 3 },
-        setupSubmitted: false,
-        setupSubs: {},          /* 房主收集：serverId -> { spawn, genes } */
-        setupConsumed: [],      /* 房主已處理的 action id */
+        spawnSubmitted: false,
+        showReport: false,
+        lastCareerInfo: null,
+        /* 房主收集（serverId -> { wishes, genes, spawn }）與分配結果 */
+        subs: {},
+        setupConsumed: [],
+        hostSeed: null,
+        assignment: null,           /* assignCareers 的 { assignment, report } */
+        s2Sig: '',
         gameStarted: false,
 
         enter(session, initialData) {
             this.session = session;
             this.myReady = false;
-            this.setupSubmitted = false;
-            this.setupSubs = {};
-            this.setupConsumed = [];
-            this.gameStarted = false;
+            this.myWishes = [];
+            this.careerSubmitted = false;
+            this.myGenes = { might: 0, weight: 0, speed: 0 };
+            this.genesSubmitted = false;
             this.setupSpawn = null;
-            this.setupGenes = { might: 4, weight: 3, speed: 3 };
+            this.spawnSubmitted = false;
+            this.showReport = false;
+            this.lastCareerInfo = null;
+            this.subs = {};
+            this.setupConsumed = [];
+            this.hostSeed = null;
+            this.assignment = null;
+            this.s2Sig = '';
+            this.gameStarted = false;
             showScreen('screen-room');
             $('room-code-label').textContent = session.code;
             const invite = $('room-invite-link');
@@ -391,7 +409,7 @@
 
             $('room-status-label').textContent =
                 data.status === 'lobby' ? '等待玩家加入・全員準備後房主開始' :
-                data.status === 'setup' ? '開局設定中：選出生點＋分配基因' :
+                data.status === 'setup' ? '開局設定中：選職業 → 配基因 → 選起始位置' :
                 data.status === 'playing' ? '對局進行中' : '本局已結束';
 
             const list = $('room-players');
@@ -446,72 +464,377 @@
             }
         },
 
+        /* ═══════════════════════════════════════════════════════════
+         *  第二段：開局三段（選職業 → 分配戰報 → 基因 → 起始位置）
+         *  志願／基因／選位都走 action 通道（只有房主讀得到，分配前不公開）；
+         *  房主把進度、種子指紋與分配戰報寫進公開快照（snapshot.s2）。
+         * ═══════════════════════════════════════════════════════════ */
+        s2() {
+            const snap = this.data && this.data.snapshot;
+            return (snap && snap.s2) || null;
+        },
+        /* 本人在三段中的位置（本機視角） */
+        myStep() {
+            if (!this.careerSubmitted) return 'career';
+            const s2 = this.s2();
+            if (!s2 || !s2.careers) return 'wait-career';
+            if (!this.genesSubmitted) return 'genes';
+            if (!this.spawnSubmitted) return 'spawn';
+            return 'wait-start';
+        },
+
         renderSetupPanel(data) {
-            /* 出生點 */
-            const spawns = $('on-spawn-list');
-            spawns.innerHTML = '';
-            for (const s of D.SPAWN_POINTS) {
-                const b = el('button', 'ls-spawn' + (this.setupSpawn === s.id ? ' on' : ''));
-                b.innerHTML = `<b>${esc(s.id)}</b><div class="near">附近：${esc(s.near)}</div><div class="tip">${esc(s.tip)}</div>`;
-                b.onclick = () => { this.setupSpawn = s.id; this.renderSetupPanel(data); };
-                spawns.appendChild(b);
+            const step = this.myStep();
+            const s2 = this.s2();
+            /* 步驟分頁 */
+            const tabs = document.querySelectorAll('#s2-steps .ls-step');
+            const tabOf = { career: 'career', 'wait-career': 'career', genes: 'genes', spawn: 'spawn', 'wait-start': 'spawn' };
+            tabs.forEach((t) => {
+                const name = t.getAttribute('data-step');
+                t.classList.toggle('on', tabOf[step] === name);
+                const order = ['career', 'genes', 'spawn'];
+                t.classList.toggle('done', order.indexOf(name) < order.indexOf(tabOf[step])
+                    || (name === 'career' && this.careerSubmitted)
+                    || (name === 'genes' && this.genesSubmitted));
+            });
+            const reportBtn = $('btn-report-open');
+            if (reportBtn) reportBtn.classList.toggle('hidden', !(s2 && s2.report));
+
+            $('s2-career-panel').classList.toggle('hidden', step !== 'career');
+            $('s2-genes-panel').classList.toggle('hidden', step !== 'genes');
+            $('s2-spawn-panel').classList.toggle('hidden', step !== 'spawn');
+            const reportPanel = $('s2-report-panel');
+            if (reportPanel) {
+                reportPanel.classList.toggle('hidden', !(this.showReport && s2 && s2.report));
+                if (this.showReport && s2 && s2.report) this.renderReport(s2);
             }
-            /* 基因 */
+            if (step === 'career') this.renderCareerPanel();
+            if (step === 'genes') this.renderGenesPanel(s2);
+            if (step === 'spawn') this.renderSpawnPanel();
+            this.renderProgress(data, s2);
+
+            const status = $('setup-status');
+            if (step === 'wait-career') status.textContent = '志願已確認，等待全員確認後公布分配戰報…';
+            else if (step === 'wait-start') status.textContent = '你的設定已完成，等待全員完成後開始對局…';
+            else if (step === 'career' && this.session.isHost && !s2) status.textContent = '正在初始化開局設定…';
+            else status.textContent = '';
+            const forceBtn = $('btn-setup-force');
+            if (forceBtn) {
+                const incomplete = this.session.isHost && data.status === 'setup'
+                    && data.players.some((p) => !p.isAi && !this.subComplete(p.playerId));
+                forceBtn.classList.toggle('hidden', !incomplete);
+            }
+        },
+
+        renderCareerPanel() {
+            const grid = $('s2-career-grid');
+            grid.innerHTML = '';
+            for (const c of D.CAREERS) {
+                const rank = this.myWishes.indexOf(c.id);
+                const b = el('button', 'ls-career-card' + (rank >= 0 ? ' on' : ''));
+                b.style.borderColor = c.color;
+                b.innerHTML = `${rank >= 0 ? `<span class="ls-career-rank">${rank + 1}</span>` : ''}
+                    <span class="ls-career-icon">${c.icon}</span>
+                    <span class="ls-career-name" style="color:${c.color}">${esc(c.name)}</span>`;
+                b.disabled = this.careerSubmitted;
+                b.onclick = () => this.toggleWish(c.id);
+                grid.appendChild(b);
+            }
+            const line = $('s2-wish-line');
+            const names = ['第一志願', '第二志願', '第三志願'];
+            line.innerHTML = names.map((label, i) => {
+                const c = D.CAREER_MAP.get(this.myWishes[i]);
+                return `<div>${label}：${c ? `<b style="color:${c.color}">${c.icon} ${esc(c.name)}</b>` : '（未選）'}</div>`;
+            }).join('');
+            const info = $('s2-career-info');
+            const infoCareer = D.CAREER_MAP.get(this.lastCareerInfo || this.myWishes[this.myWishes.length - 1]);
+            if (infoCareer) {
+                info.classList.remove('hidden');
+                info.innerHTML = `<b style="color:${infoCareer.color}">${infoCareer.icon} ${esc(infoCareer.name)}</b>` +
+                    infoCareer.skills.map((s) => `<div class="ls-skill"><b>${esc(s.name)}</b>：${esc(s.desc)}</div>`).join('');
+            } else {
+                info.classList.add('hidden');
+                info.innerHTML = '';
+            }
+            $('btn-career-submit').disabled = this.careerSubmitted || this.myWishes.length !== 3;
+            $('btn-career-submit').textContent = this.careerSubmitted ? '志願已確認' : '確認志願';
+        },
+        toggleWish(careerId) {
+            if (this.careerSubmitted) return;
+            this.lastCareerInfo = careerId;
+            const i = this.myWishes.indexOf(careerId);
+            if (i >= 0) this.myWishes.splice(i, 1);
+            else if (this.myWishes.length < 3) this.myWishes.push(careerId);
+            else { toast('已經選滿 3 個志願，先取消一個'); return; }
+            if (this.data) this.renderSetupPanel(this.data);
+        },
+
+        renderReport(s2) {
+            const body = $('s2-report-body');
+            const nameOf = (pid) => {
+                const p = (this.data.players || []).find((x) => x.playerId === pid);
+                return p ? p.name : pid;
+            };
+            const chip = (cid) => {
+                const c = D.CAREER_MAP.get(cid);
+                return c ? `<span class="ls-chip" style="border-color:${c.color};color:${c.color}">${c.icon} ${esc(c.name)}</span>` : esc(cid || '');
+            };
+            let html = `<p class="ls-hint">同一個志願階段有多人搶同一個職業時抽籤：SHA-256（種子|R輪|S志願|職業|候選人編號）前 8 碼除以候選人數的餘數決定中籤者。種子指紋在分配前已公開，分配後公開種子可驗算。</p>`;
+            html += '<table class="ls-report-table"><tr><th>玩家</th><th>一志願</th><th>二志願</th><th>三志願</th></tr>';
+            for (const p of this.data.players) {
+                const w = (s2.report.wishes || {})[p.playerId] || [];
+                html += `<tr><td>${esc(p.name)}${p.playerId === this.session.playerId ? '（你）' : ''}</td><td>${chip(w[0])}</td><td>${chip(w[1])}</td><td>${chip(w[2])}</td></tr>`;
+            }
+            html += '</table>';
+            for (const sec of s2.report.sections || []) {
+                html += `<h4>第${['一', '二', '三'][sec.wishRank - 1]}志願</h4>`;
+                if (!sec.lines.length) html += '<p class="ls-hint">（沒有需要判定的玩家）</p>';
+                for (const ln of sec.lines) {
+                    html += ln.via === 'lottery'
+                        ? `<div>🎲 ${ln.candidates.map(nameOf).map(esc).join('、')} 搶 ${chip(ln.career)} → ${esc(nameOf(ln.key))} 中籤</div>`
+                        : `<div>✅ ${esc(nameOf(ln.key))} 綁定 ${chip(ln.career)}（無人競爭）</div>`;
+                }
+            }
+            if ((s2.report.leftovers || []).length) {
+                html += '<h4>第二輪（剩餘職業抽籤補位）</h4>';
+                for (const lf of s2.report.leftovers) {
+                    html += `<div>🎲 ${esc(nameOf(lf.key))} → ${chip(lf.career)}</div>`;
+                }
+            }
+            html += `<p class="ls-hint">種子：<code>${esc(s2.report.seed || '')}</code></p>`;
+            body.innerHTML = html;
+        },
+
+        renderGenesPanel(s2) {
+            const mine = s2 && s2.careers ? D.CAREER_MAP.get(s2.careers[this.session.playerId]) : null;
+            const mc = $('s2-my-career');
+            mc.innerHTML = mine
+                ? `<div class="ls-my-career" style="border-color:${mine.color}"><span class="ls-career-icon">${mine.icon}</span>
+                     <div><b style="color:${mine.color}">${esc(mine.name)}</b><div class="ls-hint">你的職業</div></div></div>`
+                : '';
             const gp = $('on-gene-panel');
-            const g = this.setupGenes;
+            const g = this.myGenes;
             const total = g.might + g.weight + g.speed;
-            gp.innerHTML = `<h3>基因面板</h3><p class="hint">已用 <b>${total}</b> / 10 點（必須剛好 10）。</p>`;
-            for (const k of ['might', 'weight', 'speed']) {
+            gp.innerHTML = `<h3>基因面板</h3><p class="hint">分配基礎能力：三項合計必須等於 <b>10</b>，速度不可為 0。數值只有你自己看得到。</p>
+                <p class="hint">合計 <b>${total}</b> / 10${total < 10 ? `（還差 ${10 - total}）` : total === 10 && g.speed >= 1 ? ' ✓' : ''}</p>`;
+            for (const k of ['might', 'speed', 'weight']) {
                 const row = el('div', 'ls-gene-row');
                 row.innerHTML = `<div><div class="gname">${esc(D.GENE_INFO[k].name)}</div><div class="gdesc">${esc(D.GENE_INFO[k].desc)}</div></div>`;
                 const ctl = el('div', 'ls-gene-ctl');
                 const minus = el('button', null, '−');
                 const val = el('span', 'gval', String(g[k]));
                 const plus = el('button', null, '+');
-                minus.onclick = () => { if (g[k] > 1) { g[k] -= 1; this.renderSetupPanel(data); } };
-                plus.onclick = () => { if (total < 10) { g[k] += 1; this.renderSetupPanel(data); } };
+                minus.disabled = this.genesSubmitted || g[k] <= 0;
+                plus.disabled = this.genesSubmitted || total >= 10;
+                minus.onclick = () => { if (g[k] > 0) { g[k] -= 1; this.renderSetupPanel(this.data); } };
+                plus.onclick = () => { if (total < 10) { g[k] += 1; this.renderSetupPanel(this.data); } };
                 ctl.append(minus, val, plus);
                 row.appendChild(ctl);
                 gp.appendChild(row);
             }
-            /* 收集狀態（房主看得到誰還沒送） */
-            const status = $('setup-status');
-            if (this.session.isHost) {
-                const missing = data.players.filter((p) => !p.isAi && !this.setupSubs[p.playerId]).map((p) => p.name);
-                status.innerHTML = missing.length
-                    ? `等待設定：${esc(missing.join('、'))}`
-                    : '全員設定完成，正在建立對局…';
-                $('btn-setup-force').classList.toggle('hidden', missing.length === 0);
-            } else {
-                status.innerHTML = this.setupSubmitted
-                    ? '已送出設定，等待其他玩家與房主建立對局…'
-                    : '選好出生點與基因後按「送出設定」。';
-                $('btn-setup-force').classList.add('hidden');
-            }
-            $('btn-setup-submit').textContent = this.setupSubmitted ? '已送出（可再改一次重送）' : '送出設定';
+            const btn = $('btn-genes-submit');
+            btn.disabled = this.genesSubmitted || total !== 10 || g.speed < 1;
+            btn.textContent = this.genesSubmitted ? '基因已確定' : '確定基因面板 →';
         },
 
-        async submitSetup() {
-            if (!this.setupSpawn) { toast('先選一個出生點'); return; }
-            const g = this.setupGenes;
-            if (g.might + g.weight + g.speed !== 10) { toast('基因總點數必須是 10'); return; }
-            const payload = { spawn: this.setupSpawn, genes: Object.assign({}, g) };
+        renderSpawnPanel() {
+            const spawns = $('on-spawn-list');
+            spawns.innerHTML = '';
+            for (const s of D.SPAWN_POINTS) {
+                const b = el('button', 'ls-spawn' + (this.setupSpawn === s.id ? ' on' : ''));
+                b.innerHTML = `<b>${esc(s.id)}</b><div class="near">附近：${esc(s.near)}</div><div class="tip">${esc(s.tip)}</div>`;
+                b.disabled = this.spawnSubmitted;
+                b.onclick = () => { this.setupSpawn = s.id; this.renderSetupPanel(this.data); };
+                spawns.appendChild(b);
+            }
+            this.renderXMap();
+            const btn = $('btn-spawn-submit');
+            btn.disabled = this.spawnSubmitted || !this.setupSpawn;
+            btn.textContent = this.spawnSubmitted ? '起始位置已確定' : '確定起始位置';
+        },
+
+        /* 自繪剖面地圖（用既有 MAP_BOXES 座標）：樓層橫帶＋梯子＋停機坪，
+           6 個出生房上色可點，其餘房間淡色示意。 */
+        renderXMap() {
+            const box = $('s2-xmap');
+            if (!box || box._spawnSel === this.setupSpawn) { /* 仍需重畫高亮 */ }
+            const SPAWN_COLORS = { '103': '#ef4444', B103: '#3b82f6', B303: '#22c55e', B307: '#eab308', B402: '#d946ef', B603: '#f97316' };
+            const NS = 'http://www.w3.org/2000/svg';
+            const svg = document.createElementNS(NS, 'svg');
+            svg.setAttribute('viewBox', '0 0 1568 721');
+            svg.setAttribute('class', 'ls-xmap-svg');
+            let html = '<rect x="0" y="0" width="1568" height="721" fill="#0b1020"/>';
+            for (const band of D.FLOOR_BANDS) {
+                html += `<rect x="0" y="${band.y - 15}" width="1568" height="${band.h + 15}" fill="#111830" stroke="#26304d"/>`;
+                html += `<text x="14" y="${band.y + 30}" fill="#7dd3fc" font-size="30" font-weight="700">${band.label}</text>`;
+            }
+            for (const x of [330, 880, 1330]) {
+                html += `<line x1="${x}" y1="44" x2="${x}" y2="703" stroke="#b98a2f" stroke-width="7"/>`;
+                for (let y = 60; y < 700; y += 34) html += `<line x1="${x - 16}" y1="${y}" x2="${x + 16}" y2="${y}" stroke="#b98a2f" stroke-width="5"/>`;
+            }
+            for (const r of D.ROOMS) {
+                const b = D.MAP_BOXES[r.id];
+                if (!b) continue;
+                const isSpawn = Object.prototype.hasOwnProperty.call(SPAWN_COLORS, r.id);
+                const sel = isSpawn && this.setupSpawn === r.id;
+                const fill = isSpawn ? SPAWN_COLORS[r.id] : '#1b2440';
+                const stroke = sel ? '#ffffff' : isSpawn ? SPAWN_COLORS[r.id] : '#33415e';
+                html += `<g class="${isSpawn ? 'xmap-spawn' : ''}" data-room="${r.id}">
+                    <rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="6" fill="${fill}" fill-opacity="${isSpawn ? 0.85 : 0.7}" stroke="${stroke}" stroke-width="${sel ? 6 : 2}"/>
+                    <text x="${b.x + b.w / 2}" y="${b.y + b.h / 2 + 9}" fill="${isSpawn ? '#0b1020' : '#8fa3c8'}" font-size="${isSpawn ? 30 : 22}" font-weight="700" text-anchor="middle">${sel ? '✓' : ''}${r.id}</text>
+                </g>`;
+                if (r.id === '202') {
+                    html += `<text x="${b.x + b.w / 2}" y="${b.y - 8}" fill="#fbbf24" font-size="26" text-anchor="middle">🚁 停機坪</text>`;
+                }
+            }
+            svg.innerHTML = html;
+            box.innerHTML = '';
+            box.appendChild(svg);
+            box.querySelectorAll('.xmap-spawn').forEach((g) => {
+                g.addEventListener('click', () => {
+                    if (this.spawnSubmitted) return;
+                    this.setupSpawn = g.getAttribute('data-room');
+                    this.renderSetupPanel(this.data);
+                });
+            });
+        },
+
+        renderProgress(data, s2) {
+            const wrap = $('s2-progress');
+            if (!wrap) return;
+            const prog = (s2 && s2.progress) || {};
+            const careers = (s2 && s2.careers) || {};
+            const rows = data.players.map((p, i) => {
+                const mine = p.playerId === this.session.playerId;
+                let done, doing;
+                if (mine) {
+                    done = this.careerSubmitted && this.genesSubmitted && this.spawnSubmitted;
+                    doing = !this.careerSubmitted ? '選職業中…' : !s2 || !s2.careers ? '等待分配…'
+                        : !this.genesSubmitted ? '基因面板設定中…' : !this.spawnSubmitted ? '選擇起始位置中…' : '完成設定';
+                } else if (this.session.isHost) {
+                    const s = this.subs[p.playerId] || {};
+                    done = !!(s.wishes && s.genes && (s.spawn || p.isAi));
+                    doing = !s.wishes ? '選職業中…' : !this.assignment ? '等待分配…'
+                        : !s.genes ? '基因面板設定中…' : !(s.spawn || p.isAi) ? '選擇起始位置中…' : '完成設定';
+                } else {
+                    const pr = prog[p.playerId] || {};
+                    done = !!(pr.career && pr.genes && pr.spawn);
+                    doing = !pr.career ? '選職業中…' : !careers[p.playerId] ? '等待分配…'
+                        : !pr.genes ? '基因面板設定中…' : !pr.spawn ? '選擇起始位置中…' : '完成設定';
+                }
+                const c = D.CAREER_MAP.get(careers[p.playerId]);
+                return `<div class="ls-progress-row">
+                    <span class="ls-progress-no">${i + 1}</span>
+                    <span class="nm">${p.isHost ? '👑' : ''}${p.isAi ? '🤖' : ''}${esc(p.name)}${mine ? '（你）' : ''}</span>
+                    ${c ? `<span class="ls-chip" style="border-color:${c.color};color:${c.color}">${c.icon} ${esc(c.name)}</span>` : ''}
+                    <span class="st ${done ? 'ok' : ''}">${done ? '✔ 完成設定' : esc(doing)}</span>
+                </div>`;
+            }).join('');
+            const doneCount = data.players.filter((p) => {
+                if (p.playerId === this.session.playerId) return this.careerSubmitted && this.genesSubmitted && this.spawnSubmitted;
+                if (this.session.isHost) { const s = this.subs[p.playerId] || {}; return !!(s.wishes && s.genes && (s.spawn || p.isAi)); }
+                const pr = prog[p.playerId] || {};
+                return !!(pr.career && pr.genes && pr.spawn);
+            }).length;
+            wrap.innerHTML = `<div class="ls-progress-head"><span>全員設定進度</span><span>已完成 ${doneCount} / ${data.players.length}</span></div>${rows}`;
+        },
+
+        subComplete(pid) {
+            const s = this.subs[pid];
+            return !!(s && s.wishes && s.genes && s.spawn);
+        },
+
+        /* ── 送出（訪客走 action；房主直接記進收集表）── */
+        async submitCareer() {
+            const wishes = LS.onlineCore.validWishes(this.myWishes);
+            if (!wishes) { toast('先選滿 3 個不重複的志願'); return; }
             if (this.session.isHost) {
-                this.setupSubs[this.session.playerId] = payload;
-                this.setupSubmitted = true;
-                this.maybeCreateGame();
+                (this.subs[this.session.playerId] = this.subs[this.session.playerId] || {}).wishes = wishes;
+                this.careerSubmitted = true;
+                this.hostSetupTick();
             } else {
                 try {
-                    await onlineNet.sendAction(this.session, 'setup', payload);
-                    this.setupSubmitted = true;
-                    toast('設定已送出');
-                } catch { toast('送出失敗，再試一次'); }
+                    await onlineNet.sendAction(this.session, 'career', { wishes });
+                    this.careerSubmitted = true;
+                    toast('志願已確認');
+                } catch (e) { toast('送出失敗：' + (e.message || '再試一次')); }
+            }
+            if (this.data) this.renderSetupPanel(this.data);
+        },
+        async submitGenes() {
+            const genes = LS.onlineCore.validGenes(this.myGenes);
+            if (!genes) { toast('基因必須合計 10 點且速度至少 1'); return; }
+            if (this.session.isHost) {
+                (this.subs[this.session.playerId] = this.subs[this.session.playerId] || {}).genes = genes;
+                this.genesSubmitted = true;
+                this.hostSetupTick();
+            } else {
+                try {
+                    await onlineNet.sendAction(this.session, 'genes', { genes });
+                    this.genesSubmitted = true;
+                    toast('基因已確定');
+                } catch (e) { toast('送出失敗：' + (e.message || '再試一次')); }
+            }
+            if (this.data) this.renderSetupPanel(this.data);
+        },
+        async submitSpawn() {
+            if (!this.setupSpawn) { toast('先選一個起始位置'); return; }
+            if (this.session.isHost) {
+                (this.subs[this.session.playerId] = this.subs[this.session.playerId] || {}).spawn = this.setupSpawn;
+                this.spawnSubmitted = true;
+                this.hostSetupTick();
+            } else {
+                try {
+                    await onlineNet.sendAction(this.session, 'setup', { spawn: this.setupSpawn });
+                    this.spawnSubmitted = true;
+                    toast('起始位置已確定');
+                } catch (e) { toast('送出失敗：' + (e.message || '再試一次')); }
             }
             if (this.data) this.renderSetupPanel(this.data);
         },
 
-        /* 房主：輪詢收集 setup 行動 */
+        /* ── 房主編排 ─────────────────────────────────────────── */
+        async hostInitS2() {
+            if (this.hostSeed || !this.data || this.s2()) return;
+            const seed = Array.from({ length: 32 }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)]).join('');
+            this.hostSeed = seed;
+            await this.publishS2('career');
+        },
+        progressMap() {
+            const prog = {};
+            for (const p of this.data.players) {
+                const s = this.subs[p.playerId] || {};
+                prog[p.playerId] = {
+                    career: !!s.wishes,
+                    genes: !!s.genes,
+                    spawn: !!(s.spawn || p.isAi),
+                };
+            }
+            return prog;
+        },
+        async publishS2(step) {
+            if (!this.hostSeed) return;
+            const s2 = {
+                step,
+                seedHash: LS.onlineCore.sha256Hex(this.hostSeed),
+                progress: this.progressMap(),
+            };
+            if (this.assignment) {
+                s2.seed = this.hostSeed;
+                s2.report = this.assignment.report;
+                s2.careers = {};
+                for (const [pid, a] of Object.entries(this.assignment.assignment)) s2.careers[pid] = a.career;
+            }
+            const sig = JSON.stringify(s2);
+            if (sig === this.s2Sig) return;
+            this.s2Sig = sig;
+            try { await onlineNet.hostSnapshot(this.session, { s2 }, {}, undefined); }
+            catch { this.s2Sig = ''; /* 寫入失敗：清掉簽名，下輪重試 */ }
+        },
+
+        /* 房主：輪詢收集三段行動 + 推進流程 */
         async collectSetup() {
+            await this.hostInitS2();
             let data;
             try { data = await onlineNet.hostActions(this.session); }
             catch { return; }
@@ -521,36 +844,87 @@
                 if (this.setupConsumed.includes(a.id)) continue;
                 this.setupConsumed.push(a.id);
                 ids.push(a.id);
-                if (a.phase === 'setup' && a.payload) {
-                    this.setupSubs[a.playerId] = { spawn: a.payload.spawn, genes: a.payload.genes };
+                if (!a.payload) continue;
+                const sub = (this.subs[a.playerId] = this.subs[a.playerId] || {});
+                if (a.phase === 'career' && !sub.wishes) sub.wishes = LS.onlineCore.validWishes(a.payload.wishes) || sub.wishes;
+                else if (a.phase === 'genes') sub.genes = LS.onlineCore.validGenes(a.payload.genes) || sub.genes;
+                else if (a.phase === 'setup') {
+                    if (a.payload.spawn) sub.spawn = a.payload.spawn;
+                    if (a.payload.genes) sub.genes = LS.onlineCore.validGenes(a.payload.genes) || sub.genes;
                 }
             }
             if (ids.length) { try { await onlineNet.hostConsume(this.session, ids); } catch {} }
+            this.hostSetupTick();
             if (this.data) this.renderSetupPanel(this.data);
-            this.maybeCreateGame();
         },
 
-        maybeCreateGame() {
-            if (this.gameStarted || !this.session || !this.session.isHost || !this.data) return;
+        /* 房主推進：AI 補齊 → 全員志願齊了就分配 → 全員完成就建局 */
+        hostSetupTick() {
+            if (!this.session || !this.session.isHost || !this.data || this.gameStarted) return;
             const players = this.data.players;
-            /* AI 玩家不送設定：視為已滿足，建局時由引擎 bots 驅動其座位 */
-            if (!players.every((p) => p.isAi || this.setupSubs[p.playerId])) return;
-            this.createGame(players);
+            for (const p of players) {
+                if (!p.isAi) continue;
+                const sub = (this.subs[p.playerId] = this.subs[p.playerId] || {});
+                if (!sub.wishes) sub.wishes = LS.onlineCore.autoWishes();
+                if (this.assignment && !sub.genes) sub.genes = LS.onlineCore.autoGenes();
+            }
+            if (!this.assignment) {
+                if (players.every((p) => this.subs[p.playerId] && this.subs[p.playerId].wishes)) {
+                    if (!this.hostSeed) return;   /* 等 hostInitS2 先發布指紋 */
+                    const entries = players.map((p) => ({ key: p.playerId, wishes: this.subs[p.playerId].wishes }));
+                    this.assignment = LS.onlineCore.assignCareers(entries, this.hostSeed);
+                    this.showReport = true;
+                    this.publishS2('genes');
+                } else {
+                    this.publishS2('career');
+                }
+                return;
+            }
+            this.publishS2('genes');
+            if (players.every((p) => this.subComplete(p.playerId) || p.isAi)) {
+                this.createGame(players);
+            }
         },
-        forceCreateGame() {
+
+        forceStep() {
             if (!this.data) return;
-            this.createGame(this.data.players);
+            for (const p of this.data.players) {
+                const sub = (this.subs[p.playerId] = this.subs[p.playerId] || {});
+                if (!sub.wishes) sub.wishes = LS.onlineCore.autoWishes();
+                if (p.playerId === this.session.playerId) {
+                    if (!this.careerSubmitted) { this.myWishes = sub.wishes.slice(); this.careerSubmitted = true; }
+                }
+            }
+            this.hostSetupTick();
+            for (const p of this.data.players) {
+                const sub = this.subs[p.playerId];
+                if (!sub.genes) sub.genes = LS.onlineCore.autoGenes();
+                if (!sub.spawn && !p.isAi) sub.spawn = D.SPAWN_POINTS[0].id;
+                if (p.playerId === this.session.playerId) {
+                    if (!this.genesSubmitted) { this.myGenes = Object.assign({}, sub.genes); this.genesSubmitted = true; }
+                    if (!this.spawnSubmitted) { this.setupSpawn = sub.spawn; this.spawnSubmitted = true; }
+                }
+            }
+            this.hostSetupTick();
+            if (this.data) this.renderSetupPanel(this.data);
         },
+
         createGame(players) {
             this.gameStarted = true;
-            /* 只把真人交給建局：AI 座位由 buildOnlineGame 內的引擎 bots 補位
-               （滿員開局時 bots 數＝AI 數）。 */
+            const assign = this.assignment ? this.assignment.assignment : {};
             const humans = players.filter((p) => !p.isAi).map((p) => {
-                const sub = this.setupSubs[p.playerId] || {};
-                return { serverId: p.playerId, name: p.name, spawn: sub.spawn || null, genes: sub.genes || null };
+                const sub = this.subs[p.playerId] || {};
+                return {
+                    serverId: p.playerId, name: p.name,
+                    spawn: sub.spawn || null, genes: sub.genes || null,
+                    career: assign[p.playerId] ? assign[p.playerId].career : null,
+                };
             });
+            const aiCareers = players.filter((p) => p.isAi)
+                .map((p) => (assign[p.playerId] ? assign[p.playerId].career : null));
             const built = LS.onlineCore.buildOnlineGame({
                 humans,
+                aiCareers,
                 maxPlayers: this.data ? this.data.maxPlayers : players.length,
             });
             const session = this.session;
@@ -625,8 +999,15 @@
         $('btn-room-leave').addEventListener('click', () => {
             if (confirm('離開房間？房主離開會解散房間。')) Room.leaveRoom();
         });
-        $('btn-setup-submit').addEventListener('click', () => Room.submitSetup());
-        $('btn-setup-force').addEventListener('click', () => Room.forceCreateGame());
+        $('btn-career-submit').addEventListener('click', () => Room.submitCareer());
+        $('btn-genes-submit').addEventListener('click', () => Room.submitGenes());
+        $('btn-spawn-submit').addEventListener('click', () => Room.submitSpawn());
+        $('btn-setup-force').addEventListener('click', () => Room.forceStep());
+        const reportBtn = $('btn-report-open');
+        if (reportBtn) reportBtn.addEventListener('click', () => {
+            Room.showReport = !Room.showReport;
+            if (Room.data) Room.renderSetupPanel(Room.data);
+        });
     }
 
     LS.onlineLobby = Lobby;

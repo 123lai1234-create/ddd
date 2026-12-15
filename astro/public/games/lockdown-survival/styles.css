@@ -522,3 +522,73 @@ button, input, select { font-family: inherit; font-size: inherit; color: inherit
 .pl-row.empty .hp { color: var(--c-ink-faint); font-weight: 400; }
 .pl-row .tag.host { background: rgba(242, 181, 68, 0.18); color: var(--c-gold); }
 .pl-row .tag.ai { background: rgba(96, 165, 250, 0.18); color: #93c5fd; }
+
+/* ── 第二段：開局三段（選職業／分配戰報／基因／起始位置）────────────── */
+.ls-steps { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 14px 0; }
+.ls-step {
+  padding: 6px 14px; border-radius: 999px; border: 1px solid var(--c-strong);
+  color: var(--c-ink-faint); font-size: 13px; font-weight: 600;
+}
+.ls-step.on { border-color: #22d3ee; color: #a5f3fc; background: rgba(34, 211, 238, 0.12); box-shadow: 0 0 12px rgba(34, 211, 238, 0.25); }
+.ls-step.done { border-color: #15803d; color: #86efac; }
+.ls-steps #btn-report-open { margin-left: auto; }
+
+.ls-career-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; margin: 10px 0; }
+.ls-career-card {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px;
+  padding: 14px 6px 10px; border-radius: 12px; border: 2px solid var(--c-strong);
+  background: rgba(17, 24, 48, 0.75); cursor: pointer; color: var(--c-ink);
+}
+.ls-career-card:hover:not(:disabled) { filter: brightness(1.25); }
+.ls-career-card.on { background: rgba(34, 211, 238, 0.10); box-shadow: 0 0 14px rgba(34, 211, 238, 0.28); }
+.ls-career-card:disabled { opacity: .55; cursor: default; }
+.ls-career-icon { font-size: 30px; line-height: 1; }
+.ls-career-name { font-size: 14px; font-weight: 700; }
+.ls-career-rank {
+  position: absolute; top: -8px; left: -8px; width: 24px; height: 24px; border-radius: 50%;
+  background: #f472b6; color: #fff; font-weight: 800; font-size: 13px;
+  display: flex; align-items: center; justify-content: center; border: 2px solid #0b1020;
+}
+.ls-career-info {
+  border: 1px solid var(--c-strong); border-radius: 10px; padding: 10px 12px; margin: 8px 0;
+  background: rgba(17, 24, 48, 0.6); font-size: 13px;
+}
+.ls-career-info .ls-skill { margin-top: 5px; color: var(--c-ink-muted); }
+.ls-wish-line { display: flex; gap: 18px; flex-wrap: wrap; margin: 8px 0 2px; font-size: 14px; }
+
+.ls-chip {
+  display: inline-block; padding: 1px 9px; border: 1px solid; border-radius: 999px;
+  font-size: 12px; font-weight: 700; white-space: nowrap;
+}
+.ls-report-table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 13px; }
+.ls-report-table th, .ls-report-table td { border-bottom: 1px solid var(--c-strong); padding: 6px 8px; text-align: left; }
+#s2-report-panel { border: 1px solid var(--c-strong); border-radius: 12px; padding: 12px 14px; margin: 12px 0; background: rgba(17, 24, 48, 0.6); }
+#s2-report-panel h3 { margin: 0 0 8px; }
+#s2-report-panel h4 { margin: 12px 0 4px; color: #fcd34d; }
+#s2-report-panel code { word-break: break-all; color: #7dd3fc; }
+
+.ls-my-career {
+  display: flex; gap: 12px; align-items: center; border: 2px solid var(--c-strong);
+  border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; background: rgba(17, 24, 48, 0.6);
+}
+.ls-my-career .ls-career-icon { font-size: 36px; }
+
+.ls-xmap { margin: 12px 0; border: 1px solid var(--c-strong); border-radius: 12px; overflow: hidden; }
+.ls-xmap-svg { display: block; width: 100%; height: auto; }
+.ls-xmap-svg .xmap-spawn { cursor: pointer; }
+.ls-xmap-svg .xmap-spawn:hover { filter: brightness(1.2); }
+
+#s2-progress { margin-top: 16px; border-top: 1px solid var(--c-strong); padding-top: 10px; }
+.ls-progress-head { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 6px; }
+.ls-progress-row {
+  display: flex; align-items: center; gap: 10px; padding: 7px 10px;
+  border: 1px solid var(--c-strong); border-radius: 10px; margin-bottom: 6px;
+  background: rgba(17, 24, 48, 0.5); font-size: 13.5px;
+}
+.ls-progress-no {
+  width: 22px; height: 22px; border-radius: 50%; background: #7c3aed; color: #fff;
+  display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex: none;
+}
+.ls-progress-row .nm { font-weight: 600; }
+.ls-progress-row .st { margin-left: auto; color: #fcd34d; font-size: 12.5px; }
+.ls-progress-row .st.ok { color: #86efac; }

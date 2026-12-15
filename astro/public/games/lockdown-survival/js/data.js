@@ -452,6 +452,81 @@
         brute: 'B307', brute_b: 'B307', rookie: 'B603',
     };
 
+    /* ── 職業（第二段改版，照 LBR 範本：21 職業、三志願分配）──────────
+     * 名稱／圖示／順序照範本走查紀錄（WALKTHROUGH2.md）。
+     * 技能「效果實作」留到主流程對應階段；本表先支撐選志願／分配／顯示。
+     * ⚠️ 技能文案：駭客為走查驗證原文；其餘 20 職業走查未逐一開啟技能彈窗，
+     * 文案為暫擬（已在 STAGE2.md 註明），待後段逐一對範本校正後再定稿。 */
+    const CAREER = (o) => Object.assign({ skills: [] }, o);
+    LS.CAREERS = [
+        CAREER({ id: 'shadow_envoy', name: '暗影使者', icon: '🌑', color: '#8b5cf6', skills: [
+            { name: '影遁', desc: '（暫擬）成為暗影後仍保有部分行動力，細節待對範本校正。' },
+        ] }),
+        CAREER({ id: 'beast_tamer', name: '馴獸師', icon: '🐺', color: '#22c55e', skills: [
+            { name: '野獸夥伴', desc: '（暫擬）身邊的野獸能替你探路與威嚇，細節待對範本校正。' },
+        ] }),
+        CAREER({ id: 'hacker', name: '駭客', icon: '💻', color: '#38bdf8', skills: [
+            { name: '功能封鎖', desc: '每輪行動時可秘密關閉以下 1 個房間功能，順位在你之後的玩家會受影響，進入者無法觸發效果，但可以抽卡：激光室、手術室、停機坪（飛機無法起飛）、回收站垃圾通道、傳送室、餐廳、控制室、操作室、基因庫。' },
+            { name: '遠程控制', desc: '每輪在你的行動結束前（GM 叫號前隨時可以使用；GM 叫下一位後就不能用）可執行 1 次基因庫、控制室或操作室功能，每種全場限 1 次。' },
+            { name: '監視系統', desc: '每輪可在起始位置放置監視系統，在每輪結算後會知道此房間經過的玩家，從哪裡來往哪裡去，也會知道發生在這個房間的一切事件，但不包括抽卡訊息，效果只有一輪。' },
+        ] }),
+        CAREER({ id: 'bartender', name: '調酒師', icon: '🍸', color: '#f43f5e', skills: [
+            { name: '特調', desc: '（暫擬）與酒類道具有額外互動，細節待對範本校正。' },
+        ] }),
+        CAREER({ id: 'mortician', name: '入殮師', icon: '⚰️', color: '#d4af37', skills: [
+            { name: '送行', desc: '（暫擬）與停屍間、暗影有關的能力，細節待對範本校正。' },
+        ] }),
+        CAREER({ id: 'detective', name: '私家偵探', icon: '🕵️', color: '#f59e0b', skills: [
+            { name: '明察秋毫', desc: '（暫擬）能查驗其他玩家的隱藏資訊，細節待對範本校正。' },
+        ] }),
+        CAREER({ id: 'influencer', name: '意見領袖', icon: '📣', color: '#ec4899', skills: [
+            { name: '號召', desc: '（暫擬）能影響投票與順位，細節待對範本校正。' },
+        ] }),
+        CAREER({ id: 'mercenary', name: '雇傭兵', icon: '⚔️', color: '#ef4444', skills: [
+            { name: '身經百戰', desc: '（暫擬）戰鬥方面有額外優勢，細節待對範本校正。' },
+        ] }),
+        CAREER({ id: 'truck_driver', name: '貨車司機', icon: '🚚', color: '#3b82f6', skills: [
+            { name: '運輸專家', desc: '（暫擬）攜帶與移動方面有額外優勢，細節待對範本校正。' },
+        ] }),
+        CAREER({ id: 'chemist', name: '化學家', icon: '⚗️', color: '#a855f7', skills: [
+            { name: '試劑調配', desc: '（暫擬）與藥品、毒物有關的能力，細節待對範本校正。' },
+        ] }),
+        CAREER({ id: 'hypnotist', name: '催眠師', icon: '🌀', color: '#d946ef', skills: [
+            { name: '暗示', desc: '（暫擬）能干擾其他玩家的行動，細節待對範本校正。' },
+        ] }),
+        CAREER({ id: 'virus_carrier', name: '病毒攜帶者', icon: '🦠', color: '#84cc16', skills: [
+            { name: '帶原者', desc: '（暫擬）與毒氣、感染有關的能力，細節待對範本校正。' },
+        ] }),
+        CAREER({ id: 'vampire', name: '吸血鬼', icon: '🦇', color: '#b91c1c', skills: [
+            { name: '嗜血', desc: '（暫擬）與暗影吸血有關的能力，細節待對範本校正。' },
+        ] }),
+        CAREER({ id: 'monk', name: '修士', icon: '🙏', color: '#eab308', skills: [
+            { name: '修行', desc: '（暫擬）回復與忍耐方面有額外優勢，細節待對範本校正。' },
+        ] }),
+        CAREER({ id: 'warlock', name: '咒術師', icon: '🔯', color: '#7c3aed', skills: [
+            { name: '詛咒', desc: '（暫擬）能對其他玩家施加負面效果，細節待對範本校正。' },
+        ] }),
+        CAREER({ id: 'poisoner', name: '毒師', icon: '☣️', color: '#16a34a', skills: [
+            { name: '製毒', desc: '（暫擬）與投毒、毒氣有關的能力，細節待對範本校正。' },
+        ] }),
+        CAREER({ id: 'gene_freak', name: '基因怪人', icon: '🧬', color: '#14b8a6', skills: [
+            { name: '基因突變', desc: '（暫擬）基因面板有額外彈性，細節待對範本校正。' },
+        ] }),
+        CAREER({ id: 'lucky', name: '幸運兒', icon: '🍀', color: '#4ade80', skills: [
+            { name: '強運', desc: '（暫擬）隨機事件對你比較有利，細節待對範本校正。' },
+        ] }),
+        CAREER({ id: 'cheerleader', name: '啦啦隊員', icon: '🎉', color: '#fbbf24', skills: [
+            { name: '打氣', desc: '（暫擬）能替同房玩家帶來增益，細節待對範本校正。' },
+        ] }),
+        CAREER({ id: 'phantom_thief', name: '怪盜', icon: '🎩', color: '#60a5fa', skills: [
+            { name: '神偷', desc: '（暫擬）與道具竊取、移動有關的能力，細節待對範本校正。' },
+        ] }),
+        CAREER({ id: 'succubus', name: '魅魔', icon: '💋', color: '#f472b6', skills: [
+            { name: '魅惑', desc: '（暫擬）能影響其他玩家的交易與行動，細節待對範本校正。' },
+        ] }),
+    ];
+    LS.CAREER_MAP = new Map(LS.CAREERS.map((c) => [c.id, c]));
+
     /* ── 勝利條件 ────────────────────────────────────────────────── */
     LS.END_REASONS = {
         last_survivor: '僅剩一名存活玩家，直接獲勝',

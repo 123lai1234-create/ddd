@@ -252,12 +252,53 @@
         <button class="ls-btn ghost" id="btn-room-leave">離開房間</button>
       </div>
       <div id="room-setup" class="hidden">
-        <div class="ls-spawns" id="on-spawn-list"></div>
-        <div class="ls-genes" id="on-gene-panel"></div>
+        <div class="ls-steps" id="s2-steps">
+          <span class="ls-step" data-step="career">1. 選職業</span>
+          <span class="ls-step" data-step="genes">2. 基因面板</span>
+          <span class="ls-step" data-step="spawn">3. 起始位置</span>
+          <button class="ls-btn sm ghost hidden" id="btn-report-open">📜 分配戰報</button>
+        </div>
+
+        <!-- 步驟 1：選職業（三志願） -->
+        <div id="s2-career-panel">
+          <p class="ls-hint">依序點選 3 個志願職業（再點一次已選的卡可取消）。分配前，你的志願只有你自己看得到。</p>
+          <div class="ls-career-grid" id="s2-career-grid"></div>
+          <div class="ls-career-info hidden" id="s2-career-info"></div>
+          <div class="ls-wish-line" id="s2-wish-line"></div>
+          <div class="ls-setup-foot">
+            <button class="ls-btn primary" id="btn-career-submit" disabled>確認志願</button>
+          </div>
+        </div>
+
+        <!-- 分配戰報 -->
+        <div id="s2-report-panel" class="hidden">
+          <h3>📜 職業分配戰報</h3>
+          <div id="s2-report-body"></div>
+        </div>
+
+        <!-- 步驟 2：基因面板 -->
+        <div id="s2-genes-panel" class="hidden">
+          <div id="s2-my-career"></div>
+          <div class="ls-genes" id="on-gene-panel"></div>
+          <div class="ls-setup-foot">
+            <button class="ls-btn primary" id="btn-genes-submit" disabled>確定基因面板 →</button>
+          </div>
+        </div>
+
+        <!-- 步驟 3：起始位置 -->
+        <div id="s2-spawn-panel" class="hidden">
+          <p class="ls-hint">點選地圖上有顏色的房間，或點下方按鈕選擇起始位置。起始位置只有你自己看得到。</p>
+          <div class="ls-spawns" id="on-spawn-list"></div>
+          <div class="ls-xmap" id="s2-xmap"></div>
+          <div class="ls-setup-foot">
+            <button class="ls-btn primary" id="btn-spawn-submit" disabled>確定起始位置</button>
+          </div>
+        </div>
+
+        <div id="s2-progress"></div>
         <p class="ls-hint" id="setup-status"></p>
         <div class="ls-setup-foot">
-          <button class="ls-btn ghost hidden" id="btn-setup-force">強制開始（未送出者用預設）</button>
-          <button class="ls-btn primary" id="btn-setup-submit">送出設定</button>
+          <button class="ls-btn ghost hidden" id="btn-setup-force">強制進行（未完成者自動補齊）</button>
         </div>
       </div>
     </div>

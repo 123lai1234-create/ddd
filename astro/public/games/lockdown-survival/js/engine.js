@@ -76,7 +76,7 @@
         const seed = o.seed != null ? o.seed : (Date.now() ^ (Math.random() * 0xffffffff)) >>> 0;
         const rng = mulberry32(seed);
         const difficulty = o.difficulty || 'normal';
-        const botCount = clamp(o.botCount == null ? 5 : o.botCount, 0, 7);
+        const botCount = clamp(o.botCount == null ? 5 : o.botCount, 0, 11);   /* 上限 11：支援線上 12 人房（第二段改版）；單機 UI 仍只送 ≤7 */
 
         const state = {
             seed, rng, difficulty,
