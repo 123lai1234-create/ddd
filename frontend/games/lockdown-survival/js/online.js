@@ -1,8 +1,8 @@
 /* =====================================================================
  * 禁閉逃殺 Lockdown Survival — 線上房間（大廳／房間／開局設定）
  * ---------------------------------------------------------------------
- * LS.onlineNet：/api/game/rooms 的客戶端（房主權威＋短輪詢，見
- * api/game/rooms.mjs、api/game/rooms/[code].mjs）。
+ * LS.onlineNet：/api/game/rooms 的客戶端（房主權威＋短輪詢，後端併在
+ * api/game/[...all].mjs：單段路徑＋query 參數 ?code= 傳房號）。
  * LS.onlineLobby：標題頁入口、大廳（房間列表／開房／房號加入）、
  * 房間等待室（準備／房主開始）、開局設定（出生點＋基因）收集。
  * 對局本身在 online-game.js。
@@ -58,7 +58,7 @@
         return data;
     }
     function post(session, body) {
-        return req(`${API_BASE}/${encodeURIComponent(session.code)}`, {
+        return req(`${API_BASE}?code=${encodeURIComponent(session.code)}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(Object.assign({ token: session.token }, body)),
@@ -75,14 +75,14 @@
         },
         listRooms() { return req(API_BASE); },
         joinRoom(code, { name, password }) {
-            return req(`${API_BASE}/${encodeURIComponent(code)}`, {
+            return req(`${API_BASE}?code=${encodeURIComponent(code)}`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ op: 'join', name, password: password || '' }),
             });
         },
         fetchState(session) {
-            return req(`${API_BASE}/${encodeURIComponent(session.code)}?token=${encodeURIComponent(session.token)}`);
+            return req(`${API_BASE}?code=${encodeURIComponent(session.code)}&op=state&token=${encodeURIComponent(session.token)}`);
         },
         ready(session, ready) { return post(session, { op: 'ready', ready: !!ready }); },
         start(session) { return post(session, { op: 'start' }); },
