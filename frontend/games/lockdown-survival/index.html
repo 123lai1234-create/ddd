@@ -41,6 +41,12 @@
           <span>對手數</span>
           <div class="ls-choice" id="choice-bots"></div>
         </div>
+
+        <div class="ls-field">
+          <span>測試模式</span>
+          <button type="button" class="ls-opt" id="opt-cheat">🧪 作弊模式（測試用）：關</button>
+          <p class="ls-cost" style="margin:0">開啟後，你的武力／速度／負重皆為 10、背包不受負重限制；機器人與結算規則不變，本模式的成績<b>不會上傳</b>排行榜。</p>
+        </div>
       </div>
 
       <div class="ls-title-actions">
@@ -61,6 +67,9 @@
       <div class="ls-setup-head">
         <h2 id="setup-title">選擇出生點</h2>
         <p id="setup-desc">出生點決定你一開始離哪些資源多近。選到同一個出生點的人，落地就會先打一場。</p>
+      </div>
+      <div class="ls-setup-map">
+        <svg id="setup-map" viewBox="0 0 1245 712" role="img" aria-label="設施地圖（點地圖選出生點）"></svg>
       </div>
       <div class="ls-spawns" id="spawn-list"></div>
       <div class="ls-genes" id="gene-panel"></div>
@@ -109,7 +118,21 @@
       </aside>
     </main>
 
-    <section class="ls-broadcast" id="broadcast"></section>
+    <section class="ls-round-wrap" id="round-wrap">
+      <div class="ls-round-head">
+        <span class="ls-round-title">📊 生命與事件總表</span>
+        <span class="ls-round-note" id="round-note">尚無結算紀錄，第一回合結算後更新</span>
+        <button class="ls-icon-btn" id="btn-round-toggle" title="收合／展開總表">▾</button>
+      </div>
+      <div class="ls-round-scroll" id="round-scroll">
+        <p class="ls-hint" style="margin:6px 2px">第一回合結算後，這裡會列出每位玩家的房間、生命、狀態與本回合關鍵事件。</p>
+      </div>
+    </section>
+
+    <section class="ls-announce">
+      <div class="ls-announce-head">📢 宣讀<span class="ls-announce-note">最新在最上面，往下捲可回看先前的宣讀</span></div>
+      <div class="ls-broadcast" id="broadcast"></div>
+    </section>
   </section>
 
   <!-- ── 結果 ───────────────────────────────────────────────── -->

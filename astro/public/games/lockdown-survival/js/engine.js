@@ -51,6 +51,7 @@
         return qty - left;
     }
     function capacityOf(player) {
+        if (player.cheat) return Infinity;   /* 作弊測試模式：背包不受負重限制 */
         if (hasItem(player, 'dimension_pocket')) return Infinity;
         return Math.max(0, player.genes.weight);
     }

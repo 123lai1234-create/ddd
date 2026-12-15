@@ -36,8 +36,9 @@
     }
 
     LS.cloud = {
-        /** 提交一局成績；失敗就只留本機 */
+        /** 提交一局成績；失敗就只留本機。作弊測試模式完全不記錄，避免污染排行榜 */
         async submit(state, result) {
+            if (state.cheatMode) return;
             const me = result.ranking.find((x) => x.id === 'p1');
             if (!me) return;
             const row = {

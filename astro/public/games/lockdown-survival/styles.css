@@ -314,6 +314,58 @@ button, input, select { font-family: inherit; font-size: inherit; color: inherit
   border-top: 1px solid var(--c-subtle); margin-top: 5px; padding-top: 6px;
 }
 
+/* 宣讀欄（最新在最上面，整批訊息一塊） */
+.ls-announce {
+  flex: 0 0 auto; border-top: 1px solid var(--c-subtle);
+  background: var(--c-surface-sunken); display: flex; flex-direction: column;
+}
+.ls-announce-head { padding: 6px 14px 0; font-size: 12.5px; font-weight: 700; letter-spacing: 1px; }
+.ls-announce-note { margin-left: 8px; font-weight: 400; letter-spacing: 0; font-size: 11px; color: var(--c-ink-faint); }
+.ls-announce .ls-broadcast { border-top: none; background: transparent; max-height: 168px; }
+.ls-broadcast .ls-block + .ls-block { border-top: 1px dashed var(--c-subtle); margin-top: 5px; padding-top: 3px; }
+.ls-broadcast .ls-block .line.head { border-top: none; margin-top: 0; padding-top: 2px; }
+
+/* 生命與事件總表（手機可左右滑、最左欄固定） */
+.ls-round-wrap {
+  flex: 0 0 auto; border-top: 1px solid var(--c-subtle);
+  background: var(--c-surface); display: flex; flex-direction: column;
+}
+.ls-round-head { display: flex; align-items: center; gap: 10px; padding: 6px 14px; }
+.ls-round-title { font-size: 12.5px; font-weight: 700; letter-spacing: 1px; }
+.ls-round-note { font-size: 11px; color: var(--c-ink-faint); flex: 1; }
+.ls-round-scroll { overflow: auto; max-height: 170px; padding: 0 14px 8px; }
+.ls-rt { border-collapse: separate; border-spacing: 0; font-size: 12px; min-width: 540px; width: 100%; }
+.ls-rt th, .ls-rt td {
+  padding: 5px 8px; text-align: left; vertical-align: top;
+  border-bottom: 1px solid rgba(35, 48, 63, .6); white-space: nowrap;
+}
+.ls-rt thead th {
+  position: sticky; top: 0; z-index: 2;
+  background: var(--c-surface-raised); color: var(--c-ink);
+}
+.ls-rt th:first-child, .ls-rt td:first-child {
+  position: sticky; left: 0; z-index: 1; background: var(--c-surface);
+}
+.ls-rt thead th:first-child { z-index: 3; background: var(--c-surface-raised); }
+.ls-rt tr.me td { background: rgba(157, 255, 138, .06); }
+.ls-rt tr.me td:first-child { background: #152419; }
+.ls-rt .c-hp { font-weight: 700; }
+.ls-rt .c-ev { white-space: normal; min-width: 190px; color: var(--c-ink-muted); }
+.ls-rt .tag {
+  font-size: 10px; padding: 1px 5px; border-radius: 4px;
+  background: var(--c-emphasis); color: var(--c-ink-muted);
+}
+
+/* 設定頁地圖（點地圖選出生點） */
+.ls-setup-map {
+  border: 1px solid var(--c-subtle); border-radius: var(--radius);
+  background: var(--c-surface-sunken); overflow: auto; padding: 6px; margin-bottom: 16px;
+}
+#setup-map { width: 100%; min-width: 560px; height: auto; display: block; }
+.rm-box.spawnable { stroke: var(--c-gas); cursor: pointer; }
+.rm-box.spawnable:hover { fill: #1d4523; }
+.rm-box.selected { fill: rgba(157, 255, 138, .22); stroke: var(--c-gas); stroke-width: 3; }
+
 /* ── 結果 / 排行榜 ─────────────────────────────────────────── */
 #screen-result, #screen-board { padding: 28px 16px 48px; align-items: center; }
 .ls-result-wrap, .ls-board-wrap { width: 100%; max-width: 720px; }
@@ -398,6 +450,9 @@ button, input, select { font-family: inherit; font-size: inherit; color: inherit
   #map { min-width: 640px; }
   .ls-title { font-size: 32px; }
   .ls-broadcast { max-height: 130px; }
+  .ls-announce .ls-broadcast { max-height: 120px; }
+  .ls-round-scroll { max-height: 140px; }
+  #setup-map { min-width: 640px; }
 }
 @media (max-width: 560px) {
   .ls-top { flex-wrap: wrap; }

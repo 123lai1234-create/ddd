@@ -22,11 +22,12 @@
     /* ── 全域狀態 ──────────────────────────────────────────────── */
     const G = {
         state: null,
-        setup: { difficulty: 'normal', bots: 5, spawn: null, genes: { might: 4, weight: 3, speed: 3 } },
+        setup: { difficulty: 'normal', bots: 5, spawn: null, genes: { might: 4, weight: 3, speed: 3 }, cheat: false },
         act: null,          /* 玩家行動草稿 */
         phase: 'move',      /* move | keep | act */
         busy: false,
         resolving: false,
+        lastSummary: null,  /* 最近一回合的總表資料 */
     };
 
     /* ═══════════════════════════════════════════════════════════
@@ -60,6 +61,12 @@
             if (confirm('離開這局？進度不會保留。')) location.reload();
         });
         $('btn-setup-back').addEventListener('click', () => { G.state = null; buildTitle(); showScreen('screen-title'); });
+        $('btn-round-toggle').addEventListener('click', () => {
+            const sc = $('round-scroll');
+            const hide = !sc.classList.contains('hidden');
+            sc.classList.toggle('hidden', hide);
+            $('btn-round-toggle').textContent = hide ? '▸' : '▾';
+        });
         $('btn-again').addEventListener('click', () => { G.state = null; buildTitle(); showScreen('screen-title'); });
         $('btn-home').addEventListener('click', () => { G.state = null; buildTitle(); showScreen('screen-title'); });
         $('btn-leaderboard').addEventListener('click', showBoard);
@@ -89,6 +96,10 @@
             b.onclick = () => { G.setup.bots = n; buildTitle(); };
             bc.appendChild(b);
         }
+        const cheatBtn = $('opt-cheat');
+        cheatBtn.textContent = G.setup.cheat ? '🧪 作弊模式（測試用）：開' : '🧪 作弊模式（測試用）：關';
+        cheatBtn.classList.toggle('on', G.setup.cheat);
+        cheatBtn.onclick = () => { G.setup.cheat = !G.setup.cheat; buildTitle(); };
         $('btn-start').onclick = startSetup;
     }
 
@@ -109,7 +120,7 @@
     function showSpawns() {
         $('setup-title').textContent = '選擇出生點';
         $('setup-desc').textContent =
-            '出生點決定你一開始離哪些資源多近。選到同一個出生點的人，落地就會先打一場。';
+            '出生點決定你一開始離哪些資源多近。點地圖上的綠框出生點、或用下方卡片選；長按（或右鍵）有特殊功能的房間可看說明。選到同一個出生點的人，落地就會先打一場。';
         const list = $('spawn-list');
         list.innerHTML = '';
         for (const s of D.SPAWN_POINTS) {
@@ -118,6 +129,7 @@
             b.onclick = () => { G.setup.spawn = s.id; showSpawns(); };
             list.appendChild(b);
         }
+        renderSetupMap();
         $('gene-panel').classList.add('hidden');
         $('btn-setup-next').textContent = '下一步：分配基因';
         $('btn-setup-next').onclick = () => {
@@ -125,6 +137,112 @@
             showGenes();
         };
         showScreen('screen-setup');
+    }
+
+    /* ── 設定頁地圖：點綠框房間選出生點 ──────────────────────── */
+    function renderSetupMap() {
+        const svg = $('setup-map');
+        if (!svg) return;
+        const parts = [];
+        for (const b of D.FLOOR_BANDS) {
+            parts.push(`<rect x="0" y="${b.y - 6}" width="1568" height="${b.h + 6}" fill="rgba(255,255,255,.015)" rx="6"/>`);
+            parts.push(`<text x="14" y="${b.y + b.h / 2 + 5}" fill="#6b7a8c" font-size="15" font-weight="700">${esc(b.label)}</text>`);
+        }
+        for (const e of D.EDGES) {
+            const a = D.MAP_BOXES[e.from], bb = D.MAP_BOXES[e.to];
+            if (!a || !bb) continue;
+            const ca = rectCenter(a), cb = rectCenter(bb);
+            const pa = rectBorder(a, cb.x, cb.y), pb = rectBorder(bb, ca.x, ca.y);
+            const cls = e.type === 'climb' ? 'climb' : e.type === 'link' ? 'link' : '';
+            parts.push(`<line class="rm-edge ${cls}" x1="${pa.x}" y1="${pa.y}" x2="${pb.x}" y2="${pb.y}"/>`);
+        }
+        for (const r of D.ROOMS) {
+            const box = D.MAP_BOXES[r.id];
+            if (!box) continue;
+            const c = rectCenter(box);
+            const cls = [
+                'rm-box',
+                r.special ? 'special' : '',
+                r.spawn ? 'spawnable' : '',
+                G.setup.spawn === r.id ? 'selected' : '',
+            ].join(' ');
+            parts.push(`<g data-room="${r.id}">`);
+            parts.push(`<rect class="${cls}" x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" rx="7"/>`);
+            const label = r.name === '(空房)' ? r.id : `${r.id} ${r.name}`;
+            const fs = label.length > 7 ? 12 : 14;
+            parts.push(`<text class="rm-label" x="${c.x}" y="${c.y - 2}" style="font-size:${fs}px">${esc(label)}</text>`);
+            if (D.ROOM_TAGS[r.id]) {
+                parts.push(`<text class="rm-tag" x="${c.x}" y="${c.y + 16}">${esc(D.ROOM_TAGS[r.id])}</text>`);
+            }
+            if (r.helipad) parts.push(`<text class="rm-helipad" x="${box.x + box.w - 12}" y="${box.y + 14}">H</text>`);
+            parts.push(`</g>`);
+        }
+        svg.innerHTML = parts.join('');
+        svg.querySelectorAll('g[data-room]').forEach((g) => {
+            const id = g.getAttribute('data-room');
+            bindRoomHelp(g, id);
+            g.addEventListener('click', () => {
+                if (g._longPressed) { g._longPressed = false; return; }
+                const room = D.ROOM_MAP.get(id);
+                if (!room || !room.spawn) return;
+                G.setup.spawn = id;
+                showSpawns();
+            });
+        });
+    }
+
+    /* ── 房間說明：長按／右鍵功能房跳出說明（文字取自 data.js） ── */
+    function roomHelpText(roomId) {
+        const r = D.ROOM_MAP.get(roomId);
+        if (!r) return null;
+        const notable = r.special || D.ROOM_HELP[roomId] || r.laser || r.helipad ||
+            (r.resourcePool && r.resourcePool.length);
+        if (!notable) return null;
+        const parts = [];
+        if (D.ROOM_HELP[roomId]) parts.push(D.ROOM_HELP[roomId]);
+        else if (r.special && D.SPECIAL_INFO[r.special]) parts.push(D.SPECIAL_INFO[r.special].desc);
+        if (r.resourcePool && r.resourcePool.length && !D.ROOM_HELP[roomId]) {
+            parts.push(`物資：${r.resourcePool.map((p) => `${D.ITEMS[p.itemId].name} ×${p.quantity}`).join('、')}${r.drawLimit ? `；停留最多抽 ${r.drawLimit === 'all' ? '全部' : r.drawLimit} 張` : ''}`);
+        }
+        if (r.helipad && roomId !== '202') parts.push('H 標記：停留停機坪後，下回合第一步可飛行抵達這裡。');
+        if (r.gasImmune) parts.push('戶外：永久不受毒氣影響。');
+        if (r.goldBarDisabled) parts.push('這裡不能使用金條。');
+        return parts.length ? parts : null;
+    }
+
+    function showRoomHelp(roomId) {
+        const paras = roomHelpText(roomId);
+        if (!paras) return false;
+        $('modal-title').textContent = E.roomLabel(roomId);
+        $('modal-body').innerHTML = paras.map((t) => `<p>${esc(t)}</p>`).join('');
+        $('modal').classList.remove('hidden');
+        return true;
+    }
+
+    /* 長按（550ms，移動超過 10px 取消）或右鍵 → 房間說明；觸發後吞掉隨後的 click */
+    function bindRoomHelp(node, roomId) {
+        let timer = null;
+        let startX = 0, startY = 0;
+        const cancel = () => { if (timer) { clearTimeout(timer); timer = null; } };
+        node.addEventListener('pointerdown', (e) => {
+            startX = e.clientX; startY = e.clientY;
+            cancel();
+            timer = setTimeout(() => {
+                timer = null;
+                if (showRoomHelp(roomId)) node._longPressed = true;
+            }, 550);
+        });
+        node.addEventListener('pointermove', (e) => {
+            if (timer && Math.hypot(e.clientX - startX, e.clientY - startY) > 10) cancel();
+        });
+        node.addEventListener('pointerup', cancel);
+        node.addEventListener('pointercancel', cancel);
+        node.addEventListener('pointerleave', cancel);
+        node.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            cancel();
+            if (showRoomHelp(roomId)) node._longPressed = true;
+        });
     }
 
     /* ═══════════════════════════════════════════════════════════
@@ -138,6 +256,10 @@
         const total = () => G.setup.genes.might + G.setup.genes.weight + G.setup.genes.speed;
         panel.innerHTML = `<h3>基因面板</h3>
             <p class="hint">已用 <b id="gene-used">${total()}</b> / 10 點。第一次玩建議 4 / 3 / 3。</p>`;
+        if (G.setup.cheat) {
+            panel.appendChild(el('div', 'ls-box warn',
+                '<p>🧪 作弊模式（測試用）開啟中：進入遊戲後基因強制為武力 10／負重 10／速度 10，背包不受負重限制；本局成績不會上傳。</p>'));
+        }
 
         const keys = ['might', 'weight', 'speed'];
         for (const k of keys) {
@@ -164,7 +286,7 @@
         }
         $('btn-setup-next').textContent = '進入禁閉設施 →';
         $('btn-setup-next').onclick = () => {
-            if (total() !== 10) { toast('基因總點數必須是 10'); return; }
+            if (!G.setup.cheat && total() !== 10) { toast('基因總點數必須是 10'); return; }
             startPlay();
         };
     }
@@ -175,12 +297,22 @@
     function startPlay() {
         const st = G.state;
         st.human.genes = Object.assign({}, G.setup.genes);
-        st.human.genes.might += st.human.genes.might ? 0 : 0;
+        /* 作弊測試模式：只影響真人玩家（基因 10/10/10、負重無上限），機器人與結算不變 */
+        if (G.setup.cheat) {
+            st.cheatMode = true;
+            st.human.cheat = true;
+            st.human.genes = { might: 10, weight: 10, speed: 10 };
+        }
         st.tradeJudge = (target, from, trade) => {
             if (target.isBot) return B.wantsTrade(st, target, from, trade);
             return null;   /* 真人（玩家）自己決定 */
         };
         E.assignSpawns(st, G.setup.spawn);
+        /* 新的一局：宣讀欄與總表重置（之後回合只往宣讀欄上方疊，不再清空） */
+        $('broadcast').innerHTML = '';
+        G.lastSummary = null;
+        $('round-note').textContent = '尚無結算紀錄，第一回合結算後更新';
+        $('round-scroll').innerHTML = '<p class="ls-hint" style="margin:6px 2px">第一回合結算後，這裡會列出每位玩家的房間、生命、狀態與本回合關鍵事件。</p>';
         showScreen('screen-game');
         beginRound();
     }
@@ -199,9 +331,10 @@
         G.phase = 'move';
         G.busy = false;
         renderAll();
-        $('broadcast').innerHTML = '';
-        addLine(`<span class="line head">第 ${st.round} 回合 · 行動階段</span>`);
-        addLine('選擇要走的房間，然後完成本回合行動。');
+        addLines([
+            `<span class="line head">第 ${st.round} 回合 · 行動階段</span>`,
+            '選擇要走的房間，然後完成本回合行動。',
+        ]);
     }
 
     /* ═══════════════════════════════════════════════════════════
@@ -313,12 +446,20 @@
 
         svg.innerHTML = parts.join('');
 
-        /* 點擊移動 */
+        /* 點擊移動（點任意房間：可達就走過去，不可達說明原因）＋長按／右鍵看說明 */
         svg.querySelectorAll('g[data-room]').forEach((g) => {
+            const id = g.getAttribute('data-room');
+            bindRoomHelp(g, id);
             g.addEventListener('click', () => {
-                const id = g.getAttribute('data-room');
+                if (g._longPressed) { g._longPressed = false; return; }
                 if (G.phase !== 'move') return;
-                if (!reach.has(id)) { toast('這回合走不到那個房間'); return; }
+                if (id === st.human.roomId) { toast('你就在這個房間'); return; }
+                if (!reach.has(id)) {
+                    const full = B.bfsPath(st, st.human, id);
+                    if (!full) toast('沒有通路可以過去（可能需要繩索才能上下樓）');
+                    else toast(`太遠了：最短要走 ${full.length - 1} 步，這回合最多 ${E.speedOf(st.human)} 步`);
+                    return;
+                }
                 const p = B.bfsPath(st, st.human, id);
                 if (!p) { toast('走不過去'); return; }
                 const v = E.validatePath(st, st.human, p);
@@ -430,7 +571,7 @@
         const box = el('div');
         box.innerHTML = `
             <p class="ls-step-title">行動 <b>1/3</b>・移動</p>
-            <p class="ls-hint">在地圖上點一個綠框房間移動。每回合最多走 <b>${h.adrenaline.active ? 10 : h.genes.speed}</b> 步，不能往回走。</p>
+            <p class="ls-hint">在地圖上點一個綠框房間移動（點太遠的房間會告訴你要走幾步；長按或右鍵功能房可看說明）。每回合最多走 <b>${h.adrenaline.active ? 10 : h.genes.speed}</b> 步，不能往回走。</p>
             ${canMove ? '' : '<div class="ls-box warn"><p>這個房間沒有任何可走的出口（可能需要繩索才能上下樓）。只能原地撐過這回合。</p></div>'}
             ${moved ? `<div class="ls-box"><p>路徑：<b>${esc(path.map((r) => D.ROOM_MAP.get(r).name === '(空房)' ? r : r + ' ' + D.ROOM_MAP.get(r).name).join(' → '))}</b></p>
               <p class="ls-cost">共 ${path.length - 1} 步${h.helicopter && path.length > 1 ? '（第一步可用停機坪飛行）' : ''}</p></div>` : ''}
@@ -829,6 +970,8 @@
         const steps = E.resolveRound(st);
         const end = E.checkEnd(st);
         G.resolving = false;
+        G.lastSummary = summarizeRound(st, steps);
+        renderRoundTable();
 
         /* 依序播報 */
         let i = 0;
@@ -845,8 +988,7 @@
                 return;
             }
             const s = steps[i++];
-            addLine(`<span class="line head">${esc(labels[s.step] || s.step)}</span>`);
-            for (const t of describeStep(st, s)) addLine(t);
+            addLines([`<span class="line head">${esc(labels[s.step] || s.step)}</span>`, ...describeStep(st, s)]);
             renderPlayers();
             renderMap();
             setTimeout(play, 520);
@@ -949,11 +1091,71 @@
         return out;
     }
 
-    function addLine(html) {
+    /* 宣讀欄：整批訊息包成一塊、插到最上方（最新在最上面，往下捲回看歷史） */
+    function addLines(htmlList) {
         const b = $('broadcast');
-        const d = el('div', 'line', html);
-        b.appendChild(d);
-        b.scrollTop = b.scrollHeight;
+        const wrap = el('div', 'ls-block');
+        for (const html of htmlList) wrap.appendChild(el('div', 'line', html));
+        b.insertBefore(wrap, b.firstChild);
+        b.scrollTop = 0;
+    }
+    function addLine(html) { addLines([html]); }
+
+    /* ── 生命與事件總表：把一回合的結算步驟濃縮成每人一行 ────── */
+    function summarizeRound(st, steps) {
+        const events = new Map(st.players.map((p) => [p.id, []]));
+        const push = (pid, txt) => { if (txt && events.has(pid)) events.get(pid).push(txt); };
+        for (const s of steps) {
+            const c = s.content || {};
+            if (s.step === 'operating_room' && c.effect === 'heal') {
+                for (const pid of c.occupants || []) push(pid, '手術 +4 HP');
+            } else if (s.step === 'encounter') {
+                for (const [pid, v] of Object.entries(c.damage || {})) if (v > 0) push(pid, `戰鬥 −${v}`);
+                for (const [pid, v] of Object.entries(c.drained || {})) if (v > 0) push(pid, `被暗影吸血 −${v}`);
+                for (const [pid, v] of Object.entries(c.gained || {})) if (v > 0) push(pid, `暗影吸血 +${v}`);
+            } else if (s.step === 'gas') {
+                for (const [pid, v] of Object.entries(c.damaged || {})) if (v > 0) push(pid, `毒氣 −${v}`);
+            } else if (s.step === 'supplies' && !c.skipped) {
+                for (const [pid, v] of Object.entries(c.perPlayer || {})) {
+                    if (v.exempt) push(pid, '餐廳免繳');
+                    else if (v.damage) push(pid, `缺${!v.water ? '水' : ''}${!v.food ? '糧' : ''} −${v.damage}`);
+                    else if (v.kit) push(pid, '生存補給上繳');
+                }
+            } else if (s.step === 'rocket') {
+                for (const [pid, v] of Object.entries(c.damaged || {})) if (v > 0) push(pid, `火箭筒 −${v}`);
+            } else if (s.step === 'items') {
+                for (const u of c.used || []) push(u.playerId, u.result);
+            } else if (s.step === 'revival') {
+                for (const pid of c.revived || []) push(pid, '暗影復活');
+            }
+        }
+        for (const p of st.players) {
+            if (p.isShadow && p.deathRound === st.round) push(p.id, '化為暗影');
+        }
+        return st.players.map((p) => ({
+            id: p.id, name: p.name, isBot: p.isBot,
+            roomId: p.roomId,
+            hp: p.isShadow ? p.shadowHp : p.hp,
+            isShadow: p.isShadow,
+            events: events.get(p.id) || [],
+        }));
+    }
+
+    function renderRoundTable() {
+        const rows = G.lastSummary;
+        if (!rows || !G.state) return;
+        $('round-note').textContent = `第 ${G.state.round} 回合結算後`;
+        let html = '<table class="ls-rt"><thead><tr><th>玩家</th><th>房間</th><th>生命</th><th>狀態</th><th>本回合事件</th></tr></thead><tbody>';
+        for (const r of rows) {
+            html += `<tr class="${r.id === 'p1' ? 'me' : ''}">
+                <td class="c-name">${esc(r.name)}${r.isBot ? ' <span class="tag">BOT</span>' : ''}</td>
+                <td>${esc(r.roomId ? E.roomLabel(r.roomId) : '—')}</td>
+                <td class="c-hp">${r.isShadow ? r.hp + '（暗影）' : r.hp}</td>
+                <td>${r.isShadow ? '暗影' : '存活'}</td>
+                <td class="c-ev">${r.events.length ? esc(r.events.join('；')) : '—'}</td></tr>`;
+        }
+        html += '</tbody></table>';
+        $('round-scroll').innerHTML = html;
     }
 
     /* ═══════════════════════════════════════════════════════════
@@ -994,8 +1196,10 @@
             <div class="ach-grid">${grid}</div>`;
 
         showScreen('screen-result');
-        /* 上傳成績（失敗靜默降級） */
-        if (LS.cloud && LS.cloud.submit) LS.cloud.submit(st, r);
+        /* 上傳成績（失敗靜默降級）；作弊測試模式不上傳、也不寫本機紀錄，避免污染排行榜 */
+        if (st.cheatMode) {
+            $('result-desc').textContent += '（🧪 測試模式：本局成績未上傳）';
+        } else if (LS.cloud && LS.cloud.submit) LS.cloud.submit(st, r);
     }
 
     /* ═══════════════════════════════════════════════════════════
@@ -1071,7 +1275,7 @@
         if (!G.state) return;
         const st = G.state;
         $('round-badge').textContent = `第 ${st.round} / ${D.TOTAL_ROUNDS} 回合`;
-        $('phase-badge').textContent = st.phase === 'ended' ? '遊戲結束' : (G.resolving ? '結算中' : '行動階段');
+        $('phase-badge').textContent = (st.phase === 'ended' ? '遊戲結束' : (G.resolving ? '結算中' : '行動階段')) + (st.cheatMode ? '・🧪測試' : '');
         const h = st.human;
         const hpPct = Math.max(0, Math.min(100, (h.hp / h.maxHp) * 100));
         $('hp-fill').style.width = hpPct + '%';
@@ -1085,5 +1289,5 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
     else boot();
 
-    global.LSUI = { G, renderAll, showRules, toast };
+    global.LSUI = { G, renderAll, showRules, toast, showRoomHelp };
 })(window);
