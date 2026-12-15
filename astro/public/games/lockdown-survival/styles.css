@@ -476,3 +476,49 @@ button, input, select { font-family: inherit; font-size: inherit; color: inherit
   .ls-hp-bar { width: 84px; }
   .ls-spawns { grid-template-columns: 1fr; }
 }
+
+/* ── 線上大廳／等待室（第一段改版：霓虹卡片風，對齊 LBR 氛圍） ── */
+.ls-textin {
+  background: var(--c-surface-sunken); border: 1px solid var(--c-subtle);
+  border-radius: var(--radius); padding: 9px 12px; outline: none; min-width: 0;
+}
+.ls-textin:focus { border-color: var(--c-action); }
+#screen-lobby .ls-btn.primary, #screen-room .ls-btn.primary {
+  background: linear-gradient(135deg, #14532d, #166534 55%, #15803d);
+  border-color: #4ade80; color: #dcfce7;
+  box-shadow: 0 0 14px rgba(74, 222, 128, 0.25);
+}
+#screen-lobby .ls-btn.primary:hover, #screen-room .ls-btn.primary:hover {
+  background: linear-gradient(135deg, #166534, #15803d 55%, #16a34a); color: #f0fdf4;
+}
+#screen-lobby .ls-btn.primary:disabled, #screen-room .ls-btn.primary:disabled {
+  background: var(--c-surface-active); border-color: var(--c-strong);
+  color: var(--c-ink-faint); box-shadow: none;
+}
+#lobby-name:disabled { opacity: .45; }
+.ls-room-card {
+  display: flex; flex-direction: column; gap: 5px;
+  background: linear-gradient(160deg, rgba(59, 130, 246, 0.08), rgba(16, 21, 27, 0.92) 45%);
+  border: 1px solid rgba(96, 165, 250, 0.45); border-radius: 14px;
+  padding: 12px 16px; box-shadow: 0 0 16px rgba(59, 130, 246, 0.12);
+}
+.ls-room-card.live { border-color: rgba(252, 211, 77, 0.5); box-shadow: 0 0 16px rgba(252, 211, 77, 0.10); }
+.ls-room-card .ls-btn { align-self: flex-end; margin-top: 2px; }
+.ls-room-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ls-room-status {
+  font-size: 11px; font-weight: 700; letter-spacing: 1px; padding: 2px 9px;
+  border-radius: 999px; border: 1px solid;
+}
+.ls-room-status.wait { color: #86efac; border-color: #15803d; background: rgba(21, 128, 61, 0.15); }
+.ls-room-status.live { color: #fcd34d; border-color: #b45309; background: rgba(180, 83, 9, 0.15); }
+.ls-room-meta { color: var(--c-ink); font-size: 14px; }
+.ls-room-meta2 { display: flex; gap: 14px; flex-wrap: wrap; color: var(--c-ink-faint); font-size: 12.5px; }
+.ls-invite { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 0 0 14px; }
+.ls-invite .ls-textin { flex: 1 1 260px; color: var(--c-ink-muted); font-size: 13px; }
+.pl-row.empty {
+  border-bottom: 1px dashed var(--c-strong);
+  color: var(--c-ink-faint); background: transparent;
+}
+.pl-row.empty .hp { color: var(--c-ink-faint); font-weight: 400; }
+.pl-row .tag.host { background: rgba(242, 181, 68, 0.18); color: var(--c-gold); }
+.pl-row .tag.ai { background: rgba(96, 165, 250, 0.18); color: #93c5fd; }

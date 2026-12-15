@@ -66,25 +66,26 @@
     }
 
     const onlineNet = {
-        createRoom({ name, maxPlayers, password }) {
+        createRoom({ name, maxPlayers, password, displayMode }) {
             return req(API_BASE, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ name, maxPlayers, password: password || '' }),
+                body: JSON.stringify({ name, maxPlayers, password: password || '', displayMode: displayMode || 'name' }),
             });
         },
         listRooms() { return req(API_BASE); },
-        joinRoom(code, { name, password }) {
+        joinRoom(code, { name, password, displayMode }) {
             return req(`${API_BASE}?code=${encodeURIComponent(code)}`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ op: 'join', name, password: password || '' }),
+                body: JSON.stringify({ op: 'join', name, password: password || '', displayMode: displayMode || 'name' }),
             });
         },
         fetchState(session) {
             return req(`${API_BASE}?code=${encodeURIComponent(session.code)}&op=state&token=${encodeURIComponent(session.token)}`);
         },
         ready(session, ready) { return post(session, { op: 'ready', ready: !!ready }); },
+        addAi(session) { return post(session, { op: 'add-ai' }); },
         start(session) { return post(session, { op: 'start' }); },
         leave(session) { return post(session, { op: 'leave' }); },
         sendAction(session, phase, payload) { return post(session, { op: 'action', phase, payload }); },
@@ -108,20 +109,83 @@
     /* ═══════════════════════════════════════════════════════════════
      *  大廳
      * ═══════════════════════════════════════════════════════════════ */
+    /* 身份顯示（第一段改版）：網站已登入，遊戲內二選一——
+       'name' 用自己的名字（帳號顯示名稱或自填暱稱）；'anon' 匿名，
+       前端不送出真名，伺服器生成「匿名玩家#編號」當公開顯示名。 */
+    const ID_KEY = 'lockdown-survival-identity';
+    const identity = { mode: 'name', name: '' };
+    try {
+        const saved = JSON.parse(localStorage.getItem(ID_KEY) || 'null');
+        if (saved && (saved.mode === 'anon' || saved.mode === 'name')) {
+            identity.mode = saved.mode;
+            identity.name = String(saved.name || '').slice(0, 10);
+        }
+    } catch { /* 無法讀取就用預設 */ }
+    function saveIdentity() {
+        try { localStorage.setItem(ID_KEY, JSON.stringify(identity)); } catch {}
+    }
+
     const Lobby = {
         listTimer: null,
 
         enter() {
             const nameInput = $('lobby-name');
             if (nameInput && !nameInput.value) {
-                const main = $('in-name');
-                nameInput.value = main ? main.value : '不說';
+                if (identity.name) {
+                    nameInput.value = identity.name;
+                } else {
+                    const main = $('in-name');
+                    nameInput.value = main ? main.value : '不說';
+                    this.prefillAccountName(nameInput.value);
+                }
+            }
+            this.applyMode();
+            const roomParam = new URLSearchParams(global.location.search).get('room');
+            const codeInput = $('lobby-code');
+            if (roomParam && codeInput && !codeInput.value) {
+                codeInput.value = roomParam.toUpperCase().slice(0, 8);
             }
             showScreen('screen-lobby');
             this.refreshList();
             this.refreshRejoin();
             clearInterval(this.listTimer);
             this.listTimer = setInterval(() => this.refreshList(), 5000);
+        },
+        /* 帳號顯示名稱預填（/auth/me，同源；失敗就略過，不擋大廳）。
+           只在輸入框還停在預設值、且使用者沒存過自訂名時才覆蓋。 */
+        async prefillAccountName(fallbackVal) {
+            try {
+                const ctrl = new AbortController();
+                const tid = setTimeout(() => ctrl.abort(), 3000);
+                const res = await fetch('/auth/me', { signal: ctrl.signal });
+                clearTimeout(tid);
+                if (!res.ok) return;
+                const data = await res.json();
+                const accName = data && data.user && data.user.name ? String(data.user.name).slice(0, 10) : '';
+                const nameInput = $('lobby-name');
+                if (accName && nameInput && !identity.name && nameInput.value === fallbackVal) {
+                    nameInput.value = accName;
+                }
+            } catch { /* 未登入或本機預覽：略過 */ }
+        },
+        setMode(mode) {
+            identity.mode = mode === 'anon' ? 'anon' : 'name';
+            saveIdentity();
+            this.applyMode();
+        },
+        applyMode() {
+            const bName = $('lobby-mode-name');
+            const bAnon = $('lobby-mode-anon');
+            if (bName) bName.classList.toggle('on', identity.mode === 'name');
+            if (bAnon) bAnon.classList.toggle('on', identity.mode === 'anon');
+            const nameInput = $('lobby-name');
+            if (nameInput) nameInput.disabled = identity.mode === 'anon';
+            const hint = $('lobby-mode-hint');
+            if (hint) {
+                hint.textContent = identity.mode === 'anon'
+                    ? '匿名：只顯示「匿名玩家#編號」，你的真名不會送出、也不會出現在任何名單。'
+                    : '用自己的名字：以上面的暱稱出現在房間名單。';
+            }
         },
         leave() {
             clearInterval(this.listTimer);
@@ -169,32 +233,54 @@
                 }
                 list.innerHTML = '';
                 for (const r of rooms) {
-                    const row = el('div', 'ls-room-row');
-                    row.innerHTML = `<span class="ls-room-code">${esc(r.code)}</span>
-                        <span class="ls-room-host">${esc(r.hostName)} 的房間</span>
-                        <span class="ls-room-count">${r.players}/${r.maxPlayers} 人</span>
-                        <span class="ls-room-lock">${r.hasPassword ? '🔒 有密碼' : '公開'}</span>`;
-                    const b = el('button', 'ls-btn sm primary', '加入');
-                    b.onclick = () => this.joinRoom(r);
-                    row.appendChild(b);
-                    list.appendChild(row);
+                    const live = r.status && r.status !== 'lobby';
+                    const full = (r.players || 0) >= (r.maxPlayers || 0);
+                    const card = el('div', 'ls-room-card' + (live ? ' live' : ''));
+                    let timeText = '';
+                    if (r.createdAt) {
+                        const d = new Date(r.createdAt);
+                        if (!Number.isNaN(d.getTime())) {
+                            timeText = d.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+                        }
+                    }
+                    card.innerHTML = `<div class="ls-room-top">
+                            <span class="ls-room-code">${esc(r.code)}</span>
+                            <span class="ls-room-status ${live ? 'live' : 'wait'}">${live ? '進行中' : '等待中'}</span>
+                        </div>
+                        <div class="ls-room-meta">${esc(r.hostName)} 的房間</div>
+                        <div class="ls-room-meta2">
+                            <span>👥 ${r.players}/${r.maxPlayers} 人</span>
+                            <span>🤖 AI ${r.aiCount || 0}</span>
+                            ${timeText ? `<span>🕐 ${esc(timeText)}</span>` : ''}
+                            <span>${r.hasPassword ? '🔒 有密碼' : '公開'}</span>
+                        </div>`;
+                    const b = el('button', 'ls-btn sm primary', live ? '進行中' : full ? '已滿' : '加入');
+                    b.disabled = live || full;
+                    if (!b.disabled) b.onclick = () => this.joinRoom(r);
+                    card.appendChild(b);
+                    list.appendChild(card);
                 }
             } catch {
                 list.innerHTML = '<p class="ls-hint">房間列表讀取失敗（線上服務未就緒或網路問題）。</p>';
             }
         },
 
-        myName() {
-            return (($('lobby-name') && $('lobby-name').value) || '不說').trim().slice(0, 10) || '不說';
+        /* 目前身份：anon 時 name 傳空字串，真名不離開瀏覽器 */
+        myDisplay() {
+            if (identity.mode === 'anon') return { displayMode: 'anon', name: '' };
+            const name = (($('lobby-name') && $('lobby-name').value) || '不說').trim().slice(0, 10) || '不說';
+            identity.name = name;
+            saveIdentity();
+            return { displayMode: 'name', name };
         },
 
         async createRoom() {
-            const name = this.myName();
+            const disp = this.myDisplay();
             const maxPlayers = Number(($('lobby-max') || {}).value) || 6;
             const password = (($('lobby-password') || {}).value || '').trim();
             try {
-                const data = await onlineNet.createRoom({ name, maxPlayers, password });
-                const session = { code: data.code, playerId: data.playerId, token: data.token, isHost: true, name };
+                const data = await onlineNet.createRoom({ name: disp.name, maxPlayers, password, displayMode: disp.displayMode });
+                const session = { code: data.code, playerId: data.playerId, token: data.token, isHost: true, name: data.name || disp.name };
                 onlineNet.saveSession(session);
                 this.leave();
                 Room.enter(session);
@@ -219,10 +305,10 @@
             await this.doJoin(code, password);
         },
         async doJoin(code, password) {
-            const name = this.myName();
+            const disp = this.myDisplay();
             try {
-                const data = await onlineNet.joinRoom(code, { name, password });
-                const session = { code: data.code, playerId: data.playerId, token: data.token, isHost: false, name: data.name || name };
+                const data = await onlineNet.joinRoom(code, { name: disp.name, password, displayMode: disp.displayMode });
+                const session = { code: data.code, playerId: data.playerId, token: data.token, isHost: false, name: data.name || disp.name };
                 onlineNet.saveSession(session);
                 this.leave();
                 Room.enter(session);
@@ -258,6 +344,10 @@
             this.setupGenes = { might: 4, weight: 3, speed: 3 };
             showScreen('screen-room');
             $('room-code-label').textContent = session.code;
+            const invite = $('room-invite-link');
+            if (invite) invite.value = global.location.origin + '/games/lockdown-survival/?room=' + session.code;
+            const addAiBtn = $('btn-room-addai');
+            if (addAiBtn) addAiBtn.classList.toggle('hidden', !session.isHost);
             if (initialData) this.onState(initialData);
             this.poll();
             clearInterval(this.pollTimer);
@@ -308,20 +398,37 @@
             list.innerHTML = '';
             for (const p of data.players) {
                 const row = el('div', 'pl-row' + (p.playerId === this.session.playerId ? ' me' : ''));
-                row.innerHTML = `<span class="nm">${esc(p.name)}${p.isHost ? ' <span class="tag">房主</span>' : ''}${p.playerId === this.session.playerId ? ' <span class="tag">你</span>' : ''}</span>
+                const tags = `${p.isHost ? ' <span class="tag host">👑 房主</span>' : ''}${p.isAi ? ' <span class="tag ai">🤖 AI</span>' : ''}${p.displayMode === 'anon' ? ' <span class="tag">匿名</span>' : ''}${p.playerId === this.session.playerId ? ' <span class="tag">你</span>' : ''}`;
+                row.innerHTML = `<span class="nm">${esc(p.name)}${tags}</span>
                     <span class="hp ${p.ready ? 'ok' : ''}">${p.isHost ? '—' : (p.ready ? '已準備' : '未準備')}</span>`;
+                list.appendChild(row);
+            }
+            for (let i = data.players.length; i < (data.maxPlayers || 0); i++) {
+                const row = el('div', 'pl-row empty');
+                row.innerHTML = `<span class="nm">空位</span><span class="hp">等待加入</span>`;
                 list.appendChild(row);
             }
 
             const readyBtn = $('btn-room-ready');
             const startBtn = $('btn-room-start');
+            const addAiBtn = $('btn-room-addai');
+            if (addAiBtn) {
+                const canAdd = this.session.isHost && data.status === 'lobby' && data.players.length < (data.maxPlayers || 0);
+                addAiBtn.classList.toggle('hidden', !this.session.isHost);
+                addAiBtn.disabled = !canAdd;
+            }
             if (this.session.isHost) {
                 readyBtn.classList.add('hidden');
                 startBtn.classList.remove('hidden');
                 const others = data.players.filter((p) => !p.isHost);
                 const allReady = others.length >= 1 && others.every((p) => p.ready);
-                startBtn.disabled = !(data.status === 'lobby' && allReady);
-                startBtn.textContent = data.status === 'setup' ? '設定收集中…' : '開始遊戲 →';
+                const fullRoom = data.players.length >= (data.maxPlayers || 0);
+                startBtn.disabled = !(data.status === 'lobby' && fullRoom && allReady);
+                startBtn.textContent = data.status === 'setup' ? '設定收集中…'
+                    : data.status !== 'lobby' ? '開始遊戲 →'
+                    : !fullRoom ? `開始遊戲（還差 ${data.maxPlayers - data.players.length} 人）`
+                    : !allReady ? '開始遊戲（等待全員準備）'
+                    : '開始遊戲 →';
             } else {
                 startBtn.classList.add('hidden');
                 readyBtn.classList.remove('hidden');
@@ -370,7 +477,7 @@
             /* 收集狀態（房主看得到誰還沒送） */
             const status = $('setup-status');
             if (this.session.isHost) {
-                const missing = data.players.filter((p) => !this.setupSubs[p.playerId]).map((p) => p.name);
+                const missing = data.players.filter((p) => !p.isAi && !this.setupSubs[p.playerId]).map((p) => p.name);
                 status.innerHTML = missing.length
                     ? `等待設定：${esc(missing.join('、'))}`
                     : '全員設定完成，正在建立對局…';
@@ -426,7 +533,8 @@
         maybeCreateGame() {
             if (this.gameStarted || !this.session || !this.session.isHost || !this.data) return;
             const players = this.data.players;
-            if (!players.every((p) => this.setupSubs[p.playerId])) return;
+            /* AI 玩家不送設定：視為已滿足，建局時由引擎 bots 驅動其座位 */
+            if (!players.every((p) => p.isAi || this.setupSubs[p.playerId])) return;
             this.createGame(players);
         },
         forceCreateGame() {
@@ -435,7 +543,9 @@
         },
         createGame(players) {
             this.gameStarted = true;
-            const humans = players.map((p) => {
+            /* 只把真人交給建局：AI 座位由 buildOnlineGame 內的引擎 bots 補位
+               （滿員開局時 bots 數＝AI 數）。 */
+            const humans = players.filter((p) => !p.isAi).map((p) => {
                 const sub = this.setupSubs[p.playerId] || {};
                 return { serverId: p.playerId, name: p.name, spawn: sub.spawn || null, genes: sub.genes || null };
             });
@@ -453,6 +563,27 @@
                 await onlineNet.ready(this.session, !this.myReady);
                 this.poll();
             } catch (e) { toast('操作失敗：' + (e.message || '')); }
+        },
+        async addAi() {
+            try {
+                const data = await onlineNet.addAi(this.session);
+                toast(`已加入 ${data.name || 'AI'} 補位`);
+                this.poll();
+            } catch (e) { toast('補位失敗：' + (e.message || '')); }
+        },
+        copyInvite() {
+            const inp = $('room-invite-link');
+            if (!inp || !inp.value) return;
+            const done = () => toast('邀請連結已複製');
+            if (global.navigator && global.navigator.clipboard && global.navigator.clipboard.writeText) {
+                global.navigator.clipboard.writeText(inp.value).then(done, () => {
+                    inp.select();
+                    try { document.execCommand('copy'); done(); } catch {}
+                });
+            } else {
+                inp.select();
+                try { document.execCommand('copy'); done(); } catch { toast('複製失敗，請手動複製連結'); }
+            }
         },
         async startGame() {
             try {
@@ -478,6 +609,19 @@
         $('btn-lobby-refresh').addEventListener('click', () => Lobby.refreshList());
         $('btn-room-ready').addEventListener('click', () => Room.toggleReady());
         $('btn-room-start').addEventListener('click', () => Room.startGame());
+        const modeName = $('lobby-mode-name');
+        if (modeName) modeName.addEventListener('click', () => Lobby.setMode('name'));
+        const modeAnon = $('lobby-mode-anon');
+        if (modeAnon) modeAnon.addEventListener('click', () => Lobby.setMode('anon'));
+        const nameField = $('lobby-name');
+        if (nameField) nameField.addEventListener('change', () => {
+            identity.name = nameField.value.trim().slice(0, 10);
+            saveIdentity();
+        });
+        const copyBtn = $('btn-room-copy');
+        if (copyBtn) copyBtn.addEventListener('click', () => Room.copyInvite());
+        const addAiBtn = $('btn-room-addai');
+        if (addAiBtn) addAiBtn.addEventListener('click', () => Room.addAi());
         $('btn-room-leave').addEventListener('click', () => {
             if (confirm('離開房間？房主離開會解散房間。')) Room.leaveRoom();
         });

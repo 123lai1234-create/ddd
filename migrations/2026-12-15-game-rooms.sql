@@ -50,3 +50,9 @@ CREATE TABLE IF NOT EXISTS game_room_actions (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS game_room_actions_poll_idx ON game_room_actions (code, consumed, id);
+
+-- 第一段改版（2026-12-15，LBR 重做）：AI 補位計數／AI 旗標／身份顯示模式。
+-- 端點的 lazy ensure 會自動補欄位，這裡留底對照。
+ALTER TABLE game_rooms ADD COLUMN IF NOT EXISTS ai_count INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE game_room_players ADD COLUMN IF NOT EXISTS is_ai BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE game_room_players ADD COLUMN IF NOT EXISTS display_mode VARCHAR(8) NOT NULL DEFAULT 'name';

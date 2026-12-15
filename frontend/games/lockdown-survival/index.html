@@ -175,13 +175,21 @@
     <div class="ls-setup-wrap">
       <div class="ls-setup-head">
         <h2>線上房間</h2>
-        <p>職業版・不需要 GM：開房的人是房主，所有玩家都按「準備」後，由房主開始遊戲。房主的瀏覽器負責結算，其他玩家即時同步；基因與背包只有你自己看得到。</p>
+        <p>職業版・不需要 GM：開房的人是房主，房間滿員且所有玩家都按「準備」後，由房主開始遊戲；人不夠時房主可以加 AI 補位。房主的瀏覽器負責結算，其他玩家即時同步；基因與背包只有你自己看得到。</p>
       </div>
       <div class="ls-form">
         <label class="ls-field">
-          <span>你的暱稱</span>
+          <span>你的暱稱（選「用自己的名字」時顯示）</span>
           <input id="lobby-name" type="text" maxlength="10" autocomplete="off" />
         </label>
+        <div class="ls-field">
+          <span>遊戲內顯示方式（已登入網站，二選一）</span>
+          <div class="ls-choice" id="lobby-mode">
+            <button type="button" class="ls-opt on" id="lobby-mode-name">👤 用自己的名字</button>
+            <button type="button" class="ls-opt" id="lobby-mode-anon">🎭 匿名</button>
+          </div>
+          <p class="ls-hint" id="lobby-mode-hint" style="margin:0">用自己的名字：以上面的暱稱出現在房間名單。匿名：只顯示「匿名玩家#編號」，真名不會送出。</p>
+        </div>
         <div class="ls-field">
           <span>開新房間</span>
           <div class="ls-row">
@@ -194,6 +202,10 @@
                 <option value="6" selected>6 人</option>
                 <option value="7">7 人</option>
                 <option value="8">8 人</option>
+                <option value="9">9 人</option>
+                <option value="10">10 人</option>
+                <option value="11">11 人</option>
+                <option value="12">12 人</option>
               </select>
             </label>
             <input id="lobby-password" class="ls-textin" type="text" placeholder="房間密碼（可空白）" autocomplete="off" />
@@ -227,6 +239,11 @@
       <div class="ls-setup-head">
         <h2>房間 <span id="room-code-label"></span></h2>
         <p id="room-status-label">等待玩家加入</p>
+      </div>
+      <div class="ls-invite">
+        <input id="room-invite-link" class="ls-textin" type="text" readonly value="" aria-label="邀請連結" />
+        <button class="ls-btn sm ghost" id="btn-room-copy">複製邀請連結</button>
+        <button class="ls-btn sm ghost hidden" id="btn-room-addai">＋AI 補位</button>
       </div>
       <div class="ls-players" id="room-players"></div>
       <div class="ls-title-actions">

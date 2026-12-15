@@ -223,14 +223,15 @@ async function gameLeaderboardHandler(request) {
 // 新增兩檔變 14 檔 → 部署在 Deploy 階段被拒，故併回本檔（總數回到 12）。
 // 本站 catchall 只收得到「單一段」路徑，/api/game/rooms/<code> 兩段路徑
 // 到不了函式，所以房間操作改走 query 參數：
-//   POST /api/game/rooms                        建立房間 → { code, playerId, token }
-//   GET  /api/game/rooms                        大廳列表（只列 lobby 中的房間）
+//   POST /api/game/rooms                        建立房間 → { code, playerId, token, name }
+//   GET  /api/game/rooms                        大廳列表（lobby/setup/playing，含 status 與 aiCount）
 //   GET  /api/game/rooms?code=<c>&op=state&token=<t>   房間狀態（帶 token 才回本人 private）
 //   POST /api/game/rooms?code=<c>  body { op, token, ... }：
-//     join     { name, password? }          加入（只限 lobby）→ { playerId, token }
+//     join     { name, password?, displayMode? }  加入（只限 lobby）→ { playerId, token, name }
 //     leave    { token }                    離開（房主離開＝解散房間）
 //     ready    { token, ready }             準備切換
-//     start    { token }                    房主限定：全員準備後開始 → status=setup
+//     add-ai   { token }                    房主限定：AI 虛擬玩家補位（自動準備）
+//     start    { token }                    房主限定：滿員＋全員準備後開始 → status=setup
 //     action   { token, phase, payload }    送出行動（setup/move/decide/instant/answer-trade）
 //     actions  { token }                    房主限定：拉未處理的行動（不自動 consume）
 //     consume  { token, ids:[...] }         房主限定：標記行動已套用
@@ -262,6 +263,16 @@ function newRoomCode() {
 }
 function newToken() { return randomBytes(24).toString("hex"); }
 function newPlayerId() { return "u" + randomBytes(4).toString("hex"); }
+/* 身份顯示（2026-12-15 第一段改版）：displayMode='anon' 時公開顯示名由伺服器
+   生成「匿名玩家#XXXX」（playerId 末 4 碼），body 傳來的真名直接丟棄、DB 只存
+   顯示名 → 給其他玩家的任何回應都不可能洩漏匿名者的真實名稱。 */
+function displayNameFor(displayMode, rawName, playerId) {
+  if (displayMode === "anon") {
+    return "匿名玩家#" + String(playerId || "").slice(-4).toUpperCase();
+  }
+  return _cleanRoomName(rawName);
+}
+function cleanDisplayMode(v) { return v === "anon" ? "anon" : "name"; }
 function hashPassword(code, password) {
   if (!password) return null;
   return createHash("sha256").update(`${code}:${password}`).digest("hex");
@@ -313,6 +324,10 @@ async function ensureRoomTables() {
     await q(`CREATE INDEX IF NOT EXISTS game_rooms_status_idx ON game_rooms (status, created_at DESC)`);
     await q(`CREATE INDEX IF NOT EXISTS game_room_players_token_idx ON game_room_players (code, token)`);
     await q(`CREATE INDEX IF NOT EXISTS game_room_actions_poll_idx ON game_room_actions (code, consumed, id)`);
+    /* 第一段改版（2026-12-15）：AI 補位計數、AI 旗標、身份顯示模式（向後相容補欄位） */
+    await q(`ALTER TABLE game_rooms ADD COLUMN IF NOT EXISTS ai_count INTEGER NOT NULL DEFAULT 0`);
+    await q(`ALTER TABLE game_room_players ADD COLUMN IF NOT EXISTS is_ai BOOLEAN NOT NULL DEFAULT FALSE`);
+    await q(`ALTER TABLE game_room_players ADD COLUMN IF NOT EXISTS display_mode VARCHAR(8) NOT NULL DEFAULT 'name'`);
     _roomsReady = true;
     return true;
   } catch (e) {
@@ -333,8 +348,8 @@ async function createRoomHandler(request) {
   try { body = await request.json(); } catch { return json({ ok: false, error: "invalid json" }, { status: 400 }); }
   if (!body || typeof body !== "object") return json({ ok: false, error: "invalid body" }, { status: 400 });
 
-  const name = _cleanRoomName(body.name);
-  const maxPlayers = _intRoom(body.maxPlayers, 2, 8, 6);
+  const displayMode = cleanDisplayMode(body.displayMode);
+  const maxPlayers = _intRoom(body.maxPlayers, 2, 12, 6);
   const password = typeof body.password === "string" ? body.password.slice(0, 32) : "";
 
   if (!(await ensureRoomTables())) return json({ ok: false, error: "db unavailable" }, { status: 503 });
@@ -345,6 +360,7 @@ async function createRoomHandler(request) {
     const code = newRoomCode();
     const playerId = newPlayerId();
     const token = newToken();
+    const name = displayNameFor(displayMode, body.name, playerId);
     try {
       await q(
         `INSERT INTO game_rooms (code, host_name, max_players, player_count, has_password, password_hash, status)
@@ -354,16 +370,16 @@ async function createRoomHandler(request) {
     } catch { continue; /* 主鍵撞號 → 重抽 */ }
     try {
       await q(
-        `INSERT INTO game_room_players (code, player_id, name, token, is_host, ready)
-         VALUES ($1, $2, $3, $4, TRUE, FALSE)`,
-        [code, playerId, name, token],
+        `INSERT INTO game_room_players (code, player_id, name, token, is_host, ready, is_ai, display_mode)
+         VALUES ($1, $2, $3, $4, TRUE, FALSE, FALSE, $5)`,
+        [code, playerId, name, token, displayMode],
       );
     } catch (e) {
       try { await q(`DELETE FROM game_rooms WHERE code = $1`, [code]); } catch {}
       console.error("room host insert failed:", String(e && e.message));
       return json({ ok: false, error: "create failed" }, { status: 503 });
     }
-    return json({ ok: true, code, playerId, token, maxPlayers });
+    return json({ ok: true, code, playerId, token, maxPlayers, name, displayMode });
   }
   return json({ ok: false, error: "create failed" }, { status: 503 });
 }
@@ -372,9 +388,9 @@ async function listRoomsHandler() {
   if (!(await ensureRoomTables())) return json({ ok: false, rooms: [], error: "db unavailable" }, { status: 503 });
   try {
     const res = await q(
-      `SELECT code, host_name, max_players, player_count, has_password, created_at
+      `SELECT code, host_name, max_players, player_count, ai_count, has_password, status, created_at
        FROM game_rooms
-       WHERE status = 'lobby'
+       WHERE status IN ('lobby', 'setup', 'playing')
        ORDER BY created_at DESC
        LIMIT 50`,
     );
@@ -383,7 +399,9 @@ async function listRoomsHandler() {
       hostName: r.host_name,
       players: Number(r.player_count) || 0,
       maxPlayers: Number(r.max_players) || 0,
+      aiCount: Number(r.ai_count) || 0,
       hasPassword: !!r.has_password,
+      status: r.status || "lobby",
       createdAt: r.created_at || null,
     }));
     return json({ ok: true, rooms });
@@ -395,7 +413,7 @@ async function listRoomsHandler() {
 
 async function getRoom(code) {
   const res = await q(
-    `SELECT code, host_name, max_players, player_count, has_password, password_hash, status, snapshot, version
+    `SELECT code, host_name, max_players, player_count, ai_count, has_password, password_hash, status, snapshot, version
      FROM game_rooms WHERE code = $1`,
     [code],
   );
@@ -403,7 +421,7 @@ async function getRoom(code) {
 }
 async function listPlayers(code) {
   const res = await q(
-    `SELECT player_id, name, is_host, ready, joined_at
+    `SELECT player_id, name, is_host, ready, is_ai, display_mode, joined_at
      FROM game_room_players WHERE code = $1 ORDER BY joined_at ASC, player_id ASC`,
     [code],
   );
@@ -412,7 +430,7 @@ async function listPlayers(code) {
 async function getPlayerByToken(code, token) {
   if (!token || typeof token !== "string") return null;
   const res = await q(
-    `SELECT player_id, name, is_host, ready, private
+    `SELECT player_id, name, is_host, ready, is_ai, display_mode, private
      FROM game_room_players WHERE code = $1 AND token = $2`,
     [code, token],
   );
@@ -424,6 +442,8 @@ function publicPlayers(rows) {
     name: r.name,
     isHost: !!r.is_host,
     ready: !!r.ready,
+    isAi: !!r.is_ai,
+    displayMode: r.display_mode || "name",
   }));
 }
 
@@ -439,7 +459,9 @@ async function opJoin(code, room, body) {
       return json({ ok: false, error: "房間密碼錯誤" }, { status: 403 });
     }
   }
-  let name = _cleanRoomName(body.name);
+  const displayMode = cleanDisplayMode(body.displayMode);
+  const playerId = newPlayerId();
+  let name = displayNameFor(displayMode, body.name, playerId);
   const existing = await listPlayers(code);
   const names = new Set(existing.map((p) => p.name));
   if (names.has(name)) {
@@ -447,15 +469,14 @@ async function opJoin(code, room, body) {
     while (names.has(name.slice(0, 8) + "#" + i)) i++;
     name = name.slice(0, 8) + "#" + i;
   }
-  const playerId = newPlayerId();
   const token = newToken();
   await q(
-    `INSERT INTO game_room_players (code, player_id, name, token, is_host, ready)
-     VALUES ($1, $2, $3, $4, FALSE, FALSE)`,
-    [code, playerId, name, token],
+    `INSERT INTO game_room_players (code, player_id, name, token, is_host, ready, is_ai, display_mode)
+     VALUES ($1, $2, $3, $4, FALSE, FALSE, FALSE, $5)`,
+    [code, playerId, name, token, cleanDisplayMode(body.displayMode)],
   );
   await q(`UPDATE game_rooms SET player_count = player_count + 1, updated_at = NOW() WHERE code = $1`, [code]);
-  return json({ ok: true, code, playerId, token, name });
+  return json({ ok: true, code, playerId, token, name, displayMode });
 }
 
 async function opLeave(code, room, me) {
@@ -475,11 +496,37 @@ async function opReady(code, room, me, body) {
   return json({ ok: true, ready });
 }
 
+/* 房主補位：AI 以虛擬玩家入房（is_ai、ready=true），token 只存 DB 不外發，
+   對局開始後由房主端引擎 bots 實際驅動這些座位（第一段改版）。 */
+async function opAddAi(code, room, me) {
+  if (!me.is_host) return json({ ok: false, error: "只有房主可以加 AI" }, { status: 403 });
+  if (room.status !== "lobby") return json({ ok: false, error: "遊戲已經開始" }, { status: 409 });
+  if ((Number(room.player_count) || 0) >= (Number(room.max_players) || 12)) {
+    return json({ ok: false, error: "房間已滿" }, { status: 409 });
+  }
+  const existing = await listPlayers(code);
+  const names = new Set(existing.map((p) => p.name));
+  let n = existing.filter((p) => p.is_ai).length + 1;
+  let name = "AI-" + n;
+  while (names.has(name)) { n++; name = "AI-" + n; }
+  const playerId = "ai" + randomBytes(4).toString("hex");
+  await q(
+    `INSERT INTO game_room_players (code, player_id, name, token, is_host, ready, is_ai, display_mode)
+     VALUES ($1, $2, $3, $4, FALSE, TRUE, TRUE, 'name')`,
+    [code, playerId, name, newToken()],
+  );
+  await q(`UPDATE game_rooms SET player_count = player_count + 1, ai_count = ai_count + 1, updated_at = NOW() WHERE code = $1`, [code]);
+  return json({ ok: true, playerId, name, aiCount: (Number(room.ai_count) || 0) + 1 });
+}
+
 async function opStart(code, room, me) {
   if (!me.is_host) return json({ ok: false, error: "只有房主可以開始" }, { status: 403 });
   if (room.status !== "lobby") return json({ ok: false, error: "已經開始了" }, { status: 409 });
   const players = await listPlayers(code);
-  if (players.length < 2) return json({ ok: false, error: "至少要 2 位玩家" }, { status: 409 });
+  const maxPlayers = Number(room.max_players) || 0;
+  if (players.length < maxPlayers) {
+    return json({ ok: false, error: "房間尚未滿員", missing: maxPlayers - players.length }, { status: 409 });
+  }
   const notReady = players.filter((p) => !p.is_host && !p.ready);
   if (notReady.length) {
     return json({ ok: false, error: "還有玩家未準備", notReady: notReady.map((p) => p.name) }, { status: 409 });
@@ -590,6 +637,7 @@ async function roomStateHandler(code, request) {
     status: room.status,
     version: Number(room.version) || 0,
     maxPlayers: Number(room.max_players) || 0,
+    aiCount: Number(room.ai_count) || 0,
     hasPassword: !!room.has_password,
     players: publicPlayers(players),
     snapshot: room.snapshot != null ? room.snapshot : null,
@@ -615,6 +663,7 @@ async function roomOpsHandler(code, request) {
   switch (op) {
     case "leave": return opLeave(code, room, me);
     case "ready": return opReady(code, room, me, body);
+    case "add-ai": return opAddAi(code, room, me);
     case "start": return opStart(code, room, me);
     case "action": return opAction(code, room, me, body);
     case "actions": return opActions(code, room, me);
