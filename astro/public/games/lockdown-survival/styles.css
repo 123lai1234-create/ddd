@@ -94,6 +94,23 @@ button, input, select { font-family: inherit; font-size: inherit; color: inherit
   border-radius: var(--radius); padding: 10px 12px; outline: none; width: 100%;
 }
 .ls-field input:focus { border-color: var(--c-action); }
+.ls-inline { display: inline-flex; align-items: center; gap: 8px; }
+.ls-select {
+  background: var(--c-surface-sunken); border: 1px solid var(--c-subtle);
+  border-radius: var(--radius); padding: 8px 10px; outline: none;
+}
+.ls-btn.sm { padding: 5px 14px; font-size: 13px; }
+/* ── 線上房間列表 ─────────────────────────────────────────── */
+.ls-room-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 4px; }
+.ls-room-row {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  background: var(--c-surface-sunken); border: 1px solid var(--c-subtle);
+  border-radius: var(--radius); padding: 10px 14px;
+}
+.ls-room-code { font-weight: 800; letter-spacing: 2px; color: var(--c-action); }
+.ls-room-host { flex: 1; color: var(--c-ink-muted); }
+.ls-room-count, .ls-room-lock { color: var(--c-ink-faint); font-size: 13px; }
+.pl-row .hp.ok { color: var(--c-action); }
 .ls-choice { display: flex; gap: 8px; flex-wrap: wrap; }
 .ls-opt {
   padding: 7px 14px; border-radius: 999px; border: 1px solid var(--c-subtle);

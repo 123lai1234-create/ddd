@@ -1191,7 +1191,7 @@
     LS.engine = {
         createGame, startRound, resolveRound, checkEnd, finish,
         validatePath, reachable, neighbors, applyMove, combatInRoom,
-        assignSpawns, resolveSpawnFight,
+        assignSpawns, resolveSpawnFight, answerTrade,
         performDraw, applyKeep, applyDamage, becomeShadow,
         attackPower, itemCount, totalItems, hasItem, addItem, removeItem,
         capacityOf, fmtItems, roomLabel, isEmptyRoom, achievementsFor, scoreOf,

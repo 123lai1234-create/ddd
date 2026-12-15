@@ -51,8 +51,10 @@
 
       <div class="ls-title-actions">
         <button class="ls-btn primary" id="btn-start">開始遊戲 →</button>
+        <button class="ls-btn ghost" id="btn-online">🌐 線上房間</button>
         <button class="ls-btn ghost" id="btn-rules">規則說明</button>
       </div>
+      <p class="ls-cost" style="text-align:center;margin:0">線上房間：開房邀朋友，各自在自己的裝置上玩；全員準備後房主開始，房主端負責結算。</p>
 
       <div class="ls-title-foot">
         <span>純前端・離線可玩・進度存在本機</span>
@@ -168,6 +170,137 @@
     </div>
   </section>
 
+  <!-- ── 線上大廳 ─────────────────────────────────────────────── -->
+  <section class="ls-screen hidden" id="screen-lobby">
+    <div class="ls-setup-wrap">
+      <div class="ls-setup-head">
+        <h2>線上房間</h2>
+        <p>職業版・不需要 GM：開房的人是房主，所有玩家都按「準備」後，由房主開始遊戲。房主的瀏覽器負責結算，其他玩家即時同步；基因與背包只有你自己看得到。</p>
+      </div>
+      <div class="ls-form">
+        <label class="ls-field">
+          <span>你的暱稱</span>
+          <input id="lobby-name" type="text" maxlength="10" autocomplete="off" />
+        </label>
+        <div class="ls-field">
+          <span>開新房間</span>
+          <div class="ls-row">
+            <label class="ls-inline">人數上限
+              <select id="lobby-max" class="ls-select">
+                <option value="2">2 人</option>
+                <option value="3">3 人</option>
+                <option value="4">4 人</option>
+                <option value="5">5 人</option>
+                <option value="6" selected>6 人</option>
+                <option value="7">7 人</option>
+                <option value="8">8 人</option>
+              </select>
+            </label>
+            <input id="lobby-password" class="ls-textin" type="text" placeholder="房間密碼（可空白）" autocomplete="off" />
+          </div>
+          <button class="ls-btn primary" id="btn-create-room" style="margin-top:8px">開啟新房間</button>
+        </div>
+        <div class="ls-field">
+          <span>用房號加入</span>
+          <div class="ls-row">
+            <input id="lobby-code" class="ls-textin" type="text" maxlength="8" placeholder="房號（6 碼）" autocomplete="off" />
+            <input id="lobby-join-password" class="ls-textin" type="text" placeholder="密碼（有密碼才需要）" autocomplete="off" />
+          </div>
+          <button class="ls-btn ghost" id="btn-join-code" style="margin-top:8px">用房號加入</button>
+        </div>
+        <div id="lobby-rejoin" class="hidden ls-row"></div>
+      </div>
+      <div class="ls-row" style="justify-content:space-between;align-items:center">
+        <h3 style="margin:0">目前開啟的房間</h3>
+        <button class="ls-btn sm ghost" id="btn-lobby-refresh">重新整理</button>
+      </div>
+      <div id="lobby-list" class="ls-room-list"></div>
+      <div class="ls-setup-foot">
+        <button class="ls-btn ghost" id="btn-lobby-back">← 回標題</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 線上房間等待室 ───────────────────────────────────────── -->
+  <section class="ls-screen hidden" id="screen-room">
+    <div class="ls-setup-wrap">
+      <div class="ls-setup-head">
+        <h2>房間 <span id="room-code-label"></span></h2>
+        <p id="room-status-label">等待玩家加入</p>
+      </div>
+      <div class="ls-players" id="room-players"></div>
+      <div class="ls-title-actions">
+        <button class="ls-btn primary" id="btn-room-ready">準備 ✓</button>
+        <button class="ls-btn primary hidden" id="btn-room-start" disabled>開始遊戲 →</button>
+        <button class="ls-btn ghost" id="btn-room-leave">離開房間</button>
+      </div>
+      <div id="room-setup" class="hidden">
+        <div class="ls-spawns" id="on-spawn-list"></div>
+        <div class="ls-genes" id="on-gene-panel"></div>
+        <p class="ls-hint" id="setup-status"></p>
+        <div class="ls-setup-foot">
+          <button class="ls-btn ghost hidden" id="btn-setup-force">強制開始（未送出者用預設）</button>
+          <button class="ls-btn primary" id="btn-setup-submit">送出設定</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 線上對局 ─────────────────────────────────────────────── -->
+  <section class="ls-screen hidden" id="screen-online">
+    <header class="ls-top">
+      <div class="ls-top-left">
+        <span class="ls-badge" id="online-round-badge">第 1 / 6 回合</span>
+        <span class="ls-badge phase" id="online-phase-badge">行動階段</span>
+        <span class="ls-badge" id="online-cheat-badge"></span>
+      </div>
+      <div class="ls-top-mid">
+        <div class="ls-hp">
+          <span class="ls-hp-label">HP</span>
+          <div class="ls-hp-bar"><i id="online-hp-fill"></i></div>
+          <span class="ls-hp-num" id="online-hp-num">10</span>
+        </div>
+      </div>
+      <div class="ls-top-right">
+        <button class="ls-icon-btn" id="btn-online-quit" title="離開">✕</button>
+      </div>
+    </header>
+
+    <main class="ls-main">
+      <section class="ls-map-panel">
+        <div class="ls-map-head">
+          <div class="ls-floor-legend" id="online-floor-legend"></div>
+          <div class="ls-gas-legend"><span class="ls-fl gassed">毒氣中</span><span class="ls-fl hot">上回合最高票</span></div>
+        </div>
+        <div class="ls-map-scroll">
+          <svg id="online-map" viewBox="0 0 1245 712" role="img" aria-label="設施地圖"></svg>
+        </div>
+        <div class="ls-map-foot" id="online-map-foot"></div>
+      </section>
+
+      <aside class="ls-side">
+        <div class="ls-players" id="online-players"></div>
+        <div class="ls-action" id="online-action"></div>
+      </aside>
+    </main>
+
+    <section class="ls-round-wrap" id="online-round-wrap">
+      <div class="ls-round-head">
+        <span class="ls-round-title">📊 生命與事件總表</span>
+        <span class="ls-round-note" id="online-round-note">尚無結算紀錄，第一回合結算後更新</span>
+        <button class="ls-icon-btn" id="btn-online-round-toggle" title="收合／展開總表">▾</button>
+      </div>
+      <div class="ls-round-scroll" id="online-round-scroll">
+        <p class="ls-hint" style="margin:6px 2px">第一回合結算後，這裡會列出每位玩家的房間、生命、狀態與本回合關鍵事件。</p>
+      </div>
+    </section>
+
+    <section class="ls-announce">
+      <div class="ls-announce-head">📢 宣讀<span class="ls-announce-note">最新在最上面，往下捲可回看先前的宣讀</span></div>
+      <div class="ls-broadcast" id="online-broadcast"></div>
+    </section>
+  </section>
+
   <!-- ── 規則說明 modal ─────────────────────────────────────── -->
   <div class="ls-modal hidden" id="modal">
     <div class="ls-modal-box">
@@ -187,5 +320,7 @@
 <script src="./js/bots.js"></script>
 <script src="./js/cloud.js"></script>
 <script src="./js/ui.js"></script>
+<script src="./js/online.js"></script>
+<script src="./js/online-game.js"></script>
 </body>
 </html>

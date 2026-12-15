@@ -1,0 +1,1416 @@
+/* =====================================================================
+ * 禁閉逃殺 Lockdown Survival — 線上對局（房主權威・短輪詢）
+ * ---------------------------------------------------------------------
+ * LS.onlineCore：純邏輯（建局／套用移動／套用決定／快照），Node 可測。
+ * LS.onlineGame：瀏覽器端。房主瀏覽器跑 engine 當權威，把公開快照寫到
+ * 伺服器；其他玩家拉快照渲染、把行動送到伺服器，房主拉回套用。
+ * 快照分 public（所有人可見）與 private（只給本人，伺服器以 token 把關）。
+ * ===================================================================== */
+(function (global) {
+    'use strict';
+
+    const LS = (global.LS = global.LS || {});
+    const D = LS;
+    const E = LS.engine;
+    const B = LS.bots;
+
+    /* ═══════════════════════════════════════════════════════════════
+     *  純邏輯核心
+     * ═══════════════════════════════════════════════════════════════ */
+    function validGenes(g) {
+        if (!g || typeof g !== 'object') return null;
+        const keys = ['might', 'weight', 'speed'];
+        const out = {};
+        let total = 0;
+        for (const k of keys) {
+            const n = Math.round(Number(g[k]));
+            if (!Number.isFinite(n) || n < 1 || n > 10) return null;
+            out[k] = n; total += n;
+        }
+        return total === 10 ? out : null;
+    }
+
+    /* humans: [{ serverId, name, spawn, genes }]，第一位必須是房主。
+       seats = maxPlayers；不足的人數用機器人補位。 */
+    function buildOnlineGame(opts) {
+        const humans = (opts.humans || []).slice();
+        const maxPlayers = Math.max(2, Math.min(8, Math.round(opts.maxPlayers) || humans.length));
+        const state = E.createGame({
+            playerName: humans[0] ? humans[0].name : '房主',
+            difficulty: 'normal',
+            botCount: maxPlayers - 1,
+            seed: opts.seed,
+        });
+        const engineIdByServerId = {};
+        const serverIdByEngineId = {};
+        state.players.forEach((p, i) => {
+            if (i >= humans.length) return;
+            const h = humans[i];
+            p.isBot = false;
+            p.policy = null;
+            p.name = String(h.name || p.name).slice(0, 10);
+            p.genes = validGenes(h.genes) || Object.assign({}, D.DEFAULT_GENES);
+            engineIdByServerId[h.serverId] = p.id;
+            serverIdByEngineId[p.id] = h.serverId;
+        });
+        state.human = state.players[0];
+        state.tradeJudge = (target, from, trade) => {
+            if (target.isBot) return B.wantsTrade(state, target, from, trade);
+            return null;   /* 真人目標：掛起，等本人回覆 */
+        };
+        assignSpawnsOnline(state, humans);
+        return { state, engineIdByServerId, serverIdByEngineId };
+    }
+
+    /* 比照 engine.assignSpawns 的機器人分點，真人改用各自選的出生點 */
+    function assignSpawnsOnline(state, humans) {
+        const spawns = D.SPAWN_POINTS.map((s) => s.id);
+        const bag = spawns.slice();
+        for (const p of state.players) {
+            if (!p.isBot) continue;
+            const home = D.POLICY_HOME[p.policy];
+            let idx = bag.indexOf(home);
+            if (idx < 0) idx = Math.floor(state.rng() * bag.length);
+            p.roomId = bag.splice(idx, 1)[0] || home;
+            if (!bag.length) bag.push(...spawns);
+        }
+        const wantByIndex = humans.map((h) => h && h.spawn);
+        state.players.forEach((p, i) => {
+            if (p.isBot) return;
+            const want = wantByIndex[i];
+            p.roomId = spawns.includes(want) ? want : spawns[0];
+        });
+        state.spawnRoom = {};
+        for (const p of state.players) state.spawnRoom[p.id] = p.roomId;
+        E.resolveSpawnFight(state);
+    }
+
+    /* 套用一回合的移動（依順位卡順序，只處理真人；機器人在 decide 收尾時 playTurn）
+       subs: { engineId: { path:[roomId,...] } }；回傳 { engineId: [提示文字] } */
+    function applyMoves(state, subs) {
+        const notices = {};
+        const ordered = state.order
+            .map((id) => state.players.find((p) => p.id === id))
+            .filter(Boolean);
+        for (const p of ordered) {
+            if (p.isBot) continue;
+            const sub = subs[p.id];
+            let path = sub && Array.isArray(sub.path) && sub.path.length ? sub.path.slice() : [p.roomId];
+            if (path[0] !== p.roomId) path = [p.roomId];
+            if (!E.validatePath(state, p, path).ok) path = [p.roomId];
+            E.applyMove(state, p, path);
+            const room = D.ROOM_MAP.get(p.roomId);
+            if (room && room.special === 'gene_bank') {
+                p.genes.might += 1; p.genes.weight += 1; p.genes.speed += 1;
+                (notices[p.id] = notices[p.id] || []).push('基因庫：武力、負重、速度各 +1');
+            }
+            E.performDraw(state, p, p.roomId);
+        }
+        return notices;
+    }
+
+    /* 沒送出決定時的預設：強制項＋依負重先勾滿，其餘不做 */
+    function defaultDecide(state, player) {
+        const keepIndexes = [];
+        const pd = player.pendingDraw;
+        if (pd) {
+            const cap = E.capacityOf(player);
+            let used = E.totalItems(player);
+            for (const o of pd.options) {
+                if (o.forced) { keepIndexes.push(o.index); continue; }
+                if (used < cap) { used += o.quantity; keepIndexes.push(o.index); }
+            }
+        }
+        return { keepIndexes, gasVote: null, controlChoice: null, rocketTarget: null, itemUses: [], trade: null, geneRealloc: null };
+    }
+
+    function sanitizeDecide(state, p, sub) {
+        const s = sub && typeof sub === 'object' ? sub : {};
+        const out = { keepIndexes: [], gasVote: null, controlChoice: null, rocketTarget: null, itemUses: [], trade: null, geneRealloc: null };
+
+        out.keepIndexes = Array.isArray(s.keepIndexes)
+            ? s.keepIndexes.map((n) => Math.round(Number(n))).filter((n) => Number.isFinite(n) && n >= 0)
+            : [];
+
+        if (s.gasVote && D.FLOOR_ORDER.includes(s.gasVote) && !state.gassedFloors.includes(s.gasVote)) {
+            out.gasVote = s.gasVote;
+        }
+        if (s.controlChoice && typeof s.controlChoice === 'object') {
+            if (s.controlChoice.mode === 'gas10') out.controlChoice = { mode: 'gas10' };
+            else if (s.controlChoice.mode === 'detox' && D.ROOM_MAP.has(s.controlChoice.target)) {
+                out.controlChoice = { mode: 'detox', target: s.controlChoice.target };
+            }
+        }
+        if (s.rocketTarget && D.ROOM_MAP.has(s.rocketTarget)) out.rocketTarget = s.rocketTarget;
+
+        if (Array.isArray(s.itemUses)) {
+            const counts = {};
+            for (const u of s.itemUses) {
+                const id = u && u.itemId;
+                if (!id || !D.ITEMS[id] || !D.ITEMS[id].usableInResolution) continue;
+                counts[id] = (counts[id] || 0) + 1;
+                if (counts[id] <= E.itemCount(p, id)) out.itemUses.push({ itemId: id });
+            }
+        }
+        if (s.trade && typeof s.trade === 'object' && s.trade.targetId) {
+            const target = state.players.find((x) => x.id === s.trade.targetId);
+            const give = Array.isArray(s.trade.give) ? s.trade.give.filter((id) => D.ITEMS[id] && E.hasItem(p, id)) : [];
+            const want = Array.isArray(s.trade.want) ? s.trade.want.filter((id) => D.ITEMS[id]) : [];
+            if (target && target.id !== p.id && give.length) out.trade = { targetId: target.id, give, want };
+        }
+        if (s.geneRealloc && typeof s.geneRealloc === 'object') {
+            const cur = p.genes.might + p.genes.weight + p.genes.speed;
+            const g = {};
+            let ok = true, total = 0;
+            for (const k of ['might', 'weight', 'speed']) {
+                const n = Math.round(Number(s.geneRealloc[k]));
+                if (!Number.isFinite(n) || n < 1) { ok = false; break; }
+                g[k] = n; total += n;
+            }
+            if (ok && total === cur) out.geneRealloc = g;
+        }
+        return out;
+    }
+
+    /* 套用一回合的決定（保留＋行動）。subs: { engineId: decide } */
+    function applyDecides(state, subs) {
+        for (const p of state.players) {
+            if (p.isBot) continue;
+            const sub = sanitizeDecide(state, p, subs[p.id] || defaultDecide(state, p));
+            if (p.pendingDraw) E.applyKeep(state, p, sub.keepIndexes);
+            if (sub.geneRealloc) p.genes = sub.geneRealloc;
+            p.action = {
+                path: p.path && p.path.length ? p.path.slice() : [p.roomId],
+                gasVote: sub.gasVote,
+                gasVoteWeight: sub.controlChoice && sub.controlChoice.mode === 'gas10' ? 10 : 1,
+                controlChoice: sub.controlChoice,
+                rocketTarget: sub.rocketTarget,
+                itemUses: sub.itemUses,
+                trade: sub.trade,
+                geneRealloc: sub.geneRealloc,
+            };
+        }
+    }
+
+    /* 機器人補完本回合（移動＋抽取＋決定都在 playTurn 內） */
+    function runBots(state) {
+        for (const p of state.players) {
+            if (p.isBot) B.playTurn(state, p);
+        }
+    }
+
+    /* 即時動作（決定階段內）：金條換物／回收裝置。回傳 { ok, msg } */
+    function applyInstant(state, engineId, payload) {
+        const p = state.players.find((x) => x.id === engineId);
+        if (!p || p.isBot || !payload) return { ok: false, msg: '無法執行' };
+        if (payload.kind === 'gold') {
+            const room = D.ROOM_MAP.get(p.roomId);
+            if (!room || room.goldBarDisabled) return { ok: false, msg: '這裡不能使用金條' };
+            if (!E.hasItem(p, 'gold_bar')) return { ok: false, msg: '沒有金條' };
+            const pool = state.rooms[p.roomId].pool;
+            const pick = pool.find((x) => x.itemId === payload.itemId && x.itemId !== 'gold_bar' && x.quantity > 0);
+            if (!pick) return { ok: false, msg: '這個物品剛剛被拿完了' };
+            pick.quantity -= 1;
+            E.removeItem(p, 'gold_bar', 1);
+            E.addItem(p, payload.itemId, 1);
+            p.stats.goldSpent += 1;
+            p.stats.freeGot += 1;
+            return { ok: true, msg: `金條換到 ${D.ITEMS[payload.itemId].name}` };
+        }
+        if (payload.kind === 'recycler') {
+            if (!E.hasItem(p, 'recycler')) return { ok: false, msg: '沒有回收裝置' };
+            if (!state.usedPile.length) return { ok: false, msg: '待回收堆是空的' };
+            const i = Math.floor(state.rng() * state.usedPile.length);
+            const it = state.usedPile.splice(i, 1)[0];
+            E.addItem(p, it.itemId, 1);
+            return { ok: true, msg: `回收裝置取得 ${D.ITEMS[it.itemId].name}` };
+        }
+        return { ok: false, msg: '未知的即時動作' };
+    }
+
+    /* ── 快照 ──────────────────────────────────────────────────── */
+    function nameOf(state, id) {
+        const p = state.players.find((x) => x.id === id);
+        return p ? p.name : id;
+    }
+
+    function buildSnapshot(state, ctx) {
+        const c = ctx || {};
+        return {
+            v: 1,
+            round: state.round,
+            phase: c.phase || state.phase,
+            players: state.players.map((p) => ({
+                id: p.id, name: p.name, isBot: p.isBot,
+                roomId: p.roomId, hp: p.hp, maxHp: p.maxHp,
+                isShadow: p.isShadow, shadowHp: p.shadowHp,
+                orderCard: p.orderCard, helicopter: !!p.helicopter,
+                submitted: c.submitted ? !!c.submitted[p.id] : false,
+            })),
+            gassedFloors: state.gassedFloors.slice(),
+            detoxedRooms: state.detoxedRooms.slice(),
+            lastGasTally: state.lastGasTally || null,
+            airdropCount: state.airdrop.length,
+            waitingFor: c.waitingFor || [],
+            announce: c.announce || [],
+            summary: c.summary || null,
+            result: state.result ? {
+                reason: state.result.reason,
+                reasonText: state.result.reasonText,
+                ranking: state.result.ranking.map((r) => ({
+                    rank: r.rank, id: r.id, name: r.name, isBot: r.isBot,
+                    hp: r.hp, isShadow: r.isShadow, score: r.score,
+                    achievements: (r.achievements || []).slice(),
+                })),
+            } : null,
+        };
+    }
+
+    function buildPrivate(state, p, notices) {
+        const cap = E.capacityOf(p);
+        const trades = [];
+        (state.pendingTrades || []).forEach((t, i) => {
+            if (t.to === p.id) {
+                trades.push({ index: i, from: t.from, fromName: nameOf(state, t.from), give: t.give.slice(), want: t.want.slice() });
+            }
+        });
+        return {
+            you: p.id, name: p.name,
+            genes: Object.assign({}, p.genes),
+            hp: p.hp, maxHp: p.maxHp, isShadow: p.isShadow, shadowHp: p.shadowHp,
+            items: p.items.map((i) => ({ itemId: i.itemId, quantity: i.quantity })),
+            capacity: cap === Infinity ? null : cap,
+            totalItems: E.totalItems(p),
+            attack: E.attackPower(p).total,
+            pendingDraw: p.pendingDraw ? {
+                roomId: p.pendingDraw.roomId,
+                options: p.pendingDraw.options.map((o) => ({
+                    index: o.index, itemId: o.itemId, quantity: o.quantity,
+                    junk: !!o.junk, forced: !!o.forced, gold: !!o.gold,
+                })),
+                rules: p.pendingDraw.rules,
+            } : null,
+            pendingTrades: trades,
+            myRoomPool: p.roomId && state.rooms[p.roomId]
+                ? state.rooms[p.roomId].pool.filter((x) => x.quantity > 0).map((x) => ({ itemId: x.itemId, quantity: x.quantity }))
+                : [],
+            usedPileCount: state.usedPile.length,
+            notices: notices || [],
+        };
+    }
+
+    /* 結算步驟 → 宣讀文字（精簡版，純文字，渲染端負責 escape） */
+    function describeSteps(state, steps) {
+        const name = (id) => nameOf(state, id);
+        const room = (id) => E.roomLabel(id);
+        const blocks = [];
+        const labels = {
+            operating_room: '手術室結算', encounter: '戰鬥 / 亂鬥 / 暗影相遇',
+            gas: '毒氣樓層公布', supplies: '水糧上繳', rocket: '火箭筒襲擊',
+            items: '道具卡使用', revival: '暗影復活', hp_announce: '生命值公告',
+        };
+        for (const s of steps) {
+            const c = s.content || {};
+            const lines = [];
+            switch (s.step) {
+                case 'operating_room': {
+                    if (c.effect === 'heal') lines.push(`🏥 ${(c.occupants || []).map(name).join('、')} 手術成功，各 +4 HP`);
+                    else if (c.effect === 'brawl') lines.push('💥 手術室 3 人以上，沒有手術發生');
+                    else lines.push('手術室沒有手術發生');
+                    break;
+                }
+                case 'encounter': {
+                    for (const rid of c.fightRooms || []) lines.push(`⚔ ${room(rid)} 戰鬥`);
+                    for (const rid of c.brawlRooms || []) lines.push(`⚔ ${room(rid)} 亂鬥`);
+                    for (const rid of c.shadowEncounterRooms || []) lines.push(`🌑 ${room(rid)} 暗影相遇`);
+                    for (const [pid, v] of Object.entries(c.damage || {})) if (v > 0) lines.push(`${name(pid)} 戰鬥受傷 −${v}`);
+                    for (const [pid, v] of Object.entries(c.drained || {})) if (v > 0) lines.push(`${name(pid)} 被暗影吸血 −${v}`);
+                    for (const [pid, v] of Object.entries(c.gained || {})) if (v > 0) lines.push(`${name(pid)} 暗影吸血 +${v}`);
+                    if (!lines.length) lines.push('本回合沒有遭遇戰');
+                    break;
+                }
+                case 'gas': {
+                    if ((c.newGasFloors || []).length) lines.push(`☣ 新中毒樓層：${c.newGasFloors.join('、')}`);
+                    else lines.push('☣ 本回合沒有新的中毒樓層');
+                    for (const rid of c.detoxedRooms || []) lines.push(`🧪 ${room(rid)} 已永久解毒`);
+                    for (const [pid, v] of Object.entries(c.damaged || {})) if (v > 0) lines.push(`${name(pid)} 毒氣受傷 −${v}`);
+                    break;
+                }
+                case 'supplies': {
+                    if (c.skipped) { lines.push('第一回合免上繳'); break; }
+                    for (const [pid, v] of Object.entries(c.perPlayer || {})) {
+                        if (v.exempt) lines.push(`${name(pid)} 在餐廳，免上繳`);
+                        else if (v.damage) lines.push(`${name(pid)} 缺${!v.water ? '水' : ''}${!v.food ? '糧' : ''}，受傷 −${v.damage}`);
+                        else if (v.kit) lines.push(`${name(pid)} 用生存補給上繳`);
+                        else lines.push(`${name(pid)} 水糧上繳完成`);
+                    }
+                    break;
+                }
+                case 'rocket': {
+                    for (const rid of c.bombedRooms || []) lines.push(`🚀 火箭筒轟炸 ${room(rid)}`);
+                    for (const [pid, v] of Object.entries(c.damaged || {})) if (v > 0) lines.push(`${name(pid)} 被火箭筒炸傷 −${v}`);
+                    if (!lines.length) lines.push('本回合沒有火箭筒開火');
+                    break;
+                }
+                case 'items': {
+                    for (const u of c.used || []) lines.push(`${name(u.playerId)}：${u.result}${u.detail ? `（${u.detail}）` : ''}`);
+                    if (!lines.length) lines.push('本回合沒有人使用道具卡');
+                    break;
+                }
+                case 'revival': {
+                    for (const pid of c.revived || []) lines.push(`✨ ${name(pid)} 暗影復活`);
+                    if (!lines.length) lines.push('本回合沒有暗影復活');
+                    break;
+                }
+                case 'hp_announce': {
+                    const parts = [];
+                    for (const p of state.players) {
+                        parts.push(p.isShadow ? `${p.name} 暗影 ${(c.hp || {})[p.id] != null ? (c.hp || {})[p.id] : p.shadowHp}` : `${p.name} ${(c.hp || {})[p.id] != null ? (c.hp || {})[p.id] : p.hp}`);
+                    }
+                    lines.push('生命值：' + parts.join('・'));
+                    break;
+                }
+                default: break;
+            }
+            blocks.push({ round: s.round || state.round, title: labels[s.step] || s.step, lines });
+        }
+        return blocks;
+    }
+
+    /* 結算步驟 → 總表列（與單機版 summarizeRound 同口徑） */
+    function summarizeSteps(state, steps) {
+        const events = new Map(state.players.map((p) => [p.id, []]));
+        const push = (pid, txt) => { if (txt && events.has(pid)) events.get(pid).push(txt); };
+        for (const s of steps) {
+            const c = s.content || {};
+            if (s.step === 'operating_room' && c.effect === 'heal') {
+                for (const pid of c.occupants || []) push(pid, '手術 +4 HP');
+            } else if (s.step === 'encounter') {
+                for (const [pid, v] of Object.entries(c.damage || {})) if (v > 0) push(pid, `戰鬥 −${v}`);
+                for (const [pid, v] of Object.entries(c.drained || {})) if (v > 0) push(pid, `被暗影吸血 −${v}`);
+                for (const [pid, v] of Object.entries(c.gained || {})) if (v > 0) push(pid, `暗影吸血 +${v}`);
+            } else if (s.step === 'gas') {
+                for (const [pid, v] of Object.entries(c.damaged || {})) if (v > 0) push(pid, `毒氣 −${v}`);
+            } else if (s.step === 'supplies' && !c.skipped) {
+                for (const [pid, v] of Object.entries(c.perPlayer || {})) {
+                    if (v.exempt) push(pid, '餐廳免繳');
+                    else if (v.damage) push(pid, `缺${!v.water ? '水' : ''}${!v.food ? '糧' : ''} −${v.damage}`);
+                    else if (v.kit) push(pid, '生存補給上繳');
+                }
+            } else if (s.step === 'rocket') {
+                for (const [pid, v] of Object.entries(c.damaged || {})) if (v > 0) push(pid, `火箭筒 −${v}`);
+            } else if (s.step === 'items') {
+                for (const u of c.used || []) push(u.playerId, u.result);
+            } else if (s.step === 'revival') {
+                for (const pid of c.revived || []) push(pid, '暗影復活');
+            }
+        }
+        for (const p of state.players) {
+            if (p.isShadow && p.deathRound === state.round) push(p.id, '化為暗影');
+        }
+        return {
+            round: state.round,
+            rows: state.players.map((p) => ({
+                id: p.id, name: p.name, isBot: p.isBot,
+                roomId: p.roomId,
+                hp: p.isShadow ? p.shadowHp : p.hp,
+                isShadow: p.isShadow,
+                events: events.get(p.id) || [],
+            })),
+        };
+    }
+
+    LS.onlineCore = {
+        validGenes, buildOnlineGame, assignSpawnsOnline,
+        applyMoves, applyDecides, defaultDecide, runBots, applyInstant,
+        buildSnapshot, buildPrivate, describeSteps, summarizeSteps,
+    };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* =====================================================================
+ * 線上對局 — 瀏覽器端（渲染共用；房主跑編排、訪客送行動）
+ * ===================================================================== */
+(function (global) {
+    'use strict';
+    if (typeof document === 'undefined') return;
+
+    const LS = global.LS;
+    const D = LS;
+    const E = LS.engine;
+    const C = LS.onlineCore;
+    const $ = (id) => document.getElementById(id);
+    const el = (tag, cls, html) => {
+        const n = document.createElement(tag);
+        if (cls) n.className = cls;
+        if (html != null) n.innerHTML = html;
+        return n;
+    };
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) =>
+        ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    function toast(msg, ms) {
+        const t = $('toast');
+        if (!t) return;
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(t._timer);
+        t._timer = setTimeout(() => t.classList.remove('show'), ms || 2200);
+    }
+    function showScreen(id) {
+        for (const s of document.querySelectorAll('.ls-screen')) s.classList.add('hidden');
+        const n = $(id);
+        if (n) n.classList.remove('hidden');
+        global.scrollTo(0, 0);
+    }
+
+    /* ── 共用畫面狀態 ──────────────────────────────────────────── */
+    const View = {
+        session: null,          /* { code, token, playerId, isHost, name } */
+        snapshot: null,
+        priv: null,
+        version: -1,
+        draft: null,
+        draftKey: '',
+        localSubmittedKey: '',
+        onSubmit: null,         /* (phase, payload) => void */
+        onInstant: null,        /* (payload) => void */
+        onAnswerTrade: null,    /* (index, accept) => void */
+        hostUi: null,           /* { force(), next() } 房主才有 */
+    };
+
+    function myPub() {
+        if (!View.snapshot || !View.priv) return null;
+        return View.snapshot.players.find((p) => p.id === View.priv.you) || null;
+    }
+    function myStub() {
+        const me = myPub();
+        if (!me || !View.priv) return null;
+        return {
+            roomId: me.roomId, isShadow: me.isShadow,
+            items: View.priv.items, genes: View.priv.genes,
+            adrenaline: { active: false }, helicopter: !!me.helicopter,
+        };
+    }
+    function bfsTo(target, maxSteps) {
+        const stub = myStub();
+        if (!stub) return null;
+        const max = maxSteps != null ? maxSteps : stub.genes.speed;
+        const prev = new Map([[stub.roomId, null]]);
+        let frontier = [stub.roomId];
+        for (let d = 1; d <= max && frontier.length; d++) {
+            const next = [];
+            for (const cur of frontier) {
+                const opts = { helipad: d === 1 && stub.helicopter && !stub.isShadow };
+                for (const nb of E.neighbors(null, stub, cur, opts)) {
+                    if (prev.has(nb)) continue;
+                    prev.set(nb, cur);
+                    if (nb === target) {
+                        const path = [target];
+                        let c = cur;
+                        while (c) { path.unshift(c); c = prev.get(c); }
+                        return path;
+                    }
+                    next.push(nb);
+                }
+            }
+            frontier = next;
+        }
+        return null;
+    }
+    function reachableSet() {
+        const stub = myStub();
+        const out = new Map();
+        if (!stub) return out;
+        const seen = new Map([[stub.roomId, 0]]);
+        let frontier = [stub.roomId];
+        for (let d = 1; d <= stub.genes.speed && frontier.length; d++) {
+            const next = [];
+            for (const cur of frontier) {
+                const opts = { helipad: d === 1 && stub.helicopter && !stub.isShadow };
+                for (const nb of E.neighbors(null, stub, cur, opts)) {
+                    if (seen.has(nb)) continue;
+                    seen.set(nb, d);
+                    next.push(nb);
+                }
+            }
+            frontier = next;
+        }
+        seen.delete(stub.roomId);
+        return seen;
+    }
+    function isGassedRoom(roomId) {
+        const snap = View.snapshot;
+        const r = D.ROOM_MAP.get(roomId);
+        if (!snap || !r) return false;
+        if (snap.detoxedRooms.includes(roomId)) return false;
+        if (r.gasImmune) return false;
+        return r.floors.every((f) => snap.gassedFloors.includes(f));
+    }
+
+    function resetDraftIfNeeded() {
+        const snap = View.snapshot;
+        if (!snap || !View.priv) return;
+        const key = snap.round + ':' + snap.phase;
+        if (View.draftKey === key && View.draft) return;
+        View.draftKey = key;
+        const me = myPub();
+        View.draft = {
+            path: me ? [me.roomId] : [],
+            keep: new Set(),
+            gasVote: null,
+            controlChoice: null,
+            rocketTarget: null,
+            itemUses: [],
+            trade: null,
+            geneRealloc: null,
+        };
+        /* 抽取預設勾選：強制項＋依負重先勾滿（與單機版一致） */
+        const pd = View.priv.pendingDraw;
+        if (pd) {
+            const cap = View.priv.capacity == null ? Infinity : View.priv.capacity;
+            let used = View.priv.totalItems;
+            for (const o of pd.options) {
+                if (o.forced) { View.draft.keep.add(o.index); continue; }
+                if (used < cap) { used += o.quantity; View.draft.keep.add(o.index); }
+            }
+        }
+    }
+
+    /* ── 渲染 ──────────────────────────────────────────────────── */
+    function renderAll() {
+        if (!View.snapshot || !View.priv) return;
+        resetDraftIfNeeded();
+        renderTop();
+        renderMap();
+        renderPlayers();
+        renderAction();
+        renderAnnounce();
+        renderRoundTable();
+    }
+
+    function renderTop() {
+        const snap = View.snapshot;
+        const me = myPub();
+        const phaseNames = { move: '行動階段・移動', decide: '行動階段・決定', resolution: '結算', ended: '本局結束' };
+        $('online-round-badge').textContent = `第 ${snap.round} / ${D.TOTAL_ROUNDS} 回合`;
+        $('online-phase-badge').textContent = phaseNames[snap.phase] || snap.phase;
+        if (me) {
+            const hp = me.isShadow ? me.shadowHp : me.hp;
+            $('online-hp-num').textContent = me.isShadow ? `暗影 ${hp}` : String(hp);
+            $('online-hp-fill').style.width = Math.max(0, Math.min(100, hp / me.maxHp * 100)) + '%';
+        }
+        const badge = $('online-cheat-badge');
+        if (badge) badge.textContent = View.session && View.session.isHost ? '房主' : '';
+    }
+
+    function rectCenter(r) { return { x: r.x + r.w / 2, y: r.y + r.h / 2 }; }
+    function rectBorder(r, tx, ty) {
+        const c = rectCenter(r);
+        const dx = tx - c.x, dy = ty - c.y;
+        if (dx === 0 && dy === 0) return c;
+        const sx = dx === 0 ? Infinity : (r.w / 2) / Math.abs(dx);
+        const sy = dy === 0 ? Infinity : (r.h / 2) / Math.abs(dy);
+        const s = Math.min(sx, sy);
+        return { x: c.x + dx * s, y: c.y + dy * s };
+    }
+
+    function renderMap() {
+        const snap = View.snapshot;
+        const svg = $('online-map');
+        if (!svg) return;
+        const parts = [];
+        for (const b of D.FLOOR_BANDS) {
+            parts.push(`<rect x="0" y="${b.y - 6}" width="1568" height="${b.h + 6}" fill="rgba(255,255,255,.015)" rx="6"/>`);
+            parts.push(`<text x="14" y="${b.y + b.h / 2 + 5}" fill="#6b7a8c" font-size="15" font-weight="700">${esc(b.label)}</text>`);
+        }
+        for (const e of D.EDGES) {
+            const a = D.MAP_BOXES[e.from], b = D.MAP_BOXES[e.to];
+            if (!a || !b) continue;
+            const ca = rectCenter(a), cb = rectCenter(b);
+            const pa = rectBorder(a, cb.x, cb.y), pb = rectBorder(b, ca.x, ca.y);
+            const cls = e.type === 'climb' ? 'climb' : e.type === 'link' ? 'link' : '';
+            parts.push(`<line class="rm-edge ${cls}" x1="${pa.x}" y1="${pa.y}" x2="${pb.x}" y2="${pb.y}"/>`);
+        }
+        const me = myPub();
+        const reach = snap.phase === 'move' ? reachableSet() : new Map();
+        const pathSet = new Set(View.draft ? View.draft.path : []);
+        for (const r of D.ROOMS) {
+            const box = D.MAP_BOXES[r.id];
+            if (!box) continue;
+            const c = rectCenter(box);
+            const cls = [
+                'rm-box',
+                r.special ? 'special' : '',
+                reach.has(r.id) ? 'reachable' : '',
+                pathSet.has(r.id) && me && r.id !== me.roomId ? 'path' : '',
+                isGassedRoom(r.id) ? 'gassed' : '',
+                me && r.id === me.roomId ? 'here' : '',
+            ].join(' ');
+            parts.push(`<g data-room="${r.id}">`);
+            parts.push(`<rect class="${cls}" x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" rx="7"/>`);
+            const label = r.name === '(空房)' ? r.id : `${r.id} ${r.name}`;
+            const fs = label.length > 7 ? 12 : 14;
+            parts.push(`<text class="rm-label" x="${c.x}" y="${c.y - 2}" style="font-size:${fs}px">${esc(label)}</text>`);
+            if (D.ROOM_TAGS[r.id]) parts.push(`<text class="rm-tag" x="${c.x}" y="${c.y + 16}">${esc(D.ROOM_TAGS[r.id])}</text>`);
+            if (r.helipad) parts.push(`<text class="rm-helipad" x="${box.x + box.w - 12}" y="${box.y + 14}">H</text>`);
+            parts.push(`</g>`);
+        }
+        const byRoom = new Map();
+        for (const p of snap.players) {
+            if (!p.roomId) continue;
+            if (!byRoom.has(p.roomId)) byRoom.set(p.roomId, []);
+            byRoom.get(p.roomId).push(p);
+        }
+        const colors = ['#9dff8a', '#60a5fa', '#f2b544', '#f472b6', '#b07cff', '#f87171', '#2dd4bf', '#fbbf24'];
+        let ci = 0;
+        for (const [roomId, group] of byRoom) {
+            const box = D.MAP_BOXES[roomId];
+            if (!box) continue;
+            group.forEach((p, i) => {
+                const mine = View.priv && p.id === View.priv.you;
+                const col = mine ? '#9dff8a' : colors[ci++ % colors.length];
+                const cx = box.x + box.w / 2 + (i - (group.length - 1) / 2) * 17;
+                const cy = box.y + box.h - 13;
+                const dim = p.isShadow ? 0.45 : 1;
+                parts.push(`<g class="p-dot" data-player="${p.id}">`);
+                parts.push(`<circle cx="${cx}" cy="${cy}" r="7" fill="${p.isShadow ? '#05080b' : col}" stroke="${col}" stroke-width="2" opacity="${dim}"/>`);
+                parts.push(`<text class="p-label ${p.isShadow ? 'out' : ''}" x="${cx}" y="${cy + 4}" opacity="${dim}">${esc(p.name.slice(0, 1))}</text>`);
+                parts.push(`</g>`);
+            });
+        }
+        svg.innerHTML = parts.join('');
+
+        const fl = $('online-floor-legend');
+        if (fl) {
+            fl.innerHTML = D.FLOOR_ORDER.map((f) => {
+                const gassed = snap.gassedFloors.includes(f);
+                const hot = snap.lastGasTally && snap.lastGasTally.floorId === f;
+                return `<span class="ls-fl ${gassed ? 'gassed' : ''} ${hot && !gassed ? 'hot' : ''}">${esc(f)}</span>`;
+            }).join('');
+        }
+        const foot = $('online-map-foot');
+        if (foot && me && View.priv) {
+            const cap = View.priv.capacity == null ? '∞' : View.priv.capacity;
+            foot.innerHTML = `你在 <b>${esc(me.roomId)}</b>｜武力 ${View.priv.genes.might}（攻擊 ${View.priv.attack}）・負重 ${View.priv.genes.weight}・速度 ${View.priv.genes.speed}｜負重 ${View.priv.totalItems}/${cap}${me.isShadow ? '｜<b style="color:#f87171">你是暗影</b>' : ''}`;
+        }
+    }
+
+    function renderPlayers() {
+        const snap = View.snapshot;
+        const list = $('online-players');
+        if (!list) return;
+        list.innerHTML = '';
+        const colors = ['#60a5fa', '#f2b544', '#f472b6', '#b07cff', '#f87171', '#2dd4bf', '#fbbf24'];
+        let ci = 0;
+        for (const p of snap.players) {
+            const mine = View.priv && p.id === View.priv.you;
+            const row = el('div', 'pl-row' + (mine ? ' me' : '') + (p.isShadow ? ' dead' : ''));
+            const col = mine ? '#9dff8a' : colors[ci++ % colors.length];
+            const wait = snap.waitingFor && snap.waitingFor.includes(p.id);
+            row.innerHTML = `<span class="dot" style="background:${p.isShadow ? 'transparent' : col};border:1.5px solid ${col}"></span>
+                <span class="nm">${esc(p.name)}${p.isBot ? ' <span class="tag">BOT</span>' : ''}${mine ? ' <span class="tag">你</span>' : ''}</span>
+                <span class="rm">${esc(p.roomId || '—')}</span>
+                <span class="hp ${p.hp <= 3 && !p.isShadow ? 'low' : p.hp >= 8 ? 'ok' : ''}">${p.isShadow ? '暗影' : p.hp}</span>
+                ${wait ? '<span class="tag">未行動</span>' : ''}`;
+            list.appendChild(row);
+        }
+    }
+
+    function renderAnnounce() {
+        const box = $('online-broadcast');
+        if (!box || !View.snapshot) return;
+        const blocks = View.snapshot.announce || [];
+        if (!blocks.length) {
+            box.innerHTML = '<p class="ls-hint" style="margin:6px 2px">尚無宣讀。</p>';
+            return;
+        }
+        const html = [];
+        for (let i = blocks.length - 1; i >= 0; i--) {
+            const b = blocks[i];
+            html.push(`<span class="line head">第 ${b.round} 回合・${esc(b.title)}</span>`);
+            for (const ln of b.lines || []) html.push(`<span class="line">${esc(ln)}</span>`);
+        }
+        box.innerHTML = html.join('');
+        box.scrollTop = 0;
+    }
+
+    function renderRoundTable() {
+        const note = $('online-round-note');
+        const scroll = $('online-round-scroll');
+        if (!scroll) return;
+        const sum = View.snapshot && View.snapshot.summary;
+        if (!sum) {
+            if (note) note.textContent = '尚無結算紀錄，第一回合結算後更新';
+            scroll.innerHTML = '<p class="ls-hint" style="margin:6px 2px">第一回合結算後，這裡會列出每位玩家的房間、生命、狀態與本回合關鍵事件。</p>';
+            return;
+        }
+        if (note) note.textContent = `第 ${sum.round} 回合結算後`;
+        let html = '<table class="ls-rt"><thead><tr><th>玩家</th><th>房間</th><th>生命</th><th>狀態</th><th>本回合事件</th></tr></thead><tbody>';
+        for (const r of sum.rows) {
+            const mine = View.priv && r.id === View.priv.you;
+            html += `<tr class="${mine ? 'me' : ''}"><td>${esc(r.name)}${r.isBot ? ' <span class="tag">BOT</span>' : ''}</td>` +
+                `<td>${esc(r.roomId || '—')}</td><td class="c-hp">${r.hp}</td>` +
+                `<td>${r.isShadow ? '暗影' : '存活'}</td>` +
+                `<td class="c-ev">${esc((r.events || []).join('、') || '—')}</td></tr>`;
+        }
+        html += '</tbody></table>';
+        scroll.innerHTML = html;
+    }
+
+    /* ── 行動面板 ──────────────────────────────────────────────── */
+    function itemName(id) { return (D.ITEMS[id] && D.ITEMS[id].name) || id; }
+    function itemList(ids) { return (ids || []).map(itemName).join('、') || '無'; }
+    function submittedNow() {
+        const snap = View.snapshot;
+        if (!snap || !View.priv) return false;
+        const me = snap.players.find((p) => p.id === View.priv.you);
+        if (me && me.submitted) return true;
+        return View.localSubmittedKey === View.draftKey;
+    }
+
+    function renderAction() {
+        const panel = $('online-action');
+        if (!panel || !View.snapshot || !View.priv) return;
+        const snap = View.snapshot;
+        const priv = View.priv;
+        const me = myPub();
+        panel.innerHTML = '';
+        if (!me) return;
+
+        /* 私人提示（基因庫、即時動作結果…） */
+        for (const n of priv.notices || []) {
+            panel.appendChild(el('div', 'ls-box info', `<p>${esc(n)}</p>`));
+        }
+        /* 待回覆的交易 */
+        if (priv.pendingTrades && priv.pendingTrades.length) {
+            const box = el('div', 'ls-pending');
+            let html = '<h4>有人想跟你交換</h4>';
+            priv.pendingTrades.forEach((t) => {
+                html += `<div class="ls-box" style="margin-bottom:8px">
+                    <p><b>${esc(t.fromName)}</b> 想給你 <b>${esc(itemList(t.give))}</b>${t.want.length ? `，換 <b>${esc(itemList(t.want))}</b>` : '（單方贈送）'}</p>
+                    <div class="ls-row">
+                      <button class="ls-btn sm primary" data-trade-accept="${t.index}">接受</button>
+                      <button class="ls-btn sm ghost" data-trade-reject="${t.index}">拒絕</button>
+                    </div></div>`;
+            });
+            box.innerHTML = html;
+            panel.appendChild(box);
+        }
+
+        if (snap.phase === 'ended') { panel.appendChild(resultBox()); return; }
+        if (snap.phase === 'resolution') {
+            const box = el('div', 'ls-box', '<p>結算完成，等待房主開始下一回合…</p>');
+            if (View.hostUi) {
+                const b = el('button', 'ls-btn primary grow', '下一回合 →');
+                b.onclick = () => View.hostUi.next();
+                box.appendChild(b);
+            }
+            panel.appendChild(box);
+            return;
+        }
+        if (snap.phase === 'move') panel.appendChild(moveBox());
+        else if (snap.phase === 'decide') panel.appendChild(decideBox());
+
+        if (View.hostUi && (snap.phase === 'move' || snap.phase === 'decide')) {
+            const hb = el('div', 'ls-box warn');
+            hb.innerHTML = '<p>房主工具：有人遲遲未行動時，可代替未提交者用預設行動推進。</p>';
+            const b = el('button', 'ls-btn sm ghost', '代替未提交者推進');
+            b.onclick = () => View.hostUi.force();
+            hb.appendChild(b);
+            panel.appendChild(hb);
+        }
+    }
+
+    function moveBox() {
+        const snap = View.snapshot;
+        const me = myPub();
+        const d = View.draft;
+        const moved = d.path.length > 1;
+        const box = el('div');
+        let html = `<p class="ls-step-title">行動 <b>1/2</b>・移動</p>
+            <p class="ls-hint">在地圖上點一個綠框房間移動。每回合最多走 <b>${View.priv.genes.speed}</b> 步，不能往回走。</p>`;
+        if (moved) {
+            html += `<div class="ls-box"><p>路徑：<b>${esc(d.path.map((r) => { const rm = D.ROOM_MAP.get(r); return rm && rm.name !== '(空房)' ? r + ' ' + rm.name : r; }).join(' → '))}</b></p>
+                <p class="ls-cost">共 ${d.path.length - 1} 步</p></div>`;
+        }
+        html += `<div class="ls-actions">
+              <button class="ls-btn ghost sm" data-oa="reset-path" ${moved ? '' : 'disabled'}>重新選</button>
+              <button class="ls-btn primary grow" data-oa="submit-move">${submittedNow() ? '更新路徑' : '確定位置'}</button>
+            </div>`;
+        if (submittedNow()) html += '<p class="ls-cost" style="margin-top:6px">已提交，等全員完成移動後進入決定階段（仍可改路徑再送一次）。</p>';
+        if (snap.waitingFor && snap.waitingFor.length) {
+            const names = snap.waitingFor.map((id) => { const p = snap.players.find((x) => x.id === id); return p ? p.name : id; });
+            html += `<p class="ls-cost" style="margin-top:6px">等待中：${esc(names.join('、'))}</p>`;
+        }
+        box.innerHTML = html;
+        return box;
+    }
+
+    function decideBox() {
+        const snap = View.snapshot;
+        const priv = View.priv;
+        const me = myPub();
+        const d = View.draft;
+        const room = D.ROOM_MAP.get(me.roomId);
+        let html = `<p class="ls-step-title">行動 <b>2/2</b>・本回合決定</p>`;
+
+        /* 抽取保留 */
+        const pd = priv.pendingDraw;
+        if (pd) {
+            const cap = priv.capacity == null ? '∞' : priv.capacity;
+            html += `<div class="ls-box"><h4>抽取物資（${esc(pd.roomId)}）</h4>
+                <p class="ls-hint">攤開了 ${pd.options.length} 張卡，點卡片決定帶不帶走。負重：已用 <b>${priv.totalItems}</b> / ${cap}</p>`;
+            if (pd.roomId === 'B503') html += '<p class="ls-cost">垃圾強制帶走，但最多只能留 2 件非垃圾。</p>';
+            if (pd.roomId === '202') html += '<p class="ls-cost">停機坪空投：最多帶走 1 張。</p>';
+            for (const o of pd.options) {
+                const checked = o.forced || d.keep.has(o.index);
+                html += `<label class="ls-item${o.forced ? ' locked' : ''}">
+                    <input type="checkbox" data-keep="${o.index}" ${checked ? 'checked' : ''} ${o.forced ? 'disabled' : ''} />
+                    <span class="inm">${esc(itemName(o.itemId))}${o.itemId === 'gold_bar' ? ' <span class="ls-cost">（只能靠抽取取得）</span>' : ''}</span>
+                    <span class="qty">×${o.quantity}</span></label>`;
+            }
+            html += '</div>';
+        }
+
+        /* 控制室 */
+        if (room && room.special === 'control_room') {
+            const c = d.controlChoice;
+            html += `<div class="ls-box"><h4>控制室・二選一</h4>
+                <p>① 毒氣票以 <b>10 票</b>計算 ② 讓一個有毒的房間永久解毒</p>
+                <div class="ls-row">
+                  <button class="ls-opt ${c && c.mode === 'gas10' ? 'on' : ''}" data-oa="ctrl-gas10">① 毒氣票 ×10</button>
+                  <button class="ls-opt ${c && c.mode === 'detox' ? 'on' : ''}" data-oa="ctrl-detox">② 永久解毒</button>
+                </div>`;
+            if (c && c.mode === 'detox') {
+                const cands = D.ROOMS.filter((r) => r.floors.some((f) => snap.gassedFloors.includes(f)) && !snap.detoxedRooms.includes(r.id));
+                html += '<p class="ls-cost" style="margin-top:8px">選擇要解毒的房間：</p><div class="ls-floor-pick">';
+                for (const r of cands) html += `<button class="${c.target === r.id ? 'on' : ''}" data-detox="${r.id}">${esc(r.id)} ${esc(r.name)}</button>`;
+                if (!cands.length) html += '<span class="ls-cost">目前沒有可解毒的房間</span>';
+                html += '</div>';
+            }
+            html += '</div>';
+        }
+        /* 操作室 */
+        if (room && room.special === 'console_room') {
+            const cur = priv.genes;
+            const g = d.geneRealloc || cur;
+            const total = cur.might + cur.weight + cur.speed;
+            const gTotal = g.might + g.weight + g.speed;
+            html += `<div class="ls-box"><h4>操作室・重新分配基因</h4>
+                <p>總點數必須維持 <b>${total}</b>（目前 ${gTotal}）。</p>
+                <div class="ls-row">${['might', 'weight', 'speed'].map((k) =>
+                    `<span class="ls-opt">${esc(D.GENE_INFO[k].name)} <b>${g[k]}</b></span>`).join('')}</div>
+                <div class="ls-row" style="margin-top:6px">${['might', 'weight', 'speed'].map((k) =>
+                    `<button class="ls-opt" data-realloc="${k}">+1</button>`).join('')}</div>
+                <div class="ls-row" style="margin-top:6px">${['might', 'weight', 'speed'].map((k) =>
+                    `<button class="ls-opt" data-realloc-down="${k}">−1</button>`).join('')}</div>
+                </div>`;
+        }
+
+        /* 資源動作 */
+        html += '<div class="ls-box"><h4>資源動作</h4>';
+        let any = false;
+        const has = (id) => priv.items.some((i) => i.itemId === id && i.quantity > 0);
+        if (has('recycler')) {
+            any = true;
+            html += `<p>循環回收裝置：待回收堆有 <b>${priv.usedPileCount}</b> 張。</p>
+                <button class="ls-btn sm ghost" data-oa="instant-recycler" ${priv.usedPileCount ? '' : 'disabled'}>抽一張（立即）</button>`;
+        }
+        if (has('rocket_launcher')) {
+            any = true;
+            html += `<p style="margin-top:8px">火箭筒：選一個房間，結算第 5 步對裡面每位存活玩家造成 4 點傷害。</p>
+              <select class="ls-select" data-rocket-select style="width:100%;margin-top:6px;padding:8px;border-radius:8px;background:#0d1218;border:1px solid #23303f;color:#e8edf3">
+                <option value="">（不瞄準）</option>`;
+            for (const r of D.ROOMS) {
+                const n = snap.players.filter((p) => p.roomId === r.id && !p.isShadow).length;
+                html += `<option value="${r.id}" ${d.rocketTarget === r.id ? 'selected' : ''}>${esc(r.id)} ${esc(r.name)}${n ? `（${n} 人）` : ''}</option>`;
+            }
+            html += '</select>';
+        }
+        if (has('gold_bar') && room && !room.goldBarDisabled) {
+            const pool = (priv.myRoomPool || []).filter((x) => x.itemId !== 'gold_bar');
+            any = true;
+            html += `<p style="margin-top:8px">金條：花 1 張直接從當前地點物資挑 1 項（立即生效）。</p>`;
+            if (pool.length) {
+                html += '<div class="ls-floor-pick">';
+                for (const x of pool) html += `<button data-gold="${x.itemId}">${esc(itemName(x.itemId))}</button>`;
+                html += '</div>';
+            } else html += '<p class="ls-cost">這裡沒有可換的物資。</p>';
+        }
+        if (!any) html += '<p class="ls-cost">沒有可用的資源動作。</p>';
+        html += '</div>';
+
+        /* 道具使用 */
+        const usable = priv.items.filter((it) => D.ITEMS[it.itemId] && D.ITEMS[it.itemId].usableInResolution);
+        html += '<div class="ls-box"><h4>道具卡使用（結算第 6 步依序生效）</h4>';
+        if (!usable.length) html += '<p class="ls-cost">身上沒有能在結算時使用的道具。</p>';
+        for (const it of usable) {
+            const n = d.itemUses.filter((u) => u.itemId === it.itemId).length;
+            html += `<div class="ls-item${n ? ' on' : ''}">
+                <span class="inm">${esc(itemName(it.itemId))} ×${it.quantity}</span>
+                <span>
+                  <button class="ls-btn sm ghost" data-use-item="${it.itemId}">${n ? `已排 ${n}` : '排入使用'}</button>
+                  ${n ? `<button class="ls-btn sm ghost" data-use-clear="${it.itemId}">清除</button>` : ''}
+                </span></div>
+                <p class="ls-cost" style="margin:-4px 0 8px">${esc(D.ITEM_HELP[it.itemId] || '')}</p>`;
+        }
+        html += '</div>';
+
+        /* 毒氣投票 */
+        const voteable = D.FLOOR_ORDER.filter((f) => !snap.gassedFloors.includes(f));
+        html += `<div class="ls-box"><h4>毒氣投票</h4>
+            <p>投毒一整層。得票最高者中毒（平票則並列一起毒）。</p>
+            <div class="ls-floor-pick">`;
+        for (const f of voteable) html += `<button class="${d.gasVote === f ? 'on' : ''}" data-gas="${f}">${esc(f)}</button>`;
+        html += `<button class="${!d.gasVote ? 'on' : ''}" data-gas="">不投</button></div>`;
+        if (d.controlChoice && d.controlChoice.mode === 'gas10') html += '<p class="ls-cost" style="margin-top:6px">控制室加成：這一票算 <b>10 票</b>。</p>';
+        html += '</div>';
+
+        /* 交易 */
+        html += '<div class="ls-box"><h4>交易（可略過）</h4>';
+        const others = snap.players.filter((p) => p.id !== priv.you && !p.isShadow);
+        if (d.trade) {
+            const tgt = snap.players.find((x) => x.id === d.trade.targetId);
+            html += `<p>提議：給 <b>${esc(tgt ? tgt.name : '?')}</b> ${esc(itemList(d.trade.give))}${d.trade.want.length ? `，換 ${esc(itemList(d.trade.want))}` : '（單方贈送）'}</p>
+              <button class="ls-btn sm ghost" data-oa="clear-trade">取消</button>`;
+        } else if (priv.items.length) {
+            html += '<div class="ls-row">';
+            for (const o of others) html += `<button class="ls-opt" data-trade-with="${o.id}">${esc(o.name)}</button>`;
+            html += '</div><p class="ls-cost" style="margin-top:6px">線上版交易：給出你清單的第一項道具；房主可指定回換，真人玩家之間以贈送為主。</p>';
+        } else {
+            html += '<p class="ls-cost">你沒有東西可以給。</p>';
+        }
+        html += '</div>';
+
+        html += `<div class="ls-actions"><button class="ls-btn primary grow" data-oa="submit-decide">${submittedNow() ? '更新本回合行動' : '完成本回合行動'}</button></div>`;
+        if (submittedNow()) html += '<p class="ls-cost" style="margin-top:6px">已提交，等全員完成後結算（仍可修改再送一次）。</p>';
+        if (snap.waitingFor && snap.waitingFor.length) {
+            const names = snap.waitingFor.map((id) => { const p = snap.players.find((x) => x.id === id); return p ? p.name : id; });
+            html += `<p class="ls-cost" style="margin-top:6px">等待中：${esc(names.join('、'))}</p>`;
+        }
+        const box = el('div');
+        box.innerHTML = html;
+        return box;
+    }
+
+    function resultBox() {
+        const res = View.snapshot.result;
+        const box = el('div');
+        if (!res) { box.innerHTML = '<p class="ls-hint">本局結束。</p>'; return box; }
+        const achName = (id) => {
+            const a = (D.ACHIEVEMENTS || []).find((x) => x.id === id);
+            return a ? a.name : id;
+        };
+        let html = `<div class="ls-box"><h4>${esc(res.reasonText || '本局結束')}</h4>`;
+        for (const r of res.ranking) {
+            const mine = View.priv && r.id === View.priv.you;
+            html += `<p>${r.rank}. <b>${esc(r.name)}</b>${r.isBot ? ' <span class="tag">BOT</span>' : ''}${mine ? ' <span class="tag">你</span>' : ''}｜${r.isShadow ? '暗影' : 'HP ' + r.hp}｜分數 ${r.score}${r.achievements && r.achievements.length ? `<br><span class="ls-cost">成就：${esc(r.achievements.map(achName).join('、'))}</span>` : ''}</p>`;
+        }
+        html += '</div>';
+        box.innerHTML = html;
+        return box;
+    }
+
+    /* ── 面板事件（委派） ──────────────────────────────────────── */
+    function bindOnlineEvents() {
+        const panel = $('online-action');
+        panel.addEventListener('click', (e) => {
+            const t = e.target.closest('button');
+            if (!t || t.disabled) return;
+            const snap = View.snapshot, priv = View.priv, d = View.draft;
+            if (!snap || !priv || !d) return;
+
+            if (t.hasAttribute('data-trade-accept')) { View.onAnswerTrade && View.onAnswerTrade(Number(t.getAttribute('data-trade-accept')), true); return; }
+            if (t.hasAttribute('data-trade-reject')) { View.onAnswerTrade && View.onAnswerTrade(Number(t.getAttribute('data-trade-reject')), false); return; }
+
+            const oa = t.getAttribute('data-oa');
+            if (oa === 'reset-path') { const me = myPub(); d.path = me ? [me.roomId] : []; renderMap(); renderAction(); return; }
+            if (oa === 'submit-move') {
+                View.onSubmit && View.onSubmit('move', { path: d.path.slice() });
+                View.localSubmittedKey = View.draftKey;
+                renderAction();
+                return;
+            }
+            if (oa === 'submit-decide') { submitDecide(); return; }
+            if (oa === 'ctrl-gas10') { d.controlChoice = { mode: 'gas10' }; renderAction(); return; }
+            if (oa === 'ctrl-detox') { d.controlChoice = { mode: 'detox', target: null }; renderAction(); return; }
+            if (oa === 'clear-trade') { d.trade = null; renderAction(); return; }
+            if (oa === 'instant-recycler') { View.onInstant && View.onInstant({ kind: 'recycler' }); return; }
+
+            if (t.hasAttribute('data-detox')) {
+                if (!d.controlChoice) d.controlChoice = { mode: 'detox' };
+                d.controlChoice.target = t.getAttribute('data-detox');
+                renderAction(); return;
+            }
+            if (t.hasAttribute('data-gas')) {
+                const f = t.getAttribute('data-gas');
+                d.gasVote = f || null;
+                renderAction(); return;
+            }
+            if (t.hasAttribute('data-realloc') || t.hasAttribute('data-realloc-down')) {
+                const key = t.getAttribute('data-realloc') || t.getAttribute('data-realloc-down');
+                const delta = t.hasAttribute('data-realloc') ? 1 : -1;
+                const base = d.geneRealloc || Object.assign({}, priv.genes);
+                const next = Object.assign({}, base);
+                next[key] += delta;
+                if (next[key] < 1) { toast('基因單項至少 1'); return; }
+                d.geneRealloc = next;
+                renderAction(); return;
+            }
+            if (t.hasAttribute('data-use-item')) {
+                const id = t.getAttribute('data-use-item');
+                const owned = (priv.items.find((i) => i.itemId === id) || {}).quantity || 0;
+                const used = d.itemUses.filter((u) => u.itemId === id).length;
+                if (used >= owned) { toast('沒有更多了'); return; }
+                d.itemUses.push({ itemId: id });
+                renderAction(); return;
+            }
+            if (t.hasAttribute('data-use-clear')) {
+                const id = t.getAttribute('data-use-clear');
+                d.itemUses = d.itemUses.filter((u) => u.itemId !== id);
+                renderAction(); return;
+            }
+            if (t.hasAttribute('data-gold')) {
+                View.onInstant && View.onInstant({ kind: 'gold', itemId: t.getAttribute('data-gold') });
+                return;
+            }
+            if (t.hasAttribute('data-trade-with')) {
+                const targetId = t.getAttribute('data-trade-with');
+                const give = priv.items.length ? [priv.items[0].itemId] : [];
+                if (!give.length) { toast('你沒有東西可以給'); return; }
+                let want = [];
+                if (View.hostUi && global.LS.onlineHostState) {
+                    const st = global.LS.onlineHostState;
+                    const tgt = st.players.find((x) => x.id === targetId);
+                    if (tgt && tgt.items.length) want = [tgt.items[0].itemId];
+                }
+                d.trade = { targetId, give, want };
+                renderAction(); return;
+            }
+        });
+        panel.addEventListener('change', (e) => {
+            const t = e.target;
+            const d = View.draft;
+            if (!d) return;
+            if (t.hasAttribute && t.hasAttribute('data-keep')) {
+                const idx = Number(t.getAttribute('data-keep'));
+                if (t.checked) d.keep.add(idx); else d.keep.delete(idx);
+                return;
+            }
+            if (t.hasAttribute && t.hasAttribute('data-rocket-select')) {
+                d.rocketTarget = t.value || null;
+            }
+        });
+
+        const svg = $('online-map');
+        svg.addEventListener('click', (e) => {
+            const g = e.target.closest('g[data-room]');
+            if (!g) return;
+            const snap = View.snapshot;
+            if (!snap || snap.phase !== 'move') return;
+            const id = g.getAttribute('data-room');
+            const me = myPub();
+            if (!me) return;
+            if (id === me.roomId) { toast('你就在這個房間'); return; }
+            const reach = reachableSet();
+            if (!reach.has(id)) {
+                const full = bfsTo(id, 99);
+                if (!full) toast('沒有通路可以過去（可能需要繩索才能上下樓）');
+                else toast(`太遠了：最短要走 ${full.length - 1} 步，這回合最多 ${View.priv.genes.speed} 步`);
+                return;
+            }
+            const p = bfsTo(id);
+            if (!p) { toast('走不過去'); return; }
+            View.draft.path = p;
+            renderMap();
+            renderAction();
+        });
+
+        $('btn-online-quit').addEventListener('click', () => {
+            if (confirm('離開這個房間？')) {
+                LS.onlineGame.leaveCurrent();
+            }
+        });
+        const rt = $('btn-online-round-toggle');
+        if (rt) rt.addEventListener('click', () => {
+            const sc = $('online-round-scroll');
+            const hide = !sc.classList.contains('hidden');
+            sc.classList.toggle('hidden', hide);
+            rt.textContent = hide ? '▸' : '▾';
+        });
+    }
+
+    function submitDecide() {
+        const priv = View.priv, d = View.draft;
+        if (!priv || !d) return;
+        if (d.geneRealloc) {
+            const cur = priv.genes.might + priv.genes.weight + priv.genes.speed;
+            const nt = d.geneRealloc.might + d.geneRealloc.weight + d.geneRealloc.speed;
+            if (nt !== cur) { toast(`基因總點數必須維持 ${cur}（目前 ${nt}）`); return; }
+        }
+        View.onSubmit && View.onSubmit('decide', {
+            keepIndexes: [...d.keep],
+            gasVote: d.gasVote,
+            controlChoice: d.controlChoice,
+            rocketTarget: d.rocketTarget,
+            itemUses: d.itemUses.slice(),
+            trade: d.trade,
+            geneRealloc: d.geneRealloc,
+        });
+        View.localSubmittedKey = View.draftKey;
+        renderAction();
+    }
+
+    /* ═══════════════════════════════════════════════════════════════
+     *  房主編排
+     * ═══════════════════════════════════════════════════════════════ */
+    const Host = {
+        session: null, state: null, maps: null,
+        phase: 'move', subs: { move: {}, decide: {} },
+        notices: {}, announce: [], summary: null,
+        pollTimer: null, resTimer: null, publishing: false,
+
+        humans() { return this.state.players.filter((p) => !p.isBot); },
+
+        async start(session, built) {
+            this.session = session;
+            this.state = built.state;
+            this.maps = built;
+            this.phase = 'move';
+            this.subs = { move: {}, decide: {} };
+            this.notices = {};
+            this.summary = null;
+            const gmLines = this.state.log.filter((l) => l.gm).map((l) => l.text);
+            this.announce = gmLines.length ? [{ round: 0, title: '開局', lines: gmLines }] : [];
+            E.startRound(this.state);
+            View.session = session;
+            View.hostUi = {
+                force: () => this.force(),
+                next: () => this.nextRound(),
+            };
+            View.onSubmit = (phase, payload) => this.receiveLocal(phase, payload);
+            View.onInstant = (payload) => this.receiveInstant(this.state.human.id, payload);
+            View.onAnswerTrade = (index, accept) => {
+                E.answerTrade(this.state, index, accept);
+                this.publish();
+            };
+            global.LS.onlineHostState = this.state;
+            await this.publish('playing');
+            showScreen('screen-online');
+            this.pollTimer = setInterval(() => this.pollActions(), 2000);
+        },
+
+        myPrivate() {
+            return C.buildPrivate(this.state, this.state.human, this.notices[this.state.human.id] || []);
+        },
+
+        submittedMap() {
+            const out = {};
+            const sub = this.subs[this.phase] || {};
+            for (const p of this.state.players) out[p.id] = !!sub[p.id];
+            return out;
+        },
+        waitingFor() {
+            if (this.phase !== 'move' && this.phase !== 'decide') return [];
+            const sub = this.subs[this.phase] || {};
+            return this.humans().filter((p) => !sub[p.id]).map((p) => p.id);
+        },
+
+        async publish(statusOverride) {
+            if (this.publishing) return;
+            this.publishing = true;
+            try {
+                const snapshot = C.buildSnapshot(this.state, {
+                    phase: this.phase,
+                    submitted: this.submittedMap(),
+                    waitingFor: this.waitingFor(),
+                    announce: this.announce.slice(-24),
+                    summary: this.summary,
+                });
+                const privates = {};
+                for (const p of this.humans()) {
+                    const serverId = this.maps.serverIdByEngineId[p.id];
+                    if (serverId) privates[serverId] = C.buildPrivate(this.state, p, this.notices[p.id] || []);
+                }
+                View.snapshot = snapshot;
+                View.priv = this.myPrivate();
+                renderAll();
+                await LS.onlineNet.hostSnapshot(this.session, snapshot, privates, statusOverride || undefined);
+            } catch (e) { /* 網路失敗：本機畫面已更新，下一輪再補送 */ }
+            this.publishing = false;
+        },
+
+        receiveLocal(phase, payload) {
+            if (phase !== this.phase) return;
+            if (payload.round != null && payload.round !== this.state.round) return;
+            this.subs[phase][this.state.human.id] = payload;
+            this.publish();
+            this.checkAdvance();
+        },
+        receiveInstant(engineId, payload) {
+            if (this.phase !== 'decide') { toast('只能在決定階段使用'); return; }
+            const r = C.applyInstant(this.state, engineId, payload);
+            this.addNotice(engineId, r.msg);
+            if (engineId === this.state.human.id) toast(r.msg);
+            this.publish();
+        },
+        addNotice(engineId, msg) {
+            (this.notices[engineId] = this.notices[engineId] || []).push(msg);
+        },
+
+        async pollActions() {
+            let data;
+            try { data = await LS.onlineNet.hostActions(this.session); }
+            catch { return; }
+            if (!data || !data.ok || !data.actions || !data.actions.length) return;
+            const ids = [];
+            let dirty = false;
+            for (const a of data.actions) {
+                ids.push(a.id);
+                const engineId = this.maps.engineIdByServerId[a.playerId];
+                if (!engineId) continue;
+                if (a.phase === 'move' || a.phase === 'decide') {
+                    if (a.phase === this.phase && a.payload && a.payload.round === this.state.round) {
+                        this.subs[a.phase][engineId] = a.payload;
+                        dirty = true;
+                    }
+                } else if (a.phase === 'instant') {
+                    if (this.phase === 'decide') {
+                        const r = C.applyInstant(this.state, engineId, a.payload);
+                        this.addNotice(engineId, r.msg);
+                        dirty = true;
+                    }
+                } else if (a.phase === 'answer-trade') {
+                    E.answerTrade(this.state, a.payload && a.payload.index, !!(a.payload && a.payload.accept));
+                    dirty = true;
+                }
+            }
+            try { await LS.onlineNet.hostConsume(this.session, ids); } catch {}
+            if (dirty) { this.publish(); this.checkAdvance(); }
+        },
+
+        allSubmitted() {
+            const sub = this.subs[this.phase] || {};
+            return this.humans().every((p) => !!sub[p.id]);
+        },
+        checkAdvance() {
+            if ((this.phase === 'move' || this.phase === 'decide') && this.allSubmitted()) {
+                if (this.phase === 'move') this.advanceMove();
+                else this.advanceDecide();
+            }
+        },
+        force() {
+            if (this.phase === 'move') this.advanceMove();
+            else if (this.phase === 'decide') this.advanceDecide();
+        },
+
+        advanceMove() {
+            const notices = C.applyMoves(this.state, this.subs.move);
+            for (const [pid, lines] of Object.entries(notices)) {
+                for (const ln of lines) this.addNotice(pid, ln);
+            }
+            this.phase = 'decide';
+            this.subs.decide = {};
+            this.publish();
+        },
+
+        advanceDecide() {
+            C.applyDecides(this.state, this.subs.decide);
+            C.runBots(this.state);
+            const steps = E.resolveRound(this.state);
+            for (const b of C.describeSteps(this.state, steps)) this.announce.push(b);
+            this.summary = C.summarizeSteps(this.state, steps);
+            const end = E.checkEnd(this.state);
+            this.phase = end ? 'ended' : 'resolution';
+            this.notices = {};
+            this.publish(end ? 'ended' : undefined);
+            if (!end) {
+                clearTimeout(this.resTimer);
+                this.resTimer = setTimeout(() => this.nextRound(), 9000);
+            }
+        },
+
+        nextRound() {
+            if (this.phase !== 'resolution' || !this.state || this.state.phase === 'ended') return;
+            clearTimeout(this.resTimer);
+            E.startRound(this.state);
+            this.phase = 'move';
+            this.subs = { move: {}, decide: {} };
+            this.notices = {};
+            this.publish();
+        },
+
+        stop() {
+            clearInterval(this.pollTimer);
+            clearTimeout(this.resTimer);
+            this.pollTimer = null;
+        },
+    };
+
+    /* ═══════════════════════════════════════════════════════════════
+     *  訪客驅動
+     * ═══════════════════════════════════════════════════════════════ */
+    const Guest = {
+        session: null, pollTimer: null,
+        enter(session) {
+            this.session = session;
+            View.session = session;
+            View.hostUi = null;
+            View.onSubmit = (phase, payload) => {
+                LS.onlineNet.sendAction(session, phase, Object.assign({}, payload, { round: View.snapshot ? View.snapshot.round : 0 }))
+                    .then(() => toast('已送出'))
+                    .catch(() => toast('送出失敗，檢查網路後再試'));
+            };
+            View.onInstant = (payload) => {
+                LS.onlineNet.sendAction(session, 'instant', payload)
+                    .then(() => toast('已送出'))
+                    .catch(() => toast('送出失敗'));
+            };
+            View.onAnswerTrade = (index, accept) => {
+                LS.onlineNet.sendAction(session, 'answer-trade', { index, accept })
+                    .then(() => toast('已回覆'))
+                    .catch(() => toast('送出失敗'));
+            };
+            showScreen('screen-online');
+            this.poll();
+            this.pollTimer = setInterval(() => this.poll(), 2500);
+        },
+        async poll() {
+            let data;
+            try { data = await LS.onlineNet.fetchState(this.session); }
+            catch { return; }
+            if (!data || !data.ok) return;
+            if (data.status === 'lobby' || data.status === 'setup') {
+                /* 被房主退回或房間解散中的狀態交回房間畫面處理 */
+                return;
+            }
+            if (!data.snapshot || !data.private) return;
+            if (data.version === View.version && View.snapshot) return;
+            View.version = data.version;
+            View.snapshot = data.snapshot;
+            View.priv = data.private;
+            renderAll();
+        },
+        stop() { clearInterval(this.pollTimer); this.pollTimer = null; },
+    };
+
+    /* ── 對外入口（online.js 呼叫） ────────────────────────────── */
+    LS.onlineGame = {
+        View,
+        enterHost(session, built) { Guest.stop(); View.draft = null; View.draftKey = ''; View.localSubmittedKey = ''; return Host.start(session, built); },
+        enterGuest(session) { Host.stop(); View.draft = null; View.draftKey = ''; View.localSubmittedKey = ''; View.version = -1; Guest.enter(session); },
+        leaveCurrent() {
+            Host.stop();
+            Guest.stop();
+            global.LS.onlineHostState = null;
+            if (LS.onlineNet && View.session) {
+                LS.onlineNet.leave(View.session).catch(() => {});
+                LS.onlineNet.clearSession();
+            }
+            View.session = null; View.snapshot = null; View.priv = null; View.version = -1;
+            if (LS.onlineLobby) LS.onlineLobby.showTitle();
+        },
+        bindEvents: bindOnlineEvents,
+        _host: Host, _guest: Guest,
+    };
+})(typeof window !== 'undefined' ? window : globalThis);
