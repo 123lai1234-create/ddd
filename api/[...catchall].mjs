@@ -442,7 +442,7 @@ async function flyProxyHandler(request, pathArg) {
 // 前端 index.html 的 vercelRoutes 已同步把 news/* 改打 Vercel。
 const RENDER_PROXY_ALLOW = /^news\/(?:market|[a-z0-9]+)$/i;
 async function renderProxyHandler(request, pathArg) {
-  const path = pathArg || '';
+  const path = pathArg || urlOf(request).searchParams.get('path') || '';
   if (!RENDER_PROXY_ALLOW.test(path)) return json({ ok: false, error: 'not found', path }, { status: 404 });
   try {
     const res = await fetch(`https://donttalk-catchall.onrender.com/api/${path}`, {
@@ -10764,6 +10764,7 @@ const TABLE = [
   // [method, path-regex, handler]
   ["GET",  /^\/healthz\/?$/,                healthz],
   ["GET",  /^\/fly-proxy\/?$/,              flyProxyHandler],
+  ["GET",  /^\/render-proxy\/?$/,           renderProxyHandler],
   ["GET",  /^\/(sequences\/summary|knowledge\/summary|inquiries\/stats)\/?$/, flyProxyHandler],
   ["GET",  /^\/(market\/summary|market\/instruments)\/?$/, flyProxyHandler],
   ["GET",  /^\/(sequences|sequences\/search|sequencing-runs|sequencing-runs\/summary|knowledge|rag\/documents)\/?$/, flyProxyHandler],

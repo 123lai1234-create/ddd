@@ -68,6 +68,8 @@
                     {"source":"/api/market/bars","destination":"/api/market-bars"},
                     {"source":"/api/market/summary","destination":"/api/fly-proxy?path=market/summary"},
                     {"source":"/api/market/instruments","destination":"/api/fly-proxy?path=market/instruments"},
+                    {"source":"/api/news/market","destination":"/api/render-proxy?path=news/market"},
+                    {"source":"/api/news/:code([a-zA-Z0-9]+)","destination":"/api/render-proxy?path=news/:code"},
                     {
                         "source":  "/chat-service",
                         "destination":  "https://donttalk-chat-bot.onrender.com/chat"
