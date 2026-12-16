@@ -279,7 +279,7 @@ function hashPassword(code, password) {
   if (!password) return null;
   return createHash("sha256").update(`${code}:${password}`).digest("hex");
 }
-const ACTION_PHASES = new Set(["setup", "career", "genes", "move", "decide", "instant", "answer-trade"]);
+const ACTION_PHASES = new Set(["setup", "career", "genes", "move", "decide", "items", "instant", "answer-trade"]);
 const ROOM_STATUSES = new Set(["lobby", "setup", "playing", "ended"]);
 
 /* 第二段改版（開局三段）：職業 id 與出生房 id 白名單（與前端 data.js 的
@@ -290,7 +290,7 @@ const CAREER_IDS = new Set([
   "vampire", "monk", "warlock", "poisoner", "gene_freak", "lucky", "cheerleader",
   "phantom_thief", "succubus",
 ]);
-const SPAWN_IDS = new Set(["103", "B103", "B303", "B307", "B402", "B603"]);
+const SPAWN_IDS = new Set(["101", "102", "103", "104", "201", "202"]);
 /* 基因規則（照範本）：三項合計 = 10、速度 ≥ 1、武力／負重可為 0、單項 0–10。 */
 function validGenesPayload(g) {
   if (!g || typeof g !== "object" || Array.isArray(g)) return null;

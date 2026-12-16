@@ -52,8 +52,8 @@
     }
     function capacityOf(player) {
         if (player.cheat) return Infinity;   /* 作弊測試模式：背包不受負重限制 */
-        if (hasItem(player, 'dimension_pocket')) return Infinity;
-        return Math.max(0, player.genes.weight);
+        /* 範本：次元口袋每個讓持有上限 +2 */
+        return Math.max(0, player.genes.weight) + 2 * itemCount(player, 'dimension_pocket');
     }
     function itemName(id) { return (ITEMS[id] && ITEMS[id].name) || id; }
     function fmtItems(list) {
@@ -94,6 +94,10 @@
             steps: [],
             result: null,
             pending: null,
+            /* 第四段：本輪丟棄（回收裝置用）、隨機道具房互斥標記、咒術記錄 */
+            roundDiscards: [],
+            randomLootRound: 0,
+            warlockCurses: [],
         };
 
         for (const r of D.ROOMS) {
@@ -138,7 +142,7 @@
             items: [],
             roomId: null, path: [],
             orderCard: 0,
-            adrenaline: { active: false },
+            adrenaline: { active: false, round: 0 },
             helicopter: false,
             alive: true,
             action: null,
@@ -146,6 +150,16 @@
             pendingSpecial: null,
             controlChoice: null,
             geneRealloc: null,
+            /* 第四段：職業技能狀態 */
+            career: o.career || null,
+            skillUsed: {},          /* { 技能名: 已用次數 }（全場累計） */
+            phantom: false,         /* 本輪偽影中 */
+            canSurgery: false,      /* 本輪進過手術室 */
+            hypnotized: false,      /* 本輪被催眠 */
+            hypnotizedEver: false,  /* 全場被催眠過 */
+            cursedNoItems: false,   /* 本輪不能用道具（吸血鬼詛咒） */
+            skillBlocked: false,    /* 本輪技能被駭客封鎖 */
+            skillUsedThisRound: false, /* 本輪已用過技能（每輪至多 1 次） */
             stats: newStats(),
         };
     }
@@ -222,6 +236,8 @@
         state.order = ids.slice();
         state.players.forEach((p) => { p.orderCard = state.order.indexOf(p.id) + 1; });
 
+        state.roundDiscards = [];
+        state.warlockCurses = [];
         state.players.forEach((p) => {
             p.action = null;
             p.pendingDraw = null;
@@ -229,7 +245,14 @@
             p.controlChoice = null;
             p.geneRealloc = null;
             p.path = [];
-            p.adrenaline.active = false;
+            /* 腎上腺素：道具階段使用後，下一輪整輪生效（速度 10、保底 1） */
+            p.adrenaline.active = p.adrenaline.round === state.round;
+            p.phantom = false;
+            p.canSurgery = false;
+            p.hypnotized = false;
+            p.cursedNoItems = false;
+            p.skillBlocked = false;
+            p.skillUsedThisRound = false;
             p.stats.aliveRounds += 1;
         });
 
@@ -253,9 +276,6 @@
             out.add(e.to);
         }
         if (!player.isShadow) {
-            if (fromRoomId === 'B403') {
-                for (const r of D.ROOMS) if (isEmptyRoom(r)) out.add(r.id);
-            }
             if (opts && opts.helipad && fromRoomId === '202') {
                 for (const r of D.ROOMS) if (r.helipad) out.add(r.id);
             }
@@ -265,7 +285,10 @@
     }
 
     function speedOf(player) {
-        return player.adrenaline.active ? 10 : player.genes.speed;
+        if (player.adrenaline.active) return 10;
+        /* 偽影：速度＝基因速度 +2 */
+        if (player.phantom) return player.genes.speed + 2;
+        return player.genes.speed;
     }
 
     function validatePath(state, player, path) {
@@ -459,6 +482,16 @@
                 discarded.push({ itemId: o.itemId, quantity: o.quantity });
                 continue;
             }
+            /* 修士戒律：不能持有酒；限 1 道具（刀／刺刀／防毒面具）最多 1 張 */
+            if (player.career === 'monk' && (o.itemId === 'wine' || o.itemId === 'fine_wine')) {
+                discarded.push({ itemId: o.itemId, quantity: o.quantity });
+                continue;
+            }
+            if (ITEMS[o.itemId] && ITEMS[o.itemId].limitOne
+                && itemCount(player, o.itemId) + kept.filter((k) => k.itemId === o.itemId).reduce((s, k) => s + k.quantity, 0) >= 1) {
+                discarded.push({ itemId: o.itemId, quantity: o.quantity });
+                continue;
+            }
             kept.push({ itemId: o.itemId, quantity: o.quantity });
             keptCount += o.quantity;
             if (!o.junk) nonJunkKept += o.quantity;
@@ -473,7 +506,10 @@
             }
             if (pd.roomId === 'B503' && k.itemId !== 'junk') player.stats.treasureFromDump += 1;
         }
-        for (const d of discarded) state.discardPile.push({ itemId: d.itemId, quantity: d.quantity });
+        for (const d of discarded) {
+            state.discardPile.push({ itemId: d.itemId, quantity: d.quantity });
+            state.roundDiscards.push({ itemId: d.itemId, quantity: d.quantity });
+        }
 
         /* 停機坪：拿走的卡從空投池扣除 */
         if (pd.airdrop) {
@@ -496,6 +532,7 @@
     /* ── 傷害 ────────────────────────────────────────────────────── */
     function applyDamage(state, player, amount, source, note) {
         if (player.isShadow || amount <= 0) return 0;
+        if (player.phantom) return 0;   /* 偽影：不受傷 */
         let dmg = amount;
         if (player.adrenaline.active && dmg >= player.hp) {
             player.stats.saves += 1;
@@ -541,12 +578,27 @@
         log(state, `💀 ${player.name} 生命值歸 0，化為暗影`, true, 'shadow');
     }
 
-    /* ── 戰鬥核心 ────────────────────────────────────────────────── */
-    /* 同一房間 2 人＝戰鬥、3 人以上＝亂鬥。回傳戰鬥詳情並套用傷害。 */
+    /* ── 戰鬥核心（第四段改版：照範本改為「奪道具」）──────────────────
+     * 同房持戰鬥武器（手槍／霰彈槍／繩索）者互相比較武力：最高者向每位
+     * 較弱者奪 1 張道具，武力高 2 點以上奪 2 張。不造成生命傷害；
+     * 暗影／偽影不參與、不可被奪；被奪者背包為空則無事。
+     * damage 欄位保留全 0（相容舊渲染），stolen 記錄奪取明細。 */
+    function stealRandomItem(state, from, to) {
+        const pool = [];
+        for (const it of from.items) for (let i = 0; i < it.quantity; i++) pool.push(it.itemId);
+        if (!pool.length) return null;
+        const id = pool[Math.floor(state.rng() * pool.length)];
+        removeItem(from, id, 1);
+        addItem(to, id, 1);
+        return id;
+    }
+
     function combatInRoom(state, roomId, alive, skippedRooms) {
         if (alive.length < 2) return null;
         if (skippedRooms && skippedRooms.includes(roomId)) return null;
 
+        /* 全員比武力（落地戰無道具也會打）；武器只提供武力加成 */
+        const fighters = alive.filter((p) => !p.phantom);
         const combatants = alive.map((p) => {
             const power = attackPower(p);
             return {
@@ -555,32 +607,41 @@
                 attackPower: power.total,
                 hasFirearm: power.hasFirearm,
                 effective: power.total,
+                fighter: fighters.includes(p),
             };
         });
-        /* 在場有人持槍 → 沒持槍的人攻擊力視為 0 */
-        if (combatants.some((c) => c.hasFirearm)) {
-            for (const c of combatants) if (!c.hasFirearm) c.effective = 0;
-        }
-        const maxEff = Math.max(...combatants.map((c) => c.effective));
         const dm = {};
-        for (const c of combatants) {
-            const dmg = Math.max(0, maxEff - c.effective);
-            dm[c.playerId] = dmg;
-            const p = alive.find((x) => x.id === c.playerId);
-            p.stats.fights += 1;
-            if (dmg > 0) { p.stats.timesHit += 1; p.stats.losses += 1; }
-            else p.stats.wins += 1;
-            p.stats.opponents = p.stats.opponents || {};
-            for (const o of combatants) {
-                if (o.playerId === c.playerId) continue;
-                p.stats.opponents[o.playerId] = (p.stats.opponents[o.playerId] || 0) + 1;
+        for (const c of combatants) dm[c.playerId] = 0;
+        const stolen = [];
+        if (fighters.length >= 2) {
+            const powers = new Map(fighters.map((p) => [p.id, attackPower(p).total]));
+            const maxPow = Math.max(...powers.values());
+            const tops = fighters.filter((p) => powers.get(p.id) === maxPow);
+            for (const f of fighters) {
+                f.stats.fights += 1;
+                f.stats.opponents = f.stats.opponents || {};
+                for (const o of fighters) {
+                    if (o.id === f.id) continue;
+                    f.stats.opponents[o.id] = (f.stats.opponents[o.id] || 0) + 1;
+                }
+            }
+            for (const top of tops) {
+                for (const f of fighters) {
+                    if (f.id === top.id) continue;
+                    const diff = maxPow - powers.get(f.id);
+                    if (diff <= 0) continue;
+                    const n = diff >= 2 ? 2 : 1;
+                    for (let i = 0; i < n; i++) {
+                        const got = stealRandomItem(state, f, top);
+                        if (!got) break;
+                        stolen.push({ from: f.id, to: top.id, itemId: got });
+                        top.stats.wins += 1;
+                        f.stats.losses += 1;
+                    }
+                }
             }
         }
-        for (const c of combatants) {
-            const p = alive.find((x) => x.id === c.playerId);
-            applyDamage(state, p, dm[c.playerId], 'combat', '戰鬥');
-        }
-        return { combatants, damage: dm };
+        return { combatants, damage: dm, stolen };
     }
 
     /* ── 出生點 ──────────────────────────────────────────────────── */
@@ -673,8 +734,292 @@
         return true;
     }
 
-    /* ── 結算 ────────────────────────────────────────────────────── */
-    function resolveRound(state) {
+    /* ── 第四段輔助：治療／隨機得道具／房間進入效果／技能 ────────── */
+    function healPlayer(state, player, amount) {
+        if (player.isShadow || amount <= 0) return 0;
+        const before = player.hp;
+        player.hp = Math.min(player.maxHp, player.hp + amount);
+        const gained = player.hp - before;
+        player.stats.healedTotal += gained;
+        return gained;
+    }
+    function canTakeItem(player, itemId) {
+        if (player.career === 'monk' && (itemId === 'wine' || itemId === 'fine_wine')) return false;
+        if (ITEMS[itemId] && ITEMS[itemId].limitOne && itemCount(player, itemId) >= 1) return false;
+        return totalItems(player) < capacityOf(player);
+    }
+    function takeFromPool(state, player, roomState, itemId) {
+        const slot = roomState.pool.find((x) => x.itemId === itemId && x.quantity > 0);
+        if (!slot || !canTakeItem(player, itemId)) return false;
+        slot.quantity -= 1;
+        addItem(player, itemId, 1);
+        if (itemId === 'gold_bar') player.stats.goldGot += 1;
+        return true;
+    }
+    /* 隨機獲得 1 張道具（酒骰／美酒用）：排除垃圾，受容量／限 1／修士禁酒約束 */
+    function gainRandomItem(state, player) {
+        const ids = Object.keys(ITEMS).filter((id) => id !== 'junk');
+        for (let tries = 0; tries < 12; tries++) {
+            const id = ids[Math.floor(state.rng() * ids.length)];
+            if (!canTakeItem(player, id)) continue;
+            addItem(player, id, 1);
+            return id;
+        }
+        return null;
+    }
+
+    /* 房間進入時觸發（範本制）：移動結束後呼叫，回傳提示文字陣列 */
+    function applyRoomEntry(state, player) {
+        const notices = [];
+        if (player.isShadow || player.phantom || !player.roomId) return notices;
+        const room = ROOM_MAP.get(player.roomId);
+        if (!room) return notices;
+        const rs = state.rooms[player.roomId];
+        if (room.giveItem && rs) {
+            if (takeFromPool(state, player, rs, room.giveItem)) {
+                notices.push(`${roomLabel(room.id)}：獲得 ${itemName(room.giveItem)}`);
+            }
+        }
+        if (room.givePool && rs) {
+            const avail = rs.pool.filter((x) => x.quantity > 0 && canTakeItem(player, x.itemId));
+            if (avail.length) {
+                const total = avail.reduce((s, x) => s + x.quantity, 0);
+                let r = Math.floor(state.rng() * total);
+                let chosen = avail[avail.length - 1];
+                for (const x of avail) { if (r < x.quantity) { chosen = x; break; } r -= x.quantity; }
+                if (takeFromPool(state, player, rs, chosen.itemId)) {
+                    notices.push(`${roomLabel(room.id)}：獲得 ${itemName(chosen.itemId)}`);
+                }
+            }
+        }
+        if (room.randomLoot) {
+            if (state.randomLootRound === state.round) {
+                notices.push(`${roomLabel(room.id)}：本輪隨機道具已被領走，沒有庫存`);
+            } else {
+                let got = null;
+                if (rs && rs.pool.some((x) => x.quantity > 0)) {
+                    const avail = rs.pool.filter((x) => x.quantity > 0 && canTakeItem(player, x.itemId));
+                    if (avail.length) {
+                        const pick = avail[Math.floor(state.rng() * avail.length)];
+                        if (takeFromPool(state, player, rs, pick.itemId)) got = pick.itemId;
+                    }
+                } else {
+                    const list = room.randomLoot === 'airdrop' ? D.RANDOM_LOOT_AIRDROP : D.RANDOM_LOOT_GENERIC;
+                    for (let t = 0; t < 12 && !got; t++) {
+                        const id = list[Math.floor(state.rng() * list.length)];
+                        if (canTakeItem(player, id)) { addItem(player, id, 1); got = id; }
+                    }
+                }
+                if (got) {
+                    state.randomLootRound = state.round;
+                    notices.push(`${roomLabel(room.id)}：隨機道具 ${itemName(got)}`);
+                }
+            }
+        }
+        if (room.special === 'operating_room') {
+            player.canSurgery = true;
+            notices.push('手術室：本輪可為 1 位同房玩家手術（結算 +2 生命）');
+        }
+        if (room.special === 'gene_bank') notices.push('基因庫：可查看全員基因面板');
+        if (room.special === 'control_room') notices.push('控制室：可查看全員生命、位置與毒氣樓層');
+        return notices;
+    }
+
+    function careerSkill(player, skillName) {
+        const c = player.career ? D.CAREER_MAP.get(player.career) : null;
+        if (!c) return null;
+        return (c.skills || []).find((s) => s.name === skillName) || null;
+    }
+    function skillUsedCount(player, name) { return (player.skillUsed && player.skillUsed[name]) || 0; }
+    function consumeSkill(player, def) {
+        player.skillUsed = player.skillUsed || {};
+        player.skillUsed[def.name] = skillUsedCount(player, def.name) + 1;
+    }
+    /* BFS 步數（催眠／獵犬用，依該玩家自身移動規則） */
+    function bfsDistance(state, player, fromId, toId, maxDepth) {
+        if (fromId === toId) return 0;
+        const seen = new Map([[fromId, 0]]);
+        let frontier = [fromId];
+        for (let d = 1; d <= maxDepth && frontier.length; d++) {
+            const next = [];
+            for (const cur of frontier) {
+                for (const nb of neighbors(state, player, cur, {})) {
+                    if (seen.has(nb)) continue;
+                    seen.set(nb, d);
+                    if (nb === toId) return d;
+                    next.push(nb);
+                }
+            }
+            frontier = next;
+        }
+        return Infinity;
+    }
+
+    /* 執行一個技能（駭客複製時 actor 為駭客、def 為被複製的技能） */
+    function executeSkill(state, actor, def, use, effects) {
+        const name = (p) => p.name;
+        const target = use.targetId ? state.players.find((x) => x.id === use.targetId) : null;
+        if (def.kind === 'roomBuff' || def.kind === 'roomHarm') {
+            if (!target || target.isShadow || target.phantom || target.roomId !== actor.roomId) {
+                effects.push({ actor: actor.id, skill: def.name, text: `${name(actor)} ${def.name}：沒有生效` });
+                return;
+            }
+            if (def.kind === 'roomBuff') {
+                const g = healPlayer(state, target, def.delta || 1);
+                effects.push({ actor: actor.id, skill: def.name, target: target.id, delta: g, text: `${name(actor)} ${def.name}：${name(target)} +${g} 生命` });
+                if (def.brew && hasItem(actor, 'wine')) {
+                    removeItem(actor, 'wine', 1);
+                    addItem(actor, 'fine_wine', 1);
+                    effects.push({ actor: actor.id, skill: def.name, text: `${name(actor)} 將 1 瓶酒調製成美酒` });
+                }
+            } else {
+                const dealt = applyDamage(state, target, 1, 'skill', def.name);
+                if (def.curses) state.warlockCurses.push({ warlock: actor.id, target: target.id, hp: target.hp });
+                if (def.selfCurse) actor.cursedNoItems = true;
+                effects.push({ actor: actor.id, skill: def.name, target: target.id, delta: -dealt, text: `${name(actor)} ${def.name}：${name(target)} −${dealt} 生命` });
+            }
+            return;
+        }
+        if (def.kind === 'deadBuff') {
+            if (!target || !target.isShadow) {
+                effects.push({ actor: actor.id, skill: def.name, text: `${name(actor)} ${def.name}：沒有生效` });
+                return;
+            }
+            target.shadowHp = Math.min(D.MAX_HP, target.shadowHp + 1);
+            effects.push({ actor: actor.id, skill: def.name, target: target.id, delta: 1, text: `${name(actor)} ${def.name}：${name(target)} 暗影生命 +1` });
+            return;
+        }
+        if (def.kind === 'steal') {
+            if (!target || target.isShadow || target.phantom || target.roomId !== actor.roomId) {
+                effects.push({ actor: actor.id, skill: def.name, text: `${name(actor)} ${def.name}：沒有生效` });
+                return;
+            }
+            const got = stealRandomItem(state, target, actor);
+            effects.push({ actor: actor.id, skill: def.name, target: target.id, text: got ? `${name(actor)} ${def.name}：從 ${name(target)} 身上奪走 ${itemName(got)}` : `${name(actor)} ${def.name}：${name(target)} 身上沒有道具` });
+            return;
+        }
+        if (def.kind === 'dog') {
+            const roomId = use.roomId;
+            const rs = roomId && state.rooms[roomId];
+            if (!rs || bfsDistance(state, actor, actor.roomId, roomId, 5) > 5 || !rs.pool.some((x) => x.quantity > 0)) {
+                effects.push({ actor: actor.id, skill: def.name, text: `${name(actor)} 巡迴獵犬：沒有叼回道具` });
+                return;
+            }
+            const avail = rs.pool.filter((x) => x.quantity > 0 && canTakeItem(actor, x.itemId));
+            if (!avail.length) {
+                effects.push({ actor: actor.id, skill: def.name, text: `${name(actor)} 巡迴獵犬：背包放不下` });
+                return;
+            }
+            const pick = avail[Math.floor(state.rng() * avail.length)];
+            takeFromPool(state, actor, rs, pick.itemId);
+            effects.push({ actor: actor.id, skill: def.name, text: `${name(actor)} 巡迴獵犬：從 ${roomLabel(roomId)} 叼回 ${itemName(pick.itemId)}` });
+            return;
+        }
+        if (def.kind === 'hypnotize') {
+            const roomId = use.roomId;
+            if (!target || target.isShadow || target.phantom || target.hypnotizedEver || !roomId
+                || bfsDistance(state, target, target.roomId, roomId, 5) > 5) {
+                effects.push({ actor: actor.id, skill: def.name, text: `${name(actor)} 催眠：沒有生效` });
+                return;
+            }
+            target.roomId = roomId;
+            target.path = [roomId];
+            target.hypnotized = true;
+            target.hypnotizedEver = true;
+            const g = healPlayer(state, target, 1);
+            effects.push({ actor: actor.id, skill: def.name, target: target.id, text: `${name(actor)} 催眠：${name(target)} 走到 ${roomLabel(roomId)}（+${g} 生命）` });
+            return;
+        }
+        effects.push({ actor: actor.id, skill: def.name, text: `${name(actor)} ${def.name}` });
+    }
+
+    /* 技能結算（判定第一層，手術之後、遭遇之前；駭客封鎖先行） */
+    function resolveSkills(state, steps) {
+        const R = state.round;
+        const effects = [];
+        const ordered = state.order.map((id) => state.players.find((p) => p.id === id)).filter(Boolean);
+        const uses = new Map();
+        for (const p of ordered) {
+            const u = p.action && p.action.skillUse;
+            if (u && u.skill) uses.set(p.id, u);
+        }
+        const blocked = new Set();
+        for (const p of ordered) {
+            const u = uses.get(p.id);
+            if (!u || p.career !== 'hacker' || p.isShadow) continue;
+            const def = careerSkill(p, u.skill);
+            if (!def || def.kind !== 'block') continue;
+            const t = state.players.find((x) => x.id === u.targetId);
+            if (t && uses.has(t.id)) { blocked.add(t.id); t.skillBlocked = true; }
+        }
+        for (const p of ordered) {
+            if (p.isShadow) continue;
+            const u = uses.get(p.id);
+            if (!u) continue;
+            if (blocked.has(p.id)) {
+                effects.push({ actor: p.id, skill: u.skill, text: `${p.name} 的技能被駭客封鎖` });
+                continue;
+            }
+            const def = careerSkill(p, u.skill);
+            if (!def || def.kind === 'passive') continue;
+            if (p.skillUsedThisRound && !(def.kind === 'phantom' && p.phantom)) {
+                effects.push({ actor: p.id, skill: u.skill, text: `${p.name} 本輪已使用過技能` });
+                continue;
+            }
+            if (def.limit != null && skillUsedCount(p, def.name) >= def.limit) continue;
+            if (def.kind === 'block') {
+                if (!blocked.size && !uses.has(u.targetId || '')) {
+                    /* 目標本輪沒用技能：封鎖落空，不耗次數與生命 */
+                    effects.push({ actor: p.id, skill: def.name, text: `${p.name} 功能封鎖：目標本輪沒有使用技能` });
+                    continue;
+                }
+                consumeSkill(p, def);
+                p.skillUsedThisRound = true;
+                applyDamage(state, p, 1, 'skill', '駭客技能消耗');
+                const t = state.players.find((x) => x.id === u.targetId);
+                effects.push({ actor: p.id, skill: def.name, target: u.targetId, text: `${p.name} 功能封鎖：${t ? t.name : ''} 本輪技能不生效（駭客 −1 生命）` });
+                continue;
+            }
+            if (def.kind === 'copy') {
+                const t = state.players.find((x) => x.id === u.targetId);
+                const tu = t && uses.get(t.id);
+                const tdef = t && tu ? careerSkill(t, tu.skill) : null;
+                consumeSkill(p, def);
+                p.skillUsedThisRound = true;
+                applyDamage(state, p, 1, 'skill', '駭客複製消耗');
+                if (tdef && !['passive', 'block', 'copy'].includes(tdef.kind) && !blocked.has(t.id)) {
+                    effects.push({ actor: p.id, skill: def.name, text: `${p.name} 駭客複製：複製 ${t.name} 的 ${tdef.name}（駭客 −1 生命）` });
+                    executeSkill(state, p, tdef, { skill: tdef.name, targetId: tu.targetId, roomId: tu.roomId }, effects);
+                } else {
+                    effects.push({ actor: p.id, skill: def.name, text: `${p.name} 駭客複製：沒有可複製的技能（駭客 −1 生命）` });
+                }
+                continue;
+            }
+            if (def.kind === 'phantom') {
+                if (p.career === 'shadow_envoy' && R >= D.TOTAL_ROUNDS) {
+                    effects.push({ actor: p.id, skill: def.name, text: `${p.name} 遁入黑暗：第 6 輪不可使用` });
+                    continue;
+                }
+                /* 移動階段已宣告過（bots／線上預套用）：不重複計次 */
+                if (!p.phantom) {
+                    consumeSkill(p, def);
+                    p.skillUsedThisRound = true;
+                    p.phantom = true;
+                }
+                effects.push({ actor: p.id, skill: def.name, text: `${p.name} ${def.name}：化為偽影` });
+                continue;
+            }
+            consumeSkill(p, def);
+            p.skillUsedThisRound = true;
+            executeSkill(state, p, def, u, effects);
+        }
+        steps.push({ step: 'skills', round: R, content: { effects } });
+    }
+
+    /* ── 結算（第四段改版：範本四層）──────────────────────────────
+     * resolveVerdict ＝ 第一層判定＋第二層水糧；resolveItems ＝
+     * 第三層道具＋第四層轟炸/生化。resolveRound 為兩者串接（相容舊呼叫）。 */
+    function resolveVerdict(state) {
         state.phase = 'resolution';
         state.surgeryRoom = null;
         const steps = [];
@@ -683,25 +1028,26 @@
         /* 交易先結算，物品轉移要趕在水糧上繳之前 */
         resolveTrades(state, state.tradeJudge);
 
-        /* ── 步驟 1：手術室 ─────────────────────────────────────── */
+        /* ── 第一層 1：手術（B107 手術室，同房手術回 2）────────── */
         {
-            const occupants = state.players.filter((p) => !p.isShadow && p.roomId === 'B202');
-            const content = { effect: 'none', occupants: occupants.map((p) => p.id) };
-            if (occupants.length === 2) {
-                content.effect = 'heal';
-                for (const p of occupants) {
-                    const before = p.hp;
-                    p.hp = Math.min(p.maxHp, p.hp + 4);
-                    p.stats.healedTotal += p.hp - before;
-                }
-                state.surgeryRoom = 'B202';
-            } else if (occupants.length >= 3) {
-                content.effect = 'brawl';
+            const occupants = state.players.filter((p) => !p.isShadow && p.roomId === 'B107').map((p) => p.id);
+            const heals = [];
+            for (const p of state.players) {
+                if (!p.canSurgery || p.isShadow || p.phantom) continue;
+                const tid = p.action && p.action.surgeryTarget;
+                const t = state.players.find((x) => x.id === tid);
+                if (!t || t.isShadow || t.phantom || t.roomId !== 'B107') continue;
+                const gained = healPlayer(state, t, 2);
+                heals.push({ by: p.id, target: t.id, amount: gained });
             }
-            steps.push({ step: 'operating_room', content, round: R });
+            if (heals.length) state.surgeryRoom = 'B107';
+            steps.push({ step: 'operating_room', round: R, content: { effect: heals.length ? 'heal' : 'none', occupants, heals } });
         }
 
-        /* ── 步驟 2：戰鬥 / 亂鬥 / 暗影相遇 ──────────────────────── */
+        /* ── 第一層：職業技能 ─────────────────────────────────── */
+        resolveSkills(state, steps);
+
+        /* ── 第一層 2–4、7：戰鬥／亂鬥／暗影相遇／吸血鬼吸血／偽影 ── */
         {
             const byRoom = new Map();
             for (const p of state.players) {
@@ -712,41 +1058,75 @@
             const fightRooms = [], brawlRooms = [], shadowRooms = [];
             const details = {};
             const damage = {};
+            const stolenAll = [];
             const drained = {}, gained = {};
+            const vampireDrained = {}, vampireGained = {};
             state.currentSaves = [];
             const adrenalineSaved = state.currentSaves;
-
-            const ordered = state.order.map((id) => state.players.find((p) => p.id === id)).filter(Boolean);
 
             for (const [roomId, group] of byRoom) {
                 const alive = group.filter((p) => !p.isShadow);
                 const shadows = group.filter((p) => p.isShadow);
                 if (alive.length === 0 && shadows.length === 0) continue;
 
-                /* 戰鬥 / 亂鬥 */
-                if (alive.length >= 2) {
-                    const res = combatInRoom(state, roomId, alive, state.surgeryRoom === 'B202' ? ['B202'] : []);
+                /* 戰鬥／亂鬥：比武力奪道具（無生命傷害） */
+                const standing = alive.filter((p) => !p.phantom);
+                if (standing.length >= 2) {
+                    const res = combatInRoom(state, roomId, alive, null);
                     if (res) {
                         details[roomId] = res;
-                        for (const [pid, dmg] of Object.entries(res.damage)) {
-                            damage[pid] = (damage[pid] || 0) + dmg;
-                        }
-                        if (alive.length === 2) fightRooms.push(roomId); else brawlRooms.push(roomId);
+                        for (const s of res.stolen || []) stolenAll.push(Object.assign({ roomId }, s));
+                        if (standing.length === 2) fightRooms.push(roomId); else brawlRooms.push(roomId);
                     }
                 }
 
-                /* 暗影吸血 */
+                /* 暗影吸血：每人吸 1；暗影使者共鳴回血 */
                 if (shadows.length && alive.length) {
                     shadowRooms.push(roomId);
+                    const envoy = alive.find((p) => p.career === 'shadow_envoy' && !p.phantom);
                     for (const s of shadows) {
-                        const drain = Math.max(1, attackPower(s).total);
                         for (const a of alive) {
-                            if (a.isShadow) continue;
-                            const dealt = applyDamage(state, a, drain, 'shadow', '暗影吸血');
+                            if (a.isShadow || a.phantom) continue;
+                            if (a.career === 'shadow_envoy') continue;   /* 暗影共鳴：免疫暗影吸血 */
+                            const dealt = applyDamage(state, a, 1, 'shadow', '暗影吸血');
+                            if (dealt > 0) {
+                                drained[a.id] = (drained[a.id] || 0) + dealt;
+                                s.shadowHp = Math.min(D.MAX_HP, s.shadowHp + dealt);
+                                s.stats.shadowDrain += dealt;
+                                gained[s.id] = (gained[s.id] || 0) + dealt;
+                                if (envoy && !envoy.isShadow) {
+                                    const g = healPlayer(state, envoy, dealt);
+                                    if (g > 0) gained[envoy.id] = (gained[envoy.id] || 0) + g;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                /* 吸血鬼吸血：同房每人吸 1（判定第 7 項） */
+                for (const v of alive) {
+                    if (v.career !== 'vampire' || v.phantom) continue;
+                    for (const a of alive) {
+                        if (a.id === v.id || a.isShadow || a.phantom) continue;
+                        const dealt = applyDamage(state, a, 1, 'vampire', '吸血鬼吸血');
+                        if (dealt > 0) {
+                            vampireDrained[a.id] = (vampireDrained[a.id] || 0) + dealt;
+                            const g = healPlayer(state, v, dealt);
+                            if (g > 0) vampireGained[v.id] = (vampireGained[v.id] || 0) + g;
+                        }
+                    }
+                }
+
+                /* 偽影吸血：同房每人吸 1 */
+                for (const ph of alive) {
+                    if (!ph.phantom) continue;
+                    for (const a of alive) {
+                        if (a.id === ph.id || a.isShadow || a.phantom) continue;
+                        const dealt = applyDamage(state, a, 1, 'phantom', '偽影吸血');
+                        if (dealt > 0) {
                             drained[a.id] = (drained[a.id] || 0) + dealt;
-                            s.shadowHp = Math.min(D.MAX_HP, s.shadowHp + dealt);
-                            s.stats.shadowDrain += dealt;
-                            gained[s.id] = (gained[s.id] || 0) + dealt;
+                            const g = healPlayer(state, ph, dealt);
+                            if (g > 0) gained[ph.id] = (gained[ph.id] || 0) + g;
                         }
                     }
                 }
@@ -754,11 +1134,11 @@
 
             steps.push({
                 step: 'encounter', round: R,
-                content: { fightRooms, brawlRooms, shadowEncounterRooms: shadowRooms, details, damage, drained, gained, adrenalineSaved },
+                content: { fightRooms, brawlRooms, shadowEncounterRooms: shadowRooms, details, damage, stolen: stolenAll, drained, gained, vampireDrained, vampireGained, adrenalineSaved },
             });
         }
 
-        /* ── 步驟 3：毒氣 ───────────────────────────────────────── */
+        /* ── 第一層 5–6：毒氣（每輪 +1 層、每人 1 點）────────────── */
         {
             const tally = new Map();
             for (const p of state.players) {
@@ -782,33 +1162,16 @@
             }
             state.gassedFloors.sort((a, b) => D.FLOOR_ORDER.indexOf(a) - D.FLOOR_ORDER.indexOf(b));
 
-            /* 命中率統計 */
             for (const p of state.players) {
                 if (p.action && p.action.gasVote && newGasFloors.includes(p.action.gasVote)) p.stats.gasVoteHits += 1;
             }
 
-            /* 公開記錄上一回合各樓層得票（玩家可據此避開熱門毒層） */
             const tallyObj = Object.fromEntries([...tally.values()].map((t) => [t.floorId, t.votes]));
             state.lastGasTally = ranked.length
                 ? { floorId: ranked[0].floorId, votes: ranked[0].votes, all: tallyObj }
                 : null;
 
-            /* 解毒 */
-            const detoxedRooms = [];
-            for (const p of state.players) {
-                const a = p.action;
-                if (a && a.controlChoice && a.controlChoice.mode === 'detox' && a.controlChoice.target) {
-                    const room = ROOM_MAP.get(a.controlChoice.target);
-                    if (room && !state.detoxedRooms.includes(a.controlChoice.target)) {
-                        state.detoxedRooms.push(a.controlChoice.target);
-                        detoxedRooms.push(a.controlChoice.target);
-                        p.stats.detoxed += 1;
-                    }
-                }
-            }
-
-            /* 毒氣傷害 */
-            const gasDamage = D.GAS_DAMAGE_BY_ROUND[R - 1] != null ? D.GAS_DAMAGE_BY_ROUND[R - 1] : 4;
+            const gasDamage = D.GAS_DAMAGE_BY_ROUND[R - 1] != null ? D.GAS_DAMAGE_BY_ROUND[R - 1] : 1;
             const damaged = {};
             state.currentSaves = [];
             const gasSaved = state.currentSaves;
@@ -827,164 +1190,11 @@
 
             steps.push({
                 step: 'gas', round: R,
-                content: {
-                    newGasFloors, tally: tallyObj,
-                    detoxedRooms, damaged, adrenalineSaved: gasSaved,
-                },
+                content: { newGasFloors, tally: tallyObj, detoxedRooms: [], damaged, adrenalineSaved: gasSaved },
             });
         }
 
-        /* ── 步驟 4：水糧上繳 ───────────────────────────────────── */
-        {
-            const perPlayer = {};
-            if (R === 1) {
-                steps.push({ step: 'supplies', round: R, content: { skipped: true } });
-            } else {
-                const survivors = state.players.filter((p) => !p.isShadow);
-                const orderIds = state.order;
-                for (const id of orderIds) {
-                    const p = state.players.find((x) => x.id === id);
-                    if (!p || p.isShadow) continue;
-                    const exempt = p.roomId === 'B204';
-                    let kit = false, usedWater = false, usedFood = false;
-                    let water = false, food = false;
-
-                    if (!exempt) {
-                        if (hasItem(p, 'water')) { water = true; usedWater = true; }
-                        if (hasItem(p, 'food')) { food = true; usedFood = true; }
-                        /* 生存補給 = 水 + 糧，同時缺兩樣才用（只用一半是浪費） */
-                        if (!water && !food && hasItem(p, 'survival_kit')) {
-                            kit = true; water = true; food = true;
-                            removeItem(p, 'survival_kit', 1);
-                        }
-                        if (usedWater) removeItem(p, 'water', 1);
-                        if (usedFood) removeItem(p, 'food', 1);
-                        if (usedWater || usedFood) p.stats.supplyGave += (usedWater ? 1 : 0) + (usedFood ? 1 : 0);
-                    }
-
-                    let dmg = 0;
-                    if (!exempt) {
-                        if (!water) { dmg += 1; p.stats.damageFromThirst += 1; }
-                        if (!food) { dmg += 1; p.stats.damageFromHunger += 1; }
-                    }
-                    p.stats.lastSupplyDamage = dmg;
-                    p.stats.lastSupplyExempt = exempt;
-                    const before = p.hp;
-                    if (dmg > 0) applyDamage(state, p, dmg, 'supply', '脫水／飢餓');
-                    const saved = before > 0 && p.hp > 0 && p.adrenaline.active;
-
-                    perPlayer[p.id] = {
-                        water, food, kit, exempt,
-                        damage: dmg,
-                        adrenalineSaved: saved,
-                    };
-                }
-                steps.push({ step: 'supplies', round: R, content: { perPlayer, inProgress: false } });
-            }
-        }
-
-        /* ── 步驟 5：火箭筒 ─────────────────────────────────────── */
-        {
-            const bombedRooms = [];
-            const damaged = {};
-            state.currentSaves = [];
-            const saved = state.currentSaves;
-            for (const p of state.players) {
-                const a = p.action;
-                if (!a || !a.rocketTarget) continue;
-                if (!hasItem(p, 'rocket_launcher')) continue;
-                if (!bombedRooms.includes(a.rocketTarget)) bombedRooms.push(a.rocketTarget);
-                p.stats.rocketShots += 1;
-            }
-            for (const roomId of bombedRooms) {
-                const victims = state.players.filter((p) => !p.isShadow && p.roomId === roomId);
-                for (const v of victims) {
-                    const dealt = applyDamage(state, v, 4, 'rocket', '火箭筒');
-                    damaged[v.id] = (damaged[v.id] || 0) + dealt;
-                }
-            }
-            /* 反向統計：誰被炸到 */
-            for (const p of state.players) {
-                const a = p.action;
-                if (!a || !a.rocketTarget || !hasItem(p, 'rocket_launcher')) continue;
-                const victims = state.players.filter((v) => !v.isShadow && v.roomId === a.rocketTarget);
-                p.stats.rocketHitPlayers += victims.length;
-                p.stats.rocketHitCount += victims.length;
-            }
-            for (const v of state.players) {
-                if (damaged[v.id]) v.stats.rocketHitRounds += 1;
-            }
-            steps.push({ step: 'rocket', round: R, content: { bombedRooms, damaged, adrenalineSaved: saved } });
-        }
-
-        /* ── 步驟 6：道具卡使用 ─────────────────────────────────── */
-        {
-            const used = [];
-            for (const id of state.order) {
-                const p = state.players.find((x) => x.id === id);
-                if (!p || p.isShadow) continue;
-                const a = p.action;
-                if (!a || !a.itemUses || !a.itemUses.length) continue;
-                for (const use of a.itemUses) {
-                    const itemId = use.itemId;
-                    if (!ITEMS[itemId] || !ITEMS[itemId].usableInResolution) continue;
-                    if (!hasItem(p, itemId)) continue;
-                    removeItem(p, itemId, 1);
-                    state.usedPile.push({ itemId, quantity: 1 });
-
-                    if (itemId === 'pill') {
-                        const before = p.hp;
-                        p.hp = Math.min(p.maxHp, p.hp + 2);
-                        const gained = p.hp - before;
-                        p.stats.pillsUsed += 1;
-                        p.stats.healedTotal += gained;
-                        used.push({ playerId: p.id, result: `藥片 +${gained} HP`, detail: `目前 ${p.hp} HP` });
-                    } else if (itemId === 'adrenaline') {
-                        p.adrenaline.active = true;
-                        p.stats.adrenalsUsed += 1;
-                        used.push({ playerId: p.id, result: '使用腎上腺素', detail: '速度 10，傷害保底 1 HP' });
-                    } else if (itemId === 'wine' || itemId === 'fine_wine') {
-                        const roll = 1 + Math.floor(state.rng() * 6);
-                        const mul = itemId === 'fine_wine' ? 2 : 1;
-                        p.stats.wineCount += 1;
-                        p.stats.wineRolls.push(roll);
-                        let detail;
-                        if (roll === 1) {
-                            const lost = p.items.slice();
-                            p.items = [];
-                            for (const it of lost) state.discardPile.push({ itemId: it.itemId, quantity: it.quantity });
-                            detail = `擲出 1：所有道具丟失（${fmtItems(lost)}）`;
-                        } else if (roll === 2) {
-                            detail = '擲出 2：無事發生';
-                        } else if (roll === 3) {
-                            p.genes.might += mul;
-                            detail = `擲出 ${roll}：武力 +${mul}`;
-                            p.stats.wineWins += 1;
-                        } else if (roll === 4) {
-                            p.genes.speed += mul;
-                            detail = `擲出 ${roll}：速度 +${mul}`;
-                            p.stats.wineWins += 1;
-                        } else if (roll === 5) {
-                            p.genes.weight += mul;
-                            detail = `擲出 ${roll}：負重 +${mul}`;
-                            p.stats.wineWins += 1;
-                        } else {
-                            const before = p.hp;
-                            p.hp = Math.min(p.maxHp, p.hp + 2 * mul);
-                            detail = `擲出 ${roll}：生命 +${2 * mul}`;
-                            p.stats.healedTotal += p.hp - before;
-                            p.stats.wineWins += 1;
-                        }
-                        used.push({ playerId: p.id, result: `${itemName(itemId)}（擲骰 ${roll}）`, detail });
-                    } else if (itemId === 'gold_bar') {
-                        used.push({ playerId: p.id, result: '金條', detail: use.detail || '' });
-                    }
-                }
-            }
-            steps.push({ step: 'items', round: R, content: { used, inProgress: false } });
-        }
-
-        /* ── 步驟 7：暗影復活 ───────────────────────────────────── */
+        /* ── 第一層 9：復活（暗影生命 ≥2 轉生；入殮師在技能步加值）── */
         {
             const revived = [];
             for (const p of state.players) {
@@ -1001,7 +1211,205 @@
             steps.push({ step: 'revival', round: R, content: { revived } });
         }
 
-        /* ── 步驟 8：生命值公告 ─────────────────────────────────── */
+        /* ── 第二層：水糧（不公布；偽影／被催眠者免繳）──────────── */
+        {
+            const perPlayer = {};
+            const orderIds = state.order;
+            for (const id of orderIds) {
+                const p = state.players.find((x) => x.id === id);
+                if (!p || p.isShadow) continue;
+                if (p.phantom || p.hypnotized) {
+                    perPlayer[p.id] = { water: true, food: true, kit: false, exempt: true, damage: 0, adrenalineSaved: false };
+                    p.stats.lastSupplyDamage = 0;
+                    p.stats.lastSupplyExempt = true;
+                    continue;
+                }
+                let kit = false, usedWater = false, usedFood = false;
+                let water = false, food = false;
+                if (hasItem(p, 'water')) { water = true; usedWater = true; }
+                if (hasItem(p, 'food')) { food = true; usedFood = true; }
+                if (!water && !food && hasItem(p, 'survival_kit')) {
+                    kit = true; water = true; food = true;
+                    removeItem(p, 'survival_kit', 1);
+                }
+                if (usedWater) removeItem(p, 'water', 1);
+                if (usedFood) removeItem(p, 'food', 1);
+                if (usedWater || usedFood) p.stats.supplyGave += (usedWater ? 1 : 0) + (usedFood ? 1 : 0);
+
+                let dmg = 0;
+                if (!water) { dmg += 1; p.stats.damageFromThirst += 1; }
+                if (!food) { dmg += 1; p.stats.damageFromHunger += 1; }
+                p.stats.lastSupplyDamage = dmg;
+                p.stats.lastSupplyExempt = false;
+                const before = p.hp;
+                if (dmg > 0) applyDamage(state, p, dmg, 'supply', '脫水／飢餓');
+                const saved = before > 0 && p.hp > 0 && p.adrenaline.active;
+                perPlayer[p.id] = { water, food, kit, exempt: false, damage: dmg, adrenalineSaved: saved };
+            }
+            steps.push({ step: 'supplies', round: R, content: { perPlayer, inProgress: false } });
+        }
+
+        state.steps = steps;
+        return steps;
+    }
+
+    /* 第三層道具＋第四層轟炸/生化（判定後另行結算） */
+    function resolveItems(state) {
+        const steps = [];
+        const R = state.round;
+
+        /* ── 第三層：道具 ─────────────────────────────────────── */
+        {
+            const used = [];
+            for (const id of state.order) {
+                const p = state.players.find((x) => x.id === id);
+                if (!p || p.isShadow) continue;
+                const a = p.action;
+                if (!a || !a.itemUses || !a.itemUses.length) continue;
+                for (const use of a.itemUses) {
+                    const itemId = use.itemId;
+                    if (!ITEMS[itemId] || !ITEMS[itemId].usableInResolution) continue;
+                    if (p.phantom || p.hypnotized) continue;
+                    if (p.cursedNoItems && itemId !== 'gold_bar') continue;
+                    if (p.career === 'monk' && (itemId === 'wine' || itemId === 'fine_wine')) continue;
+
+                    if (itemId === 'recycler') {
+                        if (!hasItem(p, 'recycler')) continue;
+                        const back = state.roundDiscards.splice(0, state.roundDiscards.length);
+                        const rs = state.rooms[p.roomId];
+                        if (rs) {
+                            for (const d of back) {
+                                const slot = rs.pool.find((x) => x.itemId === d.itemId);
+                                if (slot) slot.quantity += d.quantity;
+                                else rs.pool.push({ itemId: d.itemId, quantity: d.quantity });
+                            }
+                        }
+                        used.push({ playerId: p.id, result: '循環回收裝置', detail: back.length ? `本輪丟棄的 ${back.reduce((s, d) => s + d.quantity, 0)} 張道具回到 ${roomLabel(p.roomId)} 庫存` : '本輪沒有被丟棄的道具' });
+                        continue;
+                    }
+                    if (itemId === 'gold_bar') {
+                        if (itemCount(p, 'gold_bar') < 2) continue;
+                        removeItem(p, 'gold_bar', 2);
+                        state.usedPile.push({ itemId: 'gold_bar', quantity: 2 });
+                        const gained = healPlayer(state, p, 1);
+                        used.push({ playerId: p.id, result: '金條 ×2 換生命', detail: `生命 +${gained}` });
+                        continue;
+                    }
+                    if (!hasItem(p, itemId)) continue;
+                    if (use.brew && p.career === 'bartender' && itemId === 'wine') {
+                        removeItem(p, 'wine', 1);
+                        addItem(p, 'fine_wine', 1);
+                        used.push({ playerId: p.id, result: '調酒師調製', detail: '酒 → 美酒' });
+                        continue;
+                    }
+                    removeItem(p, itemId, 1);
+                    state.usedPile.push({ itemId, quantity: 1 });
+
+                    if (itemId === 'pill') {
+                        const gained = healPlayer(state, p, 2);
+                        p.stats.pillsUsed += 1;
+                        used.push({ playerId: p.id, result: `藥片 +${gained} HP`, detail: `目前 ${p.hp} HP` });
+                    } else if (itemId === 'adrenaline') {
+                        p.adrenaline.round = R + 1;
+                        p.stats.adrenalsUsed += 1;
+                        used.push({ playerId: p.id, result: '使用腎上腺素', detail: '下一輪速度 10，每層生命最低保留 1' });
+                    } else if (itemId === 'wine') {
+                        const roll = 1 + Math.floor(state.rng() * 6);
+                        p.stats.wineCount += 1;
+                        p.stats.wineRolls.push(roll);
+                        let detail;
+                        if (roll === 1) {
+                            const dealt = applyDamage(state, p, 1, 'wine', '酒');
+                            detail = `擲出 1：扣 ${dealt} 點生命`;
+                        } else if (roll <= 4) {
+                            const heal = roll - 1;
+                            const gained = healPlayer(state, p, heal);
+                            detail = `擲出 ${roll}：回復 ${gained} 點生命`;
+                            p.stats.wineWins += 1;
+                        } else {
+                            const n = roll - 4;
+                            const got = [];
+                            for (let i = 0; i < n; i++) {
+                                const g = gainRandomItem(state, p);
+                                if (g) got.push(itemName(g));
+                            }
+                            detail = `擲出 ${roll}：獲得道具 ${got.length ? got.join('、') : '（背包已滿）'}`;
+                            p.stats.wineWins += 1;
+                        }
+                        used.push({ playerId: p.id, result: `酒（擲骰 ${roll}）`, detail });
+                    } else if (itemId === 'fine_wine') {
+                        p.stats.wineCount += 1;
+                        const g = gainRandomItem(state, p);
+                        used.push({ playerId: p.id, result: '美酒', detail: g ? `隨機獲得 ${itemName(g)}` : '背包已滿，沒有獲得' });
+                    } else if (itemId === 'survival_kit') {
+                        addItem(p, 'water', 1);
+                        addItem(p, 'food', 1);
+                        used.push({ playerId: p.id, result: '生存補給', detail: '獲得 水 ×1、糧食 ×1' });
+                    }
+                }
+            }
+            steps.push({ step: 'items', round: R, content: { used, inProgress: false } });
+        }
+
+        /* ── 第四層：火箭筒轟炸（目標房全員 3 傷）────────────────── */
+        {
+            const bombedRooms = [];
+            const damaged = {};
+            state.currentSaves = [];
+            const saved = state.currentSaves;
+            for (const p of state.players) {
+                const a = p.action;
+                if (!a || !a.rocketTarget) continue;
+                if (p.isShadow || p.phantom) continue;
+                if (!hasItem(p, 'rocket_launcher')) continue;
+                if (!bombedRooms.includes(a.rocketTarget)) bombedRooms.push(a.rocketTarget);
+                p.stats.rocketShots += 1;
+            }
+            for (const roomId of bombedRooms) {
+                const victims = state.players.filter((p) => !p.isShadow && p.roomId === roomId);
+                for (const v of victims) {
+                    const dealt = applyDamage(state, v, 3, 'rocket', '火箭筒');
+                    damaged[v.id] = (damaged[v.id] || 0) + dealt;
+                }
+            }
+            for (const p of state.players) {
+                const a = p.action;
+                if (!a || !a.rocketTarget || !hasItem(p, 'rocket_launcher')) continue;
+                const victims = state.players.filter((v) => !v.isShadow && v.roomId === a.rocketTarget);
+                p.stats.rocketHitPlayers += victims.length;
+                p.stats.rocketHitCount += victims.length;
+            }
+            for (const v of state.players) {
+                if (damaged[v.id]) v.stats.rocketHitRounds += 1;
+            }
+            steps.push({ step: 'rocket', round: R, content: { bombedRooms, damaged, adrenalineSaved: saved } });
+        }
+
+        /* ── 第四層：毒師生化攻擊＋咒術師加倍奉還 ────────────────── */
+        {
+            const damaged = {};
+            const paybacks = [];
+            for (const p of state.players) {
+                if (p.isShadow || p.phantom || p.career !== 'poisoner') continue;
+                for (const v of state.players) {
+                    if (v.id === p.id || v.isShadow || v.phantom || v.roomId !== p.roomId) continue;
+                    const dealt = applyDamage(state, v, 1, 'biochem', '生化攻擊');
+                    if (dealt > 0) damaged[v.id] = (damaged[v.id] || 0) + dealt;
+                }
+            }
+            for (const c of state.warlockCurses || []) {
+                const w = state.players.find((x) => x.id === c.warlock);
+                const t = state.players.find((x) => x.id === c.target);
+                if (!w || !t || w.isShadow) continue;
+                if (t.hp < c.hp) {
+                    const g = healPlayer(state, w, 1);
+                    if (g > 0) paybacks.push({ warlock: w.id, amount: g });
+                }
+            }
+            steps.push({ step: 'biochem', round: R, content: { damaged, paybacks } });
+        }
+
+        /* ── 生命值公告 ─────────────────────────────────────────── */
         {
             const hp = {};
             const shadows = [];
@@ -1015,20 +1423,28 @@
         /* ── 回合末：停機坪飛行權 ───────────────────────────────── */
         for (const p of state.players) {
             p.helicopter = (p.roomId === '202' && !p.isShadow);
-            if (p.roomId === '202') p.stats.flights += 0;
         }
 
-        state.steps = steps;
+        state.steps = (state.steps || []).concat(steps);
         return steps;
     }
 
-    /* 攻擊力：基因武力 + 裝備加成 */
+    /* 相容舊呼叫：判定＋水糧＋道具＋轟炸/生化一次結算完 */
+    function resolveRound(state) {
+        const a = resolveVerdict(state);
+        const b = resolveItems(state);
+        return a.concat(b);
+    }
+
+    /* 攻擊力：基因武力 + 裝備加成（限 1 道具只計一次；偽影時背包屬性失效） */
     function attackPower(player) {
+        if (player.phantom) return { total: player.genes.might, hasFirearm: false, bonus: 0 };
         let bonus = 0, hasFirearm = false;
         for (const it of player.items) {
             const def = ITEMS[it.itemId];
             if (!def) continue;
-            bonus += (def.attackBonus || 0) * it.quantity;
+            const qty = def.limitOne ? Math.min(1, it.quantity) : it.quantity;
+            bonus += (def.attackBonus || 0) * qty;
             if (def.isFirearm && it.quantity > 0) hasFirearm = true;
         }
         return { total: player.genes.might + bonus, hasFirearm, bonus };
@@ -1054,13 +1470,18 @@
 
     function finish(state, reason) {
         state.phase = 'ended';
-        /* 金條在結束時折算生命 */
-        for (const p of state.players) {
-            if (p.isShadow) continue;
-            const gold = itemCount(p, 'gold_bar');
-            if (gold > 0) p.hp = Math.min(p.maxHp, p.hp + gold);
-        }
-        const finalRanking = state.players.slice().sort((a, b) => rankKey(b) - rankKey(a));
+        /* 第四段：金條改在結算道具階段 2 條換 1 命，終局不再折算。
+           名次：生命 → 道具數 → 武力 → 綜合分。 */
+        const finalRanking = state.players.slice().sort((a, b) => {
+            const ha = a.isShadow ? a.shadowHp : a.hp;
+            const hb = b.isShadow ? b.shadowHp : b.hp;
+            if (hb !== ha) return hb - ha;
+            const ia = totalItems(a), ib = totalItems(b);
+            if (ib !== ia) return ib - ia;
+            const pa = attackPower(a).total, pb = attackPower(b).total;
+            if (pb !== pa) return pb - pa;
+            return rankKey(b) - rankKey(a);
+        });
         state.result = {
             reason,
             reasonText: D.END_REASONS[reason] || reason,
@@ -1189,13 +1610,15 @@
 
     /* ── 匯出 ────────────────────────────────────────────────────── */
     LS.engine = {
-        createGame, startRound, resolveRound, checkEnd, finish,
+        createGame, startRound, resolveRound, resolveVerdict, resolveItems, checkEnd, finish,
         validatePath, reachable, neighbors, applyMove, combatInRoom,
         assignSpawns, resolveSpawnFight, answerTrade,
         performDraw, applyKeep, applyDamage, becomeShadow,
         attackPower, itemCount, totalItems, hasItem, addItem, removeItem,
         capacityOf, fmtItems, roomLabel, isEmptyRoom, achievementsFor, scoreOf,
         mulberry32, clamp, speedOf,
+        applyRoomEntry, healPlayer, gainRandomItem, careerSkill, skillUsedCount, consumeSkill,
+        bfsDistance, stealRandomItem,
     };
     LS.util = { itemCount, totalItems, hasItem, addItem, removeItem, fmtItems, roomLabel, isEmptyRoom };
 })(typeof window !== 'undefined' ? window : globalThis);

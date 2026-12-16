@@ -645,7 +645,12 @@ button, input, select { font-family: inherit; font-size: inherit; color: inherit
 .lbr-overlay-box .ls-btn { margin-top: 14px; }
 .lbr-vline { padding: 3px 6px; margin: 2px 0; }
 .lbr-vline.hot { background: rgba(244, 114, 182, .18); border-radius: 5px; color: #ffd7ea; }
+/* 第 6 分頁「戰況」：寬版左欄已含宣讀＋戰況表，只在窄版顯示 */
+.lbr-tabs button.lbr-tab-war { display: none; }
 @media (max-width: 920px) {
   .lbr-main { grid-template-columns: 1fr; }
   .lbr-pcard-grid { grid-template-columns: 1fr; }
+  .lbr-tabs button.lbr-tab-war { display: block; }
+  .lbr-tabs { flex-wrap: wrap; }
+  .lbr-tabs button { flex: 1 1 30%; }
 }

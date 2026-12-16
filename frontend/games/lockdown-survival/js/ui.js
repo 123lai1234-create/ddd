@@ -856,11 +856,10 @@
             const v = E.validatePath(st, h, G.act.path);
             if (!v.ok) { toast(v.error); return; }
             E.applyMove(st, h, G.act.path);
-            /* 基因庫：停留後三項各 +1 */
+            /* 基因庫（範本）：只看全員基因面板，不再加能力 */
             const room = D.ROOM_MAP.get(h.roomId);
             if (room && room.special === 'gene_bank') {
-                h.genes.might += 1; h.genes.weight += 1; h.genes.speed += 1;
-                toast('基因庫：武力、負重、速度各 +1');
+                toast('基因庫：可查看全員基因面板');
             }
             /* 抽取 */
             const draw = E.performDraw(st, h, h.roomId);
@@ -976,9 +975,10 @@
         /* 依序播報 */
         let i = 0;
         const labels = {
-            operating_room: '手術室結算', encounter: '戰鬥 / 亂鬥 / 暗影相遇',
-            gas: '毒氣樓層公布', supplies: '水糧上繳', rocket: '火箭筒襲擊',
+            operating_room: '手術結算', skills: '職業技能', encounter: '戰鬥 / 亂鬥 / 暗影相遇',
+            gas: '毒氣樓層公布', supplies: '水糧上繳', rocket: '火箭筒轟炸',
             items: '道具卡使用', revival: '暗影復活', hp_announce: '生命值公告',
+            biochem: '生化攻擊',
         };
         const play = () => {
             if (i >= steps.length) {
@@ -1029,6 +1029,11 @@
                 for (const roomId of (c.shadowEncounterRooms || [])) {
                     out.push(`<span class="line">👻 ${esc(E.roomLabel(roomId))} 暗影相遇</span>`);
                 }
+                for (const s of (c.stolen || [])) {
+                    out.push(`<span class="line">🗡 ${name(s.to)} 從 ${name(s.from)} 身上奪走 ${esc(D.ITEMS[s.itemId] ? D.ITEMS[s.itemId].name : s.itemId)}</span>`);
+                }
+                const vd = Object.entries(c.vampireDrained || {});
+                if (vd.length) out.push(`<span class="line">吸血鬼吸血：${vd.map(([k, v]) => `${name(k)} −${v}`).join('、')}</span>`);
                 const dr = Object.entries(c.drained || {});
                 if (dr.length) out.push(`<span class="line">暗影吸血：${dr.map(([k, v]) => `${name(k)} −${v}`).join('、')}</span>`);
                 const gn = Object.entries(c.gained || {});

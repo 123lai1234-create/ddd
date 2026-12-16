@@ -366,12 +366,27 @@
           <button data-tab="players">👥 全員</button>
           <button data-tab="bag">🎒 背包</button>
           <button data-tab="help">📖 解說</button>
+          <button data-tab="war" class="lbr-tab-war">❤️ 戰況</button>
         </nav>
         <div class="ls-action" id="online-action"></div>
         <div class="ls-action hidden" id="online-skill"></div>
         <div class="ls-players hidden" id="online-players"></div>
         <div class="ls-action hidden" id="online-bag"></div>
         <div class="ls-action hidden" id="online-help"></div>
+        <div class="ls-action hidden" id="online-war">
+          <section class="ls-announce">
+            <div class="ls-announce-head">📢 宣讀</div>
+            <div class="ls-broadcast" id="online-broadcast-w"></div>
+          </section>
+          <section class="ls-round-wrap">
+            <div class="ls-round-head">
+              <span class="ls-round-title">📊 生命與事件列表</span>
+            </div>
+            <div class="ls-round-scroll" id="online-round-scroll-w">
+              <p class="ls-hint" style="margin:6px 2px">落地戰後，這裡會逐輪列出全員生命與事件。</p>
+            </div>
+          </section>
+        </div>
       </aside>
     </main>
 

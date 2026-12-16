@@ -579,7 +579,7 @@
                 const c = D.CAREER_MAP.get(cid);
                 return c ? `<span class="ls-chip" style="border-color:${c.color};color:${c.color}">${c.icon} ${esc(c.name)}</span>` : esc(cid || '');
             };
-            let html = `<p class="ls-hint">同一個志願階段有多人搶同一個職業時抽籤：SHA-256（種子|R輪|S志願|職業|候選人編號）前 8 碼除以候選人數的餘數決定中籤者。種子指紋在分配前已公開，分配後公開種子可驗算。</p>`;
+            let html = `<p class="ls-hint">抽籤方式：每位玩家抽 1 張 1–100 的牌，志願相同時比大小，大的先拿；分數相同的話，再抽一次。</p>`;
             html += '<table class="ls-report-table"><tr><th>玩家</th><th>一志願</th><th>二志願</th><th>三志願</th></tr>';
             for (const p of this.data.players) {
                 const w = (s2.report.wishes || {})[p.playerId] || [];
@@ -590,9 +590,12 @@
                 html += `<h4>第${['一', '二', '三'][sec.wishRank - 1]}志願</h4>`;
                 if (!sec.lines.length) html += '<p class="ls-hint">（沒有需要判定的玩家）</p>';
                 for (const ln of sec.lines) {
-                    html += ln.via === 'lottery'
-                        ? `<div>🎲 ${ln.candidates.map(nameOf).map(esc).join('、')} 搶 ${chip(ln.career)} → ${esc(nameOf(ln.key))} 中籤</div>`
-                        : `<div>✅ ${esc(nameOf(ln.key))} 綁定 ${chip(ln.career)}（無人競爭）</div>`;
+                    if (ln.via === 'lottery') {
+                        const drawTxt = (ln.draws || []).map((dr) => `${esc(nameOf(dr.key))} 抽 ${dr.card}`).join('、');
+                        html += `<div>🎲 ${chip(ln.career)}：${drawTxt} → ${esc(nameOf(ln.key))} 先拿</div>`;
+                    } else {
+                        html += `<div>✅ ${esc(nameOf(ln.key))} 綁定 ${chip(ln.career)}（無人競爭）</div>`;
+                    }
                 }
             }
             if ((s2.report.leftovers || []).length) {
@@ -601,7 +604,7 @@
                     html += `<div>🎲 ${esc(nameOf(lf.key))} → ${chip(lf.career)}</div>`;
                 }
             }
-            html += `<p class="ls-hint">種子：<code>${esc(s2.report.seed || '')}</code></p>`;
+            html += `<p class="ls-hint">抽牌由房間種子決定性產生，同房重開結果一致。</p>`;
             body.innerHTML = html;
         },
 
@@ -658,7 +661,7 @@
         renderXMap() {
             const box = $('s2-xmap');
             if (!box || box._spawnSel === this.setupSpawn) { /* 仍需重畫高亮 */ }
-            const SPAWN_COLORS = { '103': '#ef4444', B103: '#3b82f6', B303: '#22c55e', B307: '#eab308', B402: '#d946ef', B603: '#f97316' };
+            const SPAWN_COLORS = { '101': '#ef4444', '102': '#3b82f6', '103': '#22c55e', '104': '#eab308', '201': '#d946ef', '202': '#f97316' };
             const NS = 'http://www.w3.org/2000/svg';
             const svg = document.createElementNS(NS, 'svg');
             svg.setAttribute('viewBox', '0 0 1568 721');

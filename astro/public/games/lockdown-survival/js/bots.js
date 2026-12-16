@@ -152,18 +152,18 @@
         if (sup.needWater) for (const id of roomsWith(state, 'water')) add(id, 140, '找水');
         if (sup.needFood) for (const id of roomsWith(state, 'food')) add(id, 140, '找糧');
 
-        /* (3) 餐廳免繳：脫水與飢餓都不扣血，是最安全的落腳點。
-               上一回合被水糧扣過血 → 優先回餐廳；其餘時候當備案。 */
-        const diningSafe = !isGassed(state, 'B204');
-        if (state.round >= 2 && diningSafe) {
-            add('B204', player.stats.lastSupplyDamage > 0 ? 200 : 130, '餐廳免繳');
+        /* (3) 餐廳 B505 是補糧點（第四段後不再免繳）；缺糧時優先，
+               其餘時候當安全落腳點。 */
+        const diningSafe = !isGassed(state, 'B505');
+        if (state.round >= 2 && diningSafe && sup.needFood) {
+            add('B505', player.stats.lastSupplyDamage > 0 ? 200 : 130, '餐廳補糧');
         }
 
-        /* (4) 政策專屬目標 */
+        /* (4) 政策專屬目標（房號照第四段新對應） */
         switch (p) {
             case 'gunner':
-                if (!hasGun) { add('B206', 60, '金庫'); add('B107', 55, '武器庫'); }
-                else { add('B107', 25, '武器庫'); add('B206', 20, '金庫'); }
+                if (!hasGun) { add('B403', 60, '銀行'); add('B204', 55, '軍械庫'); }
+                else { add('B204', 25, '軍械庫'); add('B403', 20, '銀行'); }
                 if (bossMode && human) add(human.roomId, 45, '追擊真人');
                 break;
             case 'hoarder':
@@ -175,25 +175,22 @@
                 break;
             case 'medic':
                 if (pill < 3) add('B301', 60, '藥房');
-                add('B304', 30, '操作室');
                 break;
             case 'ranger':
-                if (food < 4) add('B505', 55, '糧倉');
-                add('B403', 35, '傳送室');
+                if (food < 4) add('B505', 55, '餐廳');
+                add('B601', 35, '電梯');
                 break;
             case 'drunkard':
-                if (wine < 2) add('B601', 65, '酒窖');
+                if (wine < 2) add('B304', 65, '酒窖');
                 break;
             case 'warden':
                 add('B101', 70, '控制室');
                 break;
             case 'brute':
-                if (state.round === 1) add('B304', 80, '操作室');
-                add('B202', 20, '手術室');
+                add('B107', 20, '手術室');
                 break;
             case 'brute_b':
-                if (state.round === 1) add('B304', 80, '操作室');
-                add('B204', 30, '餐廳');
+                add('B505', 30, '餐廳');
                 break;
             case 'hydro':
             case 'mule':
@@ -201,17 +198,17 @@
                 break;
             case 'grain':
             case 'marshal':
-                if (sup.needFood) add('B505', 120, '糧倉');
+                if (sup.needFood) add('B505', 120, '餐廳');
                 break;
             case 'rookie':
             default:
                 add('B501', 30, '大倉庫');
-                add('B107', 28, '武器庫');
+                add('B204', 28, '軍械庫');
                 add('101', 26, '水塔');
-                add('B505', 25, '糧倉');
-                add('B206', 22, '金庫');
+                add('B505', 25, '餐廳');
+                add('B403', 22, '銀行');
                 add('B301', 20, '藥房');
-                add('B601', 18, '酒窖');
+                add('B304', 18, '酒窖');
                 add('B101', 15, '控制室');
                 break;
         }
@@ -317,6 +314,7 @@
                 if (!worst) continue;
                 E.removeItem(player, worst.itemId, 1);
                 state.discardPile.push({ itemId: worst.itemId, quantity: 1 });
+                state.roundDiscards.push({ itemId: worst.itemId, quantity: 1 });
                 used -= 1;
             }
             keep.push(o.index);
@@ -334,6 +332,7 @@
         if (used < cap) return;                 /* 還有空間就留著 */
         E.removeItem(player, 'junk', 1);
         state.discardPile.push({ itemId: 'junk', quantity: 1 });
+        state.roundDiscards.push({ itemId: 'junk', quantity: 1 });
     }
 
     /* ── 毒氣投票 ────────────────────────────────────────────────── */
@@ -397,11 +396,13 @@
         return best && best.score > 0 ? best.roomId : null;
     }
 
-    /* ── 道具使用 ────────────────────────────────────────────────── */
+    /* ── 道具使用（判定後道具階段的計畫）────────────────────────── */
     function decideItemUses(state, player) {
         const uses = [];
+        if (player.isShadow || player.phantom || player.hypnotized) return uses;
         const crowd = crowdOf(state, player.roomId);
         const danger = crowd > 0 || isGassed(state, player.roomId);
+        const sup = supplyState(player);
 
         if (E.hasItem(player, 'adrenaline') && (player.hp <= 4 || (danger && player.hp <= 6))) {
             uses.push({ itemId: 'adrenaline' });
@@ -409,7 +410,24 @@
         if (E.hasItem(player, 'pill') && player.hp <= player.maxHp - 3) {
             uses.push({ itemId: 'pill' });
         }
-        if (E.hasItem(player, 'wine') || E.hasItem(player, 'fine_wine')) {
+        /* 金條：成對換生命（血量不滿才換） */
+        const goldPairs = Math.floor(E.itemCount(player, 'gold_bar') / 2);
+        if (goldPairs > 0 && player.hp <= player.maxHp - 2) {
+            for (let i = 0; i < goldPairs; i++) uses.push({ itemId: 'gold_bar' });
+        }
+        /* 生存補給：缺水或缺糧時拆開補齊 */
+        if (E.hasItem(player, 'survival_kit') && (sup.needWater || sup.needFood)) {
+            uses.push({ itemId: 'survival_kit' });
+        }
+        /* 回收裝置：本輪有人丟棄道具才用 */
+        if (E.hasItem(player, 'recycler') && (state.roundDiscards || []).length) {
+            uses.push({ itemId: 'recycler' });
+        }
+        /* 調酒師：把酒調成美酒 */
+        if (player.career === 'bartender' && E.hasItem(player, 'wine')) {
+            uses.push({ itemId: 'wine', brew: true });
+        }
+        if (player.career !== 'monk' && (E.hasItem(player, 'wine') || E.hasItem(player, 'fine_wine'))) {
             const drinker = player.policy === 'drunkard';
             if (drinker || (player.hp <= 3 && !E.hasItem(player, 'pill'))) {
                 const which = E.hasItem(player, 'fine_wine') ? 'fine_wine' : 'wine';
@@ -417,6 +435,84 @@
             }
         }
         return uses;
+    }
+
+    /* ── 職業技能決策（第四段）────────────────────────────────────── */
+    function decidePhantom(state, player) {
+        if (!player.career || player.isShadow) return null;
+        const career = D.CAREER_MAP.get(player.career);
+        if (!career) return null;
+        for (const def of career.skills) {
+            if (def.kind !== 'phantom') continue;
+            if (def.limit != null && E.skillUsedCount(player, def.name) >= def.limit) continue;
+            if (player.career === 'shadow_envoy' && state.round >= D.TOTAL_ROUNDS) continue;
+            if (player.hp <= 5 || isGassed(state, player.roomId)) {
+                E.consumeSkill(player, def);
+                player.skillUsedThisRound = true;
+                return { skill: def.name };
+            }
+        }
+        return null;
+    }
+
+    function decideSkillUse(state, player) {
+        if (!player.career || player.isShadow) return null;
+        const career = D.CAREER_MAP.get(player.career);
+        if (!career) return null;
+        const roommates = state.players.filter((p) => p.id !== player.id && p.roomId === player.roomId && !p.isShadow && !p.phantom);
+        for (const def of career.skills) {
+            if (def.kind === 'passive' || def.kind === 'phantom') continue;
+            if (def.limit != null && E.skillUsedCount(player, def.name) >= def.limit) continue;
+            if (def.kind === 'roomBuff') {
+                const cands = state.players.filter((p) => p.roomId === player.roomId && !p.isShadow && !p.phantom && p.hp < p.maxHp);
+                if (!cands.length) continue;
+                cands.sort((a, b) => a.hp - b.hp);
+                return { skill: def.name, targetId: cands[0].id };
+            }
+            if (def.kind === 'roomHarm') {
+                if (!roommates.length) continue;
+                const t = roommates[Math.floor(state.rng() * roommates.length)];
+                return { skill: def.name, targetId: t.id };
+            }
+            if (def.kind === 'deadBuff') {
+                const dead = state.players.filter((p) => p.isShadow);
+                if (!dead.length) continue;
+                return { skill: def.name, targetId: dead[0].id };
+            }
+            if (def.kind === 'steal') {
+                const cands = roommates.filter((p) => E.totalItems(p) > 0);
+                if (!cands.length) continue;
+                cands.sort((a, b) => E.totalItems(b) - E.totalItems(a));
+                return { skill: def.name, targetId: cands[0].id };
+            }
+            if (def.kind === 'dog') {
+                for (const r of D.ROOMS) {
+                    const rs = state.rooms[r.id];
+                    if (!rs || !rs.pool.some((x) => x.quantity > 0)) continue;
+                    if (E.bfsDistance(state, player, player.roomId, r.id, 5) <= 5) return { skill: def.name, roomId: r.id };
+                }
+                continue;
+            }
+            if (def.kind === 'block' || def.kind === 'copy') {
+                if (player.hp <= 2) continue;
+                const others = state.players.filter((p) => p.id !== player.id && !p.isShadow && p.career);
+                if (!others.length) continue;
+                const t = others[Math.floor(state.rng() * others.length)];
+                return { skill: def.name, targetId: t.id };
+            }
+            if (def.kind === 'hypnotize') {
+                const sup = supplyState(player);
+                if ((!sup.needWater && !sup.needFood) || player.hypnotizedEver) continue;
+                const targets = sup.needWater ? roomsWith(state, 'water') : roomsWith(state, 'food');
+                for (const rid of targets) {
+                    if (E.bfsDistance(state, player, player.roomId, rid, 5) <= 5) {
+                        return { skill: def.name, targetId: player.id, roomId: rid };
+                    }
+                }
+                continue;
+            }
+        }
+        return null;
     }
 
     /* ── 交易 ────────────────────────────────────────────────────── */
@@ -535,12 +631,19 @@
             path: [player.roomId],
             gasVote: null,
             gasVoteWeight: 1,
-            controlChoice: null,
             rocketTarget: null,
             itemUses: [],
             trade: null,
-            geneRealloc: null,
+            skillUse: null,
+            surgeryTarget: null,
         };
+
+        /* 0. 偽影技能：移動前宣告（影響本輪步數與受傷規則） */
+        const pre = decidePhantom(state, player);
+        if (pre) {
+            player.phantom = true;
+            action.skillUse = pre;
+        }
 
         /* 1. 選目標並移動（走不到也往那邊靠） */
         const chosen = chooseTarget(state, player);
@@ -552,40 +655,29 @@
             }
         }
 
-        /* 2. 抽取並保留 */
-        const draw = E.performDraw(state, player, player.roomId);
-        if (draw) {
-            const keep = decideKeep(state, player, draw.options);
-            E.applyKeep(state, player, keep);
-        }
+        /* 2. 房間進入效果（範本制：進入時觸發） */
+        E.applyRoomEntry(state, player);
 
-        /* 3. 金條換物資（不佔抽取次數） */
-        if (E.hasItem(player, 'gold_bar')) {
-            const used = useGoldBar(state, player);
-            if (used) action.goldUsed = used;
-        }
-
-        /* 4. 特殊房間 */
-        const room = D.ROOM_MAP.get(player.roomId);
-        if (room) {
-            if (room.special === 'control_room') action.controlChoice = decideControlRoom(state, player);
-            else if (room.special === 'console_room') action.geneRealloc = decideGeneRealloc(state, player);
-            else if (room.special === 'gene_bank') {
-                player.genes.might += 1; player.genes.weight += 1; player.genes.speed += 1;
+        /* 3. 手術目標：同房生命最低者（含自己） */
+        if (player.canSurgery) {
+            const cands = state.players.filter((p) => p.roomId === player.roomId && !p.isShadow && !p.phantom);
+            if (cands.length) {
+                cands.sort((a, b) => a.hp - b.hp);
+                action.surgeryTarget = cands[0].id;
             }
         }
 
-        /* 5. 毒氣投票 */
+        /* 4. 毒氣投票 */
         const vote = decideGasVote(state, player);
-        if (vote) {
-            action.gasVote = vote;
-            action.gasVoteWeight = action.controlChoice && action.controlChoice.mode === 'gas10' ? 10 : 1;
-        }
+        if (vote) action.gasVote = vote;
 
-        /* 6. 火箭筒 */
+        /* 5. 火箭筒 */
         action.rocketTarget = decideRocket(state, player);
 
-        /* 7. 道具 */
+        /* 6. 職業技能（偽影已宣告者不再選） */
+        if (!action.skillUse) action.skillUse = decideSkillUse(state, player);
+
+        /* 7. 道具計畫（判定後道具階段使用） */
         action.itemUses = decideItemUses(state, player);
 
         /* 8. 交易提議 */
@@ -602,6 +694,7 @@
         playTurn, bfsPath, chooseTarget, decideKeep, decideGasVote, decideRocket,
         decideItemUses, decideTrade, wantsTrade, decideControlRoom, decideGeneRealloc,
         useGoldBar, policyTargets, scoreTarget, isGassed, crowdOf, dangerOf,
+        decideSkillUse, decidePhantom,
         roomsWith, supplyState, wantsItem, dynamicOrder, discardJunk,
     };
 })(typeof window !== 'undefined' ? window : globalThis);
