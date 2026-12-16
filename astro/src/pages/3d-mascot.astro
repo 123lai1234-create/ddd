@@ -1130,14 +1130,14 @@ const STAT_PIG_SIZE = '0.3 MB';
         border-radius: 18px;
         box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
         transition: opacity 0.18s ease;
-        /* 站主裁決：靜態風格圖也要會動——呼吸＋輕晃的待機動畫（2026-12-16） */
+        /* 站主裁決：靜態風格圖也要會動——呼吸＋輕晃的待機動畫（2026-12-16；首版幅度約 1% 實測肉眼幾乎看不出，同日晚加大） */
         transform-origin: 50% 92%;
-        animation: chibiBreathe 4.6s ease-in-out infinite;
+        animation: chibiBreathe 3.8s ease-in-out infinite;
     }
 
     @keyframes chibiBreathe {
-        0%, 100% { transform: scale(1) rotate(-0.35deg) translateY(0); }
-        50% { transform: scale(1.018) rotate(0.35deg) translateY(-5px); }
+        0%, 100% { transform: scale(1) rotate(-0.9deg) translateY(0); }
+        50% { transform: scale(1.04) rotate(0.9deg) translateY(-10px); }
     }
 
     .chibi-style-switcher {
