@@ -186,6 +186,14 @@ YOUTUBE_REMOVALS = [
     ),
 ]
 
+# 6. Mirror features script (2026-12-16). Upstream split the game into js/*.js;
+# all mirror-only features (daily quests, mirror chapter 16, old king card,
+# save migration, 3D viewer, design sheets) now live in js/mirror.js, which
+# must load after every upstream script but before js/boot.js (boot calls
+# loadSave -> migrate, and mirror.js wraps migrate). Inserted idempotently.
+MIRROR_SCRIPT = '<script src="js/mirror.js?v=20261216m1"></script>\n'
+BOOT_TAG = '<script src="js/boot.js?v='
+
 # ---- 4. 3D viewer (2026-11-10) ----
 # GLB 模型走 jsDelivr CDN（2026-11-11）：新版 51 隻臉貼圖 GLB 合計約 26 MB，
 # 放進部署會讓整包衝破 Vercel Hobby 100 MB 上限，所以模型本體放在公開 repo
@@ -265,6 +273,13 @@ def main():
     if BASE_TAG not in src and BASE_ANCHOR in src:
         src = src.replace(BASE_ANCHOR, BASE_ANCHOR + BASE_TAG, 1)
         before_base = 1
+
+    # 6. mirror.js script tag (before boot.js)
+    mirror_fired = 0
+    if 'js/mirror.js' not in src and BOOT_TAG in src:
+        i = src.index(BOOT_TAG)
+        src = src[:i] + MIRROR_SCRIPT + src[i:]
+        mirror_fired = 1
 
     before_audio = len(OGG_SRC.findall(src))
     src = OGG_SRC.sub(r'\1\2.mp3\3', src)
@@ -351,6 +366,7 @@ def main():
     ))
 
     print('base tag inserted      : %d' % before_base)
+    print('mirror script inserted : %d' % mirror_fired)
     print('audio src  .ogg -> .mp3 : %d' % before_audio)
     print('img loading hints added : %d' % before_img)
     print('youtube edits applied   : %d (%d rule(s) fired)' % (youtube_hits, fired))
