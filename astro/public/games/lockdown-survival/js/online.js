@@ -604,7 +604,7 @@
                     html += `<div>🎲 ${esc(nameOf(lf.key))} → ${chip(lf.career)}</div>`;
                 }
             }
-            html += `<p class="ls-hint">抽牌由房間種子決定性產生，同房重開結果一致。</p>`;
+
             body.innerHTML = html;
         },
 
