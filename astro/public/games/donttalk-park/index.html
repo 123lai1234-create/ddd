@@ -406,6 +406,39 @@ const loadingEl = document.getElementById('loading');
 loadingEl.style.opacity = '0';
 setTimeout(() => loadingEl.remove(), 600);
 
+// ---------- TreeGen Studio procedural trees (MIT, github.com/SamG-Coder/ProcThreeTree) ----------
+// spots: [x, z, targetHeight] — placed along roads, lawns and the park rim,
+// kept clear of the plaza, roads, rides, stalls and characters.
+const TREEGEN = [
+  { file:'tree-oak.glb',       spots:[[-58,18,5.6],[58,-38,6.2],[-30,62,5.1],[24,62,6.0],[-64,-52,6.4]] },
+  { file:'tree-cherry.glb',    spots:[[-9.5,30,4.6],[9.5,24,4.1],[-38,8,4.4],[48,48,3.8]] },
+  { file:'tree-pine.glb',      spots:[[-52,-62,6.7],[52,-58,7.0],[-58,-30,6.0],[14,-78,7.5]] },
+  { file:'tree-maple.glb',     spots:[[-24,-2,4.8],[38,-6,4.5],[-40,-52,5.0]] },
+  { file:'bush-azalea.glb',    spots:[[-7.5,47,1.4],[7.5,47,1.4],[-23,20,1.45],[24,-38,1.35]] },
+  { file:'bush-hydrangea.glb', spots:[[28,36,1.5],[-28,38,1.6],[8,-24,1.5],[-36,-44,1.7]] },
+];
+for(const spec of TREEGEN){
+  try {
+    const gltf = await loader.loadAsync("/games/donttalk-park/assets/" + spec.file);
+    const base = gltf.scene;
+    base.traverse(o => { if(o.isMesh){ o.castShadow = (o.name === 'bark'); o.receiveShadow = true; } });
+    base.updateWorldMatrix(true, true);
+    const bb = new THREE.Box3().setFromObject(base);
+    const size = new THREE.Vector3(); bb.getSize(size);
+    spec.spots.forEach(([x, z, h], i) => {
+      const s = h / size.y;
+      const inst = base.clone(true);
+      inst.scale.setScalar(s);
+      inst.position.set(-(bb.min.x + bb.max.x)/2 * s, -bb.min.y * s, -(bb.min.z + bb.max.z)/2 * s);
+      const wrap = new THREE.Group();
+      wrap.add(inst);
+      wrap.position.set(x, 0, z);
+      wrap.rotation.y = (i * 2.39 + spec.file.length * 0.7) % (Math.PI * 2);
+      scene.add(wrap);
+    });
+  } catch(e){ window.__errors.push(spec.file + ': ' + e.message); }
+}
+
 // ---------- camera views & tour ----------
 const VIEWS = {
   entrance: { pos:[0, 5.5, 66],    tgt:[0, 4, 26] },
