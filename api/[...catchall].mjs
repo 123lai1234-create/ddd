@@ -435,6 +435,33 @@ async function flyProxyHandler(request, pathArg) {
   }
 }
 
+// 2026-12-16 v29: Render catchall（donttalk-catchall.onrender.com）回應沒有
+// Access-Control-Allow-Origin，pages.dev 瀏覽器直打 /api/news/* 一律被 CORS
+// 擋下（stock-app 新聞情緒面板與個股新聞永遠「載入失敗」，curl 卻正常）。
+// 比照 flyProxy 模式由 Vercel 轉發 news/market 與 news/<code> 兩條只讀路徑；
+// 前端 index.html 的 vercelRoutes 已同步把 news/* 改打 Vercel。
+const RENDER_PROXY_ALLOW = /^news\/(?:market|[a-z0-9]+)$/i;
+async function renderProxyHandler(request, pathArg) {
+  const path = pathArg || '';
+  if (!RENDER_PROXY_ALLOW.test(path)) return json({ ok: false, error: 'not found', path }, { status: 404 });
+  try {
+    const res = await fetch(`https://donttalk-catchall.onrender.com/api/${path}`, {
+      signal: AbortSignal.timeout(25000),
+      headers: { Accept: 'application/json', 'User-Agent': 'donttalk-proxy/1.0' },
+    });
+    const text = await res.text();
+    return new Response(text, {
+      status: res.status,
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=60',
+      },
+    });
+  } catch {
+    return json({ ok: false, error: 'upstream unavailable' }, { status: 502 });
+  }
+}
+
 // 2026-12-10：自選股最新價批次查詢（stock-app 左側清單用）。
 // 以前只有點開的股票才填價，其餘永遠「-」；改由這支一次回全部最新收盤價。
 // ?codes=2330,2454,...（最多 200 檔），回 { ok, quotes: {code: {close, prev, date}} }。
@@ -10740,6 +10767,7 @@ const TABLE = [
   ["GET",  /^\/(sequences\/summary|knowledge\/summary|inquiries\/stats)\/?$/, flyProxyHandler],
   ["GET",  /^\/(market\/summary|market\/instruments)\/?$/, flyProxyHandler],
   ["GET",  /^\/(sequences|sequences\/search|sequencing-runs|sequencing-runs\/summary|knowledge|rag\/documents)\/?$/, flyProxyHandler],
+  ["GET",  /^\/(news\/market|news\/[a-z0-9]+)\/?$/, renderProxyHandler],
   ["GET",  /^\/watchlist_quotes\/?$/,         watchlistQuotes],
   ["GET",  /^\/market-bars\/?$/,              marketBars],
   ["GET",  /^\/market\/bars\/?$/,              marketBars],
