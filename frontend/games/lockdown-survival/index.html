@@ -307,59 +307,77 @@
     </div>
   </section>
 
-  <!-- ── 線上對局 ─────────────────────────────────────────────── -->
+  <!-- ── 線上對局（第三段：照 LBR 範本主畫面） ─────────────────── -->
   <section class="ls-screen hidden" id="screen-online">
-    <header class="ls-top">
-      <div class="ls-top-left">
-        <span class="ls-badge" id="online-round-badge">第 1 / 6 回合</span>
-        <span class="ls-badge phase" id="online-phase-badge">行動階段</span>
-        <span class="ls-badge" id="online-cheat-badge"></span>
-      </div>
-      <div class="ls-top-mid">
-        <div class="ls-hp">
-          <span class="ls-hp-label">HP</span>
-          <div class="ls-hp-bar"><i id="online-hp-fill"></i></div>
-          <span class="ls-hp-num" id="online-hp-num">10</span>
-        </div>
-      </div>
-      <div class="ls-top-right">
-        <button class="ls-icon-btn" id="btn-online-quit" title="離開">✕</button>
-      </div>
+    <header class="lbr-top">
+      <span class="lbr-room" id="online-room-badge">房號 ----・第 1 輪</span>
+      <span class="ls-badge" id="online-cheat-badge"></span>
+      <span class="lbr-top-right">
+        <button class="ls-btn sm ghost" id="btn-online-quit">🏠 回到封面</button>
+      </span>
     </header>
 
-    <main class="ls-main">
-      <section class="ls-map-panel">
-        <div class="ls-map-head">
-          <div class="ls-floor-legend" id="online-floor-legend"></div>
-          <div class="ls-gas-legend"><span class="ls-fl gassed">毒氣中</span><span class="ls-fl hot">上回合最高票</span></div>
-        </div>
-        <div class="ls-map-scroll">
-          <svg id="online-map" viewBox="0 0 1245 712" role="img" aria-label="設施地圖"></svg>
-        </div>
-        <div class="ls-map-foot" id="online-map-foot"></div>
-      </section>
+    <div class="lbr-status" id="online-status">
+      <span class="lbr-chip">👤 玩家 <b id="online-status-name">—</b></span>
+      <span class="lbr-chip">🕹️ 階段 <b id="online-status-phase">—</b></span>
+      <span class="lbr-chip">⏱ <b id="online-timer">—</b></span>
+      <span class="lbr-chip">❤️ 生命 <b id="online-hp-num">10</b><small>每輪結算後公布</small></span>
+      <span class="lbr-chip">⚔️ 武力 <b id="online-status-might">0</b></span>
+      <span class="lbr-chip">👟 速度 <b id="online-status-speed">0</b></span>
+      <span class="lbr-chip">🎒 負重 <b id="online-status-weight">0/0</b></span>
+    </div>
 
-      <aside class="ls-side">
-        <div class="ls-players" id="online-players"></div>
+    <main class="lbr-main">
+      <div class="lbr-left">
+        <section class="ls-map-panel">
+          <div class="ls-map-head">
+            <span class="lbr-map-title">行動地圖</span>
+            <span class="lbr-map-status" id="online-map-status"></span>
+            <div class="ls-floor-legend" id="online-floor-legend"></div>
+            <div class="ls-gas-legend"><span class="ls-fl gassed">毒氣中</span><span class="ls-fl hot">上回合最高票</span></div>
+          </div>
+          <div class="ls-map-scroll">
+            <svg id="online-map" viewBox="0 0 1245 712" role="img" aria-label="設施地圖"></svg>
+          </div>
+          <div class="ls-map-foot" id="online-map-foot"></div>
+        </section>
+
+        <section class="ls-announce">
+          <div class="ls-announce-head">📢 宣讀<span class="ls-announce-note">最新在最上面，往下捲可回看先前的宣讀</span></div>
+          <div class="ls-broadcast" id="online-broadcast"></div>
+        </section>
+
+        <section class="ls-round-wrap" id="online-round-wrap">
+          <div class="ls-round-head">
+            <span class="ls-round-title">📊 生命與事件列表</span>
+            <span class="ls-round-note" id="online-round-note">落地戰後開始累積</span>
+            <button class="ls-icon-btn" id="btn-online-round-toggle" title="收合／展開總表">▾</button>
+          </div>
+          <div class="ls-round-scroll" id="online-round-scroll">
+            <p class="ls-hint" style="margin:6px 2px">落地戰後，這裡會逐輪列出全員生命與事件。</p>
+          </div>
+        </section>
+      </div>
+
+      <aside class="lbr-right">
+        <nav class="lbr-tabs" id="online-tabs">
+          <button data-tab="action" class="on">🗺️ 行動</button>
+          <button data-tab="skill">🎭 技能</button>
+          <button data-tab="players">👥 全員</button>
+          <button data-tab="bag">🎒 背包</button>
+          <button data-tab="help">📖 解說</button>
+        </nav>
         <div class="ls-action" id="online-action"></div>
+        <div class="ls-action hidden" id="online-skill"></div>
+        <div class="ls-players hidden" id="online-players"></div>
+        <div class="ls-action hidden" id="online-bag"></div>
+        <div class="ls-action hidden" id="online-help"></div>
       </aside>
     </main>
 
-    <section class="ls-round-wrap" id="online-round-wrap">
-      <div class="ls-round-head">
-        <span class="ls-round-title">📊 生命與事件總表</span>
-        <span class="ls-round-note" id="online-round-note">尚無結算紀錄，第一回合結算後更新</span>
-        <button class="ls-icon-btn" id="btn-online-round-toggle" title="收合／展開總表">▾</button>
-      </div>
-      <div class="ls-round-scroll" id="online-round-scroll">
-        <p class="ls-hint" style="margin:6px 2px">第一回合結算後，這裡會列出每位玩家的房間、生命、狀態與本回合關鍵事件。</p>
-      </div>
-    </section>
-
-    <section class="ls-announce">
-      <div class="ls-announce-head">📢 宣讀<span class="ls-announce-note">最新在最上面，往下捲可回看先前的宣讀</span></div>
-      <div class="ls-broadcast" id="online-broadcast"></div>
-    </section>
+    <div class="lbr-overlay hidden" id="online-overlay">
+      <div class="lbr-overlay-box" id="online-overlay-body"></div>
+    </div>
   </section>
 
   <!-- ── 規則說明 modal ─────────────────────────────────────── -->
