@@ -69,6 +69,19 @@
     border-radius:10px;font-size:14px;cursor:pointer;font-family:inherit}
   button.btn:hover{border-color:var(--acc)}
   button.btn.pri{background:var(--acc);color:#0b0d11;border-color:var(--acc);font-weight:600}
+
+  .sec{margin-top:48px;border-top:1px solid var(--line);padding-top:22px}
+  .sec h2{margin:0 0 6px;font-size:21px}
+  .sec .sdesc{color:var(--dim);font-size:13.5px;line-height:1.7;margin:0 0 18px}
+  .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+  .pcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .pcard video{width:100%;aspect-ratio:470/560;object-fit:cover;display:block;background:#0b0d11}
+  .pcard .meta{padding:9px 11px 12px}
+  .pcard .nm{font-size:14px;font-weight:600;margin-bottom:3px}
+  .pcard .tag{font-size:12px;color:var(--dim)}
+  .boywrap{position:relative;width:100%;max-width:760px;aspect-ratio:4/3;background:#0b0d11;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .boywrap model-viewer{width:100%;height:100%}
+  @media (max-width:640px){ .pgrid{gap:12px} .boywrap{aspect-ratio:4/5} }
   .note{color:var(--dim);font-size:13px;line-height:1.75;margin-top:26px;border-top:1px solid var(--line);padding-top:16px}
   .note b{color:var(--fg)}
   .hide{display:none}
@@ -601,11 +614,11 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>監獄逃脫 51 角色＋睡衣四隻＋胖胖星人 · 3D 檢視鑑摩</h1>
+    <h1>監獄逃脫 51 角色＋睡衣四隻＋胖胖星人＋2D 人偶＋Q版小男孩 · 3D 檢視鑑摩</h1>
     <p class="sub">
       《禁閉逃殺：文字獄》全部 51 隻角色的<b>三視圖設計稿</b>與<b>可旋轉 3D 模型</b>對照瀏覽，
       另加 Nuralif Taher〈Dance nobody pajama version〉的<b>睡衣四隻</b>（粉紅豬、灰條紋貓、棕熊、綠青蛙），另有<b>胖胖星人</b>（《迷失的聖瑪莉亞號》劇本殺廣告角色）。<br>
-      設計稿為「左側角色主視覺 + 右側正面／側面／背面」版面；點卡片可切換檢視。
+      設計稿為「左側角色主視覺 + 右側正面／側面／背面」版面；點卡片可切換檢視。<br>頁面下方另有<b>2D 紙娃娃人偶</b>（設計稿切件＋2D 骨架跳舞版，共 38 隻）與<b>Q 版小男孩</b>（桌機本地 Hunyuan3D 生成的形狀版模型）。
     </p>
   </header>
 
@@ -692,6 +705,57 @@
     <br>遊戲頁：<a href="/games/confinement-escape">禁閉逃殺：文字獄</a>　·　3D 模型來源：
     <a href="https://github.com/123lai1234-create/ddd-models">123lai1234-create/ddd-models</a>
   </div>
+
+  <section class="sec" aria-label="2D 人偶">
+    <h2>2D 紙娃娃人偶（38 隻）</h2>
+    <p class="sdesc">把三視圖設計稿切成頭、身、手、腳等零件，綁上 2D 骨架，再套用舞蹈動作的 2D 版角色。捲到哪隻、哪隻就跳給你看。</p>
+    <div class="pgrid">
+      <div class="pcard"><video muted loop playsinline preload="none" poster="/3d-gallery/puppets/ashen.jpg" data-src="/3d-gallery/puppets/ashen.webm"></video><div class="meta"><div class="nm">阿燼</div><div class="tag">⚔ 戰士・SSR</div></div></div>
+      <div class="pcard"><video muted loop playsinline preload="none" poster="/3d-gallery/puppets/assassin.jpg" data-src="/3d-gallery/puppets/assassin.webm"></video><div class="meta"><div class="nm">刺客</div><div class="tag">🗡 刺客・SR</div></div></div>
+      <div class="pcard"><video muted loop playsinline preload="none" poster="/3d-gallery/puppets/bartender.jpg" data-src="/3d-gallery/puppets/bartender.webm"></video><div class="meta"><div class="nm">飲品師</div><div class="tag">✚ 輔助・R</div></div></div>
+      <div class="pcard"><video muted loop playsinline preload="none" poster="/3d-gallery/puppets/berserker.jpg" data-src="/3d-gallery/puppets/berserker.webm"></video><div class="meta"><div class="nm">狂戰士</div><div class="tag">⚔ 戰士・SSR</div></div></div>
+      <div class="pcard"><video muted loop playsinline preload="none" poster="/3d-gallery/puppets/bodyguard.jpg" data-src="/3d-gallery/puppets/bodyguard.webm"></video><div class="meta"><div class="nm">保鑣</div><div class="tag">🛡 坦克・SR</div></div></div>
+      <div class="pcard"><video muted loop playsinline preload="none" poster="/3d-gallery/puppets/bomb.jpg" data-src="/3d-gallery/puppets/bomb.webm"></video><div class="meta"><div class="nm">橡膠人</div><div class="tag">🛡 坦克・SR</div></div></div>
+      <div class="pcard"><video muted loop playsinline preload="none" poster="/3d-gallery/puppets/boss.jpg" data-src="/3d-gallery/puppets/boss.webm"></video><div class="meta"><div class="nm">黑社會老大</div><div class="tag">✚ 輔助・SSR</div></div></div>
+      <div class="pcard"><video muted loop playsinline preload="none" poster="/3d-gallery/puppets/butcher.jpg" data-src="/3d-gallery/puppets/butcher.webm"></video><div class="meta"><div class="nm">屠夫</div><div class="tag">⚔ 戰士・SSR</div></div></div>
+      <div class="pcard"><video muted loop playsinline preload="none" poster="/3d-gallery/puppets/chef.jpg" data-src="/3d-gallery/puppets/chef.webm"></video><div class="meta"><div class="nm">廚師</div><div class="tag">✚ 輔助・R</div></div></div>
+      <div class="pcard"><video muted loop playsinline preload="none" poster="/3d-gallery/puppets/chemist.jpg" data-src="/3d-gallery/puppets/chemist.webm"></video><div class="meta"><div class="nm">化學家</div><div class="tag">🔮 術士・SR</div></div></div>
+      <div class="pcard"><video muted loop playsinline preload="none" poster="/3d-gallery/puppets/climber.jpg" data-src="/3d-gallery/puppets/climber.webm"></video><div class="meta"><div class="nm">攀岩者</div><div class="tag">🗡 刺客・R</div></div></div>
+      <div class="pcard"><video muted loop playsinline preload="none" poster="/3d-gallery/puppets/courier.jpg" data-src="/3d-gallery/puppets/courier.webm"></video><div class="meta"><div class="nm">郵差</div><div class="tag">✚ 輔助・R</div></div></div>
+      <div class="pcard"><video muted loop playsinline preload="none" poster="/3d-gallery/puppets/exorcist.jpg" data-src="/3d-gallery/puppets/exorcist.webm"></video><div class="meta"><div class="nm">還魂師</div><div class="tag">✚ 輔助・SSR</div></div></div>
+      <div class="pcard"><video muted loop playsinline preload="none" poster="/3d-gallery/puppets/fatty.jpg" data-src="/3d-gallery/puppets/fatty.webm"></video><div class="meta"><div class="nm">肥宅</div><div class="tag">🛡 坦克・SR</div></div></div>
+      <div class="pcard"><video muted loop playsinline preload="none" poster="/3d-gallery/puppets/fatty2.jpg" data-src="/3d-gallery/puppets/fatty2.webm"></video><div class="meta"><div class="nm">肥宅</div><div class="tag">🛡 坦克・SSR</div></div></div>
+      <div class="pcard"><video muted loop playsinline preload="none" poster="/3d-gallery/puppets/geneFreak.jpg" data-src="/3d-gallery/puppets/geneFreak.webm"></video><div class="meta"><div class="nm">基因怪人</div><div class="tag">⚔ 戰士・SR</div></div></div>
+      <div class="pcard"><video muted loop playsinline preload="none" poster="/3d-gallery/puppets/gourmet.jpg" data-src="/3d-gallery/puppets/gourmet.webm"></video><div class="meta"><div class="nm">老饕</div><div class="tag">🛡 坦克・R</div></div></div>
+      <div class="pcard"><video muted loop playsinline preload="none" poster="/3d-gallery/puppets/hacker.jpg" data-src="/3d-gallery/puppets/hacker.webm"></video><div class="meta"><div class="nm">黑客</div><div class="tag">🔮 術士・R</div></div></div>
+      <div class="pcard"><video muted loop playsinline preload="none" poster="/3d-gallery/puppets/hunter.jpg" data-src="/3d-gallery/puppets/hunter.webm"></video><div class="meta"><div class="nm">獵人</div><div class="tag">🎯 射手・SR</div></div></div>
+      <div class="pcard"><video muted loop playsinline preload="none" poster="/3d-gallery/puppets/janitor.jpg" data-src="/3d-gallery/puppets/janitor.webm"></video><div class="meta"><div class="nm">清潔工</div><div class="tag">✚ 輔助・R</div></div></div>
+      <div class="pcard"><video muted loop playsinline preload="none" poster="/3d-gallery/puppets/leader.jpg" data-src="/3d-gallery/puppets/leader.webm"></video><div class="meta"><div class="nm">團長</div><div class="tag">✚ 輔助・SR</div></div></div>
+      <div class="pcard"><video muted loop playsinline preload="none" poster="/3d-gallery/puppets/lucky.jpg" data-src="/3d-gallery/puppets/lucky.webm"></video><div class="meta"><div class="nm">幸運兒</div><div class="tag">🎯 射手・R</div></div></div>
+      <div class="pcard"><video muted loop playsinline preload="none" poster="/3d-gallery/puppets/medic.jpg" data-src="/3d-gallery/puppets/medic.webm"></video><div class="meta"><div class="nm">醫官</div><div class="tag">✚ 輔助・SR</div></div></div>
+      <div class="pcard"><video muted loop playsinline preload="none" poster="/3d-gallery/puppets/merc.jpg" data-src="/3d-gallery/puppets/merc.webm"></video><div class="meta"><div class="nm">雇傭兵</div><div class="tag">🎯 射手・SR</div></div></div>
+      <div class="pcard"><video muted loop playsinline preload="none" poster="/3d-gallery/puppets/miner.jpg" data-src="/3d-gallery/puppets/miner.webm"></video><div class="meta"><div class="nm">礦工</div><div class="tag">⚔ 戰士・R</div></div></div>
+      <div class="pcard"><video muted loop playsinline preload="none" poster="/3d-gallery/puppets/paramedic.jpg" data-src="/3d-gallery/puppets/paramedic.webm"></video><div class="meta"><div class="nm">急救員</div><div class="tag">✚ 輔助・SR</div></div></div>
+      <div class="pcard"><video muted loop playsinline preload="none" poster="/3d-gallery/puppets/runner.jpg" data-src="/3d-gallery/puppets/runner.webm"></video><div class="meta"><div class="nm">馬拉松跑者</div><div class="tag">🗡 刺客・R</div></div></div>
+      <div class="pcard"><video muted loop playsinline preload="none" poster="/3d-gallery/puppets/scavenger.jpg" data-src="/3d-gallery/puppets/scavenger.webm"></video><div class="meta"><div class="nm">拾荒者</div><div class="tag">🎯 射手・R</div></div></div>
+      <div class="pcard"><video muted loop playsinline preload="none" poster="/3d-gallery/puppets/sentinel.jpg" data-src="/3d-gallery/puppets/sentinel.webm"></video><div class="meta"><div class="nm">哨兵</div><div class="tag">🛡 坦克・R</div></div></div>
+      <div class="pcard"><video muted loop playsinline preload="none" poster="/3d-gallery/puppets/shade.jpg" data-src="/3d-gallery/puppets/shade.webm"></video><div class="meta"><div class="nm">暗影使者</div><div class="tag">🗡 刺客・SSR</div></div></div>
+      <div class="pcard"><video muted loop playsinline preload="none" poster="/3d-gallery/puppets/sniper.jpg" data-src="/3d-gallery/puppets/sniper.webm"></video><div class="meta"><div class="nm">狙擊手</div><div class="tag">🎯 射手・SR</div></div></div>
+      <div class="pcard"><video muted loop playsinline preload="none" poster="/3d-gallery/puppets/survivor.jpg" data-src="/3d-gallery/puppets/survivor.webm"></video><div class="meta"><div class="nm">求生教官</div><div class="tag">🛡 坦克・R</div></div></div>
+      <div class="pcard"><video muted loop playsinline preload="none" poster="/3d-gallery/puppets/tamer.jpg" data-src="/3d-gallery/puppets/tamer.webm"></video><div class="meta"><div class="nm">馴獸師</div><div class="tag">🔮 術士・SR</div></div></div>
+      <div class="pcard"><video muted loop playsinline preload="none" poster="/3d-gallery/puppets/trucker.jpg" data-src="/3d-gallery/puppets/trucker.webm"></video><div class="meta"><div class="nm">貨車司機</div><div class="tag">🛡 坦克・R</div></div></div>
+      <div class="pcard"><video muted loop playsinline preload="none" poster="/3d-gallery/puppets/tycoon.jpg" data-src="/3d-gallery/puppets/tycoon.webm"></video><div class="meta"><div class="nm">富豪</div><div class="tag">🔮 術士・R</div></div></div>
+      <div class="pcard"><video muted loop playsinline preload="none" poster="/3d-gallery/puppets/vampire.jpg" data-src="/3d-gallery/puppets/vampire.webm"></video><div class="meta"><div class="nm">吸血鬼</div><div class="tag">⚔ 戰士・SSR</div></div></div>
+      <div class="pcard"><video muted loop playsinline preload="none" poster="/3d-gallery/puppets/veteran.jpg" data-src="/3d-gallery/puppets/veteran.webm"></video><div class="meta"><div class="nm">鐵血老兵</div><div class="tag">⚔ 戰士・SR</div></div></div>
+      <div class="pcard"><video muted loop playsinline preload="none" poster="/3d-gallery/puppets/witch.jpg" data-src="/3d-gallery/puppets/witch.webm"></video><div class="meta"><div class="nm">女巫</div><div class="tag">🔮 術士・SR</div></div></div>
+    </div>
+  </section>
+
+  <section class="sec" aria-label="Q版小男孩">
+    <h2>Q 版小男孩（桌機本地生成）</h2>
+    <p class="sdesc">用桌機本地的 Hunyuan3D-mini 從單張參考圖生成的形狀版模型：托腮、盤腿、POLO 衫都成形了，目前是無貼圖的形狀版（臉部五官為淺浮雕）。可拖曳旋轉、滾輪縮放。</p>
+    <div class="boywrap"><model-viewer id="boy-mv" camera-controls auto-rotate shadow-intensity="1" camera-orbit="180deg 75deg 110%" alt="Q 版小男孩 3D 模型（本地生成形狀版）"></model-viewer></div>
+  </section>
 </div>
 
 <div id="modal" onclick="if(event.target===this)closeM()">
@@ -951,6 +1015,28 @@ render();
   const run = ()=>{ mvLoad().catch(()=>{}); };
   if(window.requestIdleCallback) window.requestIdleCallback(run, {timeout:3000});
   else setTimeout(run, 800);
+})();
+</script>
+
+<script>
+// 2D 人偶影片與小男孩模型：捲到附近才載入，離開視窗就暫停，省流量。
+(function(){
+  const io = new IntersectionObserver((es)=>{
+    for(const e of es){
+      const v = e.target;
+      if(v.tagName === 'VIDEO'){
+        if(e.isIntersecting){
+          if(!v.src && v.dataset.src){ v.src = v.dataset.src; }
+          v.play().catch(()=>{});
+        } else if(v.src){ v.pause(); }
+      } else if(v.id === 'boy-mv' && e.isIntersecting && !v.getAttribute('src')){
+        import('/games/confinement-escape/model-viewer.min.js').then(()=>{
+          v.setAttribute('src','/3d-gallery/boy-modly-local.glb');
+        }).catch(()=>{});
+      }
+    }
+  }, {rootMargin:'200px'});
+  document.querySelectorAll('.pcard video, #boy-mv').forEach(el=>io.observe(el));
 })();
 </script>
 </body>
