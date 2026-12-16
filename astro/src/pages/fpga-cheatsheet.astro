@@ -1,0 +1,151 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base
+  title="FPGA／Verilog 速查表 | 不說 Portfolio"
+  description="免費 FPGA 與數位邏輯設計速查：邏輯閘真值表、布林代數、Verilog 語法、FPGA 架構、時序約束檢查清單、常見錯誤與除錯金律，一頁查完。"
+  noPersonSchema={true}
+>
+  <div data-site-nav></div>
+  <main style="max-width:880px;margin:0 auto;padding:80px 24px 60px">
+    <h1 style="font-size:2rem;font-weight:700;margin-bottom:8px;color:var(--text)">FPGA／Verilog 速查表</h1>
+    <p style="line-height:1.8;color:var(--muted);font-size:.95rem;margin-bottom:8px">
+      免費速查頁：把數位邏輯、Verilog、FPGA 架構與時序約束最常查的東西整理成表。
+      內容為通用教材知識，自己撰寫整理，歡迎列印或收藏。互動波形實驗在
+      <a href="/firmware#verilog-lab" style="color:var(--cyan)">韌體頁的 Verilog 實驗室</a>。
+    </p>
+
+    <style>
+      .cs h2{font-size:1.25rem;color:var(--text);margin:36px 0 12px;border-left:4px solid var(--cyan);padding-left:10px}
+      .cs h3{font-size:1.02rem;color:var(--text);margin:20px 0 8px}
+      .cs p,.cs li{line-height:1.75;color:var(--muted);font-size:.93rem}
+      .cs table{border-collapse:collapse;width:100%;margin:10px 0 18px;font-size:.9rem}
+      .cs th,.cs td{border:1px solid var(--border,#2a2f45);padding:6px 10px;text-align:left;color:var(--muted)}
+      .cs th{color:var(--text);background:rgba(127,127,255,.08)}
+      .cs td.c,.cs th.c{text-align:center}
+      .cs code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.86em;color:var(--cyan)}
+      .cs pre{background:rgba(127,127,255,.07);border:1px solid var(--border,#2a2f45);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.65}
+      .cs pre code{color:var(--text)}
+      .cs ul{padding-left:20px}
+      .cs .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+      .cs .card{border:1px solid var(--border,#2a2f45);border-radius:10px;padding:14px 16px}
+      .cs .card h3{margin-top:0}
+      @media print{.cs h2{break-before:page}}
+    </style>
+
+    <div class="cs">
+
+      <h2>1. 邏輯閘真值表</h2>
+      <table>
+        <tr><th class="c">A</th><th class="c">B</th><th class="c">AND</th><th class="c">OR</th><th class="c">NAND</th><th class="c">NOR</th><th class="c">XOR</th><th class="c">XNOR</th></tr>
+        <tr><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">1</td><td class="c">1</td><td class="c">0</td><td class="c">1</td></tr>
+        <tr><td class="c">0</td><td class="c">1</td><td class="c">0</td><td class="c">1</td><td class="c">1</td><td class="c">0</td><td class="c">1</td><td class="c">0</td></tr>
+        <tr><td class="c">1</td><td class="c">0</td><td class="c">0</td><td class="c">1</td><td class="c">1</td><td class="c">0</td><td class="c">1</td><td class="c">0</td></tr>
+        <tr><td class="c">1</td><td class="c">1</td><td class="c">1</td><td class="c">1</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">1</td></tr>
+      </table>
+      <p>NOT：輸入反相（0→1、1→0）。記憶法：AND 全 1 才 1、OR 有 1 就 1、XOR 不同才 1；NAND／NOR 是 AND／OR 再反相。</p>
+
+      <h2>2. 布林代數與卡諾圖</h2>
+      <table>
+        <tr><th>定律</th><th>式子</th></tr>
+        <tr><td>同一律</td><td><code>A·1 = A</code>、<code>A+0 = A</code></td></tr>
+        <tr><td>零律</td><td><code>A·0 = 0</code>、<code>A+1 = 1</code></td></tr>
+        <tr><td>冪等律</td><td><code>A·A = A</code>、<code>A+A = A</code></td></tr>
+        <tr><td>互補律</td><td><code>A·Ā = 0</code>、<code>A+Ā = 1</code></td></tr>
+        <tr><td>吸收律</td><td><code>A + A·B = A</code>、<code>A·(A+B) = A</code></td></tr>
+        <tr><td>迪摩根</td><td><code>¬(A·B) = Ā+B̄</code>、<code>¬(A+B) = Ā·B̄</code></td></tr>
+      </table>
+      <p>卡諾圖化簡三步：① 把輸出為 1 的格子標出（格雷碼排序，相鄰只差一位元）；② 圈出最大的 2 的冪次方矩形（1／2／4／8 格，可重疊、可包邊）；③ 每圈寫成乘積項：圈內不變的變數留下、會變的消去，各圈相加即最簡 SOP。</p>
+
+      <h2>3. FPGA 內部元件</h2>
+      <div class="grid">
+        <div class="card"><h3>LUT（查找表）</h3><p>用小記憶體存真值表實作任意邏輯函數；n 輸入 LUT 可實作任意 n 輸入布林函數，是組合邏輯的基本單位。</p></div>
+        <div class="card"><h3>FF（正反器）</h3><p>D 型正反器在時脈邊緣存 1 位元，與 LUT 配對組成邏輯單元（LE／CLB），負責所有時序邏輯。</p></div>
+        <div class="card"><h3>BRAM（區塊 RAM）</h3><p>晶片內建的同步 SRAM 區塊，常用 18Kb／36Kb 一塊，做 FIFO、緩衝與查找表儲存。</p></div>
+        <div class="card"><h3>DSP 切片</h3><p>硬體乘加器（如 25×18 乘法＋累加），做濾波、FFT、AI 推論的乘加運算比用 LUT 快得多。</p></div>
+        <div class="card"><h3>PLL／MMCM</h3><p>時脈管理單元：倍頻、分頻、相位調整，把外部時脈變成設計需要的多組時脈。</p></div>
+        <div class="card"><h3>I/O Block</h3><p>支援多種電壓標準（LVCMOS、LVDS…），含可程式延遲與串並轉換（SERDES）。</p></div>
+      </div>
+      <p>設計流程：RTL 撰寫 → 功能模擬 → 合成（轉成 LUT／FF 網表）→ 佈局繞線（Place &amp; Route）→ 時序分析 → 產生 bitstream → 燒錄到板子 → ILA／SignalTap 板上除錯。</p>
+
+      <h2>4. Verilog 速查</h2>
+      <h3>模組骨架</h3>
+      <pre><code>module uart_tx #(
+    parameter CLKS_PER_BIT = 16
+)(
+    input  wire       clk,
+    input  wire       rst_n,
+    input  wire       start,
+    input  wire [7:0] data,
+    output reg        tx,
+    output wire       busy
+);
+    // 內部邏輯…
+endmodule</code></pre>
+      <h3>阻塞 vs 非阻塞賦值</h3>
+      <table>
+        <tr><th>寫法</th><th>用在哪</th><th>語意</th></tr>
+        <tr><td><code>=</code>（阻塞）</td><td>組合邏輯 <code>always @*</code></td><td>依序執行，算完立刻生效，像軟體變數</td></tr>
+        <tr><td><code>&lt;=</code>（非阻塞）</td><td>時序邏輯 <code>always @(posedge clk)</code></td><td>全部同時在時脈邊緣更新，描述正反器</td></tr>
+      </table>
+      <p>鐵則：同一個 always 區塊不要混用兩種賦值；同一個 reg 不要在兩個 always 區塊裡賦值（多驅動）。</p>
+      <h3>可綜合 vs 不可綜合</h3>
+      <table>
+        <tr><th>可綜合</th><th>只供模擬（testbench）</th></tr>
+        <tr><td><code>assign</code>、<code>always</code>、<code>case</code>、<code>if-else</code>、參數化 generate</td><td><code>initial</code>（除 FPGA 初始化值外）、<code>#delay</code>、<code>$display</code>、<code>fork-join</code>、<code>real</code></td></tr>
+      </table>
+      <h3>FSM 三段式要點</h3>
+      <ul>
+        <li>狀態暫存器：時序邏輯，<code>state &lt;= next_state</code>，非阻塞賦值。</li>
+        <li>次態邏輯：組合邏輯，先給預設值 <code>next_state = state</code>，避免 latch。</li>
+        <li>輸出邏輯：Moore 輸出只看狀態；Mealy 輸出還看輸入，反應快一拍但路徑較長。</li>
+        <li>組合邏輯的 <code>case</code>／<code>if</code> 沒寫滿分支 → 合成出 latch，幾乎都是 bug。</li>
+      </ul>
+
+      <h2>5. 時序與約束檢查清單</h2>
+      <table>
+        <tr><th>名詞</th><th>意思</th></tr>
+        <tr><td>Setup time</td><td>資料必須在時脈邊緣「之前」穩定多久，FF 才抓得到</td></tr>
+        <tr><td>Hold time</td><td>資料必須在時脈邊緣「之後」繼續保持多久</td></tr>
+        <tr><td>Slack</td><td>時序餘裕；負值＝違規（報告紅字），設計沒過時序等於沒做完</td></tr>
+        <tr><td>CDC</td><td>跨時脈域：單一位元用兩級同步器，多位元用握手或非同步 FIFO</td></tr>
+      </table>
+      <ul>
+        <li>每個輸入時脈都有 <code>create_clock</code>，衍生時脈有 <code>create_generated_clock</code>。</li>
+        <li>外部介面有設 <code>set_input_delay</code>／<code>set_output_delay</code>。</li>
+        <li>真的非同步的路徑才標 <code>set_false_path</code>，不要拿它來遮時序違規。</li>
+        <li>多週期路徑有 <code>set_multicycle_path</code>，且功能上真的用多拍。</li>
+        <li>非同步 reset 的釋放有同步化（assert 非同步、deassert 同步）。</li>
+        <li>時序報告看的是最差角落（slow corner）；hold 看 fast corner，兩邊都要過。</li>
+      </ul>
+
+      <h2>6. 常見錯誤速查</h2>
+      <table>
+        <tr><th>症狀</th><th>常見成因</th><th>怎麼修</th></tr>
+        <tr><td>合成出 latch 警告</td><td>組合邏輯 case／if 分支沒寫滿</td><td>進 case 前先給輸出預設值，或補 default</td></tr>
+        <tr><td>模擬對、板子錯</td><td>用了不可綜合寫法／沒下時序約束</td><td>分清 RTL 與 testbench；約束寫齊再看報告</td></tr>
+        <tr><td>波形出現 X</td><td>未初始化、reset 沒涵蓋、多驅動</td><td>查 reset 覆蓋範圍，一個 reg 只在一個 always 賦值</td></tr>
+        <tr><td>偶發錯誤、換板就好</td><td>CDC 未同步、亞穩態</td><td>兩級同步器／非同步 FIFO，別直接跨域取樣</td></tr>
+        <tr><td>計數器差一拍</td><td>阻塞／非阻塞混用、比較邊界寫錯</td><td>時序邏輯統一 <code>&lt;=</code>，用波形數邊緣驗算</td></tr>
+        <tr><td>UART 波形亂碼</td><td>baud 分頻算錯、取樣點不在位元中央</td><td>CLKS_PER_BIT 四捨五入，中央取樣再驗 stop bit</td></tr>
+      </table>
+
+      <h2>7. 設計與除錯 10 條金律</h2>
+      <ul>
+        <li>1. 先模擬、再上板；testbench 先寫好黃金輸出再寫 RTL。</li>
+        <li>2. 一個 always 區塊只負責一件事：時序歸時序、組合歸組合。</li>
+        <li>3. 時序邏輯用 <code>&lt;=</code>、組合邏輯用 <code>=</code>，不混用。</li>
+        <li>4. 組合邏輯一律先給預設值，杜絕 latch。</li>
+        <li>5. 約束先行：沒下完約束的時序報告沒有意義。</li>
+        <li>6. 跨時脈域預設「有問題」，逐條清點同步方式。</li>
+        <li>7. Reset 策略全設計一致，釋放要同步。</li>
+        <li>8. 位寬寫明確：常數帶位寬（如 <code>8'd255</code>），別靠自動擴展。</li>
+        <li>9. 板上除錯先用 ILA 看真實波形，不要靠 LED 猜。</li>
+        <li>10. 改一處、驗一處：小步修改＋回歸模擬，別一次大改再找錯。</li>
+      </ul>
+
+      <p style="margin-top:36px;font-size:.85rem">最後更新：2026-12-16。本頁內容為通用數位邏輯與 FPGA 設計知識的自撰整理，非任何教材的複製。</p>
+    </div>
+  </main>
+  <div data-site-footer></div>
+</Base>
