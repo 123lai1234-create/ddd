@@ -452,10 +452,8 @@ const STAT_PIG_SIZE = '0.3 MB';
         }
         function startCorgiAnim() {
             if (animControls) animControls.hidden = false;
-            if (reducedMotion) {
-                if (animNote) animNote.textContent = '已依減少動態偏好暫停自動播放，可用按鈕手動觸發';
-                return;
-            }
+            /* 2026-12-16 站主裁決：本頁動畫一律自動播放，不受裝置「減少動態」偏好擋下
+             *（該偏好曾讓更新後的頁面看起來靜止不動、像沒部署）。 */
             if (animNote) animNote.textContent = '自動輪播中：待機擺動 → 揮手 → 待機 → 鞠躬';
             animToken++;
             animClear();
