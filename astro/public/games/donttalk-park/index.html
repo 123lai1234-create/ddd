@@ -439,6 +439,35 @@ for(const spec of TREEGEN){
   } catch(e){ window.__errors.push(spec.file + ': ' + e.message); }
 }
 
+// ---------- Sculta props (bench / lamp / fountain, made with Sculta-Pipe) ----------
+// spots: [x, z, targetHeight] — plaza furniture; benches face the plaza centre.
+const PARK_PROPS = [
+  { file:'fountain.glb', spots:[[0, 0, 2.8]] },
+  { file:'bench.glb', face:true, spots:[[16, 2, 1.0], [-16, 2, 1.0], [11, -13, 1.0], [-11, -13, 1.0]] },
+  { file:'lamp.glb', spots:[[12.4, 12.4, 3.6], [-12.4, 12.4, 3.6], [12.4, -12.4, 3.6], [-12.4, -12.4, 3.6]] },
+];
+for(const spec of PARK_PROPS){
+  try {
+    const gltf = await loader.loadAsync("/games/donttalk-park/assets/" + spec.file);
+    const base = gltf.scene;
+    base.traverse(o => { if(o.isMesh){ o.castShadow = true; o.receiveShadow = true; } });
+    base.updateWorldMatrix(true, true);
+    const bb = new THREE.Box3().setFromObject(base);
+    const size = new THREE.Vector3(); bb.getSize(size);
+    spec.spots.forEach(([x, z, h]) => {
+      const s = h / size.y;
+      const inst = base.clone(true);
+      inst.scale.setScalar(s);
+      inst.position.set(-(bb.min.x + bb.max.x)/2 * s, -bb.min.y * s, -(bb.min.z + bb.max.z)/2 * s);
+      const wrap = new THREE.Group();
+      wrap.add(inst);
+      wrap.position.set(x, 0, z);
+      if(spec.face) wrap.rotation.y = Math.atan2(-x, -z);
+      scene.add(wrap);
+    });
+  } catch(e){ window.__errors.push(spec.file + ': ' + e.message); }
+}
+
 // ---------- camera views & tour ----------
 const VIEWS = {
   entrance: { pos:[0, 5.5, 66],    tgt:[0, 4, 26] },
