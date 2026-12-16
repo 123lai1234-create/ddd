@@ -452,8 +452,10 @@ const STAT_PIG_SIZE = '0.3 MB';
         }
         function startCorgiAnim() {
             if (animControls) animControls.hidden = false;
-            /* 2026-12-16 站主裁決：本頁動畫一律自動播放，不受裝置「減少動態」偏好擋下
-             *（該偏好曾讓更新後的頁面看起來靜止不動、像沒部署）。 */
+            if (reducedMotion) {
+                if (animNote) animNote.textContent = '已依減少動態偏好暫停自動播放，可用按鈕手動觸發';
+                return;
+            }
             if (animNote) animNote.textContent = '自動輪播中：待機擺動 → 揮手 → 待機 → 鞠躬';
             animToken++;
             animClear();
@@ -1128,6 +1130,14 @@ const STAT_PIG_SIZE = '0.3 MB';
         border-radius: 18px;
         box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
         transition: opacity 0.18s ease;
+        /* 站主裁決：靜態風格圖也要會動——呼吸＋輕晃的待機動畫（2026-12-16） */
+        transform-origin: 50% 92%;
+        animation: chibiBreathe 4.6s ease-in-out infinite;
+    }
+
+    @keyframes chibiBreathe {
+        0%, 100% { transform: scale(1) rotate(-0.35deg) translateY(0); }
+        50% { transform: scale(1.018) rotate(0.35deg) translateY(-5px); }
     }
 
     .chibi-style-switcher {
