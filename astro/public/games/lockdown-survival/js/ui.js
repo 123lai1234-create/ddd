@@ -80,27 +80,11 @@
      *  標題頁
      * ═══════════════════════════════════════════════════════════ */
     function buildTitle() {
-        const dc = $('choice-difficulty');
-        dc.innerHTML = '';
-        for (const d of D.DIFFICULTIES) {
-            const b = el('button', 'ls-opt' + (G.setup.difficulty === d.id ? ' on' : ''),
-                `${esc(d.label)}`);
-            b.title = d.hint;
-            b.onclick = () => { G.setup.difficulty = d.id; buildTitle(); };
-            dc.appendChild(b);
-        }
-        const bc = $('choice-bots');
-        bc.innerHTML = '';
-        for (let n = 2; n <= 7; n++) {
-            const b = el('button', 'ls-opt' + (G.setup.bots === n ? ' on' : ''), `${n} 名`);
-            b.onclick = () => { G.setup.bots = n; buildTitle(); };
-            bc.appendChild(b);
-        }
-        const cheatBtn = $('opt-cheat');
-        cheatBtn.textContent = G.setup.cheat ? '🧪 作弊模式（測試用）：開' : '🧪 作弊模式（測試用）：關';
-        cheatBtn.classList.toggle('on', G.setup.cheat);
-        cheatBtn.onclick = () => { G.setup.cheat = !G.setup.cheat; buildTitle(); };
-        $('btn-start').onclick = startSetup;
+        /* 流程統一（2026-12-16）：標題頁只剩「快速開始／線上房間／規則說明」，
+           快速開始與線上房間由 online.js 綁定、規則說明由 bindGlobal 綁定。
+           舊單人表單（代號／難度／對手數／作弊模式）與 btn-start 已自 index.html
+           移除，本函式不再接線任何標題元素；下方 startSetup 起的單人流程函式
+           保留在檔內但已無入口可達（死碼），待日後清理。 */
     }
 
     function startSetup() {

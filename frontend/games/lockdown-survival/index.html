@@ -11,7 +11,7 @@
      造成無樣式、隱藏區塊全現形、難度／對手選項空白。跟 confinement-escape
      鏡像同一招：base 釘死在遊戲資料夾，兩種網址都通。 -->
 <base href="/games/lockdown-survival/" />
-<link rel="stylesheet" href="./styles.css?v=20261216s4b" />
+<link rel="stylesheet" href="./styles.css?v=20261216s5" />
 </head>
 <body class="ls-body">
 <div class="ls-app">
@@ -23,44 +23,22 @@
       <h1 class="ls-title">禁閉逃殺</h1>
       <p class="ls-lede">
         封閉設施裡的六天。各自在手機上決定，系統結算，投影幕公布。<br />
-        線上房間：開房邀朋友連線對戰；單人模式：你 + 最多 7 名機器人，共用一張地圖與一組規則。
+        快速開始：立刻開房、AI 自動補滿，一個人也能玩；線上房間：開房邀朋友連線對戰。房間滿員、全員準備後由房主開始遊戲。
       </p>
 
       <div class="ls-title-actions">
-        <button class="ls-btn primary" id="btn-online">🌐 線上房間（連線對戰）</button>
+        <button class="ls-btn primary" id="btn-quickstart">⚡ 快速開始（一人 + AI 補位）</button>
+      </div>
+      <p class="ls-cost" style="text-align:center;margin:0">快速開始：自動開一間 12 人房，AI 補滿並全員準備完成，進等待室按「開始遊戲」即可開局。</p>
+
+      <div class="ls-title-actions">
+        <button class="ls-btn ghost" id="btn-online">🌐 線上房間（連線對戰）</button>
+        <button class="ls-btn ghost" id="btn-rules">規則說明</button>
       </div>
       <p class="ls-cost" style="text-align:center;margin:0">線上房間：開房邀朋友，各自在自己的裝置上玩；全員準備後房主開始，房主端負責結算。</p>
 
-      <div class="ls-form">
-        <label class="ls-field">
-          <span>你的代號</span>
-          <input id="in-name" type="text" maxlength="10" value="不說" autocomplete="off" />
-        </label>
-
-        <div class="ls-field">
-          <span>難度</span>
-          <div class="ls-choice" id="choice-difficulty"></div>
-        </div>
-
-        <div class="ls-field">
-          <span>對手數</span>
-          <div class="ls-choice" id="choice-bots"></div>
-        </div>
-
-        <div class="ls-field">
-          <span>測試模式</span>
-          <button type="button" class="ls-opt" id="opt-cheat">🧪 作弊模式（測試用）：關</button>
-          <p class="ls-cost" style="margin:0">開啟後，你的武力／速度／負重皆為 10、背包不受負重限制；機器人與結算規則不變，本模式的成績<b>不會上傳</b>排行榜。</p>
-        </div>
-      </div>
-
-      <div class="ls-title-actions">
-        <button class="ls-btn ghost" id="btn-start">單人模式（對機器人）→</button>
-        <button class="ls-btn ghost" id="btn-rules">規則說明</button>
-      </div>
-
       <div class="ls-title-foot">
-        <span>純前端・離線可玩・進度存在本機</span>
+        <span>所有對局都走同一套房間流程</span>
         <a href="../" class="ls-backlink">← 回遊戲列表</a>
       </div>
     </div>
@@ -409,12 +387,12 @@
   <div class="ls-toast" id="toast"></div>
 </div>
 
-<script src="./js/data.js?v=20261216s4b"></script>
-<script src="./js/engine.js?v=20261216s4b"></script>
-<script src="./js/bots.js?v=20261216s4b"></script>
-<script src="./js/cloud.js?v=20261216s4b"></script>
-<script src="./js/ui.js?v=20261216s4b"></script>
-<script src="./js/online.js?v=20261216s4b"></script>
-<script src="./js/online-game.js?v=20261216s4b"></script>
+<script src="./js/data.js?v=20261216s5"></script>
+<script src="./js/engine.js?v=20261216s5"></script>
+<script src="./js/bots.js?v=20261216s5"></script>
+<script src="./js/cloud.js?v=20261216s5"></script>
+<script src="./js/ui.js?v=20261216s5"></script>
+<script src="./js/online.js?v=20261216s5"></script>
+<script src="./js/online-game.js?v=20261216s5"></script>
 </body>
 </html>

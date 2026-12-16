@@ -290,6 +290,50 @@
             }
         },
 
+        /* 快速開始（流程統一後的「單人玩法」）：自動開一間範本預設 12 人房 →
+           AI 逐一補位到滿員（AI 自動準備、房主免準備，開始鈕隨即啟用）→
+           停在等待室，房主按「開始遊戲」即以同一套房間流程開局。 */
+        async quickStart() {
+            if (this._quickBusy) return;
+            this._quickBusy = true;
+            const btn = $('btn-quickstart');
+            if (btn) { btn.disabled = true; btn.textContent = '開房中…'; }
+            try {
+                const nameInput = $('lobby-name');
+                if (nameInput && !nameInput.value) {
+                    nameInput.value = identity.name || '不說';
+                    await this.prefillAccountName(nameInput.value);
+                }
+                const disp = this.myDisplay();
+                let session;
+                try {
+                    const data = await onlineNet.createRoom({
+                        name: disp.name, maxPlayers: 12, password: '', displayMode: disp.displayMode,
+                    });
+                    session = { code: data.code, playerId: data.playerId, token: data.token, isHost: true, name: data.name || disp.name };
+                } catch (e) {
+                    toast('快速開始失敗：' + (e.message || '網路問題'));
+                    return;
+                }
+                onlineNet.saveSession(session);
+                this.leave();
+                Room.enter(session);
+                toast(`房間 ${session.code} 已建立，AI 補位中…`);
+                /* add-ai 一次補一位：查狀態、未滿就補，直到滿員或失敗為止 */
+                for (let i = 0; i < 11; i++) {
+                    let st;
+                    try { st = await onlineNet.fetchState(session); } catch { break; }
+                    if (!st || !st.you) break;
+                    if ((st.players || []).length >= (st.maxPlayers || 12)) break;
+                    try { await onlineNet.addAi(session); } catch { break; }
+                }
+                Room.poll();
+            } finally {
+                this._quickBusy = false;
+                if (btn) { btn.disabled = false; btn.textContent = '⚡ 快速開始（一人 + AI 補位）'; }
+            }
+        },
+
         async joinRoom(room) {
             let password = '';
             if (room.hasPassword) {
@@ -980,6 +1024,8 @@
     function bindLobbyEvents() {
         const onlineBtn = $('btn-online');
         if (onlineBtn) onlineBtn.addEventListener('click', () => Lobby.enter());
+        const quickBtn = $('btn-quickstart');
+        if (quickBtn) quickBtn.addEventListener('click', () => Lobby.quickStart());
         $('btn-lobby-back').addEventListener('click', () => Lobby.showTitle());
         $('btn-create-room').addEventListener('click', () => Lobby.createRoom());
         $('btn-join-code').addEventListener('click', () => Lobby.joinByCode());
