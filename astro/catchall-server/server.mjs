@@ -17,7 +17,11 @@ app.disable('x-powered-by');
 // 2026-10-05: Frontend now fetches this Render service directly from
 // browser (via monkey-patch on /stock/ and /stock-app/ HTML), so we
 // need permissive CORS for donttalk.vercel.app (and localhost for dev).
-const CORS_ORIGINS = (process.env.CORS_ORIGINS || 'https://donttalk.vercel.app,http://localhost:4321')
+// 2026-12-16: Site moved to donttalk.pages.dev (Cloudflare Pages) on
+// 2026-12-01; the old default lacked that origin, so every direct
+// browser fetch from the live site was CORS-blocked (stock-app news,
+// /api/stocks, /api/market_gaps, /api/exdiv/*, /api/stock/<code>).
+const CORS_ORIGINS = (process.env.CORS_ORIGINS || 'https://donttalk.pages.dev,https://donttalk.vercel.app,http://localhost:4321')
   .split(',').map(s => s.trim()).filter(Boolean);
 app.use((req, res, next) => {
   const origin = req.headers.origin;
