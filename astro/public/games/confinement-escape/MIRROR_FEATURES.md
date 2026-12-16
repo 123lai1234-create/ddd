@@ -17,8 +17,9 @@
 
 同步流程（新版）：
 1. 從上游 repo 覆蓋 `index.html`、`css/`、`js/`、`images/`、`music/`、`voice/`、`sfx/` 到鏡像資料夾
-   （`images/views/`、`images/avatars-v2/` 是鏡像自有，不會被蓋掉；**`videos/` 不收**——短片共 116MB，
-   遊戲程式對缺片有 fallback（魔王改立繪、章節短片清單只列存在的檔案），不影響玩法）。
+   （`images/views/`、`images/avatars-v2/` 是鏡像自有，不會被蓋掉；**`videos/` 要收**——54 支共 116MB、
+   最大單檔 7.2MB 在 Cloudflare Pages 單檔 25MB 上限內；2026-12-16 使用者指示補齊，commit d0474f5 已上線。
+   遊戲程式對缺片本有 fallback，所以缺片不影響玩法，但同步時照收。）
 2. 音樂：`music/` 與 `music/boss/` 的 .ogg 全部轉 mp3 後刪 .ogg（本站只出 mp3，iOS 才有聲音）；
    再把 `index.html`、`js/*.js` 裡的 `music/*.ogg` 引用改成 `.mp3`。
 3. `python astro/scripts/patch-game-html.py`（補 base href、刪頁尾 BGM 標示與 YouTube 播放器容器、補 mirror.js 標籤）。
