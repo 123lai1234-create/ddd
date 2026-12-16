@@ -25,50 +25,51 @@
         { id: 'B7', label: 'B7', y: 633, h: 70 },
     ];
 
-    /* ── 道具（第四段改版：照 LBR 範本 SPEC-FULL 第 5-1 節）────────────
+    /* ── 道具（2026-12-16 晚改版：照 LBR 範本遊戲內解說逐字版）────────
      * category: consumable(消耗品) / equipment(裝備) / other(其他)
      * usableInResolution: 是否能在判定後的「道具階段」主動使用
-     * limitOne: 全身最多持有 1 張（刀／軍用刺刀／防毒面具） */
+     * actionPhase: 改在行動階段使用（腎上腺素／循環回收裝置）
+     * limitOne: 全身最多持有 1 張（刀／防毒面具） */
     LS.ITEMS = {
         water: { id: 'water', name: '水', category: 'consumable', attackBonus: 0, isFirearm: false, usableInResolution: false },
         food: { id: 'food', name: '糧食', category: 'consumable', attackBonus: 0, isFirearm: false, usableInResolution: false },
         survival_kit: { id: 'survival_kit', name: '生存補給', category: 'consumable', attackBonus: 0, isFirearm: false, usableInResolution: true },
         pill: { id: 'pill', name: '藥片', category: 'consumable', attackBonus: 0, isFirearm: false, usableInResolution: true },
-        adrenaline: { id: 'adrenaline', name: '腎上腺素', category: 'consumable', attackBonus: 0, isFirearm: false, usableInResolution: true },
+        adrenaline: { id: 'adrenaline', name: '腎上腺素', category: 'consumable', attackBonus: 0, isFirearm: false, usableInResolution: false, actionPhase: true },
         wine: { id: 'wine', name: '酒', category: 'consumable', attackBonus: 0, isFirearm: false, usableInResolution: true },
         fine_wine: { id: 'fine_wine', name: '美酒', category: 'consumable', attackBonus: 0, isFirearm: false, usableInResolution: true },
         gold_bar: { id: 'gold_bar', name: '金條', category: 'consumable', attackBonus: 0, isFirearm: false, usableInResolution: true },
         knife: { id: 'knife', name: '刀', category: 'equipment', attackBonus: 1, isFirearm: false, usableInResolution: false, limitOne: true },
-        pistol: { id: 'pistol', name: '手槍', category: 'equipment', attackBonus: 3, isFirearm: true, usableInResolution: false, combatWeapon: true },
-        shotgun: { id: 'shotgun', name: '霰彈槍', category: 'equipment', attackBonus: 2, isFirearm: true, usableInResolution: false, combatWeapon: true },
-        bayonet: { id: 'bayonet', name: '軍用刺刀', category: 'equipment', attackBonus: 4, isFirearm: false, usableInResolution: false, limitOne: true },
-        rope: { id: 'rope', name: '繩索', category: 'equipment', attackBonus: 0, isFirearm: false, usableInResolution: false, combatWeapon: true },
+        pistol: { id: 'pistol', name: '手槍', category: 'equipment', attackBonus: 2, isFirearm: true, usableInResolution: false },
+        shotgun: { id: 'shotgun', name: '霰彈槍', category: 'equipment', attackBonus: 4, isFirearm: true, usableInResolution: false },
+        bayonet: { id: 'bayonet', name: '軍用刺刀', category: 'equipment', attackBonus: 4, isFirearm: false, usableInResolution: false },
+        rope: { id: 'rope', name: '繩索', category: 'equipment', attackBonus: 0, isFirearm: false, usableInResolution: false, actionPhase: true },
         gas_mask: { id: 'gas_mask', name: '防毒面具', category: 'equipment', attackBonus: 0, isFirearm: false, usableInResolution: false, limitOne: true },
         rocket_launcher: { id: 'rocket_launcher', name: '火箭筒', category: 'equipment', attackBonus: 0, isFirearm: false, usableInResolution: false },
         dimension_pocket: { id: 'dimension_pocket', name: '次元口袋', category: 'equipment', attackBonus: 0, isFirearm: false, usableInResolution: false },
-        recycler: { id: 'recycler', name: '循環回收裝置', category: 'equipment', attackBonus: 0, isFirearm: false, usableInResolution: true },
+        recycler: { id: 'recycler', name: '循環回收裝置', category: 'equipment', attackBonus: 0, isFirearm: false, usableInResolution: false, actionPhase: true },
         junk: { id: 'junk', name: '垃圾', category: 'other', attackBonus: 0, isFirearm: false, usableInResolution: false },
     };
 
     LS.ITEM_HELP = {
-        water: '結算時使用，抵銷因脫水消耗的 1 點生命。無法代替糧食。（水塔 10、大倉庫 5）',
-        food: '結算時使用，抵銷因飢餓消耗的 1 點生命。無法代替水。（餐廳 5、大倉庫 5）',
-        survival_kit: '結算時使用：獲得 1 份水和 1 份糧食。（空投 2）',
-        pill: '結算時使用，恢復 2 點生命（生命最多 10，超過的部分不算）。（藥房 3、大倉庫 2、空投 1）',
-        adrenaline: '結算時使用，下一輪速度變成 10，每層生命最低保留 1（不會死）。（藥房 1、大倉庫 1、空投 1）',
-        wine: '結算時使用，擲骰決定效果（1：扣 1 點生命；2：恢復 1 點生命；3：恢復 2 點生命；4：恢復 3 點生命；5：獲得 1 張道具；6：獲得 2 張道具）。調酒師可以將酒調製成美酒，也可以對其他玩家使用。修士無法使用與持有酒。（酒窖 10、大倉庫 5）',
-        fine_wine: '結算時使用：隨機獲得 1 張道具。不會中生化毒。（調酒師調製）',
-        gold_bar: '結算時使用：可換成生命（每 2 條 1 點）。（銀行 10、大倉庫 5）',
-        knife: '每張刀：武力 +1。限制：只能帶 1 張。（軍械庫 4）',
-        bayonet: '每張軍用刺刀：武力 +4。限制：只能帶 1 張。（軍械庫 3）',
-        pistol: '武力 +3。自由階段使用：與同房玩家戰鬥，雙方比較武力，較高者可以奪取較低者 1 張道具。不適用於暗影或偽影狀態的玩家。戰鬥結果將在結算時公布。（軍械庫 2）',
-        shotgun: '武力 +2。自由階段使用：與同房玩家戰鬥，雙方比較武力，較高者可以奪取較低者 1 張道具；若武力比對方高 2 點以上，可以奪取 2 張道具。被槍殺的玩家（生命低於 1）不能被奪取道具。不適用於暗影或偽影狀態的玩家。戰鬥結果將在結算時公布。（軍械庫 1）',
-        rope: '武力 +0。自由階段使用：與同房玩家戰鬥，奪取規則同霰彈槍；另外持有繩索可以走需要攀爬的垂直通道。（大倉庫 1）',
-        gas_mask: '裝備時免疫毒氣傷害。提示：每人最多持有 1 張。（大倉庫 2）',
-        rocket_launcher: '自由階段使用：對其他房間發動轟炸。結算時，目標房間所有玩家承受 3 點傷害。轟炸結果將在結算時公布。（大倉庫 1）',
-        dimension_pocket: '持有上限 +2（每個次元口袋）。（大倉庫 1）',
-        recycler: '結算時使用：本輪被丟棄的道具重新回到房間庫存。（大倉庫 1）',
-        junk: '無用。（垃圾場 20）',
+        water: '結算時抵銷脫水的 1 點生命消耗。無法代替糧食。（水塔 10、大倉庫 5）',
+        food: '結算時抵銷飢餓的 1 點生命消耗。無法代替水。（糧倉 10、大倉庫 5）',
+        survival_kit: '結算時抵銷本輪所有飢渴。（僅空投）',
+        pill: '任何階段可用：恢復 2 點生命（生命最多 10）。（藥房 3、大倉庫 2、空投 1）',
+        adrenaline: '只能在行動階段使用：本輪速度變成 10，任何情況下生命最低保留 1，只維持一輪。（藥房 3、大倉庫 2、空投 1）',
+        wine: '結算時擲骰一次（1：丟失所有道具；2：無事發生；3：武力永久 +1；4：速度永久 +1；5：負重永久 +1；6：生命 +2）。調酒師的酒可以對他人使用。修士不可持有酒。（酒窖 6、大倉庫 2）',
+        fine_wine: '結算時擲骰兩次，效果可疊加（骰面效果同酒）。（空投）',
+        gold_bar: '1 根金條可換取任意一樣道具；遊戲結算時每根金條算 1 點生命。不是武器，不加武力。（金庫 4、大倉庫 1）',
+        knife: '武力 +1。（武器庫 5、大倉庫 3）',
+        bayonet: '武力 +4。雇傭兵武器精通時具有槍的特性。（僅空投）',
+        pistol: '武力 +2。無視對方總武力（戰鬥奪取規則照常）；持槍者不被吸血。（武器庫 2、大倉庫 1、空投 1）',
+        shotgun: '武力 +4。（武器庫 1、大倉庫 1）',
+        rope: '任何時候使用：本輪可自由在電梯上／下行動（垂直通道免費）。貨車司機無法使用繩索。（垃圾場 1）',
+        gas_mask: '持有即可抵擋毒氣與生化傷害，不消耗。（垃圾場 1）',
+        rocket_launcher: '第四層結算時對目標房間造成 4 點轟炸傷害。修士的金鐘罩可抵擋；偽影狀態不可使用。（垃圾場 1）',
+        dimension_pocket: '持有時負重變為無限；次元口袋本身佔 1 點負重。（垃圾場 1）',
+        recycler: '行動階段使用：從棄牌堆抽 1 張道具。（垃圾場 1）',
+        junk: '沒有任何效果；抽到垃圾時，下一輪自動抽取道具 5 張。（垃圾場 20）',
     };
 
     /* ── 房間 ────────────────────────────────────────────────────── */
@@ -82,93 +83,93 @@
         spawn: false, helipad: false, gasImmune: false, laser: false,
     }, o);
 
-    /* 第四段改版：功能房編號↔功能照 SPEC-FULL 第 6 節重對。
-     * 線上版效果改「進入時觸發」（engine.applyRoomEntry）：
-     * giveItem＝定量給 1／givePool＝池中隨機 1／randomLoot＝隨機道具
-     * （generic＝通用池、airdrop＝空投池；同一輪全場只有一個隨機房給）。 */
+    /* 2026-12-16 晚改版：功能房編號↔功能照範本遊戲內解說逐字版重對。
+     * 房間改「抽卡／庫存制」：停留房間時抽最多 drawLimit 張（engine
+     * .applyRoomEntry 自動抽取保留），庫存即 resourcePool；
+     * B503 垃圾場的庫存另含全場棄牌堆，B701 停屍間庫存為死亡玩家道具卡。 */
     LS.ROOMS = [
         /* 2F */
-        R({ id: '201', name: '基因庫', floors: ['2F'], special: 'gene_bank', helipad: true, spawn: true }),
-        R({ id: '202', name: '停機坪', floors: ['2F'], special: 'helipad', gasImmune: true, resourcePool: [], drawLimit: 'all', randomLoot: 'airdrop', spawn: true }),
+        R({ id: '201', name: '基因庫', floors: ['2F'], special: 'gene_bank', helipad: true }),
+        R({ id: '202', name: '停機坪', floors: ['2F'], special: 'helipad', gasImmune: true, resourcePool: [] }),
         /* 1F */
-        R({ id: '101', name: '水塔', floors: ['1F'], helipad: true, resourcePool: [{ itemId: 'water', quantity: 10 }], drawLimit: 4, giveItem: 'water', spawn: true }),
-        R({ id: '102', name: '激光室', floors: ['1F'], laser: true, spawn: true }),
+        R({ id: '101', name: '水塔', floors: ['1F'], helipad: true, resourcePool: [{ itemId: 'water', quantity: 10 }], drawLimit: 4 }),
+        R({ id: '102', name: '激光室', floors: ['1F'], laser: true }),
         R({ id: '103', floors: ['1F'], spawn: true }),
-        R({ id: '104', floors: ['1F'], spawn: true }),
+        R({ id: '104', floors: ['1F'] }),
         /* B1 */
         R({ id: 'B101', name: '控制室', floors: ['B1'], special: 'control_room', helipad: true }),
         R({ id: 'B102', floors: ['B1'] }),
-        R({ id: 'B103', floors: ['B1'], helipad: true }),
+        R({ id: 'B103', floors: ['B1'], helipad: true, spawn: true }),
         R({ id: 'B104', floors: ['B1'] }),
-        R({ id: 'B105', name: '回收站', floors: ['B1'], helipad: true, randomLoot: 'generic' }),
+        R({ id: 'B105', name: '回收站', floors: ['B1'], helipad: true }),
         R({ id: 'B106', floors: ['B1'] }),
-        R({ id: 'B107', name: '手術室', floors: ['B1'], special: 'operating_room' }),
+        R({ id: 'B107', name: '武器庫', floors: ['B1'], resourcePool: [{ itemId: 'knife', quantity: 5 }, { itemId: 'pistol', quantity: 2 }, { itemId: 'shotgun', quantity: 1 }], drawLimit: 2 }),
         /* B2 */
         R({ id: 'B201', floors: ['B2'] }),
-        R({ id: 'B202', name: '基因庫', floors: ['B2'], special: 'gene_bank' }),
+        R({ id: 'B202', name: '手術室', floors: ['B2'], special: 'operating_room' }),
         R({ id: 'B203', floors: ['B2'] }),
-        R({ id: 'B204', name: '軍械庫', floors: ['B2'], resourcePool: [{ itemId: 'knife', quantity: 4 }, { itemId: 'bayonet', quantity: 3 }, { itemId: 'pistol', quantity: 2 }, { itemId: 'shotgun', quantity: 1 }], drawLimit: 2, givePool: true }),
+        R({ id: 'B204', name: '餐廳', floors: ['B2'], special: 'dining_room' }),
         R({ id: 'B205', floors: ['B2'] }),
-        R({ id: 'B206', name: '毒氣室', floors: ['B2'], laser: true }),
+        R({ id: 'B206', name: '金庫', floors: ['B2'], resourcePool: [{ itemId: 'gold_bar', quantity: 4 }], drawLimit: 2 }),
         /* B3 */
-        R({ id: 'B301', name: '藥房', floors: ['B3'], resourcePool: [{ itemId: 'pill', quantity: 3 }, { itemId: 'adrenaline', quantity: 1 }], drawLimit: 2, giveItem: 'pill' }),
+        R({ id: 'B301', name: '藥房', floors: ['B3'], resourcePool: [{ itemId: 'pill', quantity: 3 }, { itemId: 'adrenaline', quantity: 3 }], drawLimit: 2 }),
         R({ id: 'B302', floors: ['B3'] }),
-        R({ id: 'B303', floors: ['B3'] }),
-        R({ id: 'B304', name: '酒窖', floors: ['B3'], resourcePool: [{ itemId: 'wine', quantity: 10 }], drawLimit: 2, giveItem: 'wine' }),
+        R({ id: 'B303', floors: ['B3'], spawn: true }),
+        R({ id: 'B304', name: '操作室', floors: ['B3'], special: 'gene_op' }),
         R({ id: 'B305', floors: ['B3'] }),
         R({ id: 'B306', floors: ['B3'] }),
-        R({ id: 'B307', floors: ['B3'] }),
+        R({ id: 'B307', floors: ['B3'], spawn: true }),
         R({ id: 'B308', floors: ['B3'] }),
         /* B4 */
         R({ id: 'B401', floors: ['B4'] }),
-        R({ id: 'B402', floors: ['B4'] }),
-        R({ id: 'B403', name: '銀行', floors: ['B4'], resourcePool: [{ itemId: 'gold_bar', quantity: 10 }], drawLimit: 2, giveItem: 'gold_bar' }),
+        R({ id: 'B402', floors: ['B4'], spawn: true }),
+        R({ id: 'B403', name: '傳送室', floors: ['B4'], special: 'teleport_room' }),
         R({ id: 'B404', floors: ['B4'] }),
         R({ id: 'B405', floors: ['B4'] }),
         /* B5 */
-        R({ id: 'B501', name: '大倉庫', floors: ['B4', 'B5'], resourcePool: [{ itemId: 'water', quantity: 5 }, { itemId: 'food', quantity: 5 }, { itemId: 'pill', quantity: 2 }, { itemId: 'adrenaline', quantity: 1 }, { itemId: 'wine', quantity: 5 }, { itemId: 'gold_bar', quantity: 5 }, { itemId: 'rope', quantity: 1 }, { itemId: 'gas_mask', quantity: 2 }, { itemId: 'rocket_launcher', quantity: 1 }, { itemId: 'dimension_pocket', quantity: 1 }, { itemId: 'recycler', quantity: 1 }], drawLimit: 3, randomLoot: 'generic' }),
+        R({ id: 'B501', name: '大倉庫', floors: ['B4', 'B5'], resourcePool: [{ itemId: 'water', quantity: 5 }, { itemId: 'food', quantity: 5 }, { itemId: 'knife', quantity: 3 }, { itemId: 'wine', quantity: 2 }, { itemId: 'pill', quantity: 2 }, { itemId: 'adrenaline', quantity: 2 }, { itemId: 'pistol', quantity: 1 }, { itemId: 'gold_bar', quantity: 1 }, { itemId: 'shotgun', quantity: 1 }], drawLimit: 3 }),
         R({ id: 'B502', floors: ['B5'] }),
-        R({ id: 'B503', name: '垃圾場', floors: ['B5'], resourcePool: [{ itemId: 'junk', quantity: 20 }], drawLimit: 5, randomLoot: 'generic' }),
+        R({ id: 'B503', name: '垃圾場', floors: ['B5'], resourcePool: [{ itemId: 'junk', quantity: 20 }, { itemId: 'rope', quantity: 1 }, { itemId: 'gas_mask', quantity: 1 }, { itemId: 'rocket_launcher', quantity: 1 }, { itemId: 'dimension_pocket', quantity: 1 }, { itemId: 'recycler', quantity: 1 }], drawLimit: 5, goldBarDisabled: true, maxNonJunkPickup: 2 }),
         R({ id: 'B504', floors: ['B5'] }),
-        R({ id: 'B505', name: '餐廳', floors: ['B5'], resourcePool: [{ itemId: 'food', quantity: 5 }], drawLimit: 4, giveItem: 'food' }),
+        R({ id: 'B505', name: '糧倉', floors: ['B5'], resourcePool: [{ itemId: 'food', quantity: 10 }], drawLimit: 4 }),
         /* B6 */
-        R({ id: 'B601', name: '電梯', floors: ['B6'], randomLoot: 'generic' }),
+        R({ id: 'B601', name: '酒窖', floors: ['B6'], resourcePool: [{ itemId: 'wine', quantity: 6 }], drawLimit: 2 }),
         R({ id: 'B602', floors: ['B6'] }),
-        R({ id: 'B603', floors: ['B6'] }),
+        R({ id: 'B603', floors: ['B6'], spawn: true }),
         R({ id: 'B604', floors: ['B6'] }),
         /* B7 */
-        R({ id: 'B701', name: '停機坪', floors: ['B7'], randomLoot: 'airdrop', resourcePool: [], drawLimit: 3 }),
+        R({ id: 'B701', name: '停屍間', floors: ['B7'], resourcePool: [], drawLimit: 3 }),
     ];
 
     LS.ROOM_MAP = new Map(LS.ROOMS.map((r) => [r.id, r]));
     LS.ROOM_HELP = {
-        '201': '進入時觸發：查看所有玩家的基因面板。',
-        '202': '每輪第一次進入得 1 張隨機道具（本輪已有人領過就沒有庫存）。停留後，下回合移動的第一步可直接飛到 H 標記的房間。戶外，不受毒氣影響。',
-        '101': '進入時觸發：得 1 份水。（水 ×10）',
-        '102': '經過或停留受 1 點傷害。',
-        B101: '進入時觸發：查看所有玩家的生命與位置，以及本輪毒氣樓層。',
-        B105: '進入時觸發：得 1 張隨機道具（與其他隨機道具房全輪互斥）。經過這裡可以一步移動到垃圾場。',
-        B107: '進入時觸發：本輪可以為 1 位同房玩家手術，結算時回復 2 點生命。',
-        B202: '進入時觸發：查看所有玩家的基因面板。',
-        B204: '進入時觸發：隨機得 1 件武器（刀／軍用刺刀／手槍／霰彈槍）。',
-        B206: '進入時受 1 點傷害。',
-        B301: '進入時觸發：得 1 片藥片。（藥片 ×3、腎上腺素 ×1）',
-        B304: '進入時觸發：得 1 瓶酒。（酒 ×10）',
-        B403: '進入時觸發：得 1 條金條。（金條 ×10）',
-        B501: '進入時觸發：得 1 張隨機道具（與其他隨機道具房全輪互斥）。橫跨 B4 與 B5，兩層都下毒才會有毒氣；與 B401 之間不相通。',
-        B503: '進入時觸發：得 1 張隨機道具（與其他隨機道具房全輪互斥）。（垃圾 ×20）',
-        B505: '進入時觸發：得 1 份糧食。（糧食 ×5）',
-        B601: '進入時觸發：得 1 張隨機道具（與其他隨機道具房全輪互斥）。',
-        B701: '每輪第一次進入得 1 張隨機道具（本輪已有人領過就沒有庫存）。',
+        '201': '每輪首次抵達：結算時三項屬性各永久 +1，並可查看全員基因面板。',
+        '202': '停留本輪不受毒氣影響。下一輪可消耗 1 步搭直升機前往 B101、101、B103、201、B105。空投照時程送達：R1 軍用刺刀×2／R2 美酒×2／R3 生存補給／R4 手槍／R5 腎上腺素／R6 藥片。',
+        '101': '每輪抽最多 4 張。（庫存：水 ×10）',
+        '102': '經過或停留：判定第一層受 1 點激光傷害。',
+        B101: '二選一：本輪你的毒氣投票 1 票算 10 票；或選一個毒氣房間永久解毒（立即生效、不公示）。',
+        B105: '經過可消耗 1 步，經垃圾管道單向滑行至 B503 垃圾場。',
+        B107: '每輪抽最多 2 張。（庫存：刀 ×5、手槍 ×2、霰彈槍 ×1）',
+        B202: '手術室：1 人無事；恰 2 人同房時結算各 +4 生命；3 人以上不手術、直接亂鬥。',
+        B204: '餐廳：本輪結算無需上交水糧。',
+        B206: '每輪抽最多 2 張。（庫存：金條 ×4）',
+        B301: '每輪抽最多 2 張。（庫存：藥片 ×3、腎上腺素 ×3）',
+        B304: '操作室：立即重新分配你的基因點數（總點數不變）。',
+        B403: '傳送室：經過可消耗 1 步，傳送至任意普通房間。',
+        B501: '每輪抽最多 3 張。（庫存：水 5／糧食 5／刀 3／酒 2／藥片 2／腎上腺素 2／手槍 1／金條 1／霰彈槍 1）橫跨 B4 與 B5，兩層同時是毒氣層時此房才成為毒氣區。',
+        B503: '每輪抽最多 5 張；不可使用金條；一次抽到 2 張以上非垃圾時只能保留最多 2 張。庫存為垃圾 ×20 與特殊道具，且所有被丟棄的道具卡都會回到垃圾場。',
+        B505: '每輪抽最多 4 張。（庫存：糧食 ×10）',
+        B601: '每輪抽最多 2 張。（庫存：酒 ×6）',
+        B701: '每輪抽最多 3 張。庫存＝本輪之前所有死亡玩家的道具卡。',
     };
 
     /* ── 房間標籤（地圖上直接顯示）────────────────────────────────── */
     LS.ROOM_TAGS = {
-        '201': '看基因面板', '202': '隨機道具、飛行移動', '101': '水', B101: '看全員生命/位置',
-        B105: '隨機道具', B107: '手術回 2', B202: '看基因面板',
-        B204: '武器', B206: '受 1 傷', B301: '藥片', B304: '酒',
-        B403: '金條', B501: '隨機道具', B503: '隨機道具', B505: '糧食', B601: '隨機道具',
-        B701: '隨機道具',
+        '201': '基因 +1', '202': '空投・直升機', '101': '抽水 ×4', B101: '毒票 ×10／解毒',
+        B105: '滑行→垃圾場', B107: '武器抽 ×2', B202: '雙人手術 +4',
+        B204: '免繳水糧', B206: '金條抽 ×2', B301: '藥抽 ×2', B304: '重配基因',
+        B403: '傳送', B501: '抽 ×3', B503: '抽 ×5', B505: '抽糧 ×4', B601: '酒抽 ×2',
+        B701: '抽遺物 ×3',
     };
 
     /* ── 連接 ────────────────────────────────────────────────────── */
@@ -309,19 +310,34 @@
     LS.MAX_HP = 10;
     LS.TOTAL_ROUNDS = 6;
 
-    /* 每回合在毒氣房間停留所受的傷害（範本：每人 1 點） */
-    LS.GAS_DAMAGE_BY_ROUND = [1, 1, 1, 1, 1, 1];
+    /* 每回合在毒氣房間停留所受的傷害（範本實測：R1 每人 1、R2 起每人 2） */
+    LS.GAS_DAMAGE_BY_ROUND = [1, 2, 2, 2, 2, 2];
 
-    /* 隨機道具房的抽取池（範本第 5-2 節） */
-    LS.RANDOM_LOOT_GENERIC = ['water', 'food', 'pill', 'adrenaline', 'wine', 'gold_bar', 'rope', 'gas_mask', 'rocket_launcher', 'dimension_pocket', 'recycler', 'knife', 'bayonet', 'pistol', 'shotgun', 'junk'];
-    LS.RANDOM_LOOT_AIRDROP = ['pill', 'adrenaline', 'survival_kit'];
+    /* 投毒同票時的優先序（範本：同票取樓層編號小者；鈕序 1、2、B1–B7） */
+    LS.FLOOR_TIE_ORDER = ['1F', '2F', 'B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7'];
+
+    /* 202 停機坪空投時程（範本遊戲內解說逐字版）：每輪開始送達該輪物資 */
+    LS.AIRDROP_SCHEDULE = {
+        1: ['bayonet', 'bayonet'],
+        2: ['fine_wine', 'fine_wine'],
+        3: ['survival_kit'],
+        4: ['pistol'],
+        5: ['adrenaline'],
+        6: ['pill'],
+    };
+
+    /* 駭客「功能封鎖」可關閉的房間（範本解說列名） */
+    LS.BLOCKABLE_ROOMS = ['102', 'B202', '202', 'B105', 'B403', 'B204', 'B101', 'B304', '201'];
 
     /* ── 特殊房間效果 ────────────────────────────────────────────── */
     LS.SPECIAL_INFO = {
-        gene_bank: { name: '基因庫', desc: '進入時查看所有玩家目前的基因面板。' },
-        helipad: { name: '停機坪', desc: '每輪第一次進入得 1 張隨機道具。停留後，下回合移動的第一步可直接飛到 H 標記的房間。戶外，不受毒氣影響。' },
-        control_room: { name: '控制室', desc: '進入時查看所有玩家的生命與位置，以及本輪毒氣樓層。' },
-        operating_room: { name: '手術室', desc: '進入時獲得本輪手術資格：結算時可為 1 位同房玩家手術，回復 2 點生命。' },
+        gene_bank: { name: '基因庫', desc: '每輪首次抵達：結算時三項屬性各永久 +1，並可查看全員基因面板。' },
+        helipad: { name: '停機坪', desc: '停留本輪不受毒氣；下一輪可消耗 1 步搭直升機前往 B101、101、B103、201、B105。空投照時程送達。' },
+        control_room: { name: '控制室', desc: '二選一：本輪毒氣投票 1 票算 10 票；或選一個毒氣房間永久解毒（立即生效、不公示）。' },
+        operating_room: { name: '手術室', desc: '恰 2 人同房時結算各 +4 生命；3 人以上不手術、直接亂鬥。' },
+        dining_room: { name: '餐廳', desc: '本輪結算無需上交水糧。' },
+        gene_op: { name: '操作室', desc: '立即重新分配基因點數（總點數不變、速度至少 1）。' },
+        teleport_room: { name: '傳送室', desc: '經過可消耗 1 步，傳送至任意普通房間。' },
     };
 
     /* ── 機器人政策 ──────────────────────────────────────────────── */
@@ -440,29 +456,29 @@
     LS.TIER_LABEL = { common: '普通', rare: '稀有', epic: '史詩', legendary: '傳說' };
 
     /* ── 出生點 ──────────────────────────────────────────────────── */
-    /* 出生點：範本實測 6 個地上房（101/102/103/104/201/202） */
+    /* 出生點：範本實測 6 間（103、B103、B303、B307、B402、B603） */
     LS.SPAWN_POINTS = [
-        { id: '101', near: '水塔（出生即在此）', tip: '水源在腳下，先拿水再往下探。' },
-        { id: '102', near: '激光室（出生即在此）', tip: '出生即受激光 1 傷，開局先往旁邊移動。' },
-        { id: '103', near: '1F 空房', tip: '1F 中樞，往上下都方便。' },
-        { id: '104', near: '1F 空房', tip: '往下走可達 B1 控制室、回收站一帶。' },
-        { id: '201', near: '基因庫（出生即在此）', tip: '先看全員基因面板，再規劃路線。' },
-        { id: '202', near: '停機坪（出生即在此）', tip: '隨機道具與飛行移動的起點，戶外不受毒氣影響。' },
+        { id: '103', near: '1F 空房', tip: '1F 中樞，往水塔、基因庫與 B1 都方便。' },
+        { id: 'B103', near: 'B1 空房', tip: '近控制室與回收站，開局情報與滑行路線都在附近。' },
+        { id: 'B303', near: 'B3 空房', tip: '近藥房與操作室，補給線短。' },
+        { id: 'B307', near: 'B3 空房', tip: '範本落地戰常在此展開；往 B4 傳送室一帶也近。' },
+        { id: 'B402', near: 'B4 空房', tip: '近垃圾場與傳送室，拾荒與機動兼備。' },
+        { id: 'B603', near: 'B6 空房', tip: '近酒窖與停屍間，深層開局。' },
     ];
 
     /* 各 policy 適合的出生點 */
     LS.POLICY_HOME = {
-        gunner: '104', hoarder: '103', gambler: '103', medic: '101',
-        ranger: '202', drunkard: '104', warden: '103',
-        hydro: '101', grain: '103', mule: '101', marshal: '103',
-        brute: '104', brute_b: '104', rookie: '202',
+        gunner: 'B402', hoarder: 'B303', gambler: 'B307', medic: '103',
+        ranger: 'B603', drunkard: 'B402', warden: '103',
+        hydro: '103', grain: 'B303', mule: '103', marshal: 'B307',
+        brute: 'B402', brute_b: 'B307', rookie: 'B603',
     };
 
-    /* ── 職業（第四段改版：技能文案與機制照 SPEC-FULL 第 5-2 節）──────
+    /* ── 職業（2026-12-16 晚：駭客三技能照範本遊戲內解說重寫）──────
      * 技能機器欄位：kind＝roomBuff/roomHarm（同房 ±1、全場限 3 次、結算
      * 公開）/deadBuff（對暗影玩家 +1）/steal（奪 1 道具）/phantom（偽影）
-     * /dog（獵犬）/block・copy（駭客）/hypnotize（催眠）/curse（吸血鬼
-     * 詛咒）/passive（被動，僅文案與引擎常駐效果）。limit＝全場可用次數。 */
+     * /dog（獵犬）/blockRoom・remoteControl・monitor（駭客）/hypnotize
+     * （催眠）/passive（被動，僅文案與引擎常駐效果）。limit＝全場可用次數。 */
     const CAREER = (o) => Object.assign({ skills: [] }, o);
     const RB = (name, desc) => ({ name, desc, kind: 'roomBuff', delta: 1, limit: 3 });
     const RH = (name, desc) => ({ name, desc, kind: 'roomHarm', delta: -1, limit: 3 });
@@ -476,8 +492,9 @@
             { name: '巡迴獵犬', kind: 'dog', limit: 4, desc: '被動：武力、負重永久 +1。移動結束後可派獵犬去 5 步內有庫存的房間，隨機叼回 1 張道具。全場限 4 次，單輪限 1 次。' },
         ] }),
         CAREER({ id: 'hacker', name: '駭客', icon: '💻', color: '#38bdf8', skills: [
-            { name: '功能封鎖', kind: 'block', desc: '封鎖 1 位玩家本輪的技能，使其本輪技能不生效。在 B202 基因庫時可查看全員基因面板。使用技能消耗 1 點生命；封鎖與複製每輪擇一使用。' },
-            { name: '駭客複製', kind: 'copy', desc: '複製 1 位玩家本輪使用的技能，改由你來執行（可複製被封鎖者的技能）。使用技能消耗 1 點生命；封鎖與複製每輪擇一使用。' },
+            { name: '功能封鎖', kind: 'blockRoom', desc: '每輪秘密關閉 1 個房間的功能（激光室、手術室、停機坪、回收站垃圾通道、傳送室、餐廳、控制室、操作室、基因庫）：順位在你之後的玩家進入時無法觸發該房間效果（仍可抽卡）。發動後不可更改或取消。與遠程控制每輪擇一使用。' },
+            { name: '遠程控制', kind: 'remoteControl', desc: '第二輪開始：每輪行動結束前，可遠端使用基因庫／控制室／操作室的功能各一次（每種全場限 1 次）。與功能封鎖每輪擇一使用。' },
+            { name: '監視系統', kind: 'monitor', desc: '每輪在你的起始位置放置監視：結算後得知該房間經過的玩家來往與房內發生的一切事件（不含抽卡訊息），效果維持一輪。' },
         ] }),
         CAREER({ id: 'bartender', name: '調酒師', icon: '🍸', color: '#f43f5e', skills: [
             { name: '調製美酒', kind: 'roomBuff', delta: 1, limit: 3, brew: true, desc: '將酒調製成美酒。' + ROOM_FX },
@@ -494,9 +511,11 @@
             RB('演講', ROOM_FX), RH('煽動', ROOM_FX),
         ] }),
         CAREER({ id: 'mercenary', name: '雇傭兵', icon: '⚔️', color: '#ef4444', skills: [
+            { name: '武器精通', kind: 'passive', desc: '被動：持有軍用刺刀時，刺刀具有槍的特性（持槍者不被吸血）。' },
             RB('護衛', ROOM_FX), RH('暗殺', ROOM_FX),
         ] }),
         CAREER({ id: 'truck_driver', name: '貨車司機', icon: '🚚', color: '#3b82f6', skills: [
+            { name: '橫衝直撞', kind: 'passive', desc: '被動：判定第一層時，你移動後所在房間的其他存活玩家受 1 點衝撞傷害。貨車司機無法使用繩索。' },
             RB('運輸', ROOM_FX), RH('搬運', ROOM_FX),
         ] }),
         CAREER({ id: 'chemist', name: '化學家', icon: '⚗️', color: '#a855f7', skills: [
@@ -515,7 +534,7 @@
             { name: '血之契約', kind: 'roomHarm', delta: -1, limit: 3, selfCurse: true, desc: ROOM_FX },
         ] }),
         CAREER({ id: 'monk', name: '修士', icon: '🙏', color: '#eab308', skills: [
-            { name: '戒律', kind: 'passive', desc: '被動：不能使用與持有酒。' },
+            { name: '戒律', kind: 'passive', desc: '被動：不能使用與持有酒；金鐘罩可抵擋火箭筒的轟炸傷害。' },
             RB('祈禱', ROOM_FX), RB('懺悔', ROOM_FX),
         ] }),
         CAREER({ id: 'warlock', name: '咒術師', icon: '🔯', color: '#7c3aed', skills: [

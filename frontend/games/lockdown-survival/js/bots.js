@@ -152,18 +152,21 @@
         if (sup.needWater) for (const id of roomsWith(state, 'water')) add(id, 140, '找水');
         if (sup.needFood) for (const id of roomsWith(state, 'food')) add(id, 140, '找糧');
 
-        /* (3) 餐廳 B505 是補糧點（第四段後不再免繳）；缺糧時優先，
-               其餘時候當安全落腳點。 */
+        /* (3) 糧倉 B505 是補糧點；缺糧時優先，其餘時候當安全落腳點。
+               餐廳 B204 免繳水糧，物資齊全時可當落腳點。 */
         const diningSafe = !isGassed(state, 'B505');
         if (state.round >= 2 && diningSafe && sup.needFood) {
-            add('B505', player.stats.lastSupplyDamage > 0 ? 200 : 130, '餐廳補糧');
+            add('B505', player.stats.lastSupplyDamage > 0 ? 200 : 130, '糧倉補糧');
+        }
+        if (state.round >= 2 && sup.ok && !isGassed(state, 'B204')) {
+            add('B204', 40, '餐廳免繳');
         }
 
-        /* (4) 政策專屬目標（房號照第四段新對應） */
+        /* (4) 政策專屬目標（房號照範本遊戲內解說新對應） */
         switch (p) {
             case 'gunner':
-                if (!hasGun) { add('B403', 60, '銀行'); add('B204', 55, '軍械庫'); }
-                else { add('B204', 25, '軍械庫'); add('B403', 20, '銀行'); }
+                if (!hasGun) { add('B206', 60, '金庫'); add('B107', 55, '武器庫'); }
+                else { add('B107', 25, '武器庫'); add('B206', 20, '金庫'); }
                 if (bossMode && human) add(human.roomId, 45, '追擊真人');
                 break;
             case 'hoarder':
@@ -177,20 +180,21 @@
                 if (pill < 3) add('B301', 60, '藥房');
                 break;
             case 'ranger':
-                if (food < 4) add('B505', 55, '餐廳');
-                add('B601', 35, '電梯');
+                if (food < 4) add('B505', 55, '糧倉');
+                add('B601', 35, '酒窖');
                 break;
             case 'drunkard':
-                if (wine < 2) add('B304', 65, '酒窖');
+                if (wine < 2) add('B601', 65, '酒窖');
                 break;
             case 'warden':
                 add('B101', 70, '控制室');
                 break;
             case 'brute':
-                add('B107', 20, '手術室');
+                add('B107', 20, '武器庫');
+                add('B202', 15, '手術室');
                 break;
             case 'brute_b':
-                add('B505', 30, '餐廳');
+                add('B505', 30, '糧倉');
                 break;
             case 'hydro':
             case 'mule':
@@ -198,17 +202,17 @@
                 break;
             case 'grain':
             case 'marshal':
-                if (sup.needFood) add('B505', 120, '餐廳');
+                if (sup.needFood) add('B505', 120, '糧倉');
                 break;
             case 'rookie':
             default:
                 add('B501', 30, '大倉庫');
-                add('B204', 28, '軍械庫');
+                add('B107', 28, '武器庫');
                 add('101', 26, '水塔');
-                add('B505', 25, '餐廳');
-                add('B403', 22, '銀行');
+                add('B505', 25, '糧倉');
+                add('B206', 22, '金庫');
                 add('B301', 20, '藥房');
-                add('B304', 18, '酒窖');
+                add('B601', 18, '酒窖');
                 add('B101', 15, '控制室');
                 break;
         }
@@ -400,28 +404,22 @@
     function decideItemUses(state, player) {
         const uses = [];
         if (player.isShadow || player.phantom || player.hypnotized) return uses;
-        const crowd = crowdOf(state, player.roomId);
-        const danger = crowd > 0 || isGassed(state, player.roomId);
         const sup = supplyState(player);
 
-        if (E.hasItem(player, 'adrenaline') && (player.hp <= 4 || (danger && player.hp <= 6))) {
-            uses.push({ itemId: 'adrenaline' });
-        }
         if (E.hasItem(player, 'pill') && player.hp <= player.maxHp - 3) {
             uses.push({ itemId: 'pill' });
         }
-        /* 金條：成對換生命（血量不滿才換） */
-        const goldPairs = Math.floor(E.itemCount(player, 'gold_bar') / 2);
-        if (goldPairs > 0 && player.hp <= player.maxHp - 2) {
-            for (let i = 0; i < goldPairs; i++) uses.push({ itemId: 'gold_bar' });
+        /* 金條：1 根換 1 樣道具（所在房間有庫存且非垃圾場才排） */
+        const room = D.ROOM_MAP.get(player.roomId);
+        if (E.hasItem(player, 'gold_bar') && room && !room.goldBarDisabled) {
+            const rs = state.rooms[player.roomId];
+            if (rs && rs.pool.some((x) => x.quantity > 0 && x.itemId !== 'gold_bar')) {
+                uses.push({ itemId: 'gold_bar' });
+            }
         }
         /* 生存補給：缺水或缺糧時拆開補齊 */
         if (E.hasItem(player, 'survival_kit') && (sup.needWater || sup.needFood)) {
             uses.push({ itemId: 'survival_kit' });
-        }
-        /* 回收裝置：本輪有人丟棄道具才用 */
-        if (E.hasItem(player, 'recycler') && (state.roundDiscards || []).length) {
-            uses.push({ itemId: 'recycler' });
         }
         /* 調酒師：把酒調成美酒 */
         if (player.career === 'bartender' && E.hasItem(player, 'wine')) {
@@ -459,6 +457,24 @@
         if (!player.career || player.isShadow) return null;
         const career = D.CAREER_MAP.get(player.career);
         if (!career) return null;
+        /* 駭客三技能（範本版）：功能封鎖／遠程控制／監視系統 */
+        if (player.career === 'hacker') {
+            const roll = state.rng();
+            if (roll < 0.4) {
+                const occupied = D.BLOCKABLE_ROOMS.filter((rid) =>
+                    state.players.some((p) => p.id !== player.id && !p.isShadow && p.roomId === rid));
+                const roomId = occupied.length
+                    ? occupied[Math.floor(state.rng() * occupied.length)]
+                    : D.BLOCKABLE_ROOMS[Math.floor(state.rng() * D.BLOCKABLE_ROOMS.length)];
+                return { skill: '功能封鎖', roomId };
+            }
+            if (roll < 0.65 && state.round >= 2) {
+                if (!player.remoteUsed.gene) return { skill: '遠程控制', remoteMode: 'gene' };
+                if (!player.remoteUsed.control) return { skill: '遠程控制', remoteMode: 'control', controlChoice: decideControlRoom(state, player) };
+                if (!player.remoteUsed.genes) return { skill: '遠程控制', remoteMode: 'genes', genes: decideGeneRealloc(state, player) };
+            }
+            return { skill: '監視系統' };
+        }
         const roommates = state.players.filter((p) => p.id !== player.id && p.roomId === player.roomId && !p.isShadow && !p.phantom);
         for (const def of career.skills) {
             if (def.kind === 'passive' || def.kind === 'phantom') continue;
@@ -493,12 +509,8 @@
                 }
                 continue;
             }
-            if (def.kind === 'block' || def.kind === 'copy') {
-                if (player.hp <= 2) continue;
-                const others = state.players.filter((p) => p.id !== player.id && !p.isShadow && p.career);
-                if (!others.length) continue;
-                const t = others[Math.floor(state.rng() * others.length)];
-                return { skill: def.name, targetId: t.id };
+            if (def.kind === 'blockRoom' || def.kind === 'remoteControl' || def.kind === 'monitor') {
+                continue;   /* 駭客技能已在上方專屬邏輯處理 */
             }
             if (def.kind === 'hypnotize') {
                 const sup = supplyState(player);
@@ -655,15 +667,26 @@
             }
         }
 
-        /* 2. 房間進入效果（範本制：進入時觸發） */
+        /* 2. 房間進入效果（範本抽卡／庫存制） */
         E.applyRoomEntry(state, player);
 
-        /* 3. 手術目標：同房生命最低者（含自己） */
-        if (player.canSurgery) {
-            const cands = state.players.filter((p) => p.roomId === player.roomId && !p.isShadow && !p.phantom);
-            if (cands.length) {
-                cands.sort((a, b) => a.hp - b.hp);
-                action.surgeryTarget = cands[0].id;
+        /* 2b. 行動階段道具：腎上腺素（本輪生效）／循環回收裝置（抽棄牌堆） */
+        if (!player.isShadow && !player.phantom) {
+            const crowd = crowdOf(state, player.roomId);
+            const danger = crowd > 0 || isGassed(state, player.roomId);
+            if (E.hasItem(player, 'adrenaline') && (player.hp <= 4 || (danger && player.hp <= 6))) {
+                E.removeItem(player, 'adrenaline', 1);
+                player.adrenaline.active = true;
+                player.adrenaline.round = state.round;
+                player.stats.adrenalsUsed += 1;
+            }
+            if (E.hasItem(player, 'recycler') && state.discardPile.some((d) => d.quantity > 0)) {
+                const avail = state.discardPile.filter((d) => d.quantity > 0);
+                const pick = avail[Math.floor(state.rng() * avail.length)];
+                if (pick && E.totalItems(player) < E.capacityOf(player)) {
+                    pick.quantity -= 1;
+                    E.addItem(player, pick.itemId, 1);
+                }
             }
         }
 

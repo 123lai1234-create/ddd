@@ -86,6 +86,8 @@
         },
         ready(session, ready) { return post(session, { op: 'ready', ready: !!ready }); },
         addAi(session) { return post(session, { op: 'add-ai' }); },
+        removeAi(session, playerId) { return post(session, { op: 'remove-ai', playerId }); },
+        spectate(code) { return req(`${API_BASE}?code=${encodeURIComponent(code)}&op=spectate`); },
         start(session) { return post(session, { op: 'start' }); },
         leave(session) { return post(session, { op: 'leave' }); },
         sendAction(session, phase, payload) { return post(session, { op: 'action', phase, payload }); },
@@ -258,6 +260,11 @@
                     b.disabled = live || full;
                     if (!b.disabled) b.onclick = () => this.joinRoom(r);
                     card.appendChild(b);
+                    if (live) {
+                        const sb = el('button', 'ls-btn sm ghost', '👁️ 觀戰');
+                        sb.onclick = () => LS.onlineGame.enterSpectator(r.code);
+                        card.appendChild(sb);
+                    }
                     list.appendChild(card);
                 }
             } catch {
@@ -276,7 +283,7 @@
 
         async createRoom() {
             const disp = this.myDisplay();
-            const maxPlayers = Number(($('lobby-max') || {}).value) || 6;
+            const maxPlayers = Number(($('lobby-max') || {}).value) || 12;
             const password = (($('lobby-password') || {}).value || '').trim();
             try {
                 const data = await onlineNet.createRoom({ name: disp.name, maxPlayers, password, displayMode: disp.displayMode });
@@ -452,7 +459,7 @@
             if (me) this.myReady = !!me.ready;
 
             $('room-status-label').textContent =
-                data.status === 'lobby' ? '等待玩家加入・全員準備後房主開始' :
+                data.status === 'lobby' ? '等待玩家加入・滿 2 人房主即可開始' :
                 data.status === 'setup' ? '開局設定中：選職業 → 配基因 → 選起始位置' :
                 data.status === 'playing' ? '對局進行中' : '本局已結束';
 
@@ -461,8 +468,16 @@
             for (const p of data.players) {
                 const row = el('div', 'pl-row' + (p.playerId === this.session.playerId ? ' me' : ''));
                 const tags = `${p.isHost ? ' <span class="tag host">👑 房主</span>' : ''}${p.isAi ? ' <span class="tag ai">🤖 AI</span>' : ''}${p.displayMode === 'anon' ? ' <span class="tag">匿名</span>' : ''}${p.playerId === this.session.playerId ? ' <span class="tag">你</span>' : ''}`;
-                row.innerHTML = `<span class="nm">${esc(p.name)}${tags}</span>
-                    <span class="hp ${p.ready ? 'ok' : ''}">${p.isHost ? '—' : (p.ready ? '已準備' : '未準備')}</span>`;
+                row.innerHTML = `<span class="nm">${esc(p.name)}${tags}</span>`;
+                if (this.session.isHost && data.status === 'lobby' && p.isAi) {
+                    const rm = el('button', 'ls-btn sm ghost', '✖');
+                    rm.title = '移除這位 AI';
+                    rm.onclick = async () => {
+                        try { await onlineNet.removeAi(this.session, p.playerId); this.poll(); }
+                        catch (e) { toast('移除失敗：' + (e.message || '網路問題')); }
+                    };
+                    row.appendChild(rm);
+                }
                 list.appendChild(row);
             }
             for (let i = data.players.length; i < (data.maxPlayers || 0); i++) {
@@ -479,23 +494,20 @@
                 addAiBtn.classList.toggle('hidden', !this.session.isHost);
                 addAiBtn.disabled = !canAdd;
             }
+            /* 範本制：無準備制，房主滿 2 人即可開始 */
+            readyBtn.classList.add('hidden');
             if (this.session.isHost) {
-                readyBtn.classList.add('hidden');
                 startBtn.classList.remove('hidden');
-                const others = data.players.filter((p) => !p.isHost);
-                const allReady = others.length >= 1 && others.every((p) => p.ready);
-                const fullRoom = data.players.length >= (data.maxPlayers || 0);
-                startBtn.disabled = !(data.status === 'lobby' && fullRoom && allReady);
+                const enough = data.players.length >= 2;
+                startBtn.disabled = !(data.status === 'lobby' && enough);
                 startBtn.textContent = data.status === 'setup' ? '設定收集中…'
                     : data.status !== 'lobby' ? '開始遊戲 →'
-                    : !fullRoom ? `開始遊戲（還差 ${data.maxPlayers - data.players.length} 人）`
-                    : !allReady ? '開始遊戲（等待全員準備）'
-                    : '開始遊戲 →';
+                    : enough ? `開始遊戲（${data.players.length}/${data.maxPlayers || 0}）`
+                    : '開始遊戲（至少 2 人）';
             } else {
-                startBtn.classList.add('hidden');
-                readyBtn.classList.remove('hidden');
-                readyBtn.textContent = this.myReady ? '取消準備' : '準備 ✓';
-                readyBtn.disabled = data.status !== 'lobby';
+                startBtn.classList.remove('hidden');
+                startBtn.disabled = true;
+                startBtn.textContent = data.status === 'lobby' ? '等待房主開始' : '開始遊戲 →';
             }
 
             /* 開局設定面板 */
@@ -578,6 +590,7 @@
                 const b = el('button', 'ls-career-card' + (rank >= 0 ? ' on' : ''));
                 b.style.borderColor = c.color;
                 b.innerHTML = `${rank >= 0 ? `<span class="ls-career-rank">${rank + 1}</span>` : ''}
+                    <img class="ls-career-img" src="images/careers/${c.id}.webp" alt="" onerror="this.classList.add('noimg')">
                     <span class="ls-career-icon">${c.icon}</span>
                     <span class="ls-career-name" style="color:${c.color}">${esc(c.name)}</span>`;
                 b.disabled = this.careerSubmitted;
@@ -623,33 +636,42 @@
                 const c = D.CAREER_MAP.get(cid);
                 return c ? `<span class="ls-chip" style="border-color:${c.color};color:${c.color}">${c.icon} ${esc(c.name)}</span>` : esc(cid || '');
             };
-            let html = `<p class="ls-hint">抽籤方式：每位玩家抽 1 張 1–100 的牌，志願相同時比大小，大的先拿；分數相同的話，再抽一次。</p>`;
+            const rep = s2.report;
+            let html = `<p class="ls-hint">🎲 公平抽籤：種子指紋 <b>${esc((rep.seedHash || '').slice(0, 12))}…</b>。志願相同時，以種子雜湊決定贏家：雜湊值 ÷ 候選人數的餘數，即候選名單中的獲勝位置。任何人都能用公開種子重算驗證。</p>`;
             html += '<table class="ls-report-table"><tr><th>玩家</th><th>一志願</th><th>二志願</th><th>三志願</th></tr>';
             for (const p of this.data.players) {
-                const w = (s2.report.wishes || {})[p.playerId] || [];
+                const w = (rep.wishes || {})[p.playerId] || [];
                 html += `<tr><td>${esc(p.name)}${p.playerId === this.session.playerId ? '（你）' : ''}</td><td>${chip(w[0])}</td><td>${chip(w[1])}</td><td>${chip(w[2])}</td></tr>`;
             }
             html += '</table>';
-            for (const sec of s2.report.sections || []) {
+            for (const sec of rep.sections || []) {
                 html += `<h4>第${['一', '二', '三'][sec.wishRank - 1]}志願</h4>`;
                 if (!sec.lines.length) html += '<p class="ls-hint">（沒有需要判定的玩家）</p>';
                 for (const ln of sec.lines) {
                     if (ln.via === 'lottery') {
-                        const drawTxt = (ln.draws || []).map((dr) => `${esc(nameOf(dr.key))} 抽 ${dr.card}`).join('、');
-                        html += `<div>🎲 ${chip(ln.career)}：${drawTxt} → ${esc(nameOf(ln.key))} 先拿</div>`;
+                        const candTxt = (ln.candidates || []).map((k, i) => `${i + 1}. ${esc(nameOf(k))}`).join('、');
+                        html += `<div>🎲 ${chip(ln.career)}：候選 ${candTxt}<br>雜湊 <b>${esc(ln.hash || '')}</b> = ${ln.value} ÷ ${(ln.candidates || []).length} 餘 ${ln.remainder} → 第 ${ln.remainder + 1} 位候選人 <b>${esc(nameOf(ln.key))}</b> 獲勝</div>`;
                     } else {
                         html += `<div>✅ ${esc(nameOf(ln.key))} 綁定 ${chip(ln.career)}（無人競爭）</div>`;
                     }
                 }
             }
-            if ((s2.report.leftovers || []).length) {
-                html += '<h4>第二輪（剩餘職業抽籤補位）</h4>';
-                for (const lf of s2.report.leftovers) {
-                    html += `<div>🎲 ${esc(nameOf(lf.key))} → ${chip(lf.career)}</div>`;
+            if ((rep.leftovers || []).length) {
+                html += '<h4>補位（剩餘職業雜湊抽選）</h4>';
+                for (const lf of rep.leftovers) {
+                    html += `<div>🎲 ${esc(nameOf(lf.key))} → ${chip(lf.career)}${lf.hash ? `（雜湊 ${esc(lf.hash)} = ${lf.value} 餘 ${lf.remainder}）` : ''}</div>`;
                 }
             }
-
+            html += '<p class="ls-hint" style="margin-top:8px">公平性聲明：種子在全員送出志願前已先公布指紋（SHA-256），分配後公開種子原文，任何人可重算每筆雜湊驗證結果未被竄改。</p>';
             body.innerHTML = html;
+            const copyBtn = $('btn-report-copy');
+            if (copyBtn) {
+                copyBtn.classList.remove('hidden');
+                copyBtn.onclick = () => {
+                    const text = body.innerText || '';
+                    if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast('戰報已複製')).catch(() => toast('複製失敗'));
+                };
+            }
         },
 
         renderGenesPanel(s2) {
@@ -705,7 +727,7 @@
         renderXMap() {
             const box = $('s2-xmap');
             if (!box || box._spawnSel === this.setupSpawn) { /* 仍需重畫高亮 */ }
-            const SPAWN_COLORS = { '101': '#ef4444', '102': '#3b82f6', '103': '#22c55e', '104': '#eab308', '201': '#d946ef', '202': '#f97316' };
+            const SPAWN_COLORS = { '103': '#22c55e', 'B103': '#3b82f6', 'B303': '#eab308', 'B307': '#ef4444', 'B402': '#d946ef', 'B603': '#f97316' };
             const NS = 'http://www.w3.org/2000/svg';
             const svg = document.createElementNS(NS, 'svg');
             svg.setAttribute('viewBox', '0 0 1568 721');
@@ -783,7 +805,16 @@
                 const pr = prog[p.playerId] || {};
                 return !!(pr.career && pr.genes && pr.spawn);
             }).length;
-            wrap.innerHTML = `<div class="ls-progress-head"><span>全員設定進度</span><span>已完成 ${doneCount} / ${data.players.length}</span></div>${rows}`;
+            let head = `<div class="ls-progress-head"><span>全員設定進度</span><span>已完成 ${doneCount} / ${data.players.length}</span></div>`;
+            if (s2 && s2.wishesPublic) {
+                const wp = s2.wishesPublic;
+                const aiLines = data.players.filter((p) => p.isAi && wp[p.playerId]).map((p) => {
+                    const names = wp[p.playerId].map((cid) => { const c = D.CAREER_MAP.get(cid); return c ? c.name : cid; }).join('、');
+                    return `<div class="ls-progress-row"><span class="nm">🤖 ${esc(p.name)} 的志願</span><span class="st">${esc(names)}</span></div>`;
+                }).join('');
+                head += `<div class="ls-progress-head"><span>職業志願已確定 ${s2.determined || 0} / ${data.players.length} 人（AI 志願公開）</span></div>${aiLines}`;
+            }
+            wrap.innerHTML = head + rows;
         },
 
         subComplete(pid) {
@@ -866,6 +897,20 @@
                 seedHash: LS.onlineCore.sha256Hex(this.hostSeed),
                 progress: this.progressMap(),
             };
+            /* 範本：職業階段即時公開 AI 的志願與已確定人數 */
+            if (!this.assignment) {
+                const wp = {};
+                let determined = 0;
+                for (const p of this.data.players) {
+                    const s = this.subs[p.playerId] || {};
+                    if (s.wishes) {
+                        determined += 1;
+                        if (p.isAi) wp[p.playerId] = s.wishes;
+                    }
+                }
+                s2.wishesPublic = wp;
+                s2.determined = determined;
+            }
             if (this.assignment) {
                 s2.seed = this.hostSeed;
                 s2.report = this.assignment.report;
@@ -1030,8 +1075,21 @@
         $('btn-create-room').addEventListener('click', () => Lobby.createRoom());
         $('btn-join-code').addEventListener('click', () => Lobby.joinByCode());
         $('btn-lobby-refresh').addEventListener('click', () => Lobby.refreshList());
-        $('btn-room-ready').addEventListener('click', () => Room.toggleReady());
+        const readyBtnEl = $('btn-room-ready');
+        if (readyBtnEl) readyBtnEl.addEventListener('click', () => Room.toggleReady());
         $('btn-room-start').addEventListener('click', () => Room.startGame());
+        /* 新手提示勾選（範本）：關閉後隱藏所有 .ls-hint，記在 localStorage */
+        const hintsBox = $('room-hints');
+        if (hintsBox) {
+            let on = true;
+            try { on = localStorage.getItem('ls-hints') !== '0'; } catch {}
+            hintsBox.checked = on;
+            document.body.classList.toggle('no-hints', !on);
+            hintsBox.addEventListener('change', () => {
+                document.body.classList.toggle('no-hints', !hintsBox.checked);
+                try { localStorage.setItem('ls-hints', hintsBox.checked ? '1' : '0'); } catch {}
+            });
+        }
         const modeName = $('lobby-mode-name');
         if (modeName) modeName.addEventListener('click', () => Lobby.setMode('name'));
         const modeAnon = $('lobby-mode-anon');

@@ -150,7 +150,22 @@
         return { gasVote: null, rocketTarget: null, trade: null, skillUse: null, surgeryTarget: null };
     }
 
-    /* 技能使用驗證：回傳清理後的 { skill, targetId?, roomId? } 或 null */
+    /* 基因重配驗證：總點數與目前相同、速度 ≥1、單項 0–10 */
+    function validRealloc(p, g) {
+        if (!g || typeof g !== 'object') return null;
+        const total = p.genes.might + p.genes.weight + p.genes.speed;
+        const out = {};
+        let t = 0;
+        for (const k of ['might', 'weight', 'speed']) {
+            const n = Math.round(Number(g[k]));
+            if (!Number.isFinite(n) || n < 0 || n > 10) return null;
+            out[k] = n; t += n;
+        }
+        if (t !== total || out.speed < 1) return null;
+        return out;
+    }
+
+    /* 技能使用驗證：回傳清理後的 { skill, targetId?, roomId?, ... } 或 null */
     function sanitizeSkillUse(state, p, su) {
         if (!su || typeof su !== 'object' || typeof su.skill !== 'string') return null;
         const def = E.careerSkill(p, su.skill);
@@ -158,6 +173,31 @@
         if (p.skillUsedThisRound) return null;
         if (def.limit != null && E.skillUsedCount(p, def.name) >= def.limit) return null;
         if (def.kind === 'phantom' && p.career === 'shadow_envoy' && state.round >= D.TOTAL_ROUNDS) return null;
+        /* 駭客三技能（範本版） */
+        if (def.kind === 'blockRoom') {
+            if (!D.BLOCKABLE_ROOMS.includes(su.roomId)) return null;
+            return { skill: def.name, roomId: su.roomId };
+        }
+        if (def.kind === 'monitor') {
+            return { skill: def.name };
+        }
+        if (def.kind === 'remoteControl') {
+            const mode = su.remoteMode;
+            if (state.round < 2 || !['gene', 'control', 'genes'].includes(mode)) return null;
+            if (p.remoteUsed && p.remoteUsed[mode]) return null;
+            const out = { skill: def.name, remoteMode: mode };
+            if (mode === 'control') {
+                const cc = sanitizeControlChoice(state, p, su.controlChoice);
+                if (!cc) return null;
+                out.controlChoice = cc;
+            }
+            if (mode === 'genes') {
+                const g = validRealloc(p, su.genes);
+                if (!g) return null;
+                out.genes = g;
+            }
+            return out;
+        }
         const out = { skill: def.name };
         if (su.targetId) {
             const t = state.players.find((x) => x.id === su.targetId);
@@ -168,15 +208,26 @@
             if (!D.ROOM_MAP.has(su.roomId)) return null;
             out.roomId = su.roomId;
         }
-        if (['roomBuff', 'roomHarm', 'deadBuff', 'steal', 'block', 'copy'].includes(def.kind) && !out.targetId) return null;
+        if (['roomBuff', 'roomHarm', 'deadBuff', 'steal'].includes(def.kind) && !out.targetId) return null;
         if (['dog', 'hypnotize'].includes(def.kind) && !out.roomId) return null;
         if (def.kind === 'hypnotize' && !out.targetId) return null;
         return out;
     }
 
+    /* 控制室選擇驗證：{ mode:'gas10' } 或 { mode:'detox', target: 房間 id } */
+    function sanitizeControlChoice(state, p, cc) {
+        if (!cc || typeof cc !== 'object') return null;
+        if (cc.mode === 'gas10') return { mode: 'gas10' };
+        if (cc.mode === 'detox' && D.ROOM_MAP.has(cc.target)) return { mode: 'detox', target: cc.target };
+        return null;
+    }
+
     function sanitizeDecide(state, p, sub) {
         const s = sub && typeof sub === 'object' ? sub : {};
-        const out = { gasVote: null, rocketTarget: null, trade: null, skillUse: null, surgeryTarget: null };
+        const out = {
+            gasVote: null, rocketTarget: null, trade: null, skillUse: null,
+            controlChoice: null, geneRealloc: null, adrenaline: false, useRecycler: false,
+        };
 
         if (s.gasVote && D.FLOOR_ORDER.includes(s.gasVote) && !state.gassedFloors.includes(s.gasVote)) {
             out.gasVote = s.gasVote;
@@ -190,15 +241,18 @@
             if (target && target.id !== p.id && give.length) out.trade = { targetId: target.id, give, want };
         }
         out.skillUse = sanitizeSkillUse(state, p, s.skillUse);
-        if (p.canSurgery && s.surgeryTarget) {
-            const t = state.players.find((x) => x.id === s.surgeryTarget);
-            if (t && !t.isShadow && t.roomId === 'B107') out.surgeryTarget = t.id;
-        }
+        /* 控制室（B101）與操作室（B304）：人在房內才可使用 */
+        if (p.roomId === 'B101') out.controlChoice = sanitizeControlChoice(state, p, s.controlChoice);
+        if (p.roomId === 'B304') out.geneRealloc = validRealloc(p, s.geneRealloc);
+        /* 行動階段道具：腎上腺素／循環回收裝置 */
+        if (s.adrenaline && E.hasItem(p, 'adrenaline') && !p.isShadow && !p.phantom) out.adrenaline = true;
+        if (s.useRecycler && E.hasItem(p, 'recycler') && !p.isShadow && !p.phantom) out.useRecycler = true;
         return out;
     }
 
-    /* 套用一回合的決定（行動階段：投票／火箭／交易／技能／手術）。
-       道具使用改在判定後的道具階段（applyItemPhase），這裡 itemUses 一律清空。 */
+    /* 套用一回合的決定（行動階段：投票／火箭／交易／技能／控制室／操作室）。
+       道具使用改在判定後的道具階段（applyItemPhase），這裡 itemUses 一律清空；
+       腎上腺素與回收裝置是行動階段道具，在此立即生效。 */
     function applyDecides(state, subs) {
         for (const p of state.players) {
             if (p.isBot) continue;
@@ -211,8 +265,25 @@
                 itemUses: [],
                 trade: sub.trade,
                 skillUse: sub.skillUse,
-                surgeryTarget: sub.surgeryTarget,
+                controlChoice: sub.controlChoice,
+                geneRealloc: sub.geneRealloc,
             };
+            p.controlChoice = sub.controlChoice;
+            p.geneRealloc = sub.geneRealloc;
+            if (sub.adrenaline) {
+                E.removeItem(p, 'adrenaline', 1);
+                p.adrenaline.active = true;
+                p.adrenaline.round = state.round;
+                p.stats.adrenalsUsed += 1;
+            }
+            if (sub.useRecycler) {
+                const avail = state.discardPile.filter((d) => d.quantity > 0);
+                if (avail.length && E.totalItems(p) < E.capacityOf(p)) {
+                    const pick = avail[Math.floor(state.rng() * avail.length)];
+                    pick.quantity -= 1;
+                    E.addItem(p, pick.itemId, 1);
+                }
+            }
         }
     }
 
@@ -229,11 +300,15 @@
             if (p.cursedNoItems && id !== 'gold_bar') continue;
             if (p.career === 'monk' && (id === 'wine' || id === 'fine_wine')) continue;
             counts[id] = (counts[id] || 0) + 1;
-            if (id === 'gold_bar') {
-                if (counts[id] * 2 <= E.itemCount(p, 'gold_bar')) out.push({ itemId: id });
-            } else if (counts[id] <= E.itemCount(p, id)) {
-                out.push(u && u.brew && p.career === 'bartender' && id === 'wine' ? { itemId: id, brew: true } : { itemId: id });
+            if (counts[id] > E.itemCount(p, id)) continue;
+            const entry = { itemId: id };
+            if (u && u.brew && p.career === 'bartender' && id === 'wine') entry.brew = true;
+            /* 調酒師的酒可對他人使用 */
+            if (id === 'wine' && u && u.targetId && p.career === 'bartender') {
+                const t = state.players.find((x) => x.id === u.targetId);
+                if (t && !t.isShadow) entry.targetId = t.id;
             }
+            out.push(entry);
         }
         return out;
     }
@@ -246,6 +321,18 @@
             p.action = Object.assign({}, p.action || {}, { itemUses: uses });
         }
         return E.resolveItems(state);
+    }
+
+    /* 順位制道具階段：只套用一位玩家的道具使用（回傳 items step） */
+    function applyItemUse(state, p, uses) {
+        const clean = sanitizeItemUses(state, p, uses || []);
+        p.action = Object.assign({}, p.action || {}, { itemUses: clean });
+        return E.resolvePlayerItems(state, p);
+    }
+
+    /* 順位制道具階段收尾：第四層＋生命公布（回傳 finale steps） */
+    function finishItemPhase(state) {
+        return E.resolveFinale(state);
     }
 
     /* 機器人補完本回合（移動＋抽取＋決定都在 playTurn 內） */
@@ -293,6 +380,9 @@
             /* 第三段：生命與事件歷史表（落地戰＋逐輪）與階段截止時間 */
             history: c.history || [],
             deadline: c.deadline || null,
+            /* 順位制道具階段進度與託管名單（房主編排提供） */
+            itemsTurn: c.itemsTurn || null,
+            autoPlayers: c.autoPlayers || [],
             result: state.result ? {
                 reason: state.result.reason,
                 reasonText: state.result.reasonText,
@@ -323,11 +413,15 @@
             totalItems: E.totalItems(p),
             attack: E.attackPower(p).total,
             pendingDraw: null,
-            /* 第四段：技能剩餘／手術資格／偽影／控制室資訊／道具禁用原因 */
+            /* 技能剩餘／偽影／控制室資訊／道具禁用原因／監視報告／遠程控制 */
             skillUses: Object.assign({}, p.skillUsed || {}),
             skillUsedThisRound: !!p.skillUsedThisRound,
-            canSurgery: !!p.canSurgery,
+            canSurgery: false,
             phantom: !!p.phantom,
+            remoteUsed: Object.assign({}, p.remoteUsed || {}),
+            monitorReport: (state.monitorReports && state.monitorReports[p.id]) || null,
+            discardCount: (state.discardPile || []).reduce((s, d) => s + d.quantity, 0),
+            myBlockedRoom: state.blockedRoom && state.blockedRoom.byId === p.id ? state.blockedRoom.roomId : null,
             hypnotized: !!p.hypnotized,
             itemBan: p.isShadow ? '暗影不能使用道具'
                 : p.phantom ? '偽影狀態不能使用道具'
@@ -360,15 +454,37 @@
             operating_room: '手術結算', skills: '職業技能', encounter: '戰鬥 / 亂鬥 / 暗影相遇',
             gas: '毒氣樓層公布', supplies: '水糧上繳', rocket: '火箭筒轟炸',
             items: '道具卡使用', revival: '暗影復活', hp_announce: '生命值公告',
-            biochem: '生化攻擊',
+            biochem: '生化攻擊', truck: '貨車衝撞', laser: '激光機關',
+            infection: '病毒／遺毒', gene_fx: '基因',
         };
         for (const s of steps) {
             const c = s.content || {};
             const lines = [];
             switch (s.step) {
                 case 'operating_room': {
-                    for (const h of c.heals || []) lines.push(`🏥 ${name(h.by)} 為 ${name(h.target)} 手術，回復 ${h.amount} 點生命`);
-                    if (!lines.length) lines.push('本輪沒有手術發生');
+                    for (const h of c.heals || []) lines.push(`🏥 B202 手術室雙人手術：${name(h.target)} 回復 ${h.amount} 點生命`);
+                    if (!lines.length) lines.push(c.count >= 3 ? 'B202 手術室有 3 人以上，不手術、直接亂鬥' : '本輪沒有手術發生');
+                    break;
+                }
+                case 'truck': {
+                    for (const [pid, v] of Object.entries(c.damaged || {})) if (v > 0) lines.push(`${name(pid)} 被貨車衝撞 −${v}`);
+                    if (!lines.length) lines.push('本輪沒有人被貨車衝撞');
+                    break;
+                }
+                case 'laser': {
+                    for (const [pid, v] of Object.entries(c.damaged || {})) if (v > 0) lines.push(`${name(pid)} 激光機關 −${v}`);
+                    if (!lines.length) lines.push('本輪沒有人觸發激光機關');
+                    break;
+                }
+                case 'infection': {
+                    for (const [pid, v] of Object.entries(c.virusDamaged || {})) if (v > 0) lines.push(`${name(pid)} 病毒交叉感染 −${v}`);
+                    for (const [pid, v] of Object.entries(c.poisonDamaged || {})) if (v > 0) lines.push(`${name(pid)} 毒師遺毒殘響 −${v}`);
+                    if (!lines.length) lines.push('本輪沒有病毒感染或遺毒殘響');
+                    break;
+                }
+                case 'gene_fx': {
+                    for (const e of c.effects || []) lines.push(e.text);
+                    if (!lines.length) lines.push('本輪沒有基因變化');
                     break;
                 }
                 case 'skills': {
@@ -441,9 +557,9 @@
         return blocks;
     }
 
-    /* 第四段（照 SPEC 四層＋WALKTHROUGH3 遮罩）：判定宣讀 10 項。
-       順序：手術／戰鬥／亂鬥／暗影相遇／新增毒氣層／毒氣傷害／吸血鬼吸血／
-       貨車衝撞／成為暗影／復活。轟炸屬第四層，移到道具階段後另行宣讀。 */
+    /* 判定宣讀（範本四層）：第一層 貨車衝撞／激光機關／手術／催眠治療 →
+       第二層 戰鬥／亂鬥／暗影・偽影／吸血鬼／毒氣 → 第三層 病毒交叉感染／
+       毒師遺毒殘響 → 飢渴 →（道具階段後）第四層轟炸／生化另行宣讀。 */
     function describeVerdict(state, steps) {
         const name = (id) => nameOf(state, id);
         const room = (id) => E.roomLabel(id);
@@ -451,39 +567,55 @@
         for (const s of steps || []) by[s.step] = s.content || {};
         const R = state.round;
         const items = [];
-        /* 1 手術 */
+        const dmgLines = (obj) => Object.entries(obj || {}).filter(([, v]) => v > 0).map(([pid, v]) => `${name(pid)} −${v}`);
+        /* 第一層 */
+        const truck = by.truck || {};
+        const truckHit = dmgLines(truck.damaged);
+        items.push('貨車衝撞 ' + (truckHit.length ? truckHit.join('、') : '沒有人被衝撞'));
+        const laser = by.laser || {};
+        const laserHit = dmgLines(laser.damaged);
+        items.push('激光機關 ' + (laserHit.length ? laserHit.join('、') : '沒有人觸發激光'));
         const op = by.operating_room || {};
-        if ((op.heals || []).length) items.push('手術 ' + op.heals.map((h) => `${name(h.by)} 為 ${name(h.target)} 手術回 ${h.amount}`).join('；'));
+        if ((op.heals || []).length) items.push('手術 ' + op.heals.map((h) => `${name(h.target)} 手術 +${h.amount}`).join('；'));
+        else if (op.count >= 3) items.push('手術 B202 有 3 人以上，不手術、直接亂鬥');
         else items.push('手術 沒有手術發生');
-        /* 2 戰鬥 / 3 亂鬥（奪道具明細） */
+        const hypno = state.hypnoHeals || [];
+        items.push('催眠治療 ' + (hypno.length ? hypno.map((h) => `${name(h.target)} +${h.amount}`).join('、') : '沒有人被催眠治療'));
+        /* 第二層 */
         const enc = by.encounter || {};
         const stealLines = (enc.stolen || []).map((s) => `${name(s.to)} 奪 ${name(s.from)} 的 ${D.ITEMS[s.itemId] ? D.ITEMS[s.itemId].name : s.itemId}`);
-        const fight = (enc.fightRooms || []).map((r) => `${room(r)} 戰鬥`);
-        const brawl = (enc.brawlRooms || []).map((r) => `${room(r)} 亂鬥`);
+        const fight = (enc.fightRooms || []).map((r) => `${room(r)}`);
+        const brawl = (enc.brawlRooms || []).map((r) => `${room(r)}`);
         items.push('戰鬥 ' + (fight.length ? fight.join('、') + (stealLines.length && !brawl.length ? '；' + stealLines.join('、') : '') : '沒有戰鬥發生'));
         items.push('亂鬥 ' + (brawl.length ? brawl.join('、') + (stealLines.length ? '；' + stealLines.join('、') : '') : '沒有亂鬥發生'));
-        /* 4 暗影與人相遇 */
         const sh = (enc.shadowEncounterRooms || []).map((r) => `${room(r)}`);
-        const drainLines = Object.entries(enc.drained || {}).filter(([, v]) => v > 0).map(([pid, v]) => `${name(pid)} 被吸 −${v}`);
-        items.push('暗影與人相遇 ' + (sh.length ? sh.join('、') + (drainLines.length ? '；' + drainLines.join('、') : '') : '沒有發生暗影與人相遇'));
-        /* 5 新增毒氣層 / 6 本輪毒氣傷害 */
+        const drainLines = dmgLines(enc.drained);
+        items.push('暗影・偽影 ' + (sh.length || drainLines.length ? (sh.join('、') + (drainLines.length ? '；' + drainLines.join('、') : '')) : '沒有暗影或偽影吸取'));
+        const vamp = dmgLines(enc.vampireDrained);
+        items.push('吸血鬼吸血 ' + (vamp.length ? vamp.join('、') : '沒有吸血鬼吸血'));
         const gas = by.gas || {};
         items.push('新增毒氣層 ' + ((gas.newGasFloors || []).length ? gas.newGasFloors.join('、') : '沒有新增'));
-        const gasHit = Object.entries(gas.damaged || {}).filter(([, v]) => v > 0).map(([pid, v]) => `${name(pid)} −${v}`);
-        items.push('本輪毒氣傷害 停在毒氣樓層每人 1 點' + (gasHit.length ? '；' + gasHit.join('、') : ''));
-        /* 7 吸血鬼吸血 */
-        const vamp = Object.entries(enc.vampireDrained || {}).filter(([, v]) => v > 0).map(([pid, v]) => `${name(pid)} 被吸 −${v}`);
-        items.push('吸血鬼吸血 ' + (vamp.length ? vamp.join('、') : '沒有吸血鬼吸血'));
-        /* 8 貨車衝撞（本引擎無此事件，照範本固定宣讀） */
-        items.push('貨車衝撞 沒有人被衝撞');
-        /* 9 本輪成為暗影 */
+        const gasHit = dmgLines(gas.damaged);
+        const gasDmg = gas.gasDamage != null ? gas.gasDamage : (D.GAS_DAMAGE_BY_ROUND[R - 1] || 1);
+        items.push(`毒氣傷害 停在毒氣樓層每人 ${gasDmg} 點` + (gasHit.length ? '；' + gasHit.join('、') : ''));
+        /* 第三層 */
+        const inf = by.infection || {};
+        const virusHit = dmgLines(inf.virusDamaged);
+        items.push('病毒交叉感染 ' + (virusHit.length ? virusHit.join('、') : '沒有發生'));
+        const poisonHit = dmgLines(inf.poisonDamaged);
+        items.push('毒師遺毒殘響 ' + (poisonHit.length ? poisonHit.join('、') : '沒有發生'));
+        /* 飢渴（不算層） */
+        const sup = by.supplies || {};
+        const supHit = Object.entries(sup.perPlayer || {}).filter(([, v]) => v && v.damage > 0)
+            .map(([pid, v]) => `${name(pid)} 缺${!v.water ? '水' : ''}${!v.food ? '糧' : ''} −${v.damage}`);
+        items.push('飢渴 ' + (supHit.length ? supHit.join('、') : '全員水糧充足'));
+        /* 生死 */
         const newShadows = state.players.filter((p) => p.isShadow && p.deathRound === R).map((p) => p.name);
         items.push('本輪成為暗影 ' + (newShadows.length ? newShadows.join('、') : '沒有'));
-        /* 10 本輪復活 */
         const rev = ((by.revival || {}).revived || []).map(name);
         items.push('本輪復活 ' + (rev.length ? rev.join('、') : '沒有'));
         return {
-            round: R, title: '判定', verdict: true, hotLines: [4, 5],
+            round: R, title: '判定', verdict: true, hotLines: [8, 9],
             lines: items.map((t, i) => `${i + 1} ${t}`),
         };
     }
@@ -557,6 +689,13 @@
                 for (const pb of c.paybacks || []) push(pb.warlock, `加倍奉還 +${pb.amount}`);
             } else if (s.step === 'gas') {
                 for (const [pid, v] of Object.entries(c.damaged || {})) if (v > 0) push(pid, `毒氣 −${v}`);
+            } else if (s.step === 'truck') {
+                for (const [pid, v] of Object.entries(c.damaged || {})) if (v > 0) push(pid, `貨車衝撞 −${v}`);
+            } else if (s.step === 'laser') {
+                for (const [pid, v] of Object.entries(c.damaged || {})) if (v > 0) push(pid, `激光 −${v}`);
+            } else if (s.step === 'infection') {
+                for (const [pid, v] of Object.entries(c.virusDamaged || {})) if (v > 0) push(pid, `病毒感染 −${v}`);
+                for (const [pid, v] of Object.entries(c.poisonDamaged || {})) if (v > 0) push(pid, `遺毒殘響 −${v}`);
             } else if (s.step === 'supplies' && !c.skipped) {
                 for (const [pid, v] of Object.entries(c.perPlayer || {})) {
                     if (v.exempt) push(pid, '免繳水糧');
@@ -641,14 +780,17 @@
         return [h0, h1, h2, h3, h4, h5, h6, h7].map((x) => x.toString(16).padStart(8, '0')).join('');
     }
 
-    /* 職業分配（第四段改版：照範本抽籤制）——同志願競逐時，每位候選人
-     * 抽 1 張 1–100 的牌比大小，大者先拿；同分者再抽一次（attempt 遞增）。
-     * 抽牌以 sha256(`${seed}|CARD|R{志願}|{職業}|{候選人}|{attempt}`) 前 8 碼
-     * mod 100 + 1 決定性產生：同種子可重現驗算，但規則是範本的牌制。
-     * 三志願都沒分到的人由剩餘職業依序補位（wishRank = 0）。 */
-    function drawCard(seedStr, rank, career, key, attempt) {
-        const h = sha256Hex(`${seedStr}|CARD|R${rank}|${career}|${key}|${attempt}`);
-        return parseInt(h.slice(0, 8), 16) % 100 + 1;
+    /* 職業分配（範本公開種子＋雜湊驗證）——同志願競逐時，以
+     * sha256(`${seed}|{志願序}|{職業}|{候選人清單}`) 前 8 碼轉十進位 value，
+     * winner = candidates[value % 候選人數]。戰報公布種子指紋與每筆計算
+     * 過程（雜湊 = value ÷ n 餘 r → 第 r+1 位候選人獲勝），任何人可驗算。
+     * 三志願都沒分到的人由剩餘職業以同法補位（wishRank = 0）。 */
+    function lotteryPick(seedStr, rank, career, candidates) {
+        const h = sha256Hex(`${seedStr}|${rank}|${career}|${candidates.join(',')}`);
+        const hash = h.slice(0, 8);
+        const value = parseInt(hash, 16);
+        const remainder = value % candidates.length;
+        return { winner: candidates[remainder], hash, value, remainder, candidates: candidates.slice() };
     }
 
     function assignCareers(entries, seed) {
@@ -679,19 +821,9 @@
                     assignment[cands[0]] = { career: c.id, wishRank: rank };
                     lines.push({ key: cands[0], career: c.id, via: 'bound', candidates: cands.slice() });
                 } else {
-                    /* 抽牌比大小；同分重抽（attempt 全體遞增，直到分出唯一最大） */
-                    let attempt = 0;
-                    let draws = [];
-                    let winner = null;
-                    while (!winner) {
-                        draws = cands.map((k) => ({ key: k, card: drawCard(seedStr, rank, c.id, k, attempt), attempt }));
-                        const max = Math.max(...draws.map((d) => d.card));
-                        const tops = draws.filter((d) => d.card === max);
-                        if (tops.length === 1) winner = tops[0].key;
-                        else attempt += 1;
-                    }
-                    assignment[winner] = { career: c.id, wishRank: rank };
-                    lines.push({ key: winner, career: c.id, via: 'lottery', candidates: cands.slice(), draws });
+                    const pick = lotteryPick(seedStr, rank, c.id, cands);
+                    assignment[pick.winner] = { career: c.id, wishRank: rank };
+                    lines.push({ key: pick.winner, career: c.id, via: 'lottery', candidates: pick.candidates, hash: pick.hash, value: pick.value, remainder: pick.remainder });
                 }
                 taken.add(c.id);
                 for (const k of cands) if (assignment[k]) unassigned.delete(k);
@@ -704,13 +836,15 @@
             for (const e of entries) {
                 if (!unassigned.has(e.key) || !pool.length) continue;
                 const h = sha256Hex(`${seedStr}|R2|S0|${e.key}|${pool.join(',')}`);
-                const idx = parseInt(h.slice(0, 8), 16) % pool.length;
+                const hash = h.slice(0, 8);
+                const value = parseInt(hash, 16);
+                const idx = value % pool.length;
                 const career = pool.splice(idx, 1)[0];
                 assignment[e.key] = { career, wishRank: 0 };
-                leftovers.push({ key: e.key, career, via: 'random' });
+                leftovers.push({ key: e.key, career, via: 'random', hash, value, remainder: idx });
             }
         }
-        return { assignment, report: { seed: seedStr, sections, leftovers, wishes: wishesOf } };
+        return { assignment, report: { seed: seedStr, seedHash: sha256Hex(seedStr), sections, leftovers, wishes: wishesOf } };
     }
 
     /* AI 自動行為：隨機 3 志願、隨機合法基因（總和 10、速度 ≥1） */
@@ -734,7 +868,7 @@
     LS.onlineCore = {
         validGenes, validWishes, buildOnlineGame, assignSpawnsOnline,
         applyMoves, applyDecides, defaultDecide, runBots, applyInstant,
-        applyItemPhase, sanitizeItemUses, sanitizeSkillUse,
+        applyItemPhase, applyItemUse, finishItemPhase, sanitizeItemUses, sanitizeSkillUse,
         buildSnapshot, buildPrivate, describeSteps, summarizeSteps,
         describeVerdict, describeFinale, landingLines, historyRow,
         sha256Hex, assignCareers, autoWishes, autoGenes,
@@ -884,7 +1018,11 @@
             itemUses: [],
             trade: null,
             skillUse: null,
-            surgeryTarget: null,
+            controlChoice: null,
+            geneRealloc: null,
+            adrenaline: false,
+            useRecycler: false,
+            wineTarget: null,
         };
     }
 
@@ -967,6 +1105,13 @@
         const svg = $('online-map');
         if (!svg) return;
         const parts = [];
+        /* 插畫風天空（夕陽漸層＋太陽＋雲）— 自製 SVG 装飾 */
+        parts.push('<defs><linearGradient id="lbr-sky" x1="0" y1="0" x2="0" y2="1">'
+            + '<stop offset="0%" stop-color="#2b1b4a"/><stop offset="55%" stop-color="#7c2d52"/><stop offset="100%" stop-color="#e2703a"/>'
+            + '</linearGradient></defs>');
+        parts.push('<rect x="0" y="0" width="1568" height="118" fill="url(#lbr-sky)" rx="8"/>');
+        parts.push('<circle cx="1420" cy="52" r="26" fill="#ffd97a" opacity="0.9"/>');
+        parts.push('<g fill="#ffffff" opacity="0.55"><ellipse cx="240" cy="42" rx="52" ry="13"/><ellipse cx="282" cy="34" rx="36" ry="11"/><ellipse cx="1050" cy="30" rx="44" ry="11"/><ellipse cx="1086" cy="24" rx="28" ry="9"/></g>');
         for (const b of D.FLOOR_BANDS) {
             parts.push(`<rect x="0" y="${b.y - 6}" width="1568" height="${b.h + 6}" fill="rgba(255,255,255,.015)" rx="6"/>`);
             parts.push(`<text x="14" y="${b.y + b.h / 2 + 5}" fill="#6b7a8c" font-size="15" font-weight="700">${esc(b.label)}</text>`);
@@ -1001,6 +1146,7 @@
             parts.push(`<text class="rm-label" x="${c.x}" y="${c.y - 2}" style="font-size:${fs}px">${esc(label)}</text>`);
             if (D.ROOM_TAGS[r.id]) parts.push(`<text class="rm-tag" x="${c.x}" y="${c.y + 16}">${esc(D.ROOM_TAGS[r.id])}</text>`);
             if (r.helipad) parts.push(`<text class="rm-helipad" x="${box.x + box.w - 12}" y="${box.y + 14}">H</text>`);
+            if (r.id === '202') parts.push(`<text class="rm-heli" x="${box.x + 16}" y="${box.y + 18}">🚁</text>`);
             parts.push(`</g>`);
         }
         const byRoom = new Map();
@@ -1058,6 +1204,16 @@
         const list = $('online-players');
         if (!list) return;
         list.innerHTML = '';
+        if (View.hostUi && View.hostUi.setItemsMode) {
+            const bar = el('div', 'ls-box');
+            const mode = Host.itemsMode;
+            bar.innerHTML = `<p>房主設定：道具階段模式（下一輪道具階段生效）</p>
+                <div class="ls-row" style="margin-top:6px">
+                  <button class="ls-opt ${mode === 'sequential' ? 'on' : ''}" data-imode="sequential">依順位輪流</button>
+                  <button class="ls-opt ${mode === 'simultaneous' ? 'on' : ''}" data-imode="simultaneous">全員同時</button>
+                </div>`;
+            list.appendChild(bar);
+        }
         snap.players.forEach((p, i) => {
             const mine = View.priv && p.id === View.priv.you;
             const career = p.career ? D.CAREER_MAP.get(p.career) : null;
@@ -1066,7 +1222,7 @@
             const cap = p.capacity == null ? '∞' : p.capacity;
             const wait = snap.waitingFor && snap.waitingFor.includes(p.id);
             const card = el('div', 'lbr-pcard' + (mine ? ' me' : '') + (p.isShadow ? ' dead' : ''));
-            card.innerHTML = `<div class="lbr-pcard-head"><span>👤 ${i + 1} 號</span><b>${esc(p.name)}</b>${p.isBot ? ' <span class="tag">AI</span>' : ''}${mine ? ' <span class="tag">你</span>' : ''}</div>
+            card.innerHTML = `<div class="lbr-pcard-head">${p.career ? `<img class="ls-career-img" src="images/careers/${p.career}.webp" alt="" onerror="this.classList.add('noimg')">` : ''}<span>👤 ${i + 1} 號</span><b>${esc(p.name)}</b>${p.isBot ? ' <span class="tag">AI</span>' : ''}${mine ? ' <span class="tag">你</span>' : ''}${(snap.autoPlayers || []).includes(p.id) ? ' <span class="tag">🤖 託管</span>' : ''}</div>
                 <div class="lbr-pcard-grid">
                   <span>${career ? `${career.icon} ${esc(career.name)}` : '職業未定'}</span>
                   <span>❤️ 生命 ${p.isShadow ? `暗影 ${p.shadowHp}` : p.hp}</span>
@@ -1190,6 +1346,18 @@
             if (d && d.skillUse) continue;
             if (s.kind === 'phantom') {
                 html += `<button class="ls-btn sm ghost" data-skill-phantom="${esc(s.name)}">本輪使用（移動時生效）</button>`;
+            } else if (s.kind === 'monitor') {
+                html += `<button class="ls-btn sm ghost" data-skill-phantom="${esc(s.name)}">本輪使用（監視起始房間）</button>`;
+            } else if (s.kind === 'blockRoom') {
+                html += `<div class="ls-row"><select class="ls-select" data-skill-room="${esc(s.name)}" style="flex:1;padding:7px;border-radius:8px;background:#0d1218;border:1px solid #23303f;color:#e8edf3">
+                    <option value="">（選要封鎖的房間）</option>${D.BLOCKABLE_ROOMS.map((rid) => { const r = D.ROOM_MAP.get(rid); return `<option value="${rid}">${esc(rid)} ${esc(r ? r.name : '')}</option>`; }).join('')}</select></div>
+                    <button class="ls-btn sm ghost" data-skill-dog="${esc(s.name)}">封鎖選定房間</button>`;
+            } else if (s.kind === 'remoteControl') {
+                const ru = priv.remoteUsed || {};
+                const modes = [['gene', '遠程・基因庫'], ['control', '遠程・控制室'], ['genes', '遠程・操作室']];
+                html += '<div class="ls-row">' + modes.map(([m, label]) =>
+                    `<button class="ls-opt" data-skill-remote="${esc(s.name)}:${m}" ${snap.round < 2 || ru[m] ? 'disabled' : ''}>${label}${ru[m] ? '（已用）' : ''}</button>`).join('') + '</div>'
+                    + (snap.round < 2 ? '<p class="ls-cost">第二輪起才能使用遠程控制。</p>' : '');
             } else if (s.kind === 'dog' || s.kind === 'hypnotize') {
                 html += `<div class="ls-row"><select class="ls-select" data-skill-room="${esc(s.name)}" style="flex:1;padding:7px;border-radius:8px;background:#0d1218;border:1px solid #23303f;color:#e8edf3">
                     <option value="">（選房間）</option>${D.ROOMS.map((r) => `<option value="${r.id}">${esc(r.id)} ${esc(r.name)}</option>`).join('')}</select></div>`;
@@ -1268,11 +1436,13 @@
             html += '</div>';
         } else {
             html += `<div class="ls-box"><h4>📋 結算順序</h4>
-                <p style="margin-top:6px">第一層 判定（宣讀結算）：1 手術（同房手術回 2）2 戰鬥（比武力奪 1，高 2+ 奪 2）3 亂鬥（同戰鬥）4 暗影相遇（每人吸 1）5 新增毒氣層（每輪 +1 層）6 毒氣傷害（每人 1）7 吸血鬼吸血（每人吸 1）8 成為暗影（生命 0）9 復活（入殮師）</p>
-                <p style="margin-top:6px">第二層 水糧（不公布）：脫水 −1、飢餓 −1</p>
-                <p style="margin-top:6px">第三層 道具（不公布）：藥片、腎上腺素、酒</p>
-                <p style="margin-top:6px">第四層：轟炸（火箭筒）、生化（毒師生化攻擊）</p>
-                <p class="ls-hint" style="margin-top:8px">💡 提示：道具在判定宣讀後才使用（道具階段）；水糧在結算時自動使用。</p></div>`;
+                <p style="margin-top:6px">第一層 判定：貨車衝撞／激光機關／B202 手術（恰 2 人各 +4）／催眠治療</p>
+                <p style="margin-top:6px">第二層：戰鬥（2 人）・亂鬥（3 人以上）／暗影・偽影吸取／吸血鬼吸血／毒氣（投票決定新毒層、同票小號優先、傷害第 1 輪 1 點、第 2 輪起 2 點）</p>
+                <p style="margin-top:6px">第三層：病毒交叉感染／毒師遺毒殘響</p>
+                <p style="margin-top:6px">飢渴（不算層）：缺水或缺糧各 −1（餐廳 B204 免繳、生存補給可抵銷）</p>
+                <p style="margin-top:6px">道具階段：判定後依順位輪流使用道具（藥片、酒、金條換道具……）</p>
+                <p style="margin-top:6px">第四層：火箭筒轟炸（4 點）／毒師生化攻擊</p>
+                <p class="ls-hint" style="margin-top:8px">💡 提示：腎上腺素與循環回收裝置在行動階段使用；其餘道具在判定宣讀後的道具階段使用。</p></div>`;
         }
         box.innerHTML = html;
     }
@@ -1304,7 +1474,7 @@
         const hpBlock = [...blocks].reverse().find((b) => b.title === '生命值公告' && b.round === snap.round);
         ov.classList.remove('hidden');
         if (View.overlayStep === 0) {
-            body.innerHTML = `<h3>📣 第 ${snap.round} 輪・判定</h3><p class="ls-hint">請專心聆聽說書人宣讀……</p>`
+            body.innerHTML = `<h3>📣 第 ${snap.round} 輪・判定</h3><p class="lbr-narrate">夜幕低垂，監獄的燈一盞一盞熄滅。說書人翻開命運之頁，緩緩宣讀這一輪的審判……</p><div class="lbr-dots"><span></span><span></span><span></span></div>`
                 + (verdict ? verdict.lines.map((ln, li) => `<p class="lbr-vline${(verdict.hotLines || []).includes(li) ? ' hot' : ''}">${esc(ln)}</p>`).join('') : '<p>（無判定資料）</p>')
                 + '<button class="ls-btn primary grow" data-ov="next">下一步 →</button>';
         } else if (View.overlayStep === 1) {
@@ -1349,6 +1519,10 @@
         const priv = View.priv;
         const me = myPub();
         panel.innerHTML = '';
+        if (priv.spectating) {
+            panel.appendChild(el('div', 'ls-box', '<p>👁️ <b>觀戰中</b>：你正在旁觀這場對局，只能看不能操作。用上方分頁查看地圖、全員與戰況。</p>'));
+            return;
+        }
         if (!me) return;
 
         /* 私人提示（基因庫、即時動作結果…） */
@@ -1400,6 +1574,16 @@
         if (snap.phase === 'move') panel.appendChild(moveBox());
         else if (snap.phase === 'decide') panel.appendChild(decideBox());
         else if (snap.phase === 'itemphase') panel.appendChild(itemPhaseBox());
+
+        if (['move', 'decide', 'itemphase'].includes(snap.phase)) {
+            const auto = (snap.autoPlayers || []).includes(priv.you);
+            const ab = el('div', 'ls-box');
+            ab.innerHTML = `<p>🤖 託管：${auto ? '<b>已開啟</b>，AI 會代你行動；你手動送出行動時會自動關閉。' : '關閉中。開啟後 AI 會代你完成移動、決定與道具使用。'}</p>`;
+            const tb = el('button', 'ls-btn sm ' + (auto ? 'ghost' : 'primary'), auto ? '關閉託管' : '開啟託管 🤖');
+            tb.setAttribute('data-oa', 'toggle-auto');
+            ab.appendChild(tb);
+            panel.appendChild(ab);
+        }
 
         if (View.hostUi && (snap.phase === 'move' || snap.phase === 'decide' || snap.phase === 'itemphase')) {
             const hb = el('div', 'ls-box warn');
@@ -1487,23 +1671,49 @@
                 <p class="ls-cost" style="margin-top:6px">目前毒氣樓層：${priv.controlInfo.gassedFloors.length ? priv.controlInfo.gassedFloors.join('、') : '無'}</p></div>`;
         }
 
-        /* 手術（B107） */
-        if (priv.canSurgery) {
-            const cands = snap.players.filter((p) => !p.isShadow && p.roomId === 'B107');
-            html += `<div class="ls-box"><h4>🏥 手術室：為 1 位同房玩家手術（結算 +2 生命）</h4><div class="ls-row">`;
-            for (const p of cands) {
-                html += `<button class="ls-opt ${d.surgeryTarget === p.id ? 'on' : ''}" data-surgery="${p.id}">${esc(p.name)}${p.id === priv.you ? '（自己）' : ''}</button>`;
+        /* 控制室（B101）：毒氣票 1 票算 10 票／為一間房永久解毒 */
+        if (me.roomId === 'B101') {
+            const cc = d.controlChoice;
+            html += `<div class="ls-box"><h4>🖥️ 控制室：選擇本輪操作</h4><div class="ls-row">
+                <button class="ls-opt ${cc && cc.mode === 'gas10' ? 'on' : ''}" data-oa="ctrl-gas10">毒氣票 ×10</button>
+                <button class="ls-opt ${cc && cc.mode === 'detox' ? 'on' : ''}" data-oa="ctrl-detox">為一間房解毒</button>
+              </div>`;
+            if (cc && cc.mode === 'detox') {
+                html += '<div class="ls-row" style="margin-top:6px">' + D.ROOMS.map((r) =>
+                    `<button class="ls-opt sm ${cc.target === r.id ? 'on' : ''}" data-detox="${r.id}">${esc(r.id)}</button>`).join('') + '</div>'
+                    + '<p class="ls-cost" style="margin-top:6px">選一間房間永久解毒（立即生效、不公示）。</p>';
             }
-            html += '</div></div>';
+            html += '</div>';
+        }
+
+        /* 操作室（B304）：立即重配基因（總點數不變、速度至少 1） */
+        if (me.roomId === 'B304') {
+            const g = d.geneRealloc || priv.genes;
+            const total = priv.genes.might + priv.genes.weight + priv.genes.speed;
+            const now = g.might + g.weight + g.speed;
+            html += `<div class="ls-box"><h4>🧬 操作室：重配基因（合計須為 ${total}，目前 ${now}）</h4>`;
+            for (const [k, label] of [['might', '武力'], ['weight', '負重'], ['speed', '速度']]) {
+                html += `<div class="ls-row" style="align-items:center;gap:8px;margin-top:4px"><span style="min-width:3em">${label}</span>
+                    <button class="ls-btn sm ghost" data-realloc-down="${k}">−</button><b>${g[k]}</b><button class="ls-btn sm ghost" data-realloc="${k}">＋</button></div>`;
+            }
+            html += '<p class="ls-cost" style="margin-top:6px">送出行動時生效；合計不等於原總點數時不會套用。</p></div>';
+        }
+
+        /* 行動階段道具：腎上腺素／循環回收裝置 */
+        const has = (id) => priv.items.some((i) => i.itemId === id && i.quantity > 0);
+        if (!priv.isShadow && !priv.phantom && (has('adrenaline') || has('recycler'))) {
+            html += '<div class="ls-box"><h4>⚡ 行動階段道具</h4><div class="ls-row">';
+            if (has('adrenaline')) html += `<button class="ls-opt ${d.adrenaline ? 'on' : ''}" data-oa="use-adrenaline">💉 腎上腺素${d.adrenaline ? '（已排）' : ''}</button>`;
+            if (has('recycler')) html += `<button class="ls-opt ${d.useRecycler ? 'on' : ''}" data-oa="use-recycler">♻️ 循環回收裝置${d.useRecycler ? '（已排）' : ''}</button>`;
+            html += '</div><p class="ls-cost" style="margin-top:6px">腎上腺素：本輪速度 10、生命最低保留 1。回收裝置：從棄牌堆隨機抽 1 張（棄牌堆現有 ${priv.discardCount || 0} 張）。</p></div>';
         }
 
         /* 火箭筒 */
-        const has = (id) => priv.items.some((i) => i.itemId === id && i.quantity > 0);
         html += '<div class="ls-box"><h4>資源動作</h4>';
         let any = false;
         if (has('rocket_launcher')) {
             any = true;
-            html += `<p>火箭筒：選一個房間，結算第四層對裡面每位玩家造成 3 點傷害。</p>
+            html += `<p>火箭筒：選一個房間，結算第四層對裡面每位玩家造成 4 點傷害（修士金鐘罩可擋）。</p>
               <select class="ls-select" data-rocket-select style="width:100%;margin-top:6px;padding:8px;border-radius:8px;background:#0d1218;border:1px solid #23303f;color:#e8edf3">
                 <option value="">（不瞄準）</option>`;
             for (const r of D.ROOMS) {
@@ -1566,10 +1776,10 @@
         if (!usable.length) html += '<p class="ls-cost">身上沒有能在這個階段使用的道具。</p>';
         for (const it of usable) {
             const isGold = it.itemId === 'gold_bar';
-            const maxUse = isGold ? Math.floor(it.quantity / 2) : it.quantity;
+            const maxUse = it.quantity;
             const n = d.itemUses.filter((u) => u.itemId === it.itemId).length;
             html += `<div class="ls-item${n ? ' on' : ''}">
-                <span class="inm">${esc(itemName(it.itemId))} ×${it.quantity}${isGold ? '（2 條一組）' : ''}</span>
+                <span class="inm"><img class="ls-item-img" src="images/items/${it.itemId}.webp" alt="" onerror="this.classList.add('noimg')"> ${esc(itemName(it.itemId))} ×${it.quantity}${isGold ? '（1 根換 1 樣道具）' : ''}</span>
                 <span>
                   <button class="ls-btn sm ghost" data-use-item="${it.itemId}" ${n >= maxUse ? 'disabled' : ''}>${n ? `已排 ${n}` : '排入使用'}</button>
                   ${n ? `<button class="ls-btn sm ghost" data-use-clear="${it.itemId}">清除</button>` : ''}
@@ -1582,15 +1792,39 @@
                 <span class="inm">🍸 調製美酒（酒 → 美酒）</span>
                 <span><button class="ls-btn sm ghost" data-use-brew="1">${nb ? `已排 ${nb}` : '排入調製'}</button>
                 ${nb ? `<button class="ls-btn sm ghost" data-use-clear="wine-brew">清除</button>` : ''}</span></div>`;
+            /* 調酒師的酒可指定對象（預設自己） */
+            const snap = View.snapshot;
+            if (snap) {
+                html += '<p class="ls-cost" style="margin:2px 0 4px">🍷 酒的使用對象：</p><div class="ls-row">'
+                    + snap.players.filter((p) => !p.isShadow).map((p) =>
+                        `<button class="ls-opt ${(!d.wineTarget && p.id === priv.you) || d.wineTarget === p.id ? 'on' : ''}" data-wine-target="${p.id}">${esc(p.name)}${p.id === priv.you ? '（自己）' : ''}</button>`).join('') + '</div>';
+            }
         }
         return html;
     }
 
     function itemPhaseBox() {
         const snap = View.snapshot;
+        const priv = View.priv;
         const box = el('div');
-        let html = `<p class="ls-step-title">💊 道具階段</p>
-            <div class="ls-box"><p class="ls-hint">水糧已在結算時使用。藥片每片 +2 生命（最多 10）；腎上腺素下一輪速度 10、每層生命最低保留 1；酒一瓶一瓶喝，擲骰決定效果。</p>
+        const turn = snap.itemsTurn;
+        let html = `<p class="ls-step-title">💊 道具階段</p><div class="ls-box">`;
+        if (turn && turn.mode === 'sequential') {
+            const cur = turn.current ? snap.players.find((p) => p.id === turn.current) : null;
+            const total = (turn.order || []).length;
+            html += `<p class="ls-hint">判定後依順位輪流使用道具（第 ${(turn.orderIdx || 0) + 1}/${total} 位）。</p>`;
+            if (cur && cur.id !== priv.you) {
+                html += `<p>⏳ 現在輪到 <b>${esc(cur.name)}</b> 使用道具，請稍候……</p></div>`;
+                box.innerHTML = html;
+                return box;
+            }
+            html += `<p class="ls-hint">輪到你了！藥片每片 +2 生命（最多 10）；酒擲骰決定效果；金條 1 根換所在房間庫存 1 樣道具。送出後換下一位。</p>
+            ${itemUseControlsHtml()}
+            <div class="ls-actions"><button class="ls-btn primary grow" data-oa="submit-items">送出並換下一位</button></div></div>`;
+            box.innerHTML = html;
+            return box;
+        }
+        html += `<p class="ls-hint">水糧已在結算時使用。藥片每片 +2 生命（最多 10）；酒一瓶一瓶喝，擲骰決定效果。</p>
             ${itemUseControlsHtml()}
             <div class="ls-actions"><button class="ls-btn primary grow" data-oa="submit-items">${submittedNow() ? '更新道具使用' : '送出道具使用'}</button></div>`;
         if (submittedNow()) html += '<p class="ls-cost" style="margin-top:6px">已提交，等全員完成後公布生命值（仍可修改再送一次）。</p>';
@@ -1606,7 +1840,10 @@
     function submitItems() {
         const d = View.draft;
         if (!d) return;
-        View.onSubmit && View.onSubmit('items', { itemUses: d.itemUses.slice() });
+        const uses = d.itemUses.map((u) => (u.itemId === 'wine' && d.wineTarget && !u.brew)
+            ? Object.assign({}, u, { targetId: d.wineTarget })
+            : u);
+        View.onSubmit && View.onSubmit('items', { itemUses: uses });
         View.localSubmittedKey = View.draftKey;
         renderAction();
         renderOverlay();
@@ -1665,9 +1902,17 @@
             }
             if (oa === 'submit-decide') { submitDecide(); return; }
             if (oa === 'submit-items') { submitItems(); return; }
-            if (t.hasAttribute('data-surgery')) {
-                d.surgeryTarget = t.getAttribute('data-surgery');
-                renderAction(); return;
+            if (oa === 'use-adrenaline') { d.adrenaline = !d.adrenaline; renderAction(); return; }
+            if (oa === 'use-recycler') { d.useRecycler = !d.useRecycler; renderAction(); return; }
+            if (oa === 'toggle-auto') {
+                const on = !(snap.autoPlayers || []).includes(priv.you);
+                if (View.hostUi && View.hostUi.toggleAuto) View.hostUi.toggleAuto();
+                else if (View.onAutoToggle) View.onAutoToggle(on);
+                return;
+            }
+            if (t.hasAttribute('data-wine-target')) {
+                d.wineTarget = t.getAttribute('data-wine-target') || null;
+                renderAction(); renderOverlay(); return;
             }
             if (t.hasAttribute('data-use-brew')) {
                 const owned = (priv.items.find((i) => i.itemId === 'wine') || {}).quantity || 0;
@@ -1704,9 +1949,8 @@
             if (t.hasAttribute('data-use-item')) {
                 const id = t.getAttribute('data-use-item');
                 const owned = (priv.items.find((i) => i.itemId === id) || {}).quantity || 0;
-                const maxUse = id === 'gold_bar' ? Math.floor(owned / 2) : owned;
                 const used = d.itemUses.filter((u) => u.itemId === id).length;
-                if (used >= maxUse) { toast('沒有更多了'); return; }
+                if (used >= owned) { toast('沒有更多了'); return; }
                 d.itemUses.push({ itemId: id });
                 renderAction(); renderOverlay(); return;
             }
@@ -1818,6 +2062,14 @@
                     d.skillUse = { skill, roomId };
                     renderSkill(); renderAction(); return;
                 }
+                if (t.hasAttribute('data-skill-remote')) {
+                    const [skill, mode] = t.getAttribute('data-skill-remote').split(':');
+                    const su = { skill, remoteMode: mode };
+                    if (mode === 'control') su.controlChoice = { mode: 'gas10' };
+                    if (mode === 'genes') su.genes = Object.assign({}, View.priv.genes);
+                    d.skillUse = su;
+                    renderSkill(); renderAction(); return;
+                }
             });
             skillPanel.addEventListener('change', (e) => {
                 const t = e.target;
@@ -1837,6 +2089,14 @@
             const b = e.target.closest('[data-help]');
             if (b) { View.helpTab = b.getAttribute('data-help'); renderHelp(); }
         });
+        const playersPanel = $('online-players');
+        if (playersPanel) playersPanel.addEventListener('click', (e) => {
+            const b = e.target.closest('[data-imode]');
+            if (b && View.hostUi && View.hostUi.setItemsMode) {
+                View.hostUi.setItemsMode(b.getAttribute('data-imode'));
+                renderPlayers();
+            }
+        });
         for (const rsId of ['online-round-scroll', 'online-round-scroll-w']) {
             const roundScroll = $(rsId);
             if (roundScroll) roundScroll.addEventListener('click', (e) => {
@@ -1844,6 +2104,32 @@
                 if (b) { View.rtView = b.getAttribute('data-rtview'); renderRoundTable(); }
             });
         }
+        /* 地圖工具列（範本）：起點／聚焦／房間功能／你的位置／空投／樓上 */
+        const mapTools = document.querySelector('.lbr-map-tools');
+        if (mapTools) mapTools.addEventListener('click', (e) => {
+            const b = e.target.closest('[data-mtool]');
+            if (!b) return;
+            const snap = View.snapshot;
+            const me = myPub();
+            const kind = b.getAttribute('data-mtool');
+            const svg = $('online-map');
+            if (kind === 'focus' || kind === 'start') {
+                if (svg) svg.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                if (kind === 'start') toast(me ? `本輪起點在 ${me.roomId}（你的目前位置）` : '尚無位置資訊');
+            } else if (kind === 'mypos') {
+                toast(me ? `你現在在 ${me.roomId}${(D.ROOM_MAP.get(me.roomId) || {}).name ? ' ' + D.ROOM_MAP.get(me.roomId).name : ''}` : '尚無位置資訊');
+            } else if (kind === 'roomfn') {
+                if (!me) { toast('尚無位置資訊'); return; }
+                toast(`${me.roomId}：${D.ROOM_HELP[me.roomId] || '普通房間，沒有特殊功能。'}`);
+            } else if (kind === 'airdrop') {
+                const n = (snap && snap.airdropCount) || 0;
+                const sched = (D.AIRDROP_SCHEDULE || []).map((a) => `R${a.round} ${itemName(a.itemId)}`).join('、');
+                toast(n > 0 ? `202 停機坪目前有 ${n} 份空投待領取` : `本輪停機坪尚無空投待領。空投時程：${sched}`);
+            } else if (kind === 'upstairs') {
+                toast('樓層由上而下：2F、1F、B1、B2、B3、B4、B5、B6、B7；黃色梯子可上下樓（部分需繩索）。');
+            }
+        });
+
         const overlay = $('online-overlay');
         if (overlay) overlay.addEventListener('click', (e) => {
             const t = e.target.closest('button');
@@ -1852,9 +2138,8 @@
             if (t.hasAttribute('data-use-item') && d && priv) {
                 const id = t.getAttribute('data-use-item');
                 const owned = (priv.items.find((i) => i.itemId === id) || {}).quantity || 0;
-                const maxUse = id === 'gold_bar' ? Math.floor(owned / 2) : owned;
                 const used = d.itemUses.filter((u) => u.itemId === id).length;
-                if (used >= maxUse) { toast('沒有更多了'); return; }
+                if (used >= owned) { toast('沒有更多了'); return; }
                 d.itemUses.push({ itemId: id });
                 renderOverlay(); renderAction(); return;
             }
@@ -1887,7 +2172,10 @@
             rocketTarget: d.rocketTarget,
             trade: d.trade,
             skillUse: d.skillUse,
-            surgeryTarget: d.surgeryTarget,
+            controlChoice: d.controlChoice,
+            geneRealloc: d.geneRealloc,
+            adrenaline: d.adrenaline,
+            useRecycler: d.useRecycler,
         });
         View.localSubmittedKey = View.draftKey;
         renderAction();
@@ -1898,7 +2186,8 @@
      * ═══════════════════════════════════════════════════════════════ */
     const FREE_PHASE_MS = 10 * 60 * 1000;   /* 自由階段 10 分鐘（照範本預設） */
     const DECIDE_MS = 3 * 60 * 1000;        /* 行動階段約 3 分鐘（範本實測） */
-    const ITEMS_MS = 2 * 60 * 1000;         /* 道具階段 2 分鐘 */
+    const ITEMS_MS = 2 * 60 * 1000;         /* 道具階段（全員同時模式） */
+    const ITEM_TURN_MS = 3 * 60 * 1000;     /* 道具階段順位制：每人 3 分鐘（範本實測） */
     const RESOLUTION_TOTAL_MS = 3 * 60 * 1000; /* 結算全程約 3 分鐘（範本實測） */
     const LANDING_MS = 15 * 1000;           /* 落地戰宣讀停留 */
     const Host = {
@@ -1908,6 +2197,9 @@
         deadline: null, roundDeadline: null, landingTimer: null,
         pollTimer: null, resTimer: null, publishing: false,
         verdictAt: 0, pendingSteps: null,
+        /* 順位制道具階段與託管 */
+        itemsMode: 'sequential', itemsOrder: [], itemsTurnIdx: 0, itemsSteps: [],
+        autoPlayers: new Set(), autoFlagged: [],
 
         humans() { return this.state.players.filter((p) => !p.isBot); },
 
@@ -1924,12 +2216,18 @@
             this.history = [C.historyRow(this.state, '落地戰', null)];
             this.deadline = Date.now() + LANDING_MS;
             this.roundDeadline = null;
+            this.itemsMode = 'sequential';
+            this.itemsOrder = []; this.itemsTurnIdx = 0; this.itemsSteps = [];
+            this.autoPlayers = new Set(); this.autoFlagged = [];
             View.session = session;
             View.hostUi = {
                 force: () => this.force(),
                 next: () => this.nextRound(),
                 begin: () => this.beginRound1(),
+                toggleAuto: () => this.setAuto(this.state.human.id, !this.autoPlayers.has(this.state.human.id)),
+                setItemsMode: (mode) => this.setItemsMode(mode),
             };
+            View.onAutoToggle = null;
             View.onSubmit = (phase, payload) => this.receiveLocal(phase, payload);
             View.onInstant = (payload) => this.receiveInstant(this.state.human.id, payload);
             View.onAnswerTrade = (index, accept) => {
@@ -1967,7 +2265,7 @@
         submittedMap() {
             const out = {};
             const sub = this.subBucket();
-            for (const p of this.state.players) out[p.id] = !!sub[p.id];
+            for (const p of this.state.players) out[p.id] = !!sub[p.id] || this.autoPlayers.has(p.id);
             return out;
         },
         waitingFor() {
@@ -1994,6 +2292,15 @@
                     summary: this.summary,
                     history: this.history,
                     deadline: this.deadline,
+                    itemsTurn: this.phase === 'itemphase' && this.itemsMode === 'sequential'
+                        ? {
+                            mode: 'sequential',
+                            current: this.itemsOrder[this.itemsTurnIdx] || null,
+                            orderIdx: this.itemsTurnIdx,
+                            order: this.itemsOrder.slice(),
+                        }
+                        : (this.phase === 'itemphase' ? { mode: 'simultaneous', current: null, orderIdx: 0, order: [] } : null),
+                    autoPlayers: Array.from(this.autoPlayers),
                 });
                 const privates = {};
                 for (const p of this.humans()) {
@@ -2017,9 +2324,47 @@
         receiveLocal(phase, payload) {
             if ((phase === 'items' ? 'itemphase' : phase) !== this.phase) return;
             if (payload.round != null && payload.round !== this.state.round) return;
-            this.subs[phase][this.state.human.id] = payload;
+            const me = this.state.human.id;
+            if (phase === 'items' && this.itemsMode === 'sequential' && this.phase === 'itemphase') {
+                this.submitItemTurn(me, payload.itemUses);
+                return;
+            }
+            /* 手動操作即取消自己的託管 */
+            if ((phase === 'move' || phase === 'decide') && this.autoPlayers.has(me)) this.setAuto(me, false);
+            this.subs[phase][me] = payload;
             this.publish();
             this.checkAdvance();
+        },
+
+        /* ── 託管（autopilot）：開啟後由 AI 代打該玩家 ─────────────── */
+        setAuto(engineId, on) {
+            if (on) this.autoPlayers.add(engineId);
+            else this.autoPlayers.delete(engineId);
+            this.publish();
+            this.checkAdvance();
+        },
+        setItemsMode(mode) {
+            if (mode !== 'sequential' && mode !== 'simultaneous') return;
+            if (this.phase === 'itemphase') { this.itemsModeNext = mode; return; }   /* 階段進行中不切換，下一輪道具階段生效 */
+            this.itemsMode = mode;
+            this.publish();
+        },
+        /* 託管玩家在結算期間暫時標記為 bot，讓 runBots 一併代打 */
+        flagAuto() {
+            this.autoFlagged = [];
+            for (const p of this.state.players) {
+                if (!p.isBot && this.autoPlayers.has(p.id)) {
+                    p.isBot = true;
+                    this.autoFlagged.push(p.id);
+                }
+            }
+        },
+        unflagAuto() {
+            for (const id of this.autoFlagged) {
+                const p = this.state.players.find((x) => x.id === id);
+                if (p) p.isBot = false;
+            }
+            this.autoFlagged = [];
         },
         receiveInstant(engineId, payload) {
             /* 第四段起道具改在道具階段使用，即時動作停用 */
@@ -2043,8 +2388,20 @@
                 ids.push(a.id);
                 const engineId = this.maps.engineIdByServerId[a.playerId];
                 if (!engineId) continue;
-                if (a.phase === 'move' || a.phase === 'decide' || a.phase === 'items') {
+                if (a.phase === 'autopilot') {
+                    this.setAuto(engineId, !!(a.payload && a.payload.on));
+                    dirty = true;
+                } else if (a.phase === 'items-mode') {
+                    if (engineId === this.state.human.id) this.setItemsMode(a.payload && a.payload.mode);
+                    dirty = true;
+                } else if (a.phase === 'items' && this.phase === 'itemphase' && this.itemsMode === 'sequential') {
+                    if (a.payload && a.payload.round === this.state.round) {
+                        this.submitItemTurn(engineId, a.payload.itemUses);
+                        dirty = true;
+                    }
+                } else if (a.phase === 'move' || a.phase === 'decide' || a.phase === 'items') {
                     if (a.phase === this.phase && a.payload && a.payload.round === this.state.round) {
+                        if ((a.phase === 'move' || a.phase === 'decide') && this.autoPlayers.has(engineId)) this.autoPlayers.delete(engineId);
                         this.subs[a.phase][engineId] = a.payload;
                         dirty = true;
                     }
@@ -2063,14 +2420,18 @@
             const now = Date.now();
             if (this.phase === 'move' && this.roundDeadline && now > this.roundDeadline) this.advanceMove();
             else if (this.phase === 'decide' && this.deadline && now > this.deadline) this.advanceDecide();
-            else if (this.phase === 'itemphase' && this.deadline && now > this.deadline) this.advanceItems();
+            else if (this.phase === 'itemphase' && this.deadline && now > this.deadline) {
+                if (this.itemsMode === 'sequential') this.passItemTurn();
+                else this.advanceItems();
+            }
         },
 
         allSubmitted() {
             const sub = this.subBucket();
-            return this.humans().every((p) => !!sub[p.id]);
+            return this.humans().every((p) => !!sub[p.id] || this.autoPlayers.has(p.id));
         },
         checkAdvance() {
+            if (this.phase === 'itemphase' && this.itemsMode === 'sequential') return;   /* 順位制由回合驅動 */
             if (!['move', 'decide', 'itemphase'].includes(this.phase)) return;
             if (!this.allSubmitted()) return;
             if (this.phase === 'move') this.advanceMove();
@@ -2080,10 +2441,14 @@
         force() {
             if (this.phase === 'move') this.advanceMove();
             else if (this.phase === 'decide') this.advanceDecide();
-            else if (this.phase === 'itemphase') this.advanceItems();
+            else if (this.phase === 'itemphase') {
+                if (this.itemsMode === 'sequential') this.passItemTurn();
+                else this.advanceItems();
+            }
         },
 
         advanceMove() {
+            this.flagAuto();
             const notices = C.applyMoves(this.state, this.subs.move);
             for (const [pid, lines] of Object.entries(notices)) {
                 for (const ln of lines) this.addNotice(pid, ln);
@@ -2107,20 +2472,84 @@
             }
             C.applyDecides(this.state, this.subs.decide);
             C.runBots(this.state);
-            /* 第四段：先只結算判定＋水糧（第一、二層），道具改判定後使用 */
+            /* 先只結算判定四層中的一、二、三層與飢渴，道具改判定後使用 */
             const steps = E.resolveVerdict(this.state);
             this.pendingSteps = steps;
+            this.unflagAuto();
             this.announce.push(C.describeVerdict(this.state, steps));
+            this.verdictAt = Date.now();
+            this.roundDeadline = null;
+            this.beginItems();
+        },
+
+        /* 道具階段開始：順位制（預設）逐人輪流，全員同時為房主可切換模式 */
+        beginItems() {
             this.phase = 'itemphase';
             this.subs.items = {};
-            this.verdictAt = Date.now();
-            this.deadline = this.verdictAt + ITEMS_MS;
-            this.roundDeadline = null;
-            this.publish();
+            if (this.itemsModeNext) { this.itemsMode = this.itemsModeNext; this.itemsModeNext = null; }
+            if (this.itemsMode === 'simultaneous') {
+                this.deadline = this.verdictAt + ITEMS_MS;
+                this.publish();
+                return;
+            }
+            this.itemsOrder = this.state.order.filter((id) => {
+                const p = this.state.players.find((x) => x.id === id);
+                return p && !p.isShadow;
+            });
+            this.itemsTurnIdx = 0;
+            this.itemsSteps = [];
+            this.processItemTurn();
+        },
+
+        /* 順位制：推進到下一位真人玩家（bot 與託管者自動使用） */
+        processItemTurn() {
+            while (this.itemsTurnIdx < this.itemsOrder.length) {
+                const pid = this.itemsOrder[this.itemsTurnIdx];
+                const p = this.state.players.find((x) => x.id === pid);
+                if (!p) { this.itemsTurnIdx += 1; continue; }
+                if (p.isBot || this.autoPlayers.has(pid)) {
+                    const uses = LS.bots.decideItemUses(this.state, p);
+                    const step = C.applyItemUse(this.state, p, uses);
+                    if (step) this.itemsSteps.push(step);
+                    this.itemsTurnIdx += 1;
+                    continue;
+                }
+                this.deadline = Date.now() + ITEM_TURN_MS;
+                this.publish();
+                return;
+            }
+            this.finishSequentialItems();
+        },
+
+        submitItemTurn(engineId, uses) {
+            if (this.phase !== 'itemphase' || this.itemsMode !== 'sequential') return;
+            if (this.itemsOrder[this.itemsTurnIdx] !== engineId) return;
+            const p = this.state.players.find((x) => x.id === engineId);
+            if (!p) return;
+            const step = C.applyItemUse(this.state, p, uses || []);
+            if (step) this.itemsSteps.push(step);
+            this.itemsTurnIdx += 1;
+            this.processItemTurn();
+        },
+
+        passItemTurn() {
+            if (this.phase !== 'itemphase' || this.itemsMode !== 'sequential') return;
+            const pid = this.itemsOrder[this.itemsTurnIdx];
+            if (pid) this.submitItemTurn(pid, []);
+        },
+
+        finishSequentialItems() {
+            const steps2 = this.itemsSteps.concat(C.finishItemPhase(this.state));
+            this.itemsSteps = [];
+            this.completeResolution(steps2);
         },
 
         advanceItems() {
             const steps2 = C.applyItemPhase(this.state, this.subs.items);
+            this.completeResolution(steps2);
+        },
+
+        completeResolution(steps2) {
             const allSteps = (this.pendingSteps || []).concat(steps2);
             this.pendingSteps = null;
             /* 第四層宣讀＋生命值公告 */
@@ -2189,6 +2618,11 @@
                     .then(() => toast('已回覆'))
                     .catch(() => toast('送出失敗'));
             };
+            View.onAutoToggle = (on) => {
+                LS.onlineNet.sendAction(session, 'autopilot', { on: !!on })
+                    .then(() => toast(on ? '已開啟託管，AI 將代你行動' : '已關閉託管'))
+                    .catch(() => toast('送出失敗'));
+            };
             showScreen('screen-online');
             this.poll();
             this.pollTimer = setInterval(() => this.poll(), 2500);
@@ -2212,14 +2646,57 @@
         stop() { clearInterval(this.pollTimer); this.pollTimer = null; },
     };
 
+    /* ═══════════════════════════════════════════════════════════════
+     *  觀戰驅動（唯讀：無 token 拉公開快照，priv 合成為空殼）
+     * ═══════════════════════════════════════════════════════════════ */
+    const Spectator = {
+        code: null, pollTimer: null,
+        enter(code) {
+            this.code = code;
+            View.session = null;
+            View.hostUi = null;
+            View.onSubmit = () => toast('觀戰中，不能操作');
+            View.onInstant = () => toast('觀戰中，不能操作');
+            View.onAnswerTrade = () => toast('觀戰中，不能操作');
+            View.onAutoToggle = null;
+            View.priv = {
+                spectating: true, you: null, name: '觀戰者', career: null,
+                genes: { might: 0, weight: 0, speed: 0 }, speedNow: 0,
+                hp: 0, maxHp: 0, isShadow: false, shadowHp: 0,
+                items: [], capacity: null, totalItems: 0, attack: 0,
+                pendingDraw: null, skillUses: {}, skillUsedThisRound: false,
+                canSurgery: false, phantom: false, remoteUsed: {}, monitorReport: null,
+                discardCount: 0, myBlockedRoom: null, hypnotized: false,
+                itemBan: '觀戰中', controlInfo: null, pendingTrades: [],
+                myRoomPool: [], usedPileCount: 0, notices: [],
+            };
+            showScreen('screen-online');
+            this.poll();
+            this.pollTimer = setInterval(() => this.poll(), 2500);
+        },
+        async poll() {
+            let data;
+            try { data = await LS.onlineNet.spectate(this.code); }
+            catch { return; }
+            if (!data || !data.ok || !data.snapshot) return;
+            if (data.version === View.version && View.snapshot) return;
+            View.version = data.version;
+            View.snapshot = data.snapshot;
+            renderAll();
+        },
+        stop() { clearInterval(this.pollTimer); this.pollTimer = null; },
+    };
+
     /* ── 對外入口（online.js 呼叫） ────────────────────────────── */
     LS.onlineGame = {
         View,
-        enterHost(session, built) { Guest.stop(); View.draft = null; View.draftKey = ''; View.localSubmittedKey = ''; return Host.start(session, built); },
-        enterGuest(session) { Host.stop(); View.draft = null; View.draftKey = ''; View.localSubmittedKey = ''; View.version = -1; Guest.enter(session); },
+        enterHost(session, built) { Guest.stop(); Spectator.stop(); View.draft = null; View.draftKey = ''; View.localSubmittedKey = ''; return Host.start(session, built); },
+        enterGuest(session) { Host.stop(); Spectator.stop(); View.draft = null; View.draftKey = ''; View.localSubmittedKey = ''; View.version = -1; Guest.enter(session); },
+        enterSpectator(code) { Host.stop(); Guest.stop(); View.draft = null; View.draftKey = ''; View.localSubmittedKey = ''; View.version = -1; Spectator.enter(code); },
         leaveCurrent() {
             Host.stop();
             Guest.stop();
+            Spectator.stop();
             global.LS.onlineHostState = null;
             if (LS.onlineNet && View.session) {
                 LS.onlineNet.leave(View.session).catch(() => {});

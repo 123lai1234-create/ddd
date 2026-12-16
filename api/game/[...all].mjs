@@ -279,7 +279,7 @@ function hashPassword(code, password) {
   if (!password) return null;
   return createHash("sha256").update(`${code}:${password}`).digest("hex");
 }
-const ACTION_PHASES = new Set(["setup", "career", "genes", "move", "decide", "items", "instant", "answer-trade"]);
+const ACTION_PHASES = new Set(["setup", "career", "genes", "move", "decide", "items", "instant", "answer-trade", "autopilot", "items-mode"]);
 const ROOM_STATUSES = new Set(["lobby", "setup", "playing", "ended"]);
 
 /* 第二段改版（開局三段）：職業 id 與出生房 id 白名單（與前端 data.js 的
@@ -290,7 +290,7 @@ const CAREER_IDS = new Set([
   "vampire", "monk", "warlock", "poisoner", "gene_freak", "lucky", "cheerleader",
   "phantom_thief", "succubus",
 ]);
-const SPAWN_IDS = new Set(["101", "102", "103", "104", "201", "202"]);
+const SPAWN_IDS = new Set(["103", "B103", "B303", "B307", "B402", "B603"]);
 /* 基因規則（照範本）：三項合計 = 10、速度 ≥ 1、武力／負重可為 0、單項 0–10。 */
 function validGenesPayload(g) {
   if (!g || typeof g !== "object" || Array.isArray(g)) return null;
@@ -553,17 +553,26 @@ async function opAddAi(code, room, me) {
   return json({ ok: true, playerId, name, aiCount: (Number(room.ai_count) || 0) + 1 });
 }
 
+/* 房主逐個移除 AI（僅限等候室、僅限 AI 玩家列） */
+async function opRemoveAi(code, room, me, body) {
+  if (!me.is_host) return json({ ok: false, error: "只有房主可以移除 AI" }, { status: 403 });
+  if (room.status !== "lobby") return json({ ok: false, error: "遊戲已經開始" }, { status: 409 });
+  const targetId = String(body.playerId || "");
+  const players = await listPlayers(code);
+  const target = players.find((p) => p.player_id === targetId);
+  if (!target || !target.is_ai) return json({ ok: false, error: "找不到這位 AI 玩家" }, { status: 404 });
+  await q(`DELETE FROM game_room_players WHERE code = $1 AND player_id = $2`, [code, targetId]);
+  await q(`UPDATE game_rooms SET player_count = player_count - 1, ai_count = ai_count - 1, updated_at = NOW() WHERE code = $1 AND player_count > 0`, [code]);
+  return json({ ok: true, aiCount: Math.max(0, (Number(room.ai_count) || 0) - 1) });
+}
+
 async function opStart(code, room, me) {
   if (!me.is_host) return json({ ok: false, error: "只有房主可以開始" }, { status: 403 });
   if (room.status !== "lobby") return json({ ok: false, error: "已經開始了" }, { status: 409 });
   const players = await listPlayers(code);
-  const maxPlayers = Number(room.max_players) || 0;
-  if (players.length < maxPlayers) {
-    return json({ ok: false, error: "房間尚未滿員", missing: maxPlayers - players.length }, { status: 409 });
-  }
-  const notReady = players.filter((p) => !p.is_host && !p.ready);
-  if (notReady.length) {
-    return json({ ok: false, error: "還有玩家未準備", notReady: notReady.map((p) => p.name) }, { status: 409 });
+  /* 範本制：無準備制、不需滿員，滿 2 人房主即可開始 */
+  if (players.length < 2) {
+    return json({ ok: false, error: "至少需要 2 位玩家才能開始", missing: 2 - players.length }, { status: 409 });
   }
   const res = await q(
     `UPDATE game_rooms SET status = 'setup', version = version + 1, updated_at = NOW()
@@ -725,6 +734,7 @@ async function roomOpsHandler(code, request) {
     case "leave": return opLeave(code, room, me);
     case "ready": return opReady(code, room, me, body);
     case "add-ai": return opAddAi(code, room, me);
+    case "remove-ai": return opRemoveAi(code, room, me, body);
     case "start": return opStart(code, room, me);
     case "action": return opAction(code, room, me, body);
     case "actions": return opActions(code, room, me);

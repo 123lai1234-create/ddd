@@ -654,3 +654,75 @@ button, input, select { font-family: inherit; font-size: inherit; color: inherit
   .lbr-tabs { flex-wrap: wrap; }
   .lbr-tabs button { flex: 1 1 30%; }
 }
+
+/* ── 範本對齊：監獄夜景／底部分頁／狀態色卡／說書人／卡片圖 ─────── */
+/* 監獄夜景氛圍（純 CSS 漸層＋月亮，不用外部圖） */
+body.ls-body {
+  background:
+    radial-gradient(circle at 88% 4%, rgba(255, 217, 122, .85) 0 26px, rgba(255, 217, 122, .18) 27px 60px, transparent 61px),
+    linear-gradient(180deg, #0a0618 0%, #141031 34%, #1d1440 62%, #0b0f14 100%);
+  background-attachment: fixed;
+}
+/* 底部固定 6 分頁 */
+.lbr-tabs-bottom {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 55;
+  margin: 0; padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+  background: rgba(8, 10, 22, .94); border-top: 1px solid #3b2d5e;
+  backdrop-filter: blur(6px);
+}
+#screen-online { padding-bottom: 76px; }
+/* 狀態顏色編碼小卡 */
+.lbr-stat {
+  display: inline-flex; align-items: baseline; gap: 6px;
+  border-radius: 10px; padding: 7px 12px; font-size: 13.5px;
+  border: 1px solid; color: #dbe7f5;
+}
+.lbr-stat b { font-size: 15px; color: #fff; }
+.lbr-stat small { font-size: 10.5px; opacity: .75; }
+.lbr-stat.hp { background: rgba(8, 60, 52, .8); border-color: #14b8a6; }
+.lbr-stat.might { background: rgba(70, 16, 44, .8); border-color: #ec4899; }
+.lbr-stat.speed { background: rgba(8, 52, 66, .8); border-color: #06b6d4; }
+.lbr-stat.weight { background: rgba(66, 52, 4, .8); border-color: #eab308; }
+/* 說書人宣讀：黑底金字＋敘事斜體＋圓點呼吸 */
+.lbr-overlay { background: rgba(0, 0, 0, .88); }
+.lbr-overlay-box {
+  background: #050505; border: 1px solid #c9a227; color: #f3e5bb;
+  box-shadow: 0 0 44px rgba(201, 162, 39, .25);
+}
+.lbr-overlay-box h3 { color: #ffd94d; letter-spacing: .06em; }
+.lbr-narrate { font-style: italic; color: #d8c690; line-height: 1.7; margin: 4px 0 2px; }
+.lbr-dots { display: flex; gap: 7px; margin: 8px 0 12px; }
+.lbr-dots span {
+  width: 8px; height: 8px; border-radius: 50%; background: #ffd94d;
+  animation: lbr-breathe 1.4s ease-in-out infinite;
+}
+.lbr-dots span:nth-child(2) { animation-delay: .22s; }
+.lbr-dots span:nth-child(3) { animation-delay: .44s; }
+@keyframes lbr-breathe { 0%, 100% { opacity: .25; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.15); } }
+.lbr-vline { color: #efe6c8; }
+.lbr-vline.hot { background: rgba(201, 162, 39, .22); color: #ffe98a; }
+/* 職業／道具卡圖（缺圖時隱藏，不破版） */
+.ls-career-img {
+  width: 44px; height: 44px; object-fit: cover; border-radius: 8px;
+  vertical-align: middle; background: #1b2440;
+}
+.ls-career-card .ls-career-img { width: 100%; height: 74px; border-radius: 8px 8px 0 0; }
+.ls-item-img {
+  width: 26px; height: 26px; object-fit: cover; border-radius: 6px;
+  vertical-align: middle; background: #1b2440;
+}
+img.noimg { opacity: 0; width: 0; height: 0; }
+/* 新手提示關閉時隱藏所有提示文字 */
+body.no-hints .ls-hint { display: none !important; }
+.ls-hints-toggle { display: inline-flex; align-items: center; gap: 6px; margin: 10px 0 2px; font-size: 13.5px; color: #c7d5e8; cursor: pointer; }
+/* 地圖：目前房間金框、黃色梯子、直升機 */
+.rm-box.here { stroke: #ffd94d; stroke-width: 3.5; }
+.rm-edge.climb { stroke: #f5c518; stroke-dasharray: 6 3; opacity: .85; stroke-width: 2.5; }
+.rm-heli { font-size: 17px; }
+/* 地圖工具列 */
+.lbr-map-tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.lbr-map-tools button {
+  padding: 6px 10px; border-radius: 8px; border: 1px solid #2b3f58;
+  background: rgba(13, 20, 30, .82); color: #c7d5e8; font-size: 12.5px; cursor: pointer;
+}
+.lbr-map-tools button:hover { border-color: #f5c518; color: #ffe98a; }
