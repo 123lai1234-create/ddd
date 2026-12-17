@@ -36,9 +36,9 @@ function viewStoryLore(){
   <div class="panel row" style="gap:14px;align-items:center">
     <div class="npcav big"><img class="avimg" src="images/npc/king.webp" alt="" onerror="this.outerHTML='<span class=emo>👑</span>'"></div>
     <div style="flex:1;min-width:0"><b style="font-size:18px">老國王</b><div class="small dim">替這座牢籠守夜的老人</div>
-      <div class="small" style="margin-top:6px">在每一章，他會悄悄告訴你真相，也提醒魔王的特性。已聽見 <b style="color:var(--gold)">${heard}／36</b> 段。</div>
-      <div class="ratebar"><i style="width:${heard/36*100}%"></i></div></div></div>
-  <p class="dim small">12 章是一條連續的故事。每一章的內容，通關後或聽過就會記在這裡；也可以回頭重看魔王的背景。</p>
+      <div class="small" style="margin-top:6px">在每一章，他會悄悄告訴你真相，也提醒魔王的特性。已聽見 <b style="color:var(--gold)">${heard}／${KING_TALK.intro.length*3}</b> 段。</div>
+      <div class="ratebar"><i style="width:${heard/(KING_TALK.intro.length*3)*100}%"></i></div></div></div>
+  <p class="dim small">${ABYSS} 章是一條連續的故事（老國王的低語收錄前 ${KING_TALK.intro.length} 章）。每一章的內容，通關後或聽過就會記在這裡；也可以回頭重看魔王的背景。</p>
   ${chs}
   ${ABYSS>12?`<h3 style="margin-top:18px">📖 《名冊》</h3>
   ${seen.s_ashen?`<img src="images/story/ashen_qing.webp" alt="" style="width:100%;max-width:520px;border-radius:12px;display:block;margin:6px 0 10px" onerror="this.remove()">`:""}

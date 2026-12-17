@@ -795,7 +795,7 @@ function renderMake() {
       + '<br><span class="th-muted">' + t.ferment + '・' + t.shape + '・' + t.color + '</span>'
       + '<br><span class="th-recipe">' + t.recipe.join(' ＞ ') + '</span>'
       + (lk ? '<br><span class="th-chip lock">' + lk + '，抽籤取得後才能做</span>' : '')
-      + (t.origin ? '<br><span class="th-small">需要「' + t.origin + '」的茶菁</span>' : '')
+      + (t.origin ? '<br><span class="th-small">需要「' + t.origin + '」</span>' : '')
       + '</span></button>';
   });
   html += '</div></div>';
@@ -803,7 +803,7 @@ function renderMake() {
   let warn = '';
   if (lock) warn = lock + '，還不能做這款茶。';
   else if (!selected.length) warn = '請先選至少 1 簍茶菁。';
-  else if (tea.origin && !selected.some(b => b.origin === tea.origin)) warn = '這款茶需要「' + tea.origin + '」的茶菁，請在上方勾選。';
+  else if (tea.origin && !selected.some(b => b.origin === tea.origin)) warn = '這款茶需要「' + tea.origin + '」，請在上方勾選。';
   html += '<button class="th-btn" id="makeBtn" type="button" style="width:100%;padding:13px;font-size:16px" ' + (canMake ? '' : 'disabled') + '>做茶：' + tea.name + '</button>';
   if (warn) html += '<p class="th-muted" style="margin-top:8px;text-align:center">' + warn + '</p>';
   el.innerHTML = html;

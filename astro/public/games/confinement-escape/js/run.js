@@ -1080,7 +1080,7 @@ function viewRun(){
       ${m.ally?`<div class="trust"><i style="width:${clamp(m.trust,0,100)}%;background:${m.trust<40?"var(--red)":"var(--gold)"}"></i></div><div class="dim">信任 ${m.trust}</div>`:""}
     </div>${r.sel!=null&&m.alive&&r.active?`<button class="mini gold" onclick="applyOutItem(${i})">使用</button>`:""}</div>`;}).join("");
   const side=`<div class="panel">
-    ${ab?"":`<div class="small" style="margin-bottom:4px">${DIFFS[r.diff||1].icon} 難度：<b>${diffName(r.diff)}</b></div>`}
+    ${ab?"":`<div class="small" style="margin-bottom:4px">${DIFFS[r.diff||1].icon} 難度：<b>${diffName(r.diff)}</b>${(r.diff||1)>1?` <span class="dim">（敵人數值與掉落 ×${r.diff}）</span>`:""}</div>`}
     <div class="res"><span>🥫 ${r.food}</span><span style="color:var(--gold)">🪙 ${r.gold}</span><span class="dim">⏱ ${r.time}</span></div>
     <div class="gasbar">☣ 毒氣：${g<0?"尚未出現":"已淹到 "+FL()[clamp(g,0,FL().length-1)].label}</div>
     <h3>隊伍</h3>${party}

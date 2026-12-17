@@ -44,7 +44,7 @@ function viewGacha(){
       <span class="dim small">距離保底 SSR：${60-SAVE.pity} 抽</span>
     </div>
   </div>
-  <div class="panel small dim" style="margin-top:10px">🧩 遣散 SSR 角色可以得到碎片，到「隊伍」頁按「🧩 碎片兌換」可以指定換角色或補星。</div>
+  <div class="panel small dim" style="margin-top:10px">🧩 遣散 SSR 角色可以得到碎片，到「整備室」的「隊伍」分頁按「🧩 碎片兌換」可以指定換角色或補星。</div>
   ${boostPanel()}
   <h3>機率</h3>
   <div class="panel small">

@@ -13,8 +13,21 @@
   var PATIENCE_MS = { easy: 75000, normal: 60000, hard: 45000 };
   var DIFF_NAME = { easy: '簡單', normal: '普通', hard: '困難' };
   var STEP_MUL = { easy: 1, normal: 1, hard: 1.25 };
+  // 班次設定單一來源（2026-12-17 階段 B）：班數與每班時長的所有文案都由這裡生成；
+  // 實際計時以伺服器 room.shiftMs 為準，這裡是未拿到房間資料時的預設與文案來源。
+  var SHIFT_COUNT = 3;
+  var SHIFT_MS = 150000;
+  var SHIFT_LABEL = '2:30';
+  var SHIFT_COUNT_CN = ['零', '一', '兩', '三', '四', '五', '六'][SHIFT_COUNT];
 
   var $ = function (id) { return document.getElementById(id); };
+  // 首頁與結算文案由班次設定生成（元素在 script 之前已存在；不在此頁時略過）
+  var heroEl = document.getElementById('kcHeroDesc');
+  if (heroEl) heroEl.innerHTML = '香菇柯基當主廚，1–6 人一起開伙！<br />開房拿房號，朋友輸入房號加入，<br />接單、備料、煎煮、出餐，' + SHIFT_COUNT_CN + '班（每班 ' + SHIFT_LABEL + '）內賺飽飽。';
+  var finEl = document.getElementById('finalShifts');
+  if (finEl) finEl.textContent = SHIFT_COUNT_CN + '班';
+  var clockEl = document.getElementById('shiftClock');
+  if (clockEl) clockEl.textContent = SHIFT_LABEL;
   var app = $('app');
   var toastEl = $('toast');
   var toastTimer = null;
@@ -91,7 +104,7 @@
       '<p><b>接單：</b>客人點的單會出現在上方，每張單有等待時間，點「接單」就是你的，別人看得到是誰接的。</p>' +
       '<p><b>做菜：</b>每道菜有 2 個步驟，點「做」會占用對應工作站（備料台／煎炸台／燉煮鍋），煮好 12 秒內要按「收成」，不然燒焦重做。</p>' +
       '<p><b>出餐：</b>步驟做完按「出餐」賺錢，做得快還有小費。客人等太久會走人，已接的單還會扣 20 元。</p>' +
-      '<p><b>班次：</b>每班 2:30，共 3 班，班班結算；零失誤有獎金。斷線重進：重新整理頁面就會回到同一間廚房。</p>' +
+      '<p><b>班次：</b>每班 ' + SHIFT_LABEL + '，共 ' + SHIFT_COUNT + ' 班，班班結算；零失誤有獎金。斷線重進：重新整理頁面就會回到同一間廚房。</p>' +
       '<button class="kc-btn primary" data-action="close-modal" type="button">知道了</button>');
   }
 
@@ -184,7 +197,7 @@
     if (room.status === 'lobby') {
       show('screen-lobby');
       $('roomCodeBig').textContent = room.code;
-      $('lobbyDiff').textContent = '難度：' + DIFF_NAME[room.difficulty] + '・第 1 班 2:30・共 3 班';
+      $('lobbyDiff').textContent = '難度：' + DIFF_NAME[room.difficulty] + '・第 1 班 ' + SHIFT_LABEL + '・共 ' + SHIFT_COUNT + ' 班';
       $('playerCount').textContent = room.players.length + '/6 人';
       $('lobbyPlayers').innerHTML = room.players.map(playerItem).join('');
       $('startBtn').disabled = !(room.me && room.me.isHost);
@@ -279,7 +292,7 @@
     var t = now();
     var remain = room.shiftEndsAt - t;
     $('shiftClock').textContent = mmss(remain);
-    $('shiftFill').style.width = Math.max(0, Math.min(100, remain / (room.shiftMs || 150000) * 100)) + '%';
+    $('shiftFill').style.width = Math.max(0, Math.min(100, remain / (room.shiftMs || SHIFT_MS) * 100)) + '%';
     document.querySelectorAll('.kc-patience-fill').forEach(function (el) {
       var total = parseFloat(el.getAttribute('data-total')) || 60000;
       var left = parseFloat(el.getAttribute('data-ends')) - t;

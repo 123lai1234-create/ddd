@@ -98,3 +98,10 @@
 - `js/audio.js` 直改：刪 `BGM_ID`、`YT.Player` 注入、`BGM_READY` 分支；
   一般戰鬥配樂改 `"arena"`（Epic Boss Battle）、逃出成功改 `"ach"`（Triumphant），皆為 music/ 既有 CC0 曲。
 - 驗證：`grep -rn "youtube\|BGM_ID\|BGM_READY" js/ index.html` 應為 0（說明文字裡的刻意提及除外）。
+
+## 2026-12-17 遊戲修復階段 B（鏡像本地文案修正，同步上游後需重套）
+- `js/ui-core.js`：GUIDE ⑥「主線共 12 章」改為佔位字串 `__MAIN_CH__`／`__S3_CH__`，`openGuide` 渲染時以 `ABYSS` 與 `CHAPTERS.filter(c=>c.s3).length` 替換（章數由資料生成）。
+- `js/story-views.js`：故事頁「12 章是一條連續的故事」改以 `${ABYSS}` 生成並註明老國王低語收錄前 `${KING_TALK.intro.length}` 章；已聽段數分母 `36` 改為 `KING_TALK.intro.length*3`（含 ratebar）。
+- `js/ui-gacha.js`：碎片兌換提示「到『隊伍』頁」改為「到『整備室』的『隊伍』分頁」（與頂欄整備室統一）。
+- `js/run.js`：進行中頁首難度標籤在普通／困難時加註「（敵人數值與掉落 ×N）」。
+- 以上四檔在 index.html 的 `?v=` 已 bump 為 202612171905。
