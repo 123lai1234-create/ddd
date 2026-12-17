@@ -8,7 +8,7 @@
 // 白名單（不需登入）：
 //   /login            登入頁本體（頁面自帶 inline 樣式，不需其他資產）
 //   /auth/*           OAuth 流程（google / callback / logout / me）
-//   /favicon.svg、/favicon.ico、/robots.txt
+//   /favicon.svg、/favicon.ico、/robots.txt、/manifest.json（PWA manifest 不含機密，被 gate 302 會讓瀏覽器噴 Syntax error）
 //   /p/<token>/       104 履歷專用公開作品頁（2026-12-12）：路徑含隨機 token、
 //                     站上無任何連結指向它、不寫進 robots.txt/sitemap，頁面與
 //                     回應皆帶 noindex。只放行這個前綴，/p/ 其他路徑照舊擋。
@@ -39,7 +39,7 @@ import {
   SESSION_MAX_AGE_SEC,
 } from "./_lib/session.js";
 
-const WHITELIST_EXACT = new Set(["/login", "/favicon.svg", "/favicon.ico", "/robots.txt"]);
+const WHITELIST_EXACT = new Set(["/login", "/favicon.svg", "/favicon.ico", "/robots.txt", "/manifest.json"]);
 
 // 滑動續期門檻（健檢 #8）：session 簽發超過 7 天才在回應時順手重簽一顆
 // 新的 30 天 cookie。活躍使用者因此不會被固定 30 天效期踢出；門檻設 7 天
@@ -92,13 +92,13 @@ const CSP_ENFORCING = [
 // 瀏覽器直打的 API（本站後端三家、生醫資料庫群、天氣、Supabase）。
 const CSP_REPORT_ONLY = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://cdn.plot.ly https://www.gstatic.com https://browser.sentry-cdn.com https://www.youtube.com https://aframe.io https://3dmol.org https://ajax.googleapis.com",
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://cdn.plot.ly https://www.gstatic.com https://browser.sentry-cdn.com https://www.youtube.com https://aframe.io https://3dmol.org https://ajax.googleapis.com",
   "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://cdn.plot.ly https://fonts.googleapis.com https://fonts.googleapis.cn",
   "font-src 'self' data: https://fonts.gstatic.com https://fonts.gstatic.cn https://fonts.googleapis.cn https://cdn.jsdelivr.net",
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",
   "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://wokwi.com https://calendar.google.com https://www.windguru.cz https://www.investing.com",
-  "connect-src 'self' https://donttalk.vercel.app https://donttalk-api.fly.dev https://donttalk-catchall.onrender.com wss://donttalk.vercel.app wss://donttalk-api.fly.dev wss://donttalk-catchall.onrender.com https://*.supabase.co wss://*.supabase.co https://dayongjian.replit.app https://finmind.replit.app https://donttalk123-web.hf.space https://api.open-meteo.com https://ipapi.co https://ipwho.is https://files.rcsb.org https://data.rcsb.org https://search.rcsb.org https://models.rcsb.org https://rest.uniprot.org https://rest.ensembl.org https://eutils.ncbi.nlm.nih.gov https://api.esmatlas.com https://api.github.com https://openapi.twse.com.tw https://mopsov.twse.com.tw https://wttr.in",
+  "connect-src 'self' blob: https://www.gstatic.com https://donttalk.vercel.app https://donttalk-api.fly.dev https://donttalk-catchall.onrender.com wss://donttalk.vercel.app wss://donttalk-api.fly.dev wss://donttalk-catchall.onrender.com https://*.supabase.co wss://*.supabase.co https://dayongjian.replit.app https://finmind.replit.app https://donttalk123-web.hf.space https://api.open-meteo.com https://ipapi.co https://ipwho.is https://files.rcsb.org https://data.rcsb.org https://search.rcsb.org https://models.rcsb.org https://rest.uniprot.org https://rest.ensembl.org https://eutils.ncbi.nlm.nih.gov https://api.esmatlas.com https://api.github.com https://openapi.twse.com.tw https://mopsov.twse.com.tw https://wttr.in",
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",
