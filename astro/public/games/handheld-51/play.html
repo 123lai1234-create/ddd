@@ -76,6 +76,18 @@
     position:fixed; right:12px; top:12px; z-index:9; width:40px; height:40px; border-radius:50%;
     border:1px solid rgba(255,255,255,.25); background:rgba(30,26,44,.75); color:#fff; font-size:17px; cursor:pointer;
   }
+  #padToast {
+    position:fixed; left:50%; bottom:22px; transform:translateX(-50%) translateY(20px); z-index:20;
+    background:rgba(24,20,36,.92); color:#ffe9a8; border:1px solid rgba(255,233,168,.5);
+    padding:9px 18px; border-radius:999px; font-size:13.5px; font-weight:700; letter-spacing:.06em;
+    opacity:0; pointer-events:none; transition:opacity .3s, transform .3s; max-width:92vw; text-align:center;
+  }
+  #padToast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  @media (orientation: landscape){
+    body.pad-on { padding:6px 4px; justify-content:center; min-height:100dvh; }
+    body.pad-on .controls, body.pad-on .pills, body.pad-on .grille, body.pad-on .hint, body.pad-on .brand { display:none; }
+    body.pad-on .console { width:min(97vw, calc((100dvh - 96px) * 1.111 + 76px)); padding:10px 14px 8px; border-radius:16px; }
+  }
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2733">
@@ -110,10 +122,12 @@
   </div>
   <div class="grille"><i></i><i></i><i></i><i></i><i></i><i></i></div>
 </div>
+<div id="padToast">🎮 實體手把已連接</div>
 <p class="hint">玩法：扮演<b>私家偵探</b>在橫向捲軸世界奔跑，<b>方向鍵</b>移動、<b>A</b> 跳躍、<b>B</b> 疾跑。<br>
 從頭頂踩下去就能抓住那隻角色、登錄<b>圖鑑</b>（SELECT 查看）；被從側邊撞到會少一條命。<br>
 頂「？」磚會掉出道具，抵達終點旗幟過關。手機點右上角 ⛶ 可全螢幕沉浸遊玩。<br>
-鍵盤：方向鍵移動、上/Z＝跳、X＝疾跑、Enter＝START、Shift＝SELECT。</p>
+鍵盤：方向鍵移動、上/Z＝跳、X＝疾跑、Enter＝START、Shift＝SELECT。<br>
+實體手把：插上 USB-C 手把、按任意鍵即連接（十字鍵／左搖桿移動、A＝跳、B＝疾跑、START＝開始、SELECT＝圖鑑），橫放時自動隱藏虛擬按鍵。</p>
 <script>
 "use strict";
 const CHARS = [
@@ -616,9 +630,60 @@ function drawDex(){
   ctx.fillText('第 ' + (dexPage+1) + ' / 2 頁・SELECT 或方向鍵翻頁・B 回主畫面', W/2, H - 12);
 }
 
+/* ---------- gamepad ---------- */
+const padPrev = {};
+let padDirs = {left:false, right:false, down:false};
+function padToast(msg){
+  const t = document.getElementById('padToast'); if (!t) return;
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(padToast._h); padToast._h = setTimeout(()=>t.classList.remove('show'), 2600);
+}
+window.addEventListener('gamepadconnected', e=>{
+  document.body.classList.add('pad-on');
+  padToast('🎮 實體手把已連接：' + (e.gamepad.id || '').slice(0, 28));
+});
+window.addEventListener('gamepaddisconnected', ()=>{
+  document.body.classList.remove('pad-on');
+  padToast('🎮 手把已斷開');
+});
+function padBtn(gp, i){ return !!(gp.buttons[i] && gp.buttons[i].pressed); }
+function pollPad(){
+  if (!navigator.getGamepads) return;
+  let gp = null;
+  for (const g of navigator.getGamepads()){ if (g && g.connected){ gp = g; break; } }
+  if (!gp) return;
+  if (!document.body.classList.contains('pad-on')) document.body.classList.add('pad-on');
+  const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+  const nd = {
+    left:  padBtn(gp,14) || ax < -0.4,
+    right: padBtn(gp,15) || ax >  0.4,
+    down:  padBtn(gp,13) || ay >  0.5
+  };
+  if (mode === 'dex'){
+    if ((nd.left && !padDirs.left) || (nd.right && !padDirs.right)) dexPage = (dexPage+1)%2;
+  } else {
+    if (nd.left  !== padDirs.left)  setDir('left',  nd.left);
+    if (nd.right !== padDirs.right) setDir('right', nd.right);
+    if (nd.down  !== padDirs.down)  setDir('down',  nd.down);
+  }
+  padDirs = nd;
+  const edge = i => { const v = padBtn(gp, i); const was = !!padPrev[i]; padPrev[i] = v; return {down: v && !was, up: !v && was}; };
+  const A = edge(0), B = edge(1), SEL = edge(8), STA = edge(9), UP = edge(12);
+  if (A.down || UP.down){
+    keys.a = true;
+    if (mode === 'dex'){ mode = 'title'; } else doJump();
+  }
+  if (A.up || UP.up){ keys.a = false; if (player && player.vy < -5) player.vy = -5; }
+  if (B.down){ keys.b = true; if (mode === 'dex') mode = 'title'; }
+  if (B.up) keys.b = false;
+  if (STA.down) pressStart();
+  if (SEL.down) pressSelect();
+}
+
 /* ---------- loop ---------- */
 let lastTs = 0;
 function frame(ts){
+  pollPad();
   const now = ts || performance.now();
   const dt = Math.min(0.033, (now - (lastTs||now)) / 1000); lastTs = now;
   if (mode === 'play'){ step(dt, now); if (mode==='play') drawWorld(now); else if (mode==='clear') drawEnd(true); else if (mode==='over') drawEnd(false); }
