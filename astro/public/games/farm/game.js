@@ -278,7 +278,7 @@
     if (!p.crop) return '空地';
     var c = CROPS[p.crop];
     if (p.growth >= c.days) return c.name + '・可收成';
-    return c.name + ' ' + p.growth + '/' + c.days + ' 天' + (p.watered ? '・已澆水' : '・缺水');
+    return c.name + ' ' + p.growth + '/' + c.days + ' 天・預計第 ' + (state.day + (c.days - p.growth)) + ' 天成熟' + (p.watered ? '・已澆水' : '・缺水');
   }
 
   function renderFarm() {
@@ -305,6 +305,7 @@
       '<p class="fm-sub">點空地播種，點作物澆水，長好就點收成。每天記得澆水才會長大，看到菜蟲要馬上點掉。</p>' +
       '<div class="fm-card"><div class="fm-row">' +
       '<button type="button" class="fm-btn blue" data-action="water-all">💧 全部澆水</button>' +
+      '<button type="button" class="fm-btn gold" data-action="harvest-all">🌾 一鍵採收（' + state.plots.filter(function (p) { return p.crop && p.growth >= CROPS[p.crop].days; }).length + ' 格可收）</button>' +
       '<button type="button" class="fm-btn gold" data-action="fertilize">💩 施肥（持有 ' + state.fertilizer + '）</button>' +
       '<button type="button" class="fm-btn" data-action="end-day">🌙 結束今天 → 第 ' + (state.day + 1) + ' 天</button>' +
       '</div></div>' +
@@ -483,6 +484,21 @@
       return;
     }
     toast('已經澆過水了，等結束今天就會長大 🌱');
+  }
+  function harvestAll() {
+    var n = 0, total = 0;
+    state.plots.forEach(function (p) {
+      if (p.crop && p.growth >= CROPS[p.crop].days) {
+        var amount = (state.todayEvent && state.todayEvent.kind === 'harvest') ? 2 : 1;
+        state.bag[p.crop] = (state.bag[p.crop] || 0) + amount;
+        state.harvestToday += amount;
+        p.crop = null; p.growth = 0; p.watered = false; p.pest = false;
+        n++; total += amount;
+      }
+    });
+    if (n > 0) { addXp(5 * n); toast('一鍵採收完成 🌾 共 ' + n + ' 格、' + total + ' 份作物進背包！'); }
+    else toast('還沒有成熟的作物，再等等 🌱');
+    save(); renderAll();
   }
   function waterAll() {
     var n = 0;
@@ -864,6 +880,7 @@
       if (t.hasAttribute('data-task')) { completeTask(t.getAttribute('data-task')); return; }
       var a = t.getAttribute('data-action');
       if (a === 'water-all') waterAll();
+      if (a === 'harvest-all') harvestAll();
       else if (a === 'fertilize') fertilize();
       else if (a === 'sell-all') sellAll();
       else if (a === 'end-day') endDay();

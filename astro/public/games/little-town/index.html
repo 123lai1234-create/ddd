@@ -79,7 +79,7 @@
 </header>
 <div class="controls">
   <button id="btnAuto" type="button">🏘️ 自動生成小鎮</button>
-  <button id="btnClear" type="button">🧹 清除</button>
+  <button id="btnClear" type="button" title="把所有建築清掉重蓋；居民住在建築裡，建築清空居民也會離開，蓋回來就回來">🧹 清除建築</button>
   <button id="btnSeason" type="button">🌸 季節：春</button>
   <button id="btnTime" type="button">🕐 時間：自動流動</button>
 </div>
@@ -211,9 +211,10 @@ function buildingCount(){
   for (const row of grid) for (const cell of row) if (cell.btype) n++;
   return n;
 }
+function activeVillagerCount(){ return Math.min(villagers.length, buildingCount()); }
 function updateStats(){
   const el = document.getElementById('statsLine');
-  if (el) el.textContent = '建築 ' + buildingCount() + ' 棟 · 居民 ' + villagers.length + ' 人';
+  if (el) el.textContent = '建築 ' + buildingCount() + ' 棟 · 居民 ' + activeVillagerCount() + ' 人（居民住在建築裡，一棟住一位）';
 }
 
 /* ---------- 放置 / 拆除 ---------- */
@@ -558,7 +559,7 @@ function spawnAmbient(){
   updateStats();
 }
 function updateAmbient(dt){
-  for (const v of villagers){
+  for (const v of villagers.slice(0, activeVillagerCount())){
     const dx = v.tx - v.x, dy = v.ty - v.y, dist = Math.hypot(dx, dy);
     if (dist < 3){
       if (v.wait > 0){ v.wait -= dt; }
@@ -632,7 +633,31 @@ function draw(now){
     if (cell.btype) drawBuilding(c, r, now, dark);
     else if (cell.tree && cell.terrain === 'grass') drawTree(c, r, now);
   }
-  for (const v of villagers) drawVillager(v, now);
+  // 放置預覽：游標所在格顯示「再點一下會變成的樣子」（半透明）
+  if (hoverCell){
+    const [hc, hr] = hoverCell;
+    if (hc >= 0 && hr >= 0 && hc < COLS && hr < ROWS){
+      const cell = grid[hr][hc];
+      if (cell.terrain === 'grass'){
+        ctx.save();
+        ctx.strokeStyle = cell.stack >= MAX_STACK ? 'rgba(200,60,40,.9)' : 'rgba(255,255,255,.95)';
+        ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+        ctx.strokeRect(OX + hc * TILE + 1, OY + hr * TILE + 1, TILE - 2, TILE - 2);
+        ctx.restore();
+        if (cell.stack < MAX_STACK){
+          const snap = { stack: cell.stack, btype: cell.btype, tree: cell.tree };
+          cell.stack += 1; cell.tree = false;
+          recompute();
+          ctx.save(); ctx.globalAlpha = 0.45;
+          drawBuilding(hc, hr, now, dark);
+          ctx.restore();
+          cell.stack = snap.stack; cell.btype = snap.btype; cell.tree = snap.tree;
+          recompute();
+        }
+      }
+    }
+  }
+  for (const v of villagers.slice(0, activeVillagerCount())) drawVillager(v, now);
 
   // 日夜罩色
   if (dark > 0.01){
@@ -702,6 +727,8 @@ function eventCell(e){
   return [c, r];
 }
 let longPressTimer = null;
+let hoverCell = null;
+canvas.addEventListener('pointermove', (e) => { hoverCell = eventCell(e); });
 canvas.addEventListener('pointerdown', (e) => {
   const [c, r] = eventCell(e);
   if (e.button === 2){ place(c, r, -1); return; }
@@ -709,7 +736,7 @@ canvas.addEventListener('pointerdown', (e) => {
   place(c, r, +1);
 });
 canvas.addEventListener('pointerup', () => { if (longPressTimer){ clearTimeout(longPressTimer); longPressTimer = null; } });
-canvas.addEventListener('pointerleave', () => { if (longPressTimer){ clearTimeout(longPressTimer); longPressTimer = null; } });
+canvas.addEventListener('pointerleave', () => { hoverCell = null; if (longPressTimer){ clearTimeout(longPressTimer); longPressTimer = null; } });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
 /* ---------- UI ---------- */
@@ -730,7 +757,10 @@ btnTime.addEventListener('click', () => {
   refreshButtons();
 });
 document.getElementById('btnAuto').addEventListener('click', () => autoTown(true));
-document.getElementById('btnClear').addEventListener('click', () => clearAll());
+document.getElementById('btnClear').addEventListener('click', () => {
+  if (buildingCount() === 0) return;
+  if (confirm('清除所有建築？居民住在建築裡，會跟著一起離開（之後蓋回房子就會回來）。')) clearAll();
+});
 setInterval(refreshButtons, 1500);
 
 /* ---------- 啟動 ---------- */

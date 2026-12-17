@@ -145,8 +145,18 @@ function renderDeal() {
   }
 }
 
+/* 每局出征人數（官方表；本工具支援 8–10 人） */
+var QUEST_SIZES = { 8: [3, 4, 4, 5, 5], 9: [3, 4, 4, 5, 5], 10: [3, 4, 4, 5, 5] };
+function fillCheat(count) {
+  var el = $('questSizes');
+  var q = QUEST_SIZES[count];
+  if (!el || !q) return;
+  el.textContent = '本局 ' + count + ' 人・每局出征人數：' + q.map(function (n, i) { return '第 ' + (i + 1) + ' 局 ' + n + ' 人'; }).join('、') + '（第 4 局需 2 張失敗牌才算失敗）';
+}
+
 function nextPlayer() {
   if (state.idx >= state.count - 1) {
+    fillCheat(state.count);
     state = null;
     save();
     show('screen-done');

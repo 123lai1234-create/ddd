@@ -225,3 +225,7 @@ button { font-family: inherit; }
   .ww-modal { border-radius: 18px; }
   .ww-seats { grid-template-columns: repeat(4, 1fr); }
 }
+
+.ww-phase { border-radius:10px; padding:9px 12px; font-weight:700; margin:10px 0 6px; line-height:1.5; }
+.ww-phase.reg { background:#e8f1ff; border:1.5px solid #4a7dc9; color:#17457e; }
+.ww-phase.skill { background:#fdf3d8; border:1.5px solid #c9a227; color:#6e5410; }

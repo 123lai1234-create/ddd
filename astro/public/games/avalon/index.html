@@ -88,6 +88,16 @@
   <section class="av-screen" id="screen-done" hidden>
     <h2>發牌完成</h2>
     <p>所有玩家都看過自己的角色了。接下來請面對面開始組隊、投票與出征：好人要完成三次任務，壞人要讓三次任務失敗；最後刺客有一次猜梅林的機會。</p>
+    <details class="av-cheat">
+      <summary>📋 出征流程小抄（點開看）</summary>
+      <ol>
+        <li><b>提名：</b>隊長（每輪順時針換下一位）提名出征隊員，可以包含自己。</li>
+        <li><b>投票：</b>全員同時表決。贊成過半就出征；被否決就換下一位隊長重提——連續否決 5 次，這一局直接判失敗。</li>
+        <li><b>出征：</b>隊員秘密交出任務牌：好人只能交「成功」，壞人可以交「失敗」。全部成功才算成功；出現失敗牌就算失敗（例外：第 4 局、7 人以上時，要 2 張失敗牌才算失敗）。</li>
+        <li><b>勝負：</b>先贏下 3 局任務的一方獲勝。若好人先贏 3 局，刺客有一次指認梅林的機會：猜中壞人逆轉勝，猜錯好人獲勝。</li>
+      </ol>
+      <p class="av-cheat-sizes" id="questSizes"></p>
+    </details>
     <div class="av-done-btns">
       <button type="button" class="av-big" id="againBtn">再發一局（同人數）</button>
       <button type="button" class="av-big ghost" id="homeBtn">回主畫面</button>

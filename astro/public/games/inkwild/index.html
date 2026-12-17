@@ -280,7 +280,7 @@
     <!-- 設定 -->
     <div class="overlay hidden" id="settingsMenu">
       <div class="card menu-card">
-        <button class="close-x" id="btnSettingsClose">✕</button>
+        <button class="close-x" id="btnSettingsClose" aria-label="關閉" title="關閉">✕</button>
         <h2>設 定</h2>
         <div class="opt-row"><label>難度</label><div class="seg" id="settingsDiff"></div></div>
         <div class="opt-row"><label><input type="checkbox" id="optDmgNum" checked> 顯示傷害數字</label></div>
@@ -293,7 +293,7 @@
     <!-- 玩法說明 -->
     <div class="overlay hidden" id="howtoMenu">
       <div class="card menu-card">
-        <button class="close-x" id="btnHowtoClose">✕</button>
+        <button class="close-x" id="btnHowtoClose" aria-label="關閉" title="關閉">✕</button>
         <h2>玩 法 說 明</h2>
         <p>
           🖱️ 點按地面：走到那裡；點按怪物：靠近並攻擊<br>
@@ -310,7 +310,7 @@
     <!-- 人物 -->
     <div class="overlay hidden" id="charMenu">
       <div class="card menu-card">
-        <button class="close-x" id="btnCharClose">✕</button>
+        <button class="close-x" id="btnCharClose" aria-label="關閉" title="關閉">✕</button>
         <h2>人 物</h2>
         <div id="charStats"></div>
       </div>
@@ -319,7 +319,7 @@
     <!-- 背包 -->
     <div class="overlay hidden" id="bagMenu">
       <div class="card menu-card">
-        <button class="close-x" id="btnBagClose">✕</button>
+        <button class="close-x" id="btnBagClose" aria-label="關閉" title="關閉">✕</button>
         <h2>背 包</h2>
         <div id="bagContents"></div>
       </div>
@@ -328,7 +328,7 @@
     <!-- 技能樹 -->
     <div class="overlay hidden" id="treeMenu">
       <div class="card menu-card">
-        <button class="close-x" id="btnTreeClose">✕</button>
+        <button class="close-x" id="btnTreeClose" aria-label="關閉" title="關閉">✕</button>
         <h2>技 能 樹</h2>
         <div id="treeContents"></div>
         <p style="text-align:center;">完整的技能樹在 v1.1 開放。<br>現在先用 1、2 兩個起始技能闖蕩。</p>
@@ -338,7 +338,7 @@
     <!-- 旅程 -->
     <div class="overlay hidden" id="logMenu">
       <div class="card menu-card">
-        <button class="close-x" id="btnLogClose">✕</button>
+        <button class="close-x" id="btnLogClose" aria-label="關閉" title="關閉">✕</button>
         <h2>旅 程</h2>
         <div id="logContents"></div>
       </div>
@@ -453,7 +453,7 @@ const ENEMY_TYPES = {
 const TUT_STEPS = [
   { id:'move',      label:'點地面或按 WASD 走一走' },
   { id:'leaveTown', label:'走出村莊，到野外看看' },
-  { id:'kill',      label:'打倒一隻野外的怪物' },
+  { id:'kill',      label:'打倒一隻野外的怪物（跟著 🎯 金色標記走）' },
   { id:'skill',     label:'按 1 或 2 用一次技能' },
   { id:'pause',     label:'按 Esc 打開選單' },
 ];
@@ -809,7 +809,20 @@ function spawnEnemy(nearX, nearY, forceType){
   game.enemies.push(e);
   return e;
 }
+/* 教學目標怪（2026-12-17 階段 D）：'kill' 步驟未完成時，維持一隻被標記的
+   史萊姆在村外東側，畫面上有金圈與 🎯，離屏時有邊緣箭頭指路。 */
+function tutTarget(){
+  if(!game || !game.hero || game.hero.tutDone.includes('kill')) return null;
+  return game.enemies.find(e=>e.tut) || null;
+}
+function ensureTutTarget(){
+  if(!game || game.hero.tutDone.includes('kill')) return;
+  if(tutTarget()) return;
+  const e = spawnEnemy(TOWN.x + TOWN.r + 170, TOWN.y + 30, 'slime');
+  if(e) e.tut = true;
+}
 function maintainEnemies(dt){
+  ensureTutTarget();
   game.spawnT -= dt;
   const want = isNight(game.hero.time) ? 12 : 10;
   if(game.enemies.length < want && game.spawnT<=0){
@@ -1437,6 +1450,33 @@ function render(){
   if(game.moveTarget){
     ctx.strokeStyle = '#7d9bb8'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(game.moveTarget.x+ox, game.moveTarget.y+oy, 12+Math.sin(Date.now()/150)*2, 0, TAU); ctx.stroke();
+  }
+  // 教學目標怪標記：金圈＋上方 🎯；離屏時改畫邊緣箭頭指路
+  const tt = tutTarget();
+  if(tt){
+    const sx = tt.x+ox, sy = tt.y+oy, m = 30;
+    if(sx>-40 && sx<vw+40 && sy>-40 && sy<vh+40){
+      const pulse = 1 + Math.sin(Date.now()/220)*0.12;
+      ctx.strokeStyle = '#e2b93e'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(sx, sy, (tt.r+10)*pulse, 0, TAU); ctx.stroke();
+      const bobY = sy - tt.r - 26 + Math.sin(Date.now()/260)*4;
+      ctx.font = '20px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText('🎯', sx, bobY);
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillStyle = '#fff'; ctx.strokeStyle = '#3a3128'; ctx.lineWidth = 3;
+      ctx.strokeText('教學目標', sx, bobY-18); ctx.fillText('教學目標', sx, bobY-18);
+    } else {
+      const cx = Math.max(m, Math.min(vw-m, sx)), cy = Math.max(m, Math.min(vh-m, sy));
+      const ang = Math.atan2(sy-cy, sx-cx);
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang);
+      ctx.fillStyle = '#e2b93e'; ctx.strokeStyle = '#3a3128'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(16,0); ctx.lineTo(-10,-9); ctx.lineTo(-10,9); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+      ctx.font = 'bold 11px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillStyle = '#fff'; ctx.strokeStyle = '#3a3128'; ctx.lineWidth = 3;
+      const label = '🎯 教學怪';
+      ctx.strokeText(label, cx, cy+22); ctx.fillText(label, cx, cy+22);
+    }
   }
   // 浮字
   ctx.textAlign='center'; ctx.textBaseline='middle';

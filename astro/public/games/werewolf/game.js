@@ -591,12 +591,18 @@
     return r.emoji + ' ' + r.name + '請睜眼';
   }
   function registerStepHtml(step) {
-    var options = '<option value="">請選座位</option>' + G.seats.map(function (seat, i) {
-      return seat.role ? '' : '<option value="' + i + '">' + (i + 1) + ' 號 ' + esc(seat.name) + '</option>';
-    }).join('');
-    return '<p class="ww-step-hint">角色睜眼後，記下座位，再繼續同一個步驟。</p>' + step.rolesToRegister.map(function (role, i) {
+    var optionsFor = function (row) {
+      return '<option value="">請選座位</option>' + G.seats.map(function (seat, i) {
+        if (seat.role) return '';
+        var sel = step.registeredSeats && String(step.registeredSeats[row]) === String(i) ? ' selected' : '';
+        return '<option value="' + i + '"' + sel + '>' + (i + 1) + ' 號 ' + esc(seat.name) + '</option>';
+      }).join('');
+    };
+    var options = optionsFor(0);
+    return '<div class="ww-phase reg">① 記座位——先記「誰是這個角色」</div>' +
+      '<p class="ww-step-hint">角色睜眼後，在這裡記下他的座位；確認座位後，下一步才選技能目標，兩步分開不會搞混。</p>' + step.rolesToRegister.map(function (role, i) {
       return '<div class="ww-assign-row"><label for="ww-live-seat-' + i + '">' + esc(ROLES[role].name) + '</label>' +
-        '<select class="ww-seat-sel" id="ww-live-seat-' + i + '" data-live-seat>' + options + '</select></div>';
+        '<select class="ww-seat-sel" id="ww-live-seat-' + i + '" data-live-seat>' + optionsFor(i) + '</select></div>';
     }).join('') + '<div class="ww-actions"><button class="ww-btn primary" type="button" data-action="live-seats-done">確認座位</button></div>';
   }
   function recordNightSeats(step) {
@@ -605,11 +611,13 @@
         new Set(picks).size !== picks.length) {
       toast('請為每個角色選擇不同的空座位。'); return;
     }
-    picks.forEach(function (pick, i) { G.seats[pick].role = step.rolesToRegister[i]; });
+    step.registeredRoles = step.rolesToRegister.slice();
+    step.registeredSeats = picks.slice();
+    picks.forEach(function (pick, i) { G.seats[pick].role = step.rolesToRegister[i]; delete G.seats[pick].autoFolk; });
     step.rolesToRegister = [];
     step.liveRegistered = true;
     if (!G.steps.slice(G.stepIndex + 1).some(function (next) { return next.rolesToRegister.length; })) {
-      G.seats.forEach(function (seat) { if (!seat.role) seat.role = 'folk'; });
+      G.seats.forEach(function (seat) { if (!seat.role) { seat.role = 'folk'; seat.autoFolk = true; } });
     }
     saveGame(); render();
   }
@@ -623,6 +631,10 @@
       title + '</div>' + registerStepHtml(step) + '</div>';
     if (step.liveRegistered) title = title.replace('請睜眼', '');
     var h = '<div class="ww-step"><div class="ww-step-title">' + title + actorText + '</div>';
+    if (step.liveRegistered) {
+      h += '<div class="ww-phase skill">② ' + (step.kind === 'guard' ? '選守護目標' : '使用技能') + '——座位已記好，這步選的是目標</div>' +
+        '<div class="ww-actions" style="margin:6px 0"><button class="ww-btn ghost" type="button" data-action="live-seats-edit">✏️ 座位記錯了？改座位</button></div>';
+    }
     if (G.firstNightDeck && G.night === 1 && step.kind !== 'wolf' && actor < 0) {
       return h + '<p>本局沒有這個角色。</p><button class="ww-btn primary" type="button" data-action="step-next">下一步</button></div>';
     }
@@ -1403,6 +1415,18 @@
         saveGame(); render(); break;
       }
       case 'live-seats-done': recordNightSeats(G.steps[G.stepIndex]); break;
+      case 'live-seats-edit': {
+        var st = G.steps[G.stepIndex];
+        if (st && st.registeredSeats) {
+          st.registeredSeats.forEach(function (sv) { if (G.seats[sv]) { G.seats[sv].role = null; delete G.seats[sv].autoFolk; } });
+          G.seats.forEach(function (seat) { if (seat.autoFolk) { seat.role = null; delete seat.autoFolk; } });
+          st.rolesToRegister = (st.registeredRoles || []).slice();
+          st.liveRegistered = false;
+          saveGame(); render();
+          toast('已回到記座位：改好後再按「確認座位」。');
+        }
+        break;
+      }
       case 'assign-done': {
         var res = collectAssign(document);
         if (res.error) { toast(res.error); break; }
