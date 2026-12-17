@@ -772,7 +772,46 @@
       <figure class="sheet"><img src="/3d-gallery/comic-heroine-sheet.webp" alt="漫劇女主角三視圖設定表" loading="lazy" decoding="async"><figcaption>三視圖設定表（正面／側面／背面＋臉部）</figcaption></figure>
     </div>
   </section>
+
+<style>
+.c51grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}
+.c51card{margin:0;cursor:pointer;background:#121826;border:1px solid #26314a;border-radius:12px;overflow:hidden;transition:transform .18s ease,border-color .18s ease}
+.c51card:hover{transform:translateY(-4px);border-color:#4a6db3}
+.c51card img{width:100%;height:auto;display:block}
+.c51card figcaption{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;color:#dbe4f5;font-size:14px}
+.c51card .c51tag{font-size:11px;color:#8e9bb0}
+</style>
+
+  <section class="sec" aria-label="遊戲角色新立繪">
+    <h2>遊戲角色・新立繪（陸續更新中）</h2>
+    <p class="sdesc">《禁閉逃殺》51 位角色用桌機 ComfyUI＋Animagine XL 3.1 逐隻重畫的正常比例新版立繪與三視圖設定表，做好一隻就放上一隻。<b>點任何一張卡片</b>，可以在「全身立繪」和「三視圖設定表」之間切換看。目前上架 9 位，其餘製作中。</p>
+    <div class="c51grid">
+      <figure class="c51card" data-full="/3d-gallery/chars51/arsonist-full.webp" data-sheet="/3d-gallery/chars51/arsonist-sheet.webp" data-name="縱火犯"><img src="/3d-gallery/chars51/arsonist-full.webp" alt="縱火犯新版立繪" loading="lazy" decoding="async"><figcaption><b>縱火犯</b><span class="c51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="c51card" data-full="/3d-gallery/chars51/ashen-full.webp" data-sheet="/3d-gallery/chars51/ashen-sheet.webp" data-name="阿燼"><img src="/3d-gallery/chars51/ashen-full.webp" alt="阿燼新版立繪" loading="lazy" decoding="async"><figcaption><b>阿燼</b><span class="c51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="c51card" data-full="/3d-gallery/chars51/assassin-full.webp" data-sheet="/3d-gallery/chars51/assassin-sheet.webp" data-name="刺客"><img src="/3d-gallery/chars51/assassin-full.webp" alt="刺客新版立繪" loading="lazy" decoding="async"><figcaption><b>刺客</b><span class="c51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="c51card" data-full="/3d-gallery/chars51/bartender-full.webp" data-sheet="/3d-gallery/chars51/bartender-sheet.webp" data-name="飲品師"><img src="/3d-gallery/chars51/bartender-full.webp" alt="飲品師新版立繪" loading="lazy" decoding="async"><figcaption><b>飲品師</b><span class="c51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="c51card" data-full="/3d-gallery/chars51/berserker-full.webp" data-sheet="/3d-gallery/chars51/berserker-sheet.webp" data-name="狂戰士"><img src="/3d-gallery/chars51/berserker-full.webp" alt="狂戰士新版立繪" loading="lazy" decoding="async"><figcaption><b>狂戰士</b><span class="c51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="c51card" data-full="/3d-gallery/chars51/bodyguard-full.webp" data-sheet="/3d-gallery/chars51/bodyguard-sheet.webp" data-name="保鑣"><img src="/3d-gallery/chars51/bodyguard-full.webp" alt="保鑣新版立繪" loading="lazy" decoding="async"><figcaption><b>保鑣</b><span class="c51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="c51card" data-full="/3d-gallery/chars51/butcher-full.webp" data-sheet="/3d-gallery/chars51/butcher-sheet.webp" data-name="屠夫"><img src="/3d-gallery/chars51/butcher-full.webp" alt="屠夫新版立繪" loading="lazy" decoding="async"><figcaption><b>屠夫</b><span class="c51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="c51card" data-full="/3d-gallery/chars51/chef-full.webp" data-sheet="/3d-gallery/chars51/chef-sheet.webp" data-name="廚師"><img src="/3d-gallery/chars51/chef-full.webp" alt="廚師新版立繪" loading="lazy" decoding="async"><figcaption><b>廚師</b><span class="c51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="c51card" data-full="/3d-gallery/chars51/detective-full.webp" data-sheet="/3d-gallery/chars51/detective-sheet.webp" data-name="私家偵探"><img src="/3d-gallery/chars51/detective-full.webp" alt="私家偵探新版立繪" loading="lazy" decoding="async"><figcaption><b>私家偵探</b><span class="c51tag">全身立繪・點我看設定表</span></figcaption></figure>
+    </div>
+  </section>
+
 </div>
+
+<script>
+document.querySelectorAll('.c51card').forEach(function(card){
+  card.addEventListener('click', function(){
+    var img = card.querySelector('img');
+    var tag = card.querySelector('.c51tag');
+    var showingSheet = img.getAttribute('src') === card.dataset.sheet;
+    img.setAttribute('src', showingSheet ? card.dataset.full : card.dataset.sheet);
+    img.setAttribute('alt', card.dataset.name + (showingSheet ? '新版立繪' : '三視圖設定表'));
+    tag.textContent = showingSheet ? '全身立繪・點我看設定表' : '三視圖設定表・點我回立繪';
+  });
+});
+</script>
 
 <div id="modal" onclick="if(event.target===this)closeM()">
   <div class="mbox">
