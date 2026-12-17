@@ -145,6 +145,21 @@ export async function onRequest(context) {
   const url = new URL(request.url);
   const { pathname } = url;
 
+  // 舊路徑轉址（2026-12-17 遊戲修復階段 A）：/games/facility-survival/* 早期不存在
+  // 實體頁面、會落到首頁 fallback。_redirects 在本 gate 之後才生效（未登入會先被
+  // 302 到 /login），故在此處、驗登入之前直接 301 到現行 /facility-* 路徑；
+  // 目標頁本身照常走 gate 驗登入。
+  const FACILITY_REDIRECTS = {
+    "/games/facility-survival": "/facility-survival/",
+    "/games/facility-survival/": "/facility-survival/",
+    "/games/facility-survival/world": "/facility-world/",
+    "/games/facility-survival/world/": "/facility-world/",
+    "/games/facility-survival/review": "/facility-review/",
+    "/games/facility-survival/review/": "/facility-review/",
+  };
+  if (Object.prototype.hasOwnProperty.call(FACILITY_REDIRECTS, pathname)) {
+    return withSecurityHeaders(Response.redirect(new URL(FACILITY_REDIRECTS[pathname], url.origin), 301));
+  }
   if (pathname === "/line" || pathname === "/line/") {
     // Response.redirect 只吃絕對網址，相對路徑要先補上本站 origin。
     return withSecurityHeaders(Response.redirect(new URL(LINE_ADMIN_URL, url.origin), 302));
