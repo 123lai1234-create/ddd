@@ -74,9 +74,22 @@
         <div id="picker">
           <h1>經典遊戲模擬器</h1>
           <div class="sub">EMULATOR</div>
-          <button class="pick-btn" id="btnBuiltin">
-            <b>▶ 內建遊戲：Tobu Tobu Girl（FC）</b>
-            <small>玩家自製的跳躍小遊戲（Unlicense 授權，合法收錄）。點了直接開玩。</small>
+          <div style="font-size:12px;color:#9a92ad;letter-spacing:.14em;margin:2px 0 6px">內建遊戲（授權收錄，點了直接玩）</div>
+          <button class="pick-btn game-btn" data-url="roms/tobudx.gb" data-core="gb" data-name="Tobu Tobu Girl Deluxe">
+            <b>▶ Tobu Tobu Girl Deluxe（GB）</b>
+            <small>往上跳、把貓追回來！Tangram Games 的免費自製動作遊戲。</small>
+          </button>
+          <button class="pick-btn game-btn" data-url="roms/libbet.gb" data-core="gb" data-name="Libbet and the Magic Floor">
+            <b>▶ Libbet and the Magic Floor（GB）</b>
+            <small>踩著魔法地板解謎的益智小品，Damian Yerrick 作品。</small>
+          </button>
+          <button class="pick-btn game-btn" data-url="roms/gb2048.gb" data-core="gb" data-name="2048-gb">
+            <b>▶ 2048（GB）</b>
+            <small>滑動合併數字方塊的 2048，Game Boy 版，Sanqui 移植。</small>
+          </button>
+          <button class="pick-btn game-btn" data-url="roms/tobunes.nes" data-core="nes" data-name="Tobu Tobu Girl">
+            <b>▶ Tobu Tobu Girl（FC）</b>
+            <small>同款遊戲的紅白機移植版。</small>
           </button>
           <div class="row">
             <label for="sysSel">主機</label>
@@ -104,7 +117,7 @@
       </div>
     </div>
   </div>
-  <p class="foot">模擬器：EmulatorJS（開源）。本站不提供任何商業遊戲 ROM；內建遊戲為作者以 Unlicense 釋出的自製作品。</p>
+  <p class="foot">模擬器：EmulatorJS 4.2.3（GPL-3.0，本站未修改；原始碼 <a href="https://github.com/EmulatorJS/EmulatorJS" target="_blank" rel="noopener" style="color:#f0c75e">github.com/EmulatorJS/EmulatorJS</a>）。本站不提供任何商業遊戲 ROM。內建遊戲授權：Tobu Tobu Girl Deluxe — Tangram Games（程式 MIT／美術 CC BY 4.0，來源 tangramgames.dk、itch.io）；Libbet and the Magic Floor — Damian Yerrick（Zlib，來源 GitHub）；2048-gb — Sanqui（Zlib，來源 GitHub）；Tobu Tobu Girl FC 移植 — Unlicense。</p>
 <script>
   var CORE_BY_EXT = {
     gb: 'gb', gbc: 'gb', gba: 'gba', nes: 'nes', smc: 'snes', sfc: 'snes',
@@ -126,8 +139,10 @@
     s.src = 'ejs/data/loader.js';
     document.body.appendChild(s);
   }
-  document.getElementById('btnBuiltin').addEventListener('click', function () {
-    startEmu('roms/tobunes.nes', 'nes', 'Tobu Tobu Girl');
+  document.querySelectorAll('.game-btn').forEach(function (b) {
+    b.addEventListener('click', function () {
+      startEmu(b.dataset.url, b.dataset.core, b.dataset.name);
+    });
   });
   var fileInput = document.getElementById('romFile');
   document.getElementById('btnPick').addEventListener('click', function () { fileInput.click(); });
