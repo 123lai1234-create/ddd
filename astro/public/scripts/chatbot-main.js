@@ -172,6 +172,11 @@
         { id: 'crystal',     name: '水晶怪',   short: '水晶怪',   emoji: '💎', page: '/gene-ai',               topic: '🧬 基因 AI',        label: '基因 AI',     src: '/models/character-crystal.glb',     poster: null,                     radius: 5.2, targetY: 1.0, alt: '水晶怪 3D' },
         { id: 'pig',         name: '小豬',     short: '小豬',     emoji: '🐷', page: '/protein-mpnn',          topic: 'ProteinMPNN',       label: 'ProteinMPNN', src: '/models/character-pig.glb',         poster: null,                     radius: 5.2, targetY: 1.0, alt: '小豬 3D' },
         { id: 'boss',        name: '老大（重建測試）', short: '老大', emoji: '🎩', page: '/works', topic: '作品總覽', label: '作品總覽', src: '/models/character-boss-v1.glb',   poster: null,                     radius: 5.2, targetY: 1.0, alt: '老大 3D 重建測試版' },
+        { id: 'bomb',        name: '橡膠人',   short: '橡膠人',   emoji: '👒', page: '/games/confinement-escape/', topic: '🎮 禁閉逃殺', label: '禁閉逃殺', src: '/models/dance-bomb.glb',        poster: null,                     radius: 4.07, targetY: 0.82, alt: '橡膠人 3D' },
+        { id: 'climber',     name: '攀岩者',   short: '攀岩者',   emoji: '🧗', page: '/games/confinement-escape/', topic: '🎮 禁閉逃殺', label: '禁閉逃殺', src: '/models/dance-climber.glb',     poster: null,                     radius: 4.18, targetY: 0.84, alt: '攀岩者 3D' },
+        { id: 'diver',       name: '潛水員',   short: '潛水員',   emoji: '🤿', page: '/games/confinement-escape/', topic: '🎮 禁閉逃殺', label: '禁閉逃殺', src: '/models/dance-diver.glb',       poster: null,                     radius: 3.92, targetY: 0.79, alt: '潛水員 3D' },
+        { id: 'exorcist',    name: '還魂師',   short: '還魂師',   emoji: '🔮', page: '/games/confinement-escape/', topic: '🎮 禁閉逃殺', label: '禁閉逃殺', src: '/models/dance-exorcist.glb',    poster: null,                     radius: 3.58, targetY: 0.72, alt: '還魂師 3D' },
+        { id: 'fatty',       name: '肥宅',     short: '肥宅',     emoji: '🎮', page: '/games/confinement-escape/', topic: '🎮 禁閉逃殺', label: '禁閉逃殺', src: '/models/dance-fatty.glb',       poster: null,                     radius: 3.69, targetY: 0.74, alt: '肥宅 3D' },
     ];
     const CHAR_STORE_KEY = 'chatbot_character_v1';
     let charIndex = 0;
@@ -308,6 +313,7 @@
     let skelTimers = [];
     let skelToken = 0;
     let skelActive = false;
+    let skelDance = false; // 只有 Pajama Dance 片段的遊戲角色：循環播跳舞，不走 Idle/Wave/Bow 輪播
     function skelLater(fn, ms) { skelTimers.push(setTimeout(fn, ms)); }
     function skelClear() { skelTimers.forEach(clearTimeout); skelTimers = []; }
     function skelPlayIdle() {
@@ -334,6 +340,10 @@
     function skelStart() {
         skelToken++;
         skelClear();
+        if (skelDance) {
+            try { viewer.animationName = 'Pajama Dance'; viewer.currentTime = 0; if (!reducedMotionChat) viewer.play(); else viewer.pause(); } catch (_) {}
+            return;
+        }
         if (reducedMotionChat) { skelPlayIdle(); try { viewer.pause(); } catch (_) {} return; }
         skelPlayIdle();
         skelSchedule();
@@ -342,10 +352,12 @@
         skelToken++;
         skelClear();
         skelActive = false;
+        skelDance = false;
         try { viewer.pause(); } catch (_) {}
     }
     function skelTriggerWave() {
         if (!skelActive) return false;
+        if (skelDance) return false; // 跳舞中的角色：輕點走一般反應，不打斷舞蹈
         skelToken++;
         skelClear();
         skelPlayOnce('Wave', () => {
@@ -361,6 +373,12 @@
         try { names = viewer.availableAnimations || []; } catch (_) {}
         if (names.includes('Idle') && names.includes('Wave') && names.includes('Bow')) {
             skelActive = true;
+            skelDance = false;
+            if (motions) { try { motions.stop(); } catch (_) {} }
+            skelStart();
+        } else if (names.includes('Pajama Dance')) {
+            skelActive = true;
+            skelDance = true;
             if (motions) { try { motions.stop(); } catch (_) {} }
             skelStart();
         } else {
