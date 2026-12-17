@@ -92,9 +92,9 @@ const CSP_ENFORCING = [
 // 瀏覽器直打的 API（本站後端三家、生醫資料庫群、天氣、Supabase）。
 const CSP_REPORT_ONLY = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://cdn.plot.ly https://www.gstatic.com https://browser.sentry-cdn.com https://www.youtube.com https://aframe.io https://3dmol.org",
+  "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://cdn.plot.ly https://www.gstatic.com https://browser.sentry-cdn.com https://www.youtube.com https://aframe.io https://3dmol.org https://ajax.googleapis.com",
   "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://cdn.plot.ly https://fonts.googleapis.com https://fonts.googleapis.cn",
-  "font-src 'self' data: https://fonts.gstatic.com https://fonts.googleapis.cn https://cdn.jsdelivr.net",
+  "font-src 'self' data: https://fonts.gstatic.com https://fonts.gstatic.cn https://fonts.googleapis.cn https://cdn.jsdelivr.net",
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",
   "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://wokwi.com https://calendar.google.com https://www.windguru.cz https://www.investing.com",
@@ -115,7 +115,7 @@ const SECURITY_HEADERS = {
   // 全站無 getUserMedia 使用、model-viewer 皆 ar-modes="none"，camera／
   // microphone 可全關；payment／usb／magnetometer 站上用不到。
   "Permissions-Policy":
-    "camera=(), microphone=(), payment=(), usb=(), magnetometer=(), interest-cohort=(), geolocation=(self)",
+    "camera=(), microphone=(), payment=(), usb=(), magnetometer=(), geolocation=(self)",
   "Content-Security-Policy": CSP_ENFORCING,
   "Content-Security-Policy-Report-Only": CSP_REPORT_ONLY,
 };
