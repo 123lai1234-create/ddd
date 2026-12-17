@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>經典遊戲模擬器｜掌機遊戲間</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { background:#2b2733; min-height:100%; }
+  body {
+    font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;
+    display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
+    padding:18px 8px 30px; color:#e8e4f0; user-select:none; -webkit-user-select:none;
+    touch-action:manipulation;
+  }
+  .console {
+    width:min(96vw, 560px);
+    background:linear-gradient(160deg,#c9c2d6,#a89ec0 55%,#968bb0);
+    border-radius:18px 18px 60px 18px;
+    box-shadow:0 18px 40px rgba(0,0,0,.55), inset 0 2px 3px rgba(255,255,255,.65), inset 0 -4px 8px rgba(60,50,90,.35);
+    padding:20px 20px 14px;
+  }
+  .brand { display:flex; justify-content:space-between; align-items:baseline; color:#4a4266; margin:0 2px 8px; }
+  .brand .logo { font-weight:900; letter-spacing:.14em; font-size:15px; }
+  .brand .logo span { color:#8c2f4e; }
+  .brand a { color:#4a4266; font-size:12px; font-weight:700; text-decoration:none; }
+  .bezel {
+    background:#241f2e; border-radius:12px 12px 34px 12px;
+    padding:14px 14px 10px; box-shadow:inset 0 3px 10px rgba(0,0,0,.8);
+  }
+  .screen {
+    background:linear-gradient(165deg,#1d2b26,#14201b 70%);
+    border-radius:6px; box-shadow:inset 0 0 24px rgba(0,0,0,.55);
+    padding:18px 16px; min-height:300px;
+  }
+  .screen h1 { color:#cfe8b8; font-size:18px; letter-spacing:.1em; text-align:center; font-weight:900; }
+  .screen .sub { color:#8fae7d; font-size:11px; text-align:center; letter-spacing:.24em; margin:4px 0 16px; }
+  .pick-btn {
+    display:block; width:100%; text-align:left; cursor:pointer; border:none;
+    border-radius:10px; padding:13px 15px; margin-bottom:12px;
+    background:linear-gradient(160deg,#f2ead2,#ddd0a8); color:#33302a;
+    box-shadow:0 4px 0 #8a7f5c; font-family:inherit;
+  }
+  .pick-btn:active { transform:translateY(3px); box-shadow:0 1px 0 #8a7f5c; }
+  .pick-btn b { font-size:16px; display:block; }
+  .pick-btn small { font-size:12px; color:#5c5648; line-height:1.5; display:block; margin-top:2px; }
+  .row { display:flex; gap:10px; align-items:center; margin:4px 0 12px; }
+  .row label { color:#a8c496; font-size:12px; font-weight:700; white-space:nowrap; }
+  .row select {
+    flex:1; background:#0f1713; color:#cfe8b8; border:1px solid #47603f; border-radius:8px;
+    padding:9px 10px; font-size:14px; font-family:inherit;
+  }
+  .note { color:#7d9271; font-size:11px; line-height:1.7; }
+  #gameWrap { display:none; }
+  #game { width:100%; aspect-ratio:4/3; background:#000; border-radius:4px; overflow:hidden; }
+  .bar { display:none; gap:10px; margin-top:12px; }
+  .bar button {
+    flex:1; cursor:pointer; border:none; border-radius:8px; padding:10px 0;
+    background:#3a3547; color:#e8e4f0; font-size:13px; font-weight:700; font-family:inherit;
+    box-shadow:0 3px 0 rgba(0,0,0,.4);
+  }
+  .bar button:active { transform:translateY(2px); box-shadow:none; }
+  .foot { margin-top:14px; font-size:11px; color:#9a92ad; text-align:center; line-height:1.7; max-width:560px; }
+</style>
+</head>
+<body>
+  <div class="console" id="consoleBox">
+    <div class="brand"><div class="logo">DONTTALK <span>BOY</span></div><a href="index.html">← 回遊戲間</a></div>
+    <div class="bezel">
+      <div class="screen">
+        <div id="picker">
+          <h1>經典遊戲模擬器</h1>
+          <div class="sub">EMULATOR</div>
+          <button class="pick-btn" id="btnBuiltin">
+            <b>▶ 內建遊戲：Tobu Tobu Girl（FC）</b>
+            <small>玩家自製的跳躍小遊戲（Unlicense 授權，合法收錄）。點了直接開玩。</small>
+          </button>
+          <div class="row">
+            <label for="sysSel">主機</label>
+            <select id="sysSel">
+              <option value="auto">自動（依副檔名）</option>
+              <option value="gb">GB ／ GBC</option>
+              <option value="gba">GBA</option>
+              <option value="nes">FC ／ NES</option>
+              <option value="snes">SFC ／ SNES</option>
+              <option value="segaMD">Mega Drive</option>
+            </select>
+          </div>
+          <button class="pick-btn" id="btnPick">
+            <b>📂 載入我的 ROM</b>
+            <small>選你手機或電腦裡的 ROM 檔（.gb/.gbc/.gba/.nes/.smc/.sfc/.md/.zip）。檔案只在本機瀏覽器執行，不上傳。</small>
+          </button>
+          <input type="file" id="romFile" accept=".gb,.gbc,.gba,.nes,.smc,.sfc,.md,.gen,.bin,.zip,.n64,.z64,.v64" hidden>
+          <p class="note">操作：畫面下方有虛擬手把；電腦可用鍵盤（方向鍵＋Z/X/Enter/Shift）。模擬器工具列可存檔、全螢幕。ZIP 檔請先在上方選好主機再載入。</p>
+        </div>
+        <div id="gameWrap"><div id="game"></div><p class="note" style="margin-top:8px">若畫面停住沒動，點一下遊戲畫面就會開始（瀏覽器的聲音啟動規則）。</p></div>
+        <div class="bar" id="bar">
+          <button id="btnFull" type="button">⛶ 全螢幕</button>
+          <button id="btnChange" type="button">換遊戲</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="foot">模擬器：EmulatorJS（開源）。本站不提供任何商業遊戲 ROM；內建遊戲為作者以 Unlicense 釋出的自製作品。</p>
+<script>
+  var CORE_BY_EXT = {
+    gb: 'gb', gbc: 'gb', gba: 'gba', nes: 'nes', smc: 'snes', sfc: 'snes',
+    md: 'segaMD', gen: 'segaMD', smd: 'segaMD', bin: 'segaMD',
+    n64: 'n64', z64: 'n64', v64: 'n64'
+  };
+  function startEmu(url, core, name) {
+    document.getElementById('picker').style.display = 'none';
+    document.getElementById('gameWrap').style.display = 'block';
+    document.getElementById('bar').style.display = 'flex';
+    window.EJS_player = '#game';
+    window.EJS_core = core;
+    window.EJS_gameUrl = url;
+    if (name) window.EJS_gameName = name;
+    window.EJS_pathtodata = 'ejs/data/';
+    window.EJS_startOnLoaded = true;
+    window.EJS_backgroundColor = '#000000';
+    var s = document.createElement('script');
+    s.src = 'ejs/data/loader.js';
+    document.body.appendChild(s);
+  }
+  document.getElementById('btnBuiltin').addEventListener('click', function () {
+    startEmu('roms/tobunes.nes', 'nes', 'Tobu Tobu Girl');
+  });
+  var fileInput = document.getElementById('romFile');
+  document.getElementById('btnPick').addEventListener('click', function () { fileInput.click(); });
+  fileInput.addEventListener('change', function () {
+    var f = fileInput.files && fileInput.files[0];
+    if (!f) return;
+    var ext = (f.name.split('.').pop() || '').toLowerCase();
+    var sel = document.getElementById('sysSel').value;
+    var core = (sel !== 'auto') ? sel : (CORE_BY_EXT[ext] || 'nes');
+    startEmu(URL.createObjectURL(f), core, f.name.replace(/\.[^.]+$/, ''));
+  });
+  document.getElementById('btnChange').addEventListener('click', function () { location.reload(); });
+  document.getElementById('btnFull').addEventListener('click', function () {
+    var el = document.getElementById('consoleBox');
+    if (el.requestFullscreen) el.requestFullscreen();
+    else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+  });
+</script>
+</body>
+</html>
