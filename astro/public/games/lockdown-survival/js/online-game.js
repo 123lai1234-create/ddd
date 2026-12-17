@@ -1421,6 +1421,9 @@
             + '<linearGradient id="lbr-room-sp" x1="0" y1="0" x2="0" y2="1">'
             + '<stop offset="0%" stop-color="#37301c"/><stop offset="100%" stop-color="#1b1710"/>'
             + '</linearGradient>'
+            + '<linearGradient id="lbr-room-danger" x1="0" y1="0" x2="0" y2="1">'
+            + '<stop offset="0%" stop-color="#3d2126"/><stop offset="100%" stop-color="#1d1216"/>'
+            + '</linearGradient>'
             + '<radialGradient id="lbr-spot" cx="50%" cy="50%" r="50%">'
             + '<stop offset="0%" stop-color="#ffffff" stop-opacity=".13"/><stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>'
             + '</radialGradient>'
@@ -1484,8 +1487,12 @@
             for (let ry = 84; ry < 556; ry += 26) rungs += R(885, ry, 45, 2, '#22314a');
             parts.push('<g>' + rungs + '</g>');
             parts.push(R(907, 59, 2, 241, '#3d5a80')
-                + R(888, 300, 40, 46, '#1c2a3f', 'stroke="#c9a227" stroke-width="1.5"')
-                + R(907, 300, 2, 46, '#c9a227') + R(904, 306, 8, 3, '#ffd94d'));
+                + R(900, 279, 16, 4, '#ffd94d')
+                + R(888, 286, 40, 46, '#1c2a3f', 'stroke="#c9a227" stroke-width="2"')
+                + R(892, 292, 13, 16, '#0e2a38') + R(911, 292, 13, 16, '#0e2a38')
+                + R(907, 286, 2, 46, '#c9a227')
+                + R(892, 312, 32, 3, '#c9a227', 'opacity=".55"')
+                + '<path d="M 904 324 L 908 319 L 912 324 Z" fill="#ffd94d"/>');
         }
         /* 樓層標籤 */
         for (const b of D.FLOOR_BANDS) {
@@ -1506,49 +1513,124 @@
                 if (!climbSeen.has(k)) { climbSeen.add(k); ladders.push([(pa.x + pb.x) / 2, (pa.y + pb.y) / 2]); }
             }
         }
-        /* 特殊房像素小圖示（24×24 像素格、左上為原點；全自製） */
-        const ICONS = {
-            '201': (x, y) => R(x + 1, y + 19, 22, 3, '#5b6b82')
-                + [3, 10, 17].map((o, i) => R(x + o, y + 4, 4, 15, '#9fb0c3') + R(x + o + 1, y + 9, 2, 9, ['#57e6c9', '#f472b6', '#ffd94d'][i]) + R(x + o, y + 2, 4, 2, '#dfe7f2')).join(''),
-            '101': (x, y) => R(x + 4, y + 3, 16, 14, '#3f6d8e') + R(x + 8, y + 1, 8, 2, '#5b87a8')
-                + R(x + 11, y + 7, 2, 2, '#bfe6ff') + R(x + 10, y + 9, 4, 4, '#bfe6ff') + R(x + 11, y + 13, 2, 1, '#bfe6ff')
-                + R(x + 5, y + 17, 3, 5, '#2c4a61') + R(x + 16, y + 17, 3, 5, '#2c4a61'),
-            B101: (x, y) => R(x + 2, y + 3, 15, 11, '#0e2a38') + R(x + 4, y + 5, 11, 7, '#39d0d8')
-                + R(x + 8, y + 14, 3, 3, '#5b6b82') + R(x + 5, y + 17, 9, 2, '#5b6b82')
-                + R(x + 18, y + 6, 5, 8, '#12303f') + R(x + 19, y + 8, 3, 4, '#2b8a76') + R(x + 20, y + 16, 2, 2, '#ffd94d'),
-            B105: (x, y) => R(x + 9, y + 2, 6, 8, '#5b6b82') + R(x + 6, y + 10, 12, 3, '#7fd4a8')
-                + R(x + 8, y + 13, 8, 3, '#7fd4a8') + R(x + 10, y + 16, 4, 4, '#7fd4a8') + R(x + 5, y + 20, 14, 3, '#39465c'),
-            B107: (x, y) => R(x + 2, y + 3, 2, 18, '#5b6b82') + R(x + 20, y + 3, 2, 18, '#5b6b82') + R(x + 2, y + 12, 20, 2, '#5b6b82')
-                + [6, 13].map((o) => R(x + o, y + 3, 2, 2, '#8fa3c8') + R(x + o, y + 5, 2, 9, '#c8d4e4') + R(x + o + 2, y + 11, 3, 2, '#c8d4e4')).join(''),
-            B202: (x, y) => R(x + 11, y + 1, 3, 9, '#ff5a6e') + R(x + 8, y + 4, 9, 3, '#ff5a6e')
-                + R(x + 2, y + 12, 5, 2, '#dfe7f2') + R(x + 1, y + 14, 22, 3, '#8fa3c8')
-                + R(x + 3, y + 17, 2, 4, '#5b6b82') + R(x + 19, y + 17, 2, 4, '#5b6b82'),
-            B204: (x, y) => R(x + 11, y + 3, 2, 2, '#ffd94d') + R(x + 9, y + 5, 6, 2, '#c8d4e4') + R(x + 7, y + 7, 10, 3, '#c8d4e4')
-                + R(x + 3, y + 10, 18, 2, '#d9b380') + R(x + 11, y + 12, 2, 7, '#8a6b42'),
-            B206: (x, y) => R(x + 8, y + 5, 8, 4, '#ffd94d') + R(x + 3, y + 10, 8, 4, '#f5c518') + R(x + 13, y + 10, 8, 4, '#f5c518')
-                + R(x + 3, y + 15, 8, 4, '#eab308') + R(x + 13, y + 15, 8, 4, '#eab308') + R(x + 20, y + 2, 2, 2, '#fff3b0'),
-            B301: (x, y) => R(x + 4, y + 5, 3, 3, '#dfe7f2') + R(x + 3, y + 8, 5, 12, '#7fd4a8')
-                + R(x + 11, y + 3, 3, 3, '#dfe7f2') + R(x + 10, y + 6, 5, 14, '#f2f5fa')
-                + R(x + 12, y + 10, 2, 6, '#ff5a6e') + R(x + 11, y + 12, 4, 2, '#ff5a6e')
-                + R(x + 18, y + 6, 3, 3, '#dfe7f2') + R(x + 17, y + 9, 5, 11, '#57b6e6'),
-            B304: (x, y) => [0, 1, 2, 3, 4].map((i) => {
-                    const ly = y + 3 + i * 4, lx = x + (i % 2 ? 11 : 6), rx = x + (i % 2 ? 13 : 18);
-                    return R(lx, ly, 3, 3, '#57e6c9') + R(rx, ly, 3, 3, '#f472b6') + R(Math.min(lx, rx) + 3, ly + 1, Math.abs(rx - lx) - 3, 1, '#5b6b82');
-                }).join(''),
-            B403: (x, y) => `<rect x="${x + 3}" y="${y + 2}" width="18" height="19" fill="none" stroke="#b07cff" stroke-width="2"/>`
-                + `<rect x="${x + 7}" y="${y + 6}" width="10" height="11" fill="none" stroke="#57e6c9" stroke-width="2"/>`
-                + R(x + 11, y + 10, 2, 4, '#e9d5ff') + R(x + 1, y + 21, 22, 2, '#39465c'),
-            B503: (x, y) => R(x + 2, y + 18, 20, 4, '#5b6b82') + R(x + 5, y + 14, 14, 4, '#6b7a8c') + R(x + 8, y + 10, 8, 4, '#7c8ea6')
-                + R(x + 11, y + 5, 3, 5, '#9fb0c3') + R(x + 4, y + 15, 2, 2, '#ffd94d') + R(x + 17, y + 15, 6, 6, '#22262e') + R(x + 19, y + 17, 2, 2, '#0d1117'),
-            B505: (x, y) => R(x + 5, y + 7, 3, 3, '#a8894f') + R(x + 2, y + 10, 9, 11, '#c9a86a')
-                + R(x + 15, y + 7, 3, 3, '#a8894f') + R(x + 12, y + 10, 9, 11, '#bfa05e')
-                + R(x + 10, y + 11, 3, 3, '#a8894f') + R(x + 7, y + 14, 9, 8, '#d3b578'),
-            B601: (x, y) => [2, 13].map((o) => R(x + o + 1, y + 4, 7, 2, '#96603a') + R(x + o, y + 6, 9, 15, '#7a4a2b')
-                + R(x + o, y + 10, 9, 2, '#3d2c1c') + R(x + o, y + 16, 9, 2, '#3d2c1c')).join(''),
-            B701: (x, y) => R(x + 4, y + 8, 4, 2, '#dfe7f2') + R(x + 4, y + 10, 10, 3, '#dfe7f2')
-                + R(x + 1, y + 13, 22, 3, '#8fa3c8') + R(x + 16, y + 11, 3, 2, '#ffd94d')
-                + R(x + 3, y + 16, 2, 5, '#5b6b82') + R(x + 19, y + 16, 2, 5, '#5b6b82'),
+        /* ── 功能房室內場景（F-02 v2）：每間功能房一幅自製 SVG 小場景，
+         * 基準座標 52×40（B501 為 84×66），以 transform 等比縮放貼到房間右下。
+         * 物件刻意靠右下，左上留給房號／房名／標籤文字。 */
+        const SCENE_FLOOR = R(0, 37, 52, 3, '#060a10', 'opacity=".5"');
+        const SCENES = {
+            '201': [52, 40, () => SCENE_FLOOR
+                + [0, 1, 2, 3, 4, 5].map((i) => R(4, 4 + i * 5, 3, 3, '#57e6c9') + R(11, 6 + i * 5, 3, 3, '#f472b6') + R(7, 5 + i * 5, 4, 1, '#5b6b82')).join('')
+                + R(20, 34, 30, 3, '#5b6b82') + R(22, 20, 2, 14, '#5b6b82') + R(46, 20, 2, 14, '#5b6b82') + R(20, 18, 30, 2, '#5b6b82')
+                + [25, 31, 37, 43].map((tx, i) => R(tx, 22, 4, 12, '#9fb0c3') + R(tx + 1, 27, 2, 6, ['#57e6c9', '#f472b6', '#ffd94d', '#57b6e6'][i]) + R(tx, 20, 4, 2, '#dfe7f2')).join('')],
+            '101': [52, 40, () => SCENE_FLOOR
+                + R(11, 3, 32, 3, '#5b87a8') + R(14, 6, 26, 16, '#3f6d8e') + R(17, 9, 4, 10, '#5b87a8') + R(14, 17, 26, 2, '#57b6e6')
+                + R(16, 22, 3, 15, '#2c4a61') + R(35, 22, 3, 15, '#2c4a61') + R(19, 28, 16, 2, '#2c4a61')
+                + R(41, 8, 2, 26, '#5b87a8') + R(41, 13, 3, 1, '#5b87a8') + R(41, 19, 3, 1, '#5b87a8') + R(41, 25, 3, 1, '#5b87a8')
+                + R(46, 12, 2, 2, '#bfe6ff') + R(45, 14, 4, 4, '#bfe6ff') + R(46, 18, 2, 1, '#bfe6ff')],
+            B101: [52, 40, () => SCENE_FLOOR
+                + R(4, 6, 30, 20, '#0e2a38', 'stroke="#39465c" stroke-width="1.5"')
+                + '<path d="M7 22 L13 15 L18 19 L24 11 L30 14" stroke="#39d0d8" fill="none" stroke-width="1.6"/>'
+                + '<circle cx="27" cy="21" r="3" fill="none" stroke="#7fd4a8" stroke-width="1.2"/>' + R(26, 20, 2, 2, '#7fd4a8')
+                + R(17, 26, 4, 2, '#5b6b82') + R(2, 28, 36, 2, '#5b6b82') + R(10, 31, 14, 2, '#39465c')
+                + R(40, 8, 10, 26, '#131c2a', 'stroke="#39465c" stroke-width="1.5"')
+                + [[42, 12, '#7cff7a'], [46, 12, '#ffd94d'], [42, 18, '#39d0d8'], [46, 18, '#7cff7a'], [42, 24, '#ffd94d'], [46, 24, '#39d0d8']].map(([lx, ly, c]) => R(lx, ly, 2, 2, c)).join('')],
+            B105: [52, 40, () => SCENE_FLOOR
+                + R(14, 0, 3, 3, '#7fd4a8') + R(24, 0, 3, 3, '#ffd94d') + R(34, 0, 3, 3, '#9fb0c3')
+                + '<path d="M10 5 L36 5 L28 17 L18 17 Z" fill="#7fd4a8" opacity=".85"/>'
+                + R(20, 17, 6, 5, '#5b6b82')
+                + '<path d="M23 22 L35 33 L40 29 L28 20 Z" fill="#39465c"/>'
+                + '<path d="M34 32 L42 32 L38 38 Z" fill="#ffd94d"/>'
+                + R(28, 34, 16, 5, '#6b5636') + R(28, 34, 16, 2, '#8a6b42')],
+            B107: [52, 40, () => SCENE_FLOOR
+                + R(3, 4, 46, 30, '#1a2432')
+                + R(8, 8, 3, 20, '#c8d4e4') + R(11, 12, 10, 3, '#8fa3c8') + R(13, 15, 3, 5, '#8fa3c8')
+                + R(26, 10, 9, 3, '#c8d4e4') + R(27, 13, 3, 6, '#8fa3c8')
+                + R(40, 8, 2, 12, '#dfe7f2') + R(39, 20, 4, 4, '#5b4632')
+                + R(8, 27, 20, 3, '#8fa3c8') + R(28, 27, 7, 4, '#7a4a2b')
+                + R(3, 34, 46, 3, '#5b4632')],
+            B202: [52, 40, () => SCENE_FLOOR
+                + R(24, 1, 2, 6, '#5b6b82') + R(13, 7, 11, 4, '#dfe7f2') + R(26, 7, 11, 4, '#dfe7f2')
+                + '<path d="M15 11 L24 24 L10 24 Z" fill="#ffd97a" opacity=".13"/><path d="M28 11 L37 24 L23 24 Z" fill="#ffd97a" opacity=".13"/>'
+                + R(2, 14, 10, 8, '#0e2a38') + '<path d="M3 18 L5 18 L6 15 L8 20 L9 18 L11 18" stroke="#7cff7a" fill="none" stroke-width="1.1"/>'
+                + R(44, 3, 8, 8, '#dfe7f2') + R(47, 4, 2, 6, '#ff5a6e') + R(45, 6, 6, 2, '#ff5a6e')
+                + R(9, 23, 8, 3, '#dfe7f2') + R(8, 26, 36, 3, '#8fa3c8') + R(20, 24, 20, 2, '#7fd4a8')
+                + R(11, 29, 3, 8, '#5b6b82') + R(38, 29, 3, 8, '#5b6b82')],
+            B204: [52, 40, () => SCENE_FLOOR
+                + R(25, 0, 2, 5, '#5b6b82') + '<path d="M18 5 L34 5 L30 12 L22 12 Z" fill="#ffd94d"/>'
+                + '<circle cx="26" cy="14" r="5" fill="#ffd97a" opacity=".25"/>'
+                + R(4, 22, 3, 15, '#7a4a2b') + R(4, 28, 8, 2, '#7a4a2b')
+                + R(45, 22, 3, 15, '#7a4a2b') + R(40, 28, 8, 2, '#7a4a2b')
+                + R(10, 24, 32, 3, '#dfe7f2') + R(24, 27, 4, 10, '#5b4632')
+                + R(18, 17, 3, 7, '#2b8a76') + R(28, 22, 8, 2, '#c8d4e4') + R(38, 20, 3, 4, '#f2f5fa')],
+            B206: [52, 40, () => SCENE_FLOOR
+                + '<circle cx="14" cy="20" r="12" fill="#39465c" stroke="#8fa3c8" stroke-width="2"/>'
+                + '<circle cx="14" cy="20" r="7" fill="none" stroke="#8fa3c8" stroke-width="1.5"/>'
+                + '<path d="M14 13 L14 27 M7 20 L21 20 M9 15 L19 25" stroke="#8fa3c8" stroke-width="1.5"/>'
+                + R(13, 19, 2, 2, '#ffd94d') + R(2, 10, 3, 4, '#5b6b82') + R(2, 26, 3, 4, '#5b6b82')
+                + R(30, 32, 9, 4, '#eab308') + R(40, 32, 9, 4, '#f5c518') + R(35, 27, 9, 4, '#eab308') + R(38, 22, 9, 4, '#f5c518')
+                + R(47, 18, 2, 2, '#fff3b0')],
+            B301: [52, 40, () => SCENE_FLOOR
+                + R(4, 4, 2, 34, '#5b4632') + R(46, 4, 2, 34, '#5b4632') + R(4, 16, 44, 2, '#5b4632') + R(4, 28, 44, 2, '#5b4632')
+                + R(9, 9, 5, 7, '#7fd4a8') + R(17, 8, 6, 8, '#57b6e6') + R(26, 10, 4, 6, '#f2f5fa') + R(34, 9, 5, 7, '#ffd94d')
+                + R(10, 21, 6, 7, '#9fb0c3') + R(20, 20, 5, 8, '#7fd4a8') + R(29, 21, 7, 7, '#57b6e6')
+                + R(38, 19, 11, 13, '#dfe7f2') + R(42, 21, 3, 9, '#ff5a6e') + R(40, 24, 7, 3, '#ff5a6e')],
+            B304: [52, 40, () => SCENE_FLOOR
+                + [0, 1, 2, 3, 4, 5].map((i) => { const ly = 3 + i * 5, off = i % 2 ? 3 : 0; return R(6 + off, ly, 3, 3, '#57e6c9') + R(17 - off, ly, 3, 3, '#f472b6') + R(9, ly + 1, 8, 1, '#5b6b82'); }).join('')
+                + R(26, 24, 24, 13, '#131c2a', 'stroke="#39465c" stroke-width="1.5"')
+                + R(29, 27, 12, 6, '#0e2a38') + '<path d="M30 31 L34 28 L37 30 L40 29" stroke="#39d0d8" fill="none" stroke-width="1.1"/>'
+                + R(44, 27, 2, 2, '#ff5a6e') + R(44, 31, 2, 2, '#7cff7a') + R(30, 34, 8, 1, '#39465c')],
+            B403: [52, 40, () => SCENE_FLOOR
+                + '<ellipse cx="26" cy="18" rx="11" ry="15" fill="none" stroke="#b07cff" stroke-width="3"/>'
+                + '<ellipse cx="26" cy="18" rx="6" ry="10" fill="none" stroke="#57e6c9" stroke-width="2"/>'
+                + R(25, 14, 2, 8, '#e9d5ff')
+                + R(10, 34, 32, 4, '#39465c') + R(14, 31, 24, 3, '#5b6b82')
+                + R(6, 6, 2, 2, '#e9d5ff') + R(45, 10, 2, 2, '#e9d5ff') + R(40, 3, 2, 2, '#57e6c9')],
+            B501: [84, 66, () => R(0, 63, 84, 3, '#060a10', 'opacity=".5"')
+                + R(41, 0, 2, 8, '#5b6b82') + R(35, 8, 14, 4, '#ffd94d', 'opacity=".85"')
+                + WAREHOUSE(2, 18) + WAREHOUSE(46, 18)
+                + R(4, 54, 14, 10, '#96754a') + R(22, 56, 12, 8, '#b08954') + R(62, 54, 16, 10, '#7a5f3a')
+                + R(4, 58, 14, 2, '#5b4632') + R(62, 58, 16, 2, '#5b4632')],
+            B503: [52, 40, () => SCENE_FLOOR
+                + R(6, 30, 20, 8, '#5b6b82') + R(10, 25, 13, 6, '#6b7a8c') + R(14, 20, 7, 6, '#7c8ea6')
+                + R(19, 13, 3, 7, '#57b6e6') + R(4, 33, 2, 2, '#ffd94d')
+                + '<circle cx="33" cy="22" r="5" fill="none" stroke="#22262e" stroke-width="3"/>'
+                + R(29, 32, 5, 6, '#9fb0c3') + R(38, 30, 10, 8, '#6b5636') + R(38, 30, 10, 2, '#8a6b42')
+                + R(45, 24, 7, 13, '#39465c') + R(44, 22, 9, 2, '#5b6b82')],
+            B505: [52, 40, () => SCENE_FLOOR
+                + R(11, 20, 8, 4, '#a8894f') + R(8, 24, 14, 14, '#c9a86a')
+                + R(27, 22, 7, 4, '#a8894f') + R(24, 26, 13, 12, '#bfa05e')
+                + R(18, 9, 6, 3, '#a8894f') + R(15, 12, 12, 11, '#d3b578')
+                + R(43, 16, 2, 21, '#a8894f')
+                + [0, 1, 2, 3].map((i) => R(40, 8 + i * 4, 3, 3, '#d9b380') + R(45, 10 + i * 4, 3, 3, '#d9b380')).join('')
+                + R(4, 38, 22, 2, '#d9b380', 'opacity=".55"')],
+            B601: [52, 40, () => SCENE_FLOOR
+                + R(4, 9, 44, 2, '#5b4632')
+                + [[8, '#2b8a76'], [17, '#7a2b3a'], [26, '#2b8a76'], [35, '#8a6b1c']].map(([bx, c]) => R(bx, 2, 4, 7, c) + R(bx + 1, 0, 2, 2, c)).join('')
+                + [5, 20, 35].map((bx) => R(bx, 18, 13, 19, '#7a4a2b') + R(bx, 23, 13, 2, '#3d2c1c') + R(bx, 30, 13, 2, '#3d2c1c') + R(bx + 1, 18, 11, 2, '#96603a')).join('')],
+            B701: [52, 40, () => SCENE_FLOOR
+                + R(4, 3, 44, 35, '#1a2432', 'stroke="#39465c" stroke-width="1.5"')
+                + [[7, 6], [22, 6], [37, 6], [7, 22], [37, 22]].map(([dx, dy]) => `<rect x="${dx}" y="${dy}" width="12" height="13" fill="#131c2a" stroke="#5b6b82" stroke-width="1.2"/>` + R(dx + 3, dy + 9, 6, 2, '#8fa3c8')).join('')
+                + R(20, 25, 15, 7, '#8fa3c8') + R(21, 22, 13, 4, '#dfe7f2') + R(34, 27, 3, 5, '#ffd94d')],
+            '202': [44, 30, () => R(0, 27, 44, 3, '#060a10', 'opacity=".5"')
+                + R(2, 17, 12, 11, '#6b5636') + R(2, 17, 12, 2, '#8a6b42') + R(16, 21, 10, 7, '#96754a')
+                + R(36, 2, 2, 25, '#5b6b82') + '<path d="M38 4 L46 7 L38 10 Z" fill="#f2703a"/>'],
+            '102': [30, 30, () => '<path d="M15 3 L28 26 L2 26 Z" fill="#ffd94d" stroke="#0d1420" stroke-width="1.5"/>'
+                + R(14, 11, 2, 8, '#0d1420') + R(14, 21, 2, 2, '#0d1420')],
         };
+        /* 場景貼附：等比縮放、錨在房間右下（B501 例外用大版面） */
+        function sceneG(id, box, wWant) {
+            const sc = SCENES[id];
+            if (!sc) return '';
+            const [bw, bh, draw] = sc;
+            let w = wWant || Math.min(58, box.w - 12);
+            if (id === 'B501') w = Math.min(100, box.w - 16);
+            const h = (w * bh) / bw;
+            const sx = box.x + box.w - w - 3;
+            const sy = box.y + box.h - h - 1;
+            return `<g class="rm-scene" data-scene="${id}" transform="translate(${sx.toFixed(1)} ${sy.toFixed(1)}) scale(${(w / bw).toFixed(3)})">${draw()}</g>`;
+        }
+        /* 標籤估寬（全形 ≈9.8px、半形 ≈5.6px，字級 9.5）：放得下才畫，不硬編 */
+        const tagW = (t) => [...t].reduce((a, c) => a + (c.charCodeAt(0) > 255 ? 9.8 : 5.6), 0);
         /* 大倉庫貨架（34×34 版） */
         const WAREHOUSE = (x, y) => R(x, y + 2, 2, 30, '#5b4632') + R(x + 32, y + 2, 2, 30, '#5b4632')
             + R(x, y + 14, 34, 2, '#8a6b42') + R(x, y + 27, 34, 2, '#8a6b42')
@@ -1571,6 +1653,7 @@
             const cls = [
                 'rm-box',
                 r.special ? 'special' : '',
+                r.laser ? 'danger' : '',
                 reach.has(r.id) ? 'reachable' : '',
                 pathSet.has(r.id) && me && r.id !== me.roomId ? 'path' : '',
                 isGassedRoom(r.id) ? 'gassed' : '',
@@ -1587,13 +1670,13 @@
                     parts.push(`<line x1="${box.x + 5}" y1="${box.y + ly}" x2="${box.x + box.w - 5}" y2="${box.y + ly}" stroke="#ff8fa3" stroke-width="1.2"/>`);
                 }
                 parts.push(R(box.x + 1, box.y + 26, 4, 26, '#39465c') + R(box.x + box.w - 5, box.y + 26, 4, 26, '#39465c'));
+                parts.push(sceneG('102', box, 30));
             } else if (r.id === '202') {
                 parts.push(`<circle cx="${box.x + box.w / 2}" cy="${box.y + 32}" r="17" fill="none" stroke="#ffd94d" stroke-width="2" stroke-dasharray="4 3" opacity=".85"/>`);
                 parts.push(`<text class="rm-helipad" x="${box.x + box.w / 2}" y="${box.y + 38}" style="font-size:16px">H</text>`);
-            } else if (r.id === 'B501') {
-                parts.push(WAREHOUSE(box.x + box.w - 42, box.y + box.h - 42));
-            } else if (ICONS[r.id]) {
-                parts.push(ICONS[r.id](box.x + box.w - 29, box.y + box.h - 31));
+                parts.push(sceneG('202', box, 46));
+            } else if (SCENES[r.id]) {
+                parts.push(sceneG(r.id, box));
             } else if (!r.spawn && !r.helipad) {
                 parts.push(emptyDecor(r, box.x + box.w - 17, box.y + 6));
             }
@@ -1603,7 +1686,7 @@
             /* 房號＋房名（左上白粗字、深色描邊）＋功能標籤（寬房才放） */
             parts.push(`<text class="rm-pid" x="${box.x + 7}" y="${box.y + 17}">${esc(r.id)}</text>`);
             if (r.name !== '(空房)') parts.push(`<text class="rm-pname${r.special ? ' sp' : ''}" x="${box.x + 7}" y="${box.y + 32}">${esc(r.name)}</text>`);
-            if (D.ROOM_TAGS[r.id] && box.w >= 100) parts.push(`<text class="rm-ptag" x="${box.x + 7}" y="${box.y + 47}">${esc(D.ROOM_TAGS[r.id])}</text>`);
+            if (D.ROOM_TAGS[r.id] && tagW(D.ROOM_TAGS[r.id]) <= box.w - 14) parts.push(`<text class="rm-ptag" x="${box.x + 7}" y="${box.y + 47}">${esc(D.ROOM_TAGS[r.id])}</text>`);
             if (r.spawn) parts.push(`<g class="rm-decor">${R(box.x + box.w - 13, box.y + 5, 2, 12, '#c9a227')}<path d="M ${box.x + box.w - 11} ${box.y + 5} L ${box.x + box.w - 3} ${box.y + 8.5} L ${box.x + box.w - 11} ${box.y + 12} Z" fill="#ffd94d"/></g>`);
             if (r.helipad && r.id !== '202') parts.push(`<text class="rm-helipad" x="${box.x + box.w - 11}" y="${box.y + 15}">H</text>`);
             parts.push(`</g>`);
@@ -1633,17 +1716,42 @@
                 parts.push(`<g class="p-dot" data-player="${p.id}" opacity="${dim}">`);
                 parts.push(R(cx - 8, base - 3, 16, 3, '#000000', 'opacity=".3"'));
                 parts.push(R(cx - 5, base - 9, 4, 6, p.isShadow ? '#05080b' : '#0d1420') + R(cx + 1, base - 9, 4, 6, p.isShadow ? '#05080b' : '#0d1420'));
-                parts.push(`<rect x="${cx - 6}" y="${base - 19}" width="12" height="11" fill="${p.isShadow ? '#05080b' : col}"${p.isShadow ? ` stroke="${col}" stroke-width="1.5"` : ''}/>`);
+                parts.push(`<rect x="${cx - 6}" y="${base - 19}" width="12" height="11" fill="${p.isShadow ? '#05080b' : col}"${p.isShadow ? ` stroke="${col}" stroke-width="1.5"` : ' stroke="rgba(0,0,0,.5)" stroke-width="1"'}/>`);
                 parts.push(`<rect x="${cx - 4}" y="${base - 27}" width="8" height="8" fill="${p.isShadow ? '#05080b' : '#f0c08a'}"${p.isShadow ? ` stroke="${col}" stroke-width="1"` : ''}/>`);
                 parts.push(`<text class="p-label ${p.isShadow ? 'out' : ''}" x="${cx}" y="${base - 11}">${esc(p.name.slice(0, 1))}</text>`);
                 parts.push(`</g>`);
             });
         }
-        /* 爬梯 glyph（畫在房間與人物之上才看得見） */
+        /* 爬梯 glyph（畫在最上層）：細版金梯；若與房號標籤區或有人房間的
+         * 棋子區重疊，沿邊界水平移位（±30／±54）找空位，避免壓字壓人。 */
+        const labelHit = (x0, y0, x1, y1) => {
+            for (const r of D.ROOMS) {
+                const b = D.MAP_BOXES[r.id];
+                if (!b) continue;
+                if (x0 < b.x + 54 && x1 > b.x + 3 && y0 < b.y + 22 && y1 > b.y + 3) return true;
+            }
+            return false;
+        };
+        const tokenHit = (x0, y0, x1, y1) => {
+            for (const [roomId, group] of byRoom) {
+                const b = D.MAP_BOXES[roomId];
+                if (!b || !group.length) continue;
+                const half = (group.length * 17) / 2 + 12;
+                if (x0 < b.x + b.w / 2 + half && x1 > b.x + b.w / 2 - half && y0 < b.y + b.h - 2 && y1 > b.y + b.h - 34) return true;
+            }
+            return false;
+        };
         for (const [lx, ly] of ladders) {
-            parts.push(`<g class="rm-ladder" transform="translate(${lx} ${ly})">`
-                + R(-6, -10, 3, 20, '#d9a521') + R(3, -10, 3, 20, '#d9a521')
-                + R(-6, -6, 12, 2, '#d9a521') + R(-6, -1, 12, 2, '#d9a521') + R(-6, 4, 12, 2, '#d9a521')
+            let px = lx;
+            const blocked = (cx) => labelHit(cx - 8, ly - 13, cx + 8, ly + 13) || tokenHit(cx - 8, ly - 13, cx + 8, ly + 13);
+            if (blocked(px)) {
+                for (const dx of [30, -30, 54, -54]) {
+                    if (!blocked(lx + dx)) { px = lx + dx; break; }
+                }
+            }
+            parts.push(`<g class="rm-ladder" transform="translate(${px} ${ly})">`
+                + R(-6.5, -12, 2.6, 24, '#e8b923') + R(3.9, -12, 2.6, 24, '#e8b923')
+                + R(-6.5, -8, 13, 2.2, '#e8b923') + R(-6.5, -1, 13, 2.2, '#e8b923') + R(-6.5, 6, 13, 2.2, '#e8b923')
                 + '</g>');
         }
         svg.innerHTML = parts.join('');

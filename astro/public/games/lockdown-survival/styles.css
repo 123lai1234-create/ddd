@@ -740,7 +740,8 @@ body.ls-body {
 /* ── 地圖像素插畫風（F-02）：僅作用於線上版 #online-map，單機版 ui.js 不受影響 ── */
 #online-map rect { shape-rendering: crispEdges; }
 #online-map .rm-box { fill: url(#lbr-room); }
-#online-map .rm-box.special { fill: url(#lbr-room-sp); }
+#online-map .rm-box.special { fill: url(#lbr-room-sp); stroke: #a5852f; }
+#online-map .rm-box.danger { fill: url(#lbr-room-danger); stroke: #e5484d; }
 #online-map .rm-box.reachable { fill: #1d4262; }
 #online-map .rm-box.path { fill: var(--c-turn); }
 #online-map .rm-box.gassed { fill: #16240f; }
