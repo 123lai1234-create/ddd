@@ -625,7 +625,7 @@
     <p class="sub">
       《禁閉逃殺：文字獄》全部 51 隻角色的<b>三視圖設計稿</b>與<b>可旋轉 3D 模型</b>對照瀏覽，
       另加 Nuralif Taher〈Dance nobody pajama version〉的<b>睡衣四隻</b>（粉紅豬、灰條紋貓、棕熊、綠青蛙），另有<b>胖胖星人</b>（《迷失的聖瑪莉亞號》劇本殺廣告角色）。<br>
-      設計稿為「左側角色主視覺 + 右側正面／側面／背面」版面；點卡片可切換檢視。<br>頁面下方另有<b>2D 紙娃娃人偶</b>（設計稿切件＋2D 骨架跳舞版，共 38 隻）與<b>Q 版小男孩</b>（桌機本地 Hunyuan3D 生成的形狀版模型），頁面最下方還有<b>漫劇女主角・角色設定</b>（ComfyUI＋Animagine 本地生成的全身立繪與三視圖）。
+      設計稿為「左側角色主視覺 + 右側正面／側面／背面」版面；點卡片可切換檢視。<br>頁面下方另有<b>2D 紙娃娃人偶</b>（設計稿切件＋2D 骨架跳舞版，共 38 隻）與<b>Q 版小男孩</b>（桌機本地 Hunyuan3D 生成＋上色版模型），頁面最下方還有<b>漫劇女主角・角色設定</b>（ComfyUI＋Animagine 本地生成的全身立繪與三視圖）。
     </p>
   </header>
 
@@ -760,8 +760,8 @@
 
   <section class="sec" aria-label="Q版小男孩">
     <h2>Q 版小男孩（桌機本地生成）</h2>
-    <p class="sdesc">用桌機本地的 Hunyuan3D-mini 從單張參考圖生成的形狀版模型：托腮、盤腿、POLO 衫都成形了，目前是無貼圖的形狀版（臉部五官為淺浮雕）。可拖曳旋轉、滾輪縮放。</p>
-    <div class="boywrap"><model-viewer id="boy-mv" camera-controls auto-rotate shadow-intensity="1" camera-orbit="180deg 75deg 110%" alt="Q 版小男孩 3D 模型（本地生成形狀版）"></model-viewer></div>
+    <p class="sdesc">用桌機本地的 Hunyuan3D 從單張參考圖生成並上色的模型：托腮、盤腿、藍色 POLO 衫、黑髮與腮紅都有了，貼圖噪點已修復。可拖曳旋轉、滾輪縮放。</p>
+    <div class="boywrap"><model-viewer id="boy-mv" camera-controls auto-rotate shadow-intensity="1" camera-orbit="180deg 75deg 110%" alt="Q 版小男孩 3D 模型（本地生成上色版）"></model-viewer></div>
   </section>
 
   <section class="sec" aria-label="漫劇角色設定">
@@ -1047,7 +1047,7 @@ render();
         } else if(v.src){ v.pause(); }
       } else if(v.id === 'boy-mv' && e.isIntersecting && !v.getAttribute('src')){
         import('/games/confinement-escape/model-viewer.min.js').then(()=>{
-          v.setAttribute('src','/3d-gallery/boy-modly-local.glb');
+          v.setAttribute('src','/3d-gallery/boy-painted-v2.glb');
         }).catch(()=>{});
       }
     }
