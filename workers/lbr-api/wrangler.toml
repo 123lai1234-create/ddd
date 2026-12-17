@@ -1,0 +1,35 @@
+# lbr-api — Lockdown Survival 線上後端（Worker + Durable Objects）
+# 階段一（2026-12-17）：先部署到 workers.dev 子網域；階段二/三前端接上後
+# 再考慮綁自訂網域（例如 api 子網域）。部署走 GitHub Actions
+# （.github/workflows/deploy-lbr-worker.yml），不在本機 push 部署。
+name = "lbr-api"
+main = "src/index.js"
+compatibility_date = "2024-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+# workers.dev 子網域（免費方案可用）
+workers_dev = true
+
+# ── Durable Objects ──────────────────────────────────────────────
+# ROOM：每間房一個 instance（房間狀態唯一權威、WebSocket、階段 alarm）。
+# LOBBY：全域單一 instance，只存房間列表摘要（給 GET /api/rooms）。
+# 兩者皆用 SQLite 儲存（免費方案支援）。
+[[durable_objects.bindings]]
+name = "ROOM"
+class_name = "RoomDO"
+
+[[durable_objects.bindings]]
+name = "LOBBY"
+class_name = "LobbyDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RoomDO", "LobbyDO"]
+
+# ── 環境變數（非密）────────────────────────────────────────────
+# WS_AUTH_SECRET 是密鑰，用 `wrangler secret put WS_AUTH_SECRET` 設定，
+# 不要寫在這裡。未設定時 Worker 以 dev-open 模式跑（見 src/auth.js），
+# /online 會回 authMode:"dev-open" 明示。正式給玩家前必須設定
+# （階段二由 Pages 端 /auth/ws-token 用同一把密鑰簽 token）。
+[vars]
+BACKEND_VERSION = "1"

@@ -1,0 +1,1 @@
+{"description":"Lockdown Survival 線上版後端：Cloudflare Worker + Durable Object（伺服器權威、WebSocket 同步）。階段一（2026-12-17）。","devDependencies":{"wrangler":"^3.99.0"},"name":"lbr-api","private":true,"scripts":{"deploy":"wrangler deploy","dev":"wrangler dev","tail":"wrangler tail"},"type":"module","version":"0.1.0"}

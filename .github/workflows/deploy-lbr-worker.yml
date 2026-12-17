@@ -1,0 +1,58 @@
+# Deploy the Lockdown Survival online backend (Worker + Durable Objects)
+# in workers/lbr-api to Cloudflare Workers (workers.dev subdomain).
+#
+# 階段一（2026-12-17）：新後端與現行 Vercel 輪詢版並行，互不影響；
+# 前端要到階段三才切過來。部署只在 workers/lbr-api/** 或本 workflow
+# 變動時觸發，也可手動 workflow_dispatch。
+#
+# Required GitHub secrets（與 Pages 部署共用同一組）：
+#   CLOUDFLARE_API_TOKEN  — ⚠️ 現有那把是 Pages 部署用的（註解權限：
+#                            Account / Cloudflare Pages / Edit）。
+#                            Workers 部署還需要：
+#                              Account / Workers Scripts / Edit
+#                              Account / Workers KV Storage / Edit（保險）
+#                              Account / Account Settings / Read
+#                            Durable Objects 隨 Workers Scripts 權限一起。
+#                            若權限不足，本 workflow 會在 wrangler deploy
+#                            步驟失敗（API 回 403 / code 10000 類錯誤），
+#                            屆時到 Cloudflare Dashboard → My Profile →
+#                            API Tokens 把那把 token 補上 Workers 權限，
+#                            或另發一把專用 token 更新這個 secret。
+#   CLOUDFLARE_ACCOUNT_ID — Account ID from the Cloudflare dashboard
+#
+# 密鑰 WS_AUTH_SECRET（前端身分 token 的驗章密鑰）不在 repo/workflow 裡：
+# 階段二接身分時用 `wrangler secret put WS_AUTH_SECRET`（在
+# workers/lbr-api 目錄）設定；未設定前 Worker 是 dev-open 模式
+# （/online 會明示 authMode:"dev-open"，只供驗收、勿給真玩家用）。
+name: Deploy LBR Worker
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'workers/lbr-api/**'
+      - '.github/workflows/deploy-lbr-worker.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lbr-worker
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Deploy Worker (wrangler)
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: workers/lbr-api
+          command: deploy

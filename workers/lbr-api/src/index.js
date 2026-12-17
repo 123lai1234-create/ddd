@@ -1,0 +1,154 @@
+/* ── lbr-api Worker 入口 ─────────────────────────────────────────
+ * Lockdown Survival 線上後端（階段一，2026-12-17）：
+ *   GET  /online?v=                  版本檢查（前端判斷要不要刷新）
+ *   GET  /api/rooms                  房間列表（LobbyDO 索引）
+ *   POST /api/rooms                  建房 → { code, seatId, resumeToken }
+ *   GET  /api/rooms/{code}           房間公開狀態
+ *   WS   /api/rooms/{code}/ws       房間連線（mode=join|resume|watch）
+ * 房間本體全部在 RoomDO（每房一個），這裡只做路由、CORS 與身分前驗。
+ * ──────────────────────────────────────────────────────────────── */
+import { RoomDO } from "./room.js";
+import { LobbyDO } from "./lobby.js";
+import { identityFromRequest, authMode } from "./auth.js";
+
+export { RoomDO, LobbyDO };
+
+const ALLOWED_ORIGINS = new Set([
+  "https://donttalk.pages.dev",
+  "http://localhost:8787",
+  "http://127.0.0.1:8787",
+  "http://localhost:8899",
+  "http://127.0.0.1:8899",
+]);
+
+function corsHeaders(request) {
+  const origin = request.headers.get("Origin") || "";
+  if (!ALLOWED_ORIGINS.has(origin)) return {};
+  return {
+    "Access-Control-Allow-Origin": origin,
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Access-Control-Max-Age": "600",
+    Vary: "Origin",
+  };
+}
+
+function json(request, body, init = {}) {
+  return new Response(JSON.stringify(body), {
+    status: init.status || 200,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      ...corsHeaders(request),
+      ...(init.headers || {}),
+    },
+  });
+}
+
+function lobbyStub(env) {
+  return env.LOBBY.get(env.LOBBY.idFromName("lobby"));
+}
+function roomStub(env, code) {
+  return env.ROOM.get(env.ROOM.idFromName(code));
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const path = url.pathname.replace(/\/+$/, "") || "/";
+
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: corsHeaders(request) });
+    }
+
+    try {
+      /* 版本檢查（對齊 LBR：GET /online?v=） */
+      if (path === "/online" && request.method === "GET") {
+        return json(request, {
+          ok: true,
+          version: Number(env.BACKEND_VERSION || 1),
+          v: url.searchParams.get("v"),
+          authMode: authMode(env),
+          ts: Date.now(),
+        });
+      }
+
+      /* 房間列表 */
+      if (path === "/api/rooms" && request.method === "GET") {
+        const res = await lobbyStub(env).fetch("https://lobby/list");
+        const data = await res.json();
+        return json(request, data, { status: res.status });
+      }
+
+      /* 建房：身分在邊緣先驗（jwt 模式驗 ?t= 或 Bearer；dev-open 用 body） */
+      if (path === "/api/rooms" && request.method === "POST") {
+        let body = {};
+        try { body = await request.json(); } catch { /* 空 body 走預設 */ }
+        let identity = await identityFromRequest(request, env);
+        if (!identity && !env.WS_AUTH_SECRET && body.devSub) {
+          identity = {
+            sub: String(body.devSub).slice(0, 64),
+            name: String(body.devName || body.name || "玩家").slice(0, 24),
+            picture: "",
+          };
+        }
+        if (!identity && body.host && body.host.sub && !env.WS_AUTH_SECRET) {
+          /* dev-open：body.host 直傳（只在未設定密鑰時） */
+          identity = {
+            sub: String(body.host.sub).slice(0, 64),
+            name: String(body.host.name || "玩家").slice(0, 24),
+            picture: String(body.host.picture || ""),
+          };
+        }
+        if (!identity) {
+          return json(request, { ok: false, error: "unauthorized" }, { status: 401 });
+        }
+        const alloc = await lobbyStub(env).fetch("https://lobby/alloc", { method: "POST" });
+        const allocData = await alloc.json();
+        if (!allocData.ok) return json(request, allocData, { status: 503 });
+        const code = allocData.code;
+        const res = await roomStub(env, code).fetch("https://room/init", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            code,
+            name: body.name,
+            maxPlayers: body.maxPlayers,
+            password: body.password,
+            timings: body.timings,
+            host: identity,
+          }),
+        });
+        const data = await res.json();
+        if (!data.ok) return json(request, data, { status: res.status });
+        return json(request, {
+          ok: true,
+          code,
+          seatId: data.seatId,
+          resumeToken: data.resumeToken,
+          wsPath: `/api/rooms/${code}/ws`,
+        });
+      }
+
+      /* 單房路由：/api/rooms/{code} 與 /api/rooms/{code}/ws */
+      const m = path.match(/^\/api\/rooms\/([A-Z0-9]{4,8})(\/ws)?$/i);
+      if (m) {
+        const code = m[1].toUpperCase();
+        const stub = roomStub(env, code);
+        if (m[2]) {
+          /* WebSocket 升級：原封轉給 RoomDO（身分/密碼在 DO 內驗） */
+          return await stub.fetch(new Request("https://room/ws" + url.search, request));
+        }
+        if (request.method === "GET") {
+          const res = await stub.fetch("https://room/state");
+          const data = await res.json();
+          return json(request, data, { status: res.status });
+        }
+        return json(request, { ok: false, error: "method not allowed" }, { status: 405 });
+      }
+
+      return json(request, { ok: false, error: "not found", path }, { status: 404 });
+    } catch (e) {
+      return json(request, { ok: false, error: String((e && e.message) || e) }, { status: 500 });
+    }
+  },
+};
