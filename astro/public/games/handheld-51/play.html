@@ -130,7 +130,7 @@
   <div class="grille"><i></i><i></i><i></i><i></i><i></i><i></i></div>
 </div>
 <div id="padToast">🎮 實體手把已連接</div>
-<p class="hint">玩法：扮演<b>私家偵探</b>在橫向捲軸世界奔跑，<b>方向鍵</b>移動、<b>A</b> 跳躍（按住跳更高、跑越快跳越遠）、<b>B</b> 疾跑。<br>
+<p class="hint">玩法：扮演<b>可愛男孩</b>在橫向捲軸世界奔跑，<b>方向鍵</b>移動、<b>A</b> 跳躍（按住跳更高、跑越快跳越遠）、<b>B</b> 疾跑。<br>
 從頭頂踩下去就能抓住那隻角色、登錄<b>圖鑑</b>（SELECT 查看）；被從側邊撞到會少一條命。<br>
 頂磚看圖案：<b>？</b>＝道具、<b>🪙</b>＝金幣、<b>🔥</b>＝火焰花（吃到按 <b>B</b> 噴火球打怪，還能頂破磚塊）、<b>⭐</b>＝無敵星星（8 秒撞誰抓誰）。<br>
 路上金幣一枚 +100 分，集滿 <b>20 枚 +1 命</b>。抵達終點旗桿會滑下來結算時間獎勵。手機點右上角 ⛶ 可全螢幕沉浸遊玩。<br>
@@ -159,12 +159,13 @@ const PROPS = [
 const ALL = CHARS.concat(PROPS);
 const NAME = {}; ALL.forEach(([id,n])=>NAME[id]=n);
 const PROPSET = new Set(PROPS.map(p=>p[0]));
-const PLAYER_ID = 'detective';
+const PLAYER_ID = 'boy';
 
 const cv = document.getElementById('scr'), ctx = cv.getContext('2d');
 const W = 480, H = 432;
 const imgs = {};
 ALL.forEach(([id])=>{ const im = new Image(); im.src = '/games/handheld-51/avatars/'+id+'.webp'; imgs[id]=im; });
+{ const bim = new Image(); bim.src = '/games/handheld-51/avatars/boy.webp'; imgs['boy'] = bim; }
 
 let dex = {};
 try { dex = JSON.parse(localStorage.getItem('hh51-dex')||'{}'); } catch(e){ dex = {}; }
@@ -837,7 +838,7 @@ function drawTitle(){
   });
   drawToken(PLAYER_ID, W/2 - 15, 262, 30, false);
   ctx.fillStyle = '#20303c'; ctx.font = '700 14px sans-serif';
-  ctx.fillText('你扮演：私家偵探', W/2, 312);
+  ctx.fillText('你扮演：可愛男孩', W/2, 312);
   ctx.fillStyle = '#476b57'; ctx.font = '900 17px sans-serif';
   ctx.fillText(dexCount() >= 51 ? '★ 圖鑑已全制霸 ★' : '圖鑑進度 ' + dexCount() + ' / 51', W/2, 340);
   if ((performance.now()/600|0) % 2 === 0){
