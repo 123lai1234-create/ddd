@@ -1,0 +1,54 @@
+// 掌機遊戲間 service worker：殼與圖鑑預快取，模擬器檔案用時快取，離線可玩。
+const VERSION = 'hh51-v1';
+const CACHE = 'handheld51-' + VERSION;
+const SHELL = ["./", "index.html", "play.html", "emulator.html", "cover.svg", "manifest.webmanifest", "roms/tobunes.nes", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "avatars/arsonist.webp", "avatars/ashen.webp", "avatars/assassin.webp", "avatars/bartender.webp", "avatars/berserker.webp", "avatars/bodyguard.webp", "avatars/bomb.webp", "avatars/boss.webp", "avatars/butcher.webp", "avatars/chair.webp", "avatars/chef.webp", "avatars/chemist.webp", "avatars/climber.webp", "avatars/courier.webp", "avatars/detective.webp", "avatars/diver.webp", "avatars/exorcist.webp", "avatars/fatty.webp", "avatars/fatty2.webp", "avatars/gambler.webp", "avatars/geneFreak.webp", "avatars/gourmet.webp", "avatars/hacker.webp", "avatars/herbalist.webp", "avatars/hunter.webp", "avatars/janitor.webp", "avatars/leader.webp", "avatars/locker.webp", "avatars/lucky.webp", "avatars/medic.webp", "avatars/mediocre.webp", "avatars/merc.webp", "avatars/miner.webp", "avatars/paramedic.webp", "avatars/qing.webp", "avatars/quilt.webp", "avatars/runner.webp", "avatars/scavenger.webp", "avatars/sentinel.webp", "avatars/shade.webp", "avatars/sniper.webp", "avatars/sock.webp", "avatars/survivor.webp", "avatars/tamer.webp", "avatars/tin.webp", "avatars/torch.webp", "avatars/trucker.webp", "avatars/tycoon.webp", "avatars/vampire.webp", "avatars/veteran.webp", "avatars/witch.webp"];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('handheld51-') && k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  if (!url.pathname.startsWith('/games/handheld-51/')) return;
+
+  if (req.mode === 'navigate') {
+    // 頁面：先網路（保住登入 gate 行為），失敗才用快取（離線）
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          const copy = res.clone();
+          caches.open(CACHE).then((cache) => cache.put(req, copy));
+          return res;
+        })
+        .catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || caches.match('/games/handheld-51/index.html')))
+    );
+    return;
+  }
+
+  // 靜態資源：快取優先，缺了才抓並存起來（模擬器核心用時快取）
+  event.respondWith(
+    caches.match(req, { ignoreSearch: true }).then((hit) => {
+      if (hit) return hit;
+      return fetch(req).then((res) => {
+        if (res && res.status === 200) {
+          const copy = res.clone();
+          caches.open(CACHE).then((cache) => cache.put(req, copy));
+        }
+        return res;
+      });
+    })
+  );
+});

@@ -58,6 +58,9 @@
   .ab i.b { margin-top:16px; }
   .foot { margin-top:14px; font-size:11px; color:#9a92ad; text-align:center; line-height:1.7; max-width:430px; }
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2b2733">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 </head>
 <body>
   <div class="console">
@@ -85,5 +88,12 @@
     </div>
   </div>
   <p class="foot">模擬器為開源 EmulatorJS；ROM 檔案只在你的瀏覽器內執行，不上傳、不經本站伺服器。</p>
+<script>
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  });
+}
+</script>
 </body>
 </html>

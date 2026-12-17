@@ -77,6 +77,9 @@
     border:1px solid rgba(255,255,255,.25); background:rgba(30,26,44,.75); color:#fff; font-size:17px; cursor:pointer;
   }
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2b2733">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 </head>
 <body>
 <button id="fsBtn" title="全螢幕">⛶</button>
@@ -640,6 +643,13 @@ document.addEventListener('fullscreenchange', ()=>{
   if (fsBtn) fsBtn.textContent = document.fullscreenElement ? '✕' : '⛶';
 });
 
+</script>
+<script>
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  });
+}
 </script>
 </body>
 </html>
