@@ -83,11 +83,18 @@
     opacity:0; pointer-events:none; transition:opacity .3s, transform .3s; max-width:92vw; text-align:center;
   }
   #padToast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  body.pad-on .controls, body.pad-on .pills, body.pad-on .grille { display:none; }
   @media (orientation: landscape){
     body.pad-on { padding:6px 4px; justify-content:center; min-height:100dvh; }
-    body.pad-on .controls, body.pad-on .pills, body.pad-on .grille, body.pad-on .hint, body.pad-on .brand { display:none; }
+    body.pad-on .hint, body.pad-on .brand { display:none; }
     body.pad-on .console { width:min(97vw, calc((100dvh - 96px) * 1.111 + 76px)); padding:10px 14px 8px; border-radius:16px; }
   }
+  .console button { touch-action:none; -webkit-touch-callout:none; }
+  .ab button { position:relative; }
+  .ab button::after { content:''; position:absolute; left:-5px; right:-5px; top:-5px; bottom:-5px; }
+  .pills button { position:relative; }
+  .pills button::after { content:''; position:absolute; left:-8px; right:-8px; top:-13px; bottom:-13px; }
+  .dpad button::after { content:''; position:absolute; left:-6px; right:-6px; top:-6px; bottom:-6px; }
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2733">
@@ -638,10 +645,11 @@ function padToast(msg){
   t.textContent = msg; t.classList.add('show');
   clearTimeout(padToast._h); padToast._h = setTimeout(()=>t.classList.remove('show'), 2600);
 }
+let padSeen = false;
 window.addEventListener('gamepadconnected', e=>{
+  padSeen = true;
   document.body.classList.add('pad-on');
-  const portrait = window.innerHeight > window.innerWidth;
-  padToast(portrait ? '🎮 手把已連接：點右上 ⛶ 全螢幕會自動轉橫向' : '🎮 實體手把已連接：' + (e.gamepad.id || '').slice(0, 24));
+  padToast('🎮 手把模式：虛擬按鍵已隱藏，把手機橫放畫面更大');
 });
 window.addEventListener('gamepaddisconnected', ()=>{
   document.body.classList.remove('pad-on');
@@ -659,7 +667,13 @@ function pollPad(){
   if (!navigator.getGamepads) return;
   let gp = null;
   for (const g of navigator.getGamepads()){ if (g && g.connected){ gp = g; break; } }
-  if (!gp) return;
+  if (!gp){
+    if (padSeen && document.body.classList.contains('pad-on')){
+      document.body.classList.remove('pad-on'); releaseAllKeys();
+    }
+    return;
+  }
+  padSeen = true;
   if (!document.body.classList.contains('pad-on')) document.body.classList.add('pad-on');
   const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
   const nd = {
@@ -709,21 +723,11 @@ const fsBtn = document.getElementById('fsBtn');
 function toggleFS(){
   if (document.fullscreenElement){ document.exitFullscreen().catch(()=>{}); return; }
   const el = document.querySelector('.console');
-  if (el && el.requestFullscreen){
-    const p = el.requestFullscreen();
-    if (p && p.then) p.then(()=>{
-      if (document.body.classList.contains('pad-on') && screen.orientation && screen.orientation.lock){
-        screen.orientation.lock('landscape').catch(()=>{});
-      }
-    }).catch(()=>{});
-  }
+  if (el && el.requestFullscreen) el.requestFullscreen().catch(()=>{});
 }
 if (fsBtn) fsBtn.addEventListener('click', toggleFS);
 document.addEventListener('fullscreenchange', ()=>{
   if (fsBtn) fsBtn.textContent = document.fullscreenElement ? '✕' : '⛶';
-  if (!document.fullscreenElement && screen.orientation && screen.orientation.unlock){
-    try { screen.orientation.unlock(); } catch(e) {}
-  }
 });
 
 </script>
