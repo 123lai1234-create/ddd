@@ -139,13 +139,14 @@ function viewHome(){
   ${dailyQuestPanel()}
   ${skinPanel()}
   ${(h=>`<div class="nexthint"><span>👉 ${h[0]}</span><button class="pri mini" style="margin-left:auto" onclick="go('${h[1]}')">${h[2]}</button></div>`)(nextHint())}
+  ${SAVE.run?`<button class="pri" style="width:100%;padding:13px;font-size:17px;margin:2px 0 10px" onclick="go('run')">▶ 繼續遠征（進行中）</button>`:SAVE.prog.cleared<ABYSS?`<button class="pri" style="width:100%;padding:13px;font-size:17px;margin:2px 0 10px" onclick="openDiff(${SAVE.prog.cleared})">🪜 ${SAVE.prog.cleared?`開始第 ${SAVE.prog.cleared+1} 章`:"開始第一章"}</button>`:""}
   <div class="modes">
     <div class="mode" onclick="go('gacha')"><div class="ic">🎴</div><b>招募所</b><p>花金條抽取職業卡。SSR 3.1%・十連保底 SR・60 抽保底 SSR</p></div>
     <div class="mode" onclick="go('team')"><div class="ic">👥</div><b>隊伍</b><p>已收集 ${ownedCount()}/${CARD_IDS.length} 名職業，挑 ${teamMax()} 人出戰</p></div>
     <div class="mode" onclick="go('shop')"><div class="ic">🛒</div><b>商店・裝備</b><p>買裝備、強化到 +10（可能失敗！），還能買遠征物資帶上路</p></div>
     <div class="mode" onclick="go('run')"><div class="ic">🪜</div><b>逃殺遠征</b><p>文字冒險主線 ${ABYSS} 章＋無盡深淵：選房間、搜物資、躲毒氣、結盟或背叛。目前進度：${progText()}</p></div>
     <div class="mode" onclick="go('train')"><div class="ic">🏋</div><b>練功房</b><p>重複打怪物練等級（每級全能力+2%），已解鎖到第 ${Math.min(TRAIN_MAX,trainBest()+1)} 關</p></div>
-    <div class="mode" onclick="go('story')"><div class="ic">👑</div><b>故事</b><p>老國王說過的話與魔王的背景，12 章是一條連續的故事</p></div>
+    <div class="mode" onclick="go('story')"><div class="ic">👑</div><b>故事</b><p>老國王說過的話與魔王的背景，主線 ${ABYSS} 章是一條連續的故事</p></div>
     <div class="mode" onclick="go('ach')"><div class="ic">🏆</div><b>成就</b><p>已達成 ${ACH.filter(a=>SAVE.ach&&SAVE.ach[a.id]).length}／${ACH.length}，達成自動領金條和突破石</p></div>
     <div class="mode" onclick="go('arena')"><div class="ic">⚔️</div><b>競技場</b><p>對戰 AI 小隊爬塔，第 ${SAVE.arenaTier} 層。贏了拿金條</p></div>
     <div class="mode" onclick="go('duel')"><div class="ic">🆚</div><b>雙人對決</b><p>同機輪流操作，或建立房間和朋友網路連線互毆</p></div>

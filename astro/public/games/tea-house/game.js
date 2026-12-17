@@ -209,7 +209,7 @@ function defaultState() {
     medals: [],
     tasks: { dailyDate: '', daily: {}, newbie: {}, starClaimed: {} },
     ledger: { date: '', sold: 0, spent: 0, entries: [] },
-    tutorial: 0, outfitsOwned: ['青衫茶農'], outfit: '青衫茶農',
+    tutorial: 0, tutV: 2, outfitsOwned: ['青衫茶農'], outfit: '青衫茶農',
     stats: { harvests: 0, bestCombo: 0, fullCombos: 0, allPerfects: 0, golden: 0, batches: 0, totalLiang: 0, grades: { '失手': 0, '普通': 0, '好茶': 0, '極品': 0, '傳說': 0 } },
     daily: { date: '', batches: 0, good: 0, kinds: [] },
     lastLogin: '', chests: {},
@@ -344,6 +344,8 @@ function renderTop() {
   $('#taskDot').hidden = !claimable;
 }
 function switchTab(name) {
+  // 教學完成前鎖抽籤/設備（2026-12-17 階段 C）：先走完採一芽 → 製一批 → 賣出
+  if (S.tutorial !== 9 && (name === 'gacha' || name === 'equip')) { toast('先跟阿公走完教學（採一芽 → 製一批 → 賣出），抽籤和設備就會開放'); return; }
   $$('.th-bottom button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
   $$('.th-tab').forEach(t => { t.hidden = t.dataset.tab !== name; });
   renderTab(name);
@@ -721,7 +723,6 @@ function finishHarvest() {
     + '<div class="th-actions"><button class="th-btn ghost" id="hvBack" type="button">回地圖</button><button class="th-btn" id="hvAgain" type="button">再玩一次</button></div>');
   $('#hvBack', m).onclick = () => { closeModal(); switchTab('map'); afterHarvestTutorial(); };
   $('#hvAgain', m).onclick = () => { closeModal(); openLevel(lv.id); };
-  if (S.tutorial === 2) { S.tutorial = 3; save(); }
   renderTop();
 }
 
@@ -1266,52 +1267,52 @@ function openSettings() {
   });
 }
 
-/* ── 新手教學（9 步，阿公嚮導） ── */
+/* ── 新手教學（3 步保證走完：採一芽 → 製一批 → 賣出，阿公嚮導） ──
+   2026-12-17 階段 C 重做。舊 9 步版的問題：手採步的續接檢查步數對不上會斷線、
+   製茶步要求多簍但新手可能不夠、抽籤/設備未鎖就先分心。新版每步都有保證完成的
+   路徑（採一芽直接入倉；製茶用起始茶菁 1 簍即可；做茶完成即自動賣出），
+   教學完成前 switchTab 擋下抽籤/設備分頁。S.tutorial：0 採、1 製、2 賣出確認、9 完成。 */
 const TUTORIAL = [
-  { face: '🧑‍🌾', text: '你好，我是阿公，歡迎回來接手這間小茶坊。先帶你走一遍：上山採茶菁、回來做茶，再把第一批茶賣出去。' },
-  { face: '🌿', text: '看到那片茶園了嗎？要先「手採」。在茶菁地圖點一關，再點「開始手採」。', tab: 'map' },
-  { face: '🌱', text: '茶芽冒出來、發亮的時候，往上拉！抓到 PERFECT 分數最高。記得：點按不算，一定要拖曳拉起來。', action: 'harvest' },
-  { face: '🧺', text: '採下來的茶菁會裝成一簍進茶菁倉，看看重量和品質。', tab: 'map' },
-  { face: '🍵', text: '接著去「製茶」，挑一款茶、選 3 簍茶菁。', tab: 'make' },
-  { face: '🍃', text: '先試著做「台灣碧螺春」吧！用茶菁倉裡的茶菁，點「做茶」試試。', tab: 'make' },
-  { face: '☕', text: '製茶看五維評分：香氣最重要，再來是外觀和滋味。分數越高，賣得越貴。', tab: 'make' },
-  { face: '💰', text: '做好了馬上賣出換銅板。按「收下」，第一批茶就賣出去了！', action: 'made' },
-  { face: '🎉', text: '第一批茶賣出去啦！銅板可以去抽籤，抽更好的設備，做出更高分的茶。下一關等著你，慢慢玩。', done: true },
+  { face: '🧑‍🌾', text: '你好，我是阿公，歡迎回來接手這間小茶坊。先帶你走一遍：採一芽、製一批、賣出去——三步就好。第一步，按「採一芽」，親手採下第一芽。', btn: '🌿 採一芽', act: 'pick' },
+  { face: '🍵', text: '茶菁進倉了。接著去「製茶」：挑一款茶（碧螺春最簡單）、勾一簍茶菁，按「做茶」。做好會直接賣出換銅板。', btn: '🍵 去製茶', act: 'make' },
+  { face: '🎉', text: '第一批茶賣出去啦！教學完成——抽籤和設備都開放了，銅板可以去抽更好的設備，做出更高分的茶。慢慢玩。', btn: '好，開始玩', act: 'done' },
 ];
 function showTutorial(step) {
-  if (step < 0 || step >= TUTORIAL.length) { S.tutorial = 9; save(); return; }
+  if (step < 0 || step >= TUTORIAL.length) { S.tutorial = 9; save(); refreshTutLocks(); return; }
   S.tutorial = step;
   save();
   const t = TUTORIAL[step];
-  if (t.tab) switchTab(t.tab);
-  let btns = '';
-  if (t.action === 'harvest') btns = '<button class="th-btn" id="tuGo" type="button">去挑戰 1-1</button>';
-  else if (t.action === 'made') btns = '<button class="th-btn" id="tuGo" type="button">去做茶</button>';
-  else if (t.done) btns = '<button class="th-btn" id="tuNext" type="button">好，開始玩</button>';
-  else btns = '<button class="th-btn" id="tuNext" type="button">下一步</button>';
   const m = openModal('<div class="th-tutor-face">' + t.face + '</div><div class="th-tutor-text">阿公：「' + esc(t.text) + '」</div>'
-    + '<p class="th-small" style="text-align:center">新手教學 ' + (step + 1) + ' / 9</p>'
-    + '<div class="th-actions"><button class="th-btn ghost" id="tuSkip" type="button">跳過教學</button>' + btns + '</div>');
-  $('#tuSkip', m).onclick = () => { S.tutorial = 9; save(); closeModal(); };
-  const next = $('#tuNext', m);
-  if (next) next.onclick = () => { closeModal(); showTutorial(step + 1); };
-  const go = $('#tuGo', m);
-  if (go) go.onclick = () => {
+    + '<p class="th-small" style="text-align:center">新手教學 ' + (step + 1) + ' / 3：' + ['採一芽', '製一批', '賣出'][step] + '</p>'
+    + '<div class="th-actions"><button class="th-btn ghost" id="tuSkip" type="button">跳過教學</button><button class="th-btn" id="tuGo" type="button">' + t.btn + '</button></div>');
+  $('#tuSkip', m).onclick = () => { S.tutorial = 9; save(); refreshTutLocks(); closeModal(); };
+  $('#tuGo', m).onclick = () => {
     closeModal();
-    if (t.action === 'harvest') openLevel('1-1');
-    else if (t.action === 'made') switchTab('make');
+    if (t.act === 'pick') {
+      if (S.warehouse.length < WAREHOUSE_MAX) { S.warehouse.push({ id: 'tu' + Date.now(), liang: 80, quality: 55, alt: 150, origin: '一般茶菁' }); save(); }
+      toast('採到一芽了！茶菁已進倉 🧺');
+      renderTop();
+      showTutorial(1);
+    } else if (t.act === 'make') { switchTab('make'); }
+    else if (t.act === 'done') { S.tutorial = 9; save(); refreshTutLocks(); }
   };
 }
+function refreshTutLocks() {
+  const locked = S.tutorial !== 9;
+  $$('.th-bottom button').forEach(b => { if (b.dataset.tab === 'gacha' || b.dataset.tab === 'equip') b.style.opacity = locked ? '.45' : ''; });
+}
 function afterHarvestTutorial() {
-  if (S.tutorial === 3) showTutorial(3);
+  if (S.tutorial === 0) showTutorial(1);
 }
 function afterMakeTutorial() {
-  if (S.tutorial === 7) showTutorial(8);
+  if (S.tutorial === 1) showTutorial(2);
 }
 
 /* ── 啟動 ── */
 function init() {
   load();
+  // 舊 9 步教學的存檔遷移：未完成的一律回到新版第 0 步（已完成的 9 不動）
+  if (S.tutV !== 2) { S.tutV = 2; if (S.tutorial !== 9) S.tutorial = 0; save(); }
   resetDailyIfNeeded();
   regenStamina();
   harvesterTick();
@@ -1323,6 +1324,7 @@ function init() {
   $('#ledgerBtn').onclick = openLedger;
   $('#settingsBtn').onclick = openSettings;
   $$('.th-bottom button').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+  refreshTutLocks();
   $('#hvMonkey').onclick = () => {
     S.bananas++;
     S.stats.bananasGot = (S.stats.bananasGot || 0) + 1;
@@ -1341,10 +1343,10 @@ function init() {
     const m = openModal('<h3>☀️ 每日登入獎勵</h3><p style="text-align:center;font-size:18px">本日簽到，得抽籤券 ×3</p><div class="th-actions"><button class="th-btn" id="dlOk" type="button">領取</button></div>');
     $('#dlOk', m).onclick = () => {
       closeModal();
-      if (S.tutorial === 0) showTutorial(0);
+      if (S.tutorial !== 9) showTutorial(S.tutorial);
     };
-  } else if (S.tutorial === 0) {
-    showTutorial(0);
+  } else if (S.tutorial !== 9) {
+    showTutorial(S.tutorial);
   }
   // 本機測試用（僅 localhost）：讓自動化檢查能驅動流程
   if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {

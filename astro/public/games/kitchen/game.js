@@ -342,6 +342,17 @@
     show('screen-join'); refreshPublicRooms();
   });
   $('createBtn').addEventListener('click', function () { withAccount(createRoom); });
+  // 一鍵單人練習（2026-12-17 階段 C）：免房號、免等候——自動開房並立刻開工；
+  // 暱稱沒填就用「主廚」。伺服器 start 只要求至少 1 人，單人可完整玩三班。
+  $('practiceBtn').addEventListener('click', async function () {
+    if (!nick()) $('nickInput').value = '主廚';
+    try {
+      await ensureAccount(nick());
+      await createRoom();
+      await act('start');
+      toast('練習開始！');
+    } catch (e) { toast(e.message || '出錯了'); showRecoveryNote(); }
+  });
   $('joinBtn').addEventListener('click', function () { withAccount(function () { return joinRoom(); }); });
   $('codeInput').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') $('joinBtn').click(); });
   $('copyCodeBtn').addEventListener('click', function () {
