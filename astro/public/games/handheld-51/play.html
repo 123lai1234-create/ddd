@@ -647,6 +647,13 @@ window.addEventListener('gamepaddisconnected', ()=>{
   padToast('🎮 手把已斷開');
 });
 function padBtn(gp, i){ return !!(gp.buttons[i] && gp.buttons[i].pressed); }
+function releaseAllKeys(){
+  keys.left = keys.right = keys.down = keys.a = keys.b = false;
+  padDirs = {left:false, right:false, down:false};
+  for (const k in padPrev) padPrev[k] = false;
+}
+document.addEventListener('visibilitychange', ()=>{ if (document.hidden) releaseAllKeys(); });
+window.addEventListener('blur', releaseAllKeys);
 function pollPad(){
   if (!navigator.getGamepads) return;
   let gp = null;
