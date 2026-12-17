@@ -29,7 +29,6 @@ const STATIC_ROUTES: Array<[string, number]> = [
     ['/interview/', 0.6],
     ['/ai-demo/', 0.6],
     ['/video-gen/', 0.6],
-    ['/seo-accessibility/', 0.5],
     ['/blog/', 0.7],
     ['/music/', 0.8],
     ['/music/songs/', 0.7],
