@@ -201,7 +201,7 @@ window.onerror = function(m){ document.title = 'ERR:' + m; };
 
 /* ============================================================
    最後一班電梯 — 原創實作
-   canvas 2D 程序繪製 / WebAudio 合成音效 / 零外部素材
+   canvas 2D 走廊 + AI 生成人物 sprite / WebAudio 合成音效
    ============================================================ */
 const cv = document.getElementById('game');
 const ctx = cv.getContext('2d');
@@ -315,8 +315,39 @@ function makeLook(){
 const DEFORMS = ['neck', 'mouth', 'spiral', 'bighead', 'blackface'];
 const DEFORM_HINT = {
   neck: '他的脖子……折斷了！', mouth: '那張嘴張得不像人……',
-  spiral: '他的臉在旋轉……', bighead: '他的頭在膨脹！', blackface: '他的臉……整片黑掉了！'
+  spiral: '他的臉在旋轉……', bighead: '他的頭在膨脹！', blackface: '他的臉……整片黑掉了！',
+  crackmouth: '他的眼睛全黑了，嘴角……裂到耳根了！'
 };
+
+/* ---------------- 人物 sprite（AI 生成圖） ----------------
+   每名角色固定一種異變。ol／grandma／student 有專屬變形圖；
+   man（折頸）／guard（膨頭）／delivery（裂嘴黑眼）以執行期
+   canvas 變形呈現（頭部切片旋轉／放大／臉部塗黑）。          */
+const PERSONAS = [
+  { id: 'man',      deform: 'neck',       warp: 'neck',      neckY: 0.240, cx: 0.505 },
+  { id: 'ol',       deform: 'mouth' },
+  { id: 'grandma',  deform: 'blackface' },
+  { id: 'guard',    deform: 'bighead',    warp: 'bighead',   neckY: 0.245, cx: 0.495 },
+  { id: 'student',  deform: 'spiral' },
+  { id: 'delivery', deform: 'crackmouth', warp: 'facepaint' }
+];
+const SPR = {};
+(function loadSprites(){
+  for (const p of PERSONAS) {
+    const n = new Image(); n.src = 'img/' + p.id + '-normal.webp'; SPR[p.id + '-normal'] = n;
+    if (!p.warp) { const d = new Image(); d.src = 'img/' + p.id + '-deform.webp'; SPR[p.id + '-deform'] = d; }
+  }
+  for (const id of ['chaser1', 'chaser2', 'giant']) { const im = new Image(); im.src = 'img/' + id + '.webp'; SPR[id] = im; }
+  const sc = new Image(); sc.src = 'img/jumpscare.jpg'; SPR.jumpscare = sc;
+})();
+function sprReady(im){ return !!(im && im.complete && im.naturalWidth > 0); }
+function drawPersona(){
+  if (G && G.deck) {
+    if (!G.deck.length) G.deck = shuffle(PERSONAS.slice());
+    return G.deck.pop();
+  }
+  return pick(PERSONAS);
+}
 
 /* ---------------- 排程：一局的停靠站 ----------------
    恰好 15 名真人：教學1 + 雙人2 + 三人3 + 追逐2 + 尾隨1 + 假追逐住戶1
@@ -358,7 +389,7 @@ function buildSchedule(){
 let entSeq = 0;
 function makeEnt(kind, opts){
   opts = opts || {};
-  return {
+  const ent = {
     id: entSeq++,
     kind,                                   // 'human' | 'mimic' | 'pursuer'
     t: opts.t0 != null ? opts.t0 : -0.05,
@@ -372,8 +403,15 @@ function makeEnt(kind, opts){
     walkPhase: Math.random() * 6,
     delay: opts.delay || 0,                 // 出現前等待秒數
     scaleMul: opts.scaleMul || 1,
-    label: opts.label || ''
+    label: opts.label || '',
+    persona: null, chaser: null, glitchT: 0
   };
+  if (ent.kind === 'pursuer') ent.chaser = pick(['chaser1', 'chaser2']);
+  else if (ent.label !== 'ambush') {
+    ent.persona = drawPersona();
+    if (ent.kind === 'mimic' && !ent.deform) ent.deform = ent.persona.deform;
+  }
+  return ent;
 }
 
 function newGame(){
@@ -397,7 +435,8 @@ function newGame(){
     chaseAlert: false,
     flicker: 0,
     shake: 0,
-    over: false
+    over: false,
+    deck: shuffle(PERSONAS.slice())
   };
   countNum.textContent = '0';
   floorNum.textContent = '50';
@@ -457,7 +496,7 @@ function spawnEvent(stop){
     case 'mimic':
       G.ents.push(makeEnt('mimic', {
         speed: rand(0.22, 0.25) + d * 0.06, lane: rand(-0.15, 0.15),
-        deform: pick(DEFORMS), deformAt: mimicDeformAt(stop.teach)
+        deformAt: mimicDeformAt(stop.teach)
       }));
       break;
     case 'chase': {
@@ -476,13 +515,13 @@ function spawnEvent(stop){
       G.ents.push(makeEnt('human', { speed: humanSpeed(), lane: -0.18 }));
       G.ents.push(makeEnt('mimic', {
         speed: humanSpeed() * 0.97, lane: 0.22, t0: -0.28,
-        deform: pick(DEFORMS), deformAt: mimicDeformAt(false)
+        deformAt: mimicDeformAt(false)
       }));
       break;
     case 'fakechase':
       G.ents.push(makeEnt('mimic', {
         speed: 0.40 + d * 0.06, lane: -0.1, label: 'runner',
-        deform: pick(DEFORMS), deformAt: 0.45 + d * 0.2
+        deformAt: 0.45 + d * 0.2
       }));
       G.ents.push(makeEnt('human', {
         speed: 0.185, lane: 0.25, t0: -0.35, label: 'resident'
@@ -609,6 +648,7 @@ function updateEvent(dt, closing){
   let anyRunner = false, allHumansIn = true, threatActive = false;
   for (const e of G.ents) {
     if (e.gone || e.boarded) continue;
+    if (e.glitchT > 0) e.glitchT = Math.max(0, e.glitchT - dt);
     if (e.delay > 0) { e.delay -= dt; continue; }
     if (e.t < 0 && !closing) { e.t += e.speed * dt * 0.4; continue; }  // 還在走廊深處醞釀
     e.t += e.speed * dt;
@@ -630,6 +670,7 @@ function updateEvent(dt, closing){
         e.deformK = Math.min(1, e.deformK + dt * 1.6);
         if (!e.deformAnnounced && e.deformK > 0.25) {
           e.deformAnnounced = true; sfx.drone();
+          e.glitchT = 0.3; G.shake = Math.max(G.shake, 0.5);
           if (stop.type !== 'fakechase') setMsg(DEFORM_HINT[e.deform], true);
           else setMsg('跑在前面那個……臉變形了！後面的只是住戶！', true);
         }
@@ -807,7 +848,114 @@ function entPose(e){
   return { x, feetY, h, t };
 }
 
+/* ---------------- 人物 sprite 繪製 ---------------- */
+const sprCv = document.createElement('canvas');
+sprCv.width = 1024; sprCv.height = 1024;
+const sprCtx = sprCv.getContext('2d');
+
+function pickSprite(e){
+  if (e.kind === 'pursuer') return SPR[e.chaser || 'chaser1'];
+  if (e.label === 'ambush') return SPR.giant;
+  if (!e.persona) return null;
+  const deformed = e.kind === 'mimic' && (e.deformK || 0) > 0.02;
+  if (deformed && !e.persona.warp) return SPR[e.persona.id + '-deform'];
+  return SPR[e.persona.id + '-normal'];
+}
+
+/* 把 sprite（含執行期變形）畫進離屏 canvas，回傳版面資訊 */
+function renderSprite(e, img){
+  const p = e.persona;
+  const dk = (e.kind === 'mimic') ? (e.deformK || 0) : 0;
+  const nw = img.naturalWidth, nh = img.naturalHeight;
+  const padX = nw * 0.45, padTop = nh * 0.22;
+  const offW = nw + padX * 2, offH = nh + padTop + nh * 0.05;
+  sprCtx.setTransform(1, 0, 0, 1, 0, 0);
+  sprCtx.globalCompositeOperation = 'source-over';
+  sprCtx.globalAlpha = 1;
+  sprCtx.clearRect(0, 0, sprCv.width, sprCv.height);
+  const warped = !!(p && p.warp && dk > 0.02);
+  if (warped && (p.warp === 'neck' || p.warp === 'bighead')) {
+    const neckPx = p.neckY * nh, cxPx = p.cx * nw;
+    // 身體（頸部以下）
+    sprCtx.drawImage(img, 0, neckPx, nw, nh - neckPx, padX, padTop + neckPx, nw, nh - neckPx);
+    // 頭部切片：折頸 = 繞頸部支點旋轉；膨頭 = 以頸部為錨放大
+    sprCtx.save();
+    sprCtx.translate(padX + cxPx, padTop + neckPx);
+    if (p.warp === 'neck') {
+      sprCtx.rotate(dk * 1.25);
+      sprCtx.translate(0, dk * nh * 0.02);
+    } else {
+      const sc = 1 + dk * 0.85;
+      sprCtx.scale(sc, sc);
+    }
+    sprCtx.drawImage(img, 0, 0, nw, neckPx, -cxPx, -neckPx, nw, neckPx);
+    sprCtx.restore();
+  } else {
+    sprCtx.drawImage(img, padX, padTop, nw, nh);
+    if (warped && p.warp === 'facepaint') {
+      // 外送員：黑眼 + 裂嘴（臉部位置為實測圖面比例，隨 deformK 漸顯）
+      sprCtx.fillStyle = 'rgba(0,0,0,' + (0.92 * dk) + ')';
+      for (const ex of [0.461, 0.520]) {
+        sprCtx.beginPath();
+        sprCtx.ellipse(padX + ex * nw, padTop + 0.138 * nh, 0.016 * nw, 0.010 * nh, 0, 0, 7);
+        sprCtx.fill();
+      }
+      sprCtx.strokeStyle = 'rgba(5,0,0,' + (0.95 * dk) + ')';
+      sprCtx.lineWidth = Math.max(2, 0.008 * nh);
+      sprCtx.lineCap = 'round';
+      sprCtx.beginPath();
+      const mcx = padX + 0.486 * nw, my = padTop + 0.179 * nh;
+      const mw = (0.014 + dk * 0.030) * nw;
+      sprCtx.moveTo(mcx - mw, my - dk * 0.004 * nh);
+      sprCtx.quadraticCurveTo(mcx, my + 0.006 * nh, mcx + mw, my - dk * 0.004 * nh);
+      sprCtx.stroke();
+    }
+  }
+  return { offW, offH, padX, padTop };
+}
+
+function drawSprite(e){
+  const img = pickSprite(e);
+  if (!sprReady(img)) return false;
+  const pose = entPose(e);
+  const x = pose.x, feetY = pose.feetY, h = pose.h;
+  const t = Math.max(0, Math.min(1, e.t));
+  const bob = Math.sin(e.walkPhase) * h * 0.012;
+  // 影子
+  ctx.fillStyle = 'rgba(0,0,0,0.4)';
+  ctx.beginPath(); ctx.ellipse(x, feetY + 4, h * 0.16, h * 0.03, 0, 0, 7); ctx.fill();
+
+  const r = renderSprite(e, img);
+  const nw = img.naturalWidth, nh = img.naturalHeight;
+  const s = h / nh;
+  const destW = r.offW * s, destH = r.offH * s;
+  const destX = x - (r.padX + nw / 2) * s;
+  const destY = feetY + bob - (r.padTop + nh) * s;
+  // 距離調暗：遠處幾乎全黑只剩輪廓，近處才看清臉；走廊燈閃爍同步
+  const bright = (1 - 0.95 * (1 - Math.pow(t, 1.5))) * ((G && G.flicker > 0) ? 0.8 : 1);
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighten';
+  try { ctx.filter = 'brightness(' + bright.toFixed(3) + ')'; } catch (err) {}
+  if (e.glitchT > 0) {
+    // 變形瞬間 glitch：水平切片錯位
+    const strips = 7, sh = r.offH / strips;
+    for (let i = 0; i < strips; i++) {
+      const off = (Math.random() - 0.5) * 46 * e.glitchT * (0.4 + t);
+      ctx.drawImage(sprCv, 0, sh * i, r.offW, sh, destX + off, destY + sh * i * s, destW, sh * s);
+    }
+  } else {
+    ctx.drawImage(sprCv, 0, 0, r.offW, r.offH, destX, destY, destW, destH);
+  }
+  ctx.restore();
+  return true;
+}
+
 function drawPerson(e){
+  if (e.t < 0 || e.boarded || e.gone) return;
+  if (!drawSprite(e)) drawPersonOld(e);
+}
+
+function drawPersonOld(e){
   if (e.t < 0 || e.boarded || e.gone) return;
   const { x, feetY, h } = entPose(e);
   const L = e.look;
@@ -963,6 +1111,29 @@ function drawScene(){
 
 /* ---------------- Jumpscare 鬼臉 ---------------- */
 function drawScare(deform){
+  const img = SPR.jumpscare;
+  if (!sprReady(img)) { drawScareOld(deform); return; }
+  const c2 = $('scareCanvas').getContext('2d');
+  const paint = () => {
+    c2.fillStyle = '#000'; c2.fillRect(0, 0, 720, 1280);
+    const sc = Math.max(720 / img.naturalWidth, 1280 / img.naturalHeight);
+    const dw = img.naturalWidth * sc, dh = img.naturalHeight * sc;
+    const jx = (Math.random() - 0.5) * 22, jy = (Math.random() - 0.5) * 22;
+    c2.drawImage(img, (720 - dw) / 2 + jx, (1280 - dh) / 2 + jy, dw, dh);
+    const vg = c2.createRadialGradient(360, 600, 260, 360, 640, 920);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.45)');
+    c2.fillStyle = vg; c2.fillRect(0, 0, 720, 1280);
+  };
+  paint();
+  // 短促抖動重繪，營造撲面感
+  let n = 0;
+  const iv = setInterval(() => {
+    if ($('scare').style.display === 'none' || ++n > 12) { clearInterval(iv); return; }
+    paint();
+  }, 90);
+}
+
+function drawScareOld(deform){
   const c2 = $('scareCanvas').getContext('2d');
   c2.fillStyle = '#000'; c2.fillRect(0, 0, 720, 1280);
   const cx = 360 + rand(-14, 14), cy = 560 + rand(-14, 14);
