@@ -16,7 +16,7 @@
     const host = window.location.hostname;
     const defaultPortfolioServiceNames = ['donttalk'];
     const defaultApiServiceNames = ['donttalk-api'];
-    // ⚠️ 部署 site_api 到 Railway 之後，把下面的 URL 換成你實際的 Railway app URL
+    // 候選清單本體（fly 為後端本體、vercel 為 fallback）；探測順序見 deriveApiCandidates。
     const defaultApiCandidates = ['https://donttalk-api.fly.dev', 'https://donttalk.vercel.app'];
     const resolvedPortfolioServiceNames = normalizeList(existingConfig.PORTFOLIO_SERVICE_NAMES).length
         ? normalizeList(existingConfig.PORTFOLIO_SERVICE_NAMES)
@@ -48,18 +48,20 @@
         if (options.includeCurrentOrigin !== false) {
             const currentOrigin = normalizeUrl(window.location.origin);
             pushCandidate(candidates, currentOrigin);
-            for (const portfolioServiceName of resolvedPortfolioServiceNames) {
-                if (!currentOrigin.includes(portfolioServiceName)) {
-                    continue;
-                }
-
-                for (const apiServiceName of resolvedApiServiceNames) {
-                    pushCandidate(candidates, currentOrigin.replace(portfolioServiceName, apiServiceName));
-                }
-            }
+            // 不再用「服務名替換」推導 API 網域：搬到 pages.dev 後推導出的
+            // donttalk-api.pages.dev 不存在，每次探測都噴 DNS 錯誤；
+            // 真正的後端已明列在 API_CANDIDATES 裡。
         }
 
-        resolvedApiCandidates.forEach((candidate) => pushCandidate(candidates, candidate));
+        // 探測順序：fallback（vercel，瀏覽器實測可用）先探、成功就停。
+        // fly 的 CORS 白名單還停在 vercel.app、沒有 pages.dev，從瀏覽器
+        // 探它必被 CORS 擋下噴錯誤；fly 仍留在清單尾端當備援。
+        const orderedApiCandidates = [...resolvedApiCandidates].sort((a, b) => {
+            if (a === fallbackApiBase) return -1;
+            if (b === fallbackApiBase) return 1;
+            return 0;
+        });
+        orderedApiCandidates.forEach((candidate) => pushCandidate(candidates, candidate));
         return candidates;
     };
 
