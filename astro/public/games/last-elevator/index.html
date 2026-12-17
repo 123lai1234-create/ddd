@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>最後一班電梯</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; background:#050607; overflow:hidden; }
+  body {
+    font-family:"PingFang TC","PingFang SC","Microsoft JhengHei","Noto Sans TC",sans-serif;
+    color:#cfd4d6; user-select:none; -webkit-user-select:none;
+    display:flex; align-items:center; justify-content:center;
+  }
+  #wrap {
+    position:relative; width:min(100vw, 56.25vh); height:min(100vh, 177.78vw);
+    max-width:520px; background:#000; overflow:hidden;
+    box-shadow:0 0 60px rgba(0,0,0,.9);
+  }
+  canvas#game { position:absolute; inset:0; width:100%; height:100%; display:block; }
+
+  /* ---------- HUD ---------- */
+  #hud { position:absolute; inset:0; pointer-events:none; z-index:5; }
+  #floorBox {
+    position:absolute; top:10px; left:50%; transform:translateX(-50%);
+    text-align:center;
+  }
+  #floorNum {
+    font-size:44px; font-weight:800; letter-spacing:2px; color:#ffb648;
+    text-shadow:0 0 14px rgba(255,150,40,.55), 0 2px 0 #201404;
+    font-family:"Courier New",monospace; line-height:1;
+  }
+  #floorSub { font-size:11px; color:#8b9296; letter-spacing:4px; margin-top:2px; }
+  #countBox {
+    position:absolute; left:14px; bottom:118px;
+    background:rgba(8,12,12,.72); border:1px solid #2b3a3a; border-radius:10px;
+    padding:8px 14px; backdrop-filter:blur(2px);
+  }
+  #countNum { font-size:30px; font-weight:800; color:#bfe8c8; font-family:"Courier New",monospace; }
+  #countBox .lbl { font-size:11px; color:#7d8a86; letter-spacing:2px; }
+  #msgBox {
+    position:absolute; top:86px; left:50%; transform:translateX(-50%);
+    width:92%; text-align:center; font-size:17px; line-height:1.5;
+    color:#e8e2d2; text-shadow:0 2px 6px #000, 0 0 2px #000;
+    min-height:26px; pointer-events:none;
+  }
+  #msgBox.warn { color:#ff5d4d; font-weight:800; animation:blink .45s steps(2) infinite; }
+  @keyframes blink { 50% { opacity:.35; } }
+  #soundBtn {
+    position:absolute; top:10px; right:10px; pointer-events:auto;
+    width:46px; height:46px; border-radius:50%;
+    background:rgba(10,14,14,.8); border:1px solid #39464a; color:#aeb8ba;
+    font-size:20px; cursor:pointer; z-index:8;
+  }
+  #soundBtn.on { color:#ffd98a; border-color:#8a6d2f; }
+  #closeBtn {
+    position:absolute; right:16px; bottom:22px; pointer-events:auto;
+    width:118px; height:118px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #4d1410, #2a0a08 70%);
+    border:3px solid #7d241c; color:#ffb3a6;
+    font-size:30px; font-weight:800; letter-spacing:4px; cursor:pointer;
+    box-shadow:0 6px 22px rgba(0,0,0,.8), inset 0 2px 8px rgba(255,120,90,.25);
+    z-index:8; touch-action:manipulation;
+  }
+  #closeBtn:active { transform:scale(.94); }
+  #closeBtn:disabled { opacity:.35; cursor:default; }
+  #closeBtn small { display:block; font-size:11px; letter-spacing:2px; color:#c07a6e; font-weight:400; margin-top:2px;}
+  #hintKey {
+    position:absolute; right:26px; bottom:148px; font-size:11px; color:#5f6a6c;
+    letter-spacing:1px; text-align:center; width:100px;
+  }
+
+  /* ---------- 全屏覆蓋畫面 ---------- */
+  .screen {
+    position:absolute; inset:0; z-index:20; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; text-align:center; padding:24px;
+    background:radial-gradient(ellipse at 50% 38%, #131a1c 0%, #07090a 62%, #030404 100%);
+  }
+  .hidden { display:none !important; }
+  .elevIcon { font-size:52px; filter:grayscale(.4) brightness(.85); margin-bottom:6px; }
+  h1.title {
+    font-size:44px; font-weight:900; letter-spacing:8px; color:#e8e4da;
+    text-shadow:0 0 22px rgba(190,220,255,.18), 0 3px 0 #000; margin:6px 0 2px;
+  }
+  .subtitle { color:#7e8a8e; font-size:14px; letter-spacing:3px; margin-bottom:20px; }
+  .bigBtn {
+    pointer-events:auto; cursor:pointer; border:1px solid #8a6d2f;
+    background:linear-gradient(#2c2410,#191304); color:#ffd98a;
+    font-size:22px; font-weight:800; letter-spacing:6px;
+    padding:14px 52px; border-radius:8px; margin:8px 0 4px;
+    box-shadow:0 4px 18px rgba(0,0,0,.7);
+  }
+  .bigBtn:active { transform:scale(.96); }
+  .howto {
+    margin-top:20px; width:100%; max-width:400px; text-align:left;
+    background:rgba(255,255,255,.03); border:1px solid #232d2f; border-radius:12px;
+    padding:14px 16px;
+  }
+  .howto h2 { font-size:15px; letter-spacing:3px; color:#c9cfd2; margin-bottom:10px; text-align:center;}
+  .caseRow { display:flex; gap:12px; align-items:flex-start; margin:10px 0; }
+  .caseIco {
+    flex:0 0 44px; width:44px; height:44px; border-radius:10px;
+    display:flex; align-items:center; justify-content:center; font-size:24px;
+    background:#10181a; border:1px solid #2c383b;
+  }
+  .caseRow p { font-size:13.5px; line-height:1.55; color:#a9b3b6; }
+  .caseRow p b { color:#e6e1d3; }
+  .caseRow p .bad { color:#ff7a6a; font-weight:700; }
+  .caseRow p .good { color:#9fd8ab; font-weight:700; }
+  .records { margin-top:16px; font-size:13px; color:#77827f; letter-spacing:1px; line-height:1.9; }
+  .records b { color:#d8c690; font-family:"Courier New",monospace; font-size:15px; }
+  #endTitle { font-size:34px; font-weight:900; letter-spacing:5px; color:#e8e4da; margin-bottom:8px;}
+  #endText { font-size:16px; line-height:1.8; color:#aeb8ba; max-width:380px; white-space:pre-line;}
+  #endCount { font-size:56px; font-weight:800; color:#bfe8c8; font-family:"Courier New",monospace; margin:10px 0 2px;}
+  #pauseScreen { background:rgba(3,5,5,.88); z-index:30; }
+  #pauseScreen h2 { font-size:30px; letter-spacing:8px; color:#e8e4da; margin-bottom:18px;}
+  .ghostBtn {
+    pointer-events:auto; cursor:pointer; background:transparent; color:#aeb8ba;
+    border:1px solid #39464a; border-radius:8px; padding:10px 34px;
+    font-size:16px; letter-spacing:4px; margin-top:10px;
+  }
+  #scare { position:absolute; inset:0; z-index:40; background:#000; display:none; }
+  #scare canvas { width:100%; height:100%; }
+  .vignette {
+    position:absolute; inset:0; pointer-events:none; z-index:4;
+    background:radial-gradient(ellipse at center, transparent 52%, rgba(0,0,0,.55) 100%);
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="720" height="1280"></canvas>
+  <div class="vignette"></div>
+
+  <div id="hud" class="hidden">
+    <div id="floorBox">
+      <div id="floorNum">50</div>
+      <div id="floorSub">▼ 下 行 ▼</div>
+    </div>
+    <div id="msgBox"></div>
+    <button id="soundBtn" title="音效開關">🔇</button>
+    <div id="countBox">
+      <div class="lbl">已 救 出</div>
+      <div><span id="countNum">0</span><span style="color:#5f6a6c;font-size:18px;"> / 15</span></div>
+    </div>
+    <div id="hintKey">空白鍵也可關門</div>
+    <button id="closeBtn">關門<small>CLOSE</small></button>
+  </div>
+
+  <!-- 標題畫面 -->
+  <div class="screen" id="titleScreen">
+    <div class="elevIcon">🛗</div>
+    <h1 class="title">最後一班電梯</h1>
+    <div class="subtitle">50 樓 → 1 樓 ・ 深 夜 末 班</div>
+    <button class="bigBtn" id="startBtn">開 始 值 班</button>
+    <div class="howto">
+      <h2>— 玩 法 —</h2>
+      <div class="caseRow">
+        <div class="caseIco">🧑‍💼</div>
+        <p><b>普通人：放他進來。</b>門開後人會自己走進電梯，<span class="good">等他進門再關門</span>，左下角人數 +1。太早關門，會把人留在走廊。</p>
+      </div>
+      <div class="caseRow">
+        <div class="caseIco">👹</div>
+        <p><b>變形了：立刻關門！</b>有些「人」走近途中會變形——脖子折斷、嘴變黑洞、臉整個黑掉……<span class="bad">看到不對勁，馬上按關門</span>，讓它進門就完了。</p>
+      </div>
+      <div class="caseRow">
+        <div class="caseIco">🏃</div>
+        <p><b>有人被追：等他衝進來再關。</b>逃命的人後面跟著黑影，<span class="good">最後一人進門的瞬間立刻關門</span>，慢一秒，追兵就跟進來了。</p>
+      </div>
+      <p style="font-size:12.5px;color:#77827f;line-height:1.6;margin-top:8px;">
+        你只有一顆按鈕：<b style="color:#ffb3a6;">關門</b>（或空白鍵）。全船……全梯共 15 名真人等你救，活著抵達 1 樓。
+      </p>
+    </div>
+    <div class="records" id="recordBox"></div>
+  </div>
+
+  <!-- 結算畫面 -->
+  <div class="screen hidden" id="endScreen">
+    <div class="elevIcon">🏢</div>
+    <div id="endTitle">抵達 1 樓</div>
+    <div id="endCount">0 / 15</div>
+    <div id="endText"></div>
+    <button class="bigBtn" id="againBtn">再 值 一 班</button>
+    <button class="ghostBtn" id="backBtn">回標題</button>
+  </div>
+
+  <!-- 暫停 -->
+  <div class="screen hidden" id="pauseScreen">
+    <h2>暫 停</h2>
+    <button class="bigBtn" id="resumeBtn">繼 續</button>
+    <button class="ghostBtn" id="quitBtn">回標題</button>
+  </div>
+
+  <!-- Jumpscare -->
+  <div id="scare"><canvas id="scareCanvas" width="720" height="1280"></canvas></div>
+</div>
+
+<script>
+'use strict';
+window.onerror = function(m){ document.title = 'ERR:' + m; };
+
+/* ============================================================
+   最後一班電梯 — 原創實作
+   canvas 2D 程序繪製 / WebAudio 合成音效 / 零外部素材
+   ============================================================ */
+const cv = document.getElementById('game');
+const ctx = cv.getContext('2d');
+const W = 720, H = 1280;
+const HORIZON_Y = 470;              // 走廊消失點高度
+const FLOOR_Y = 1150;               // 電梯門口地面
+const DOOR_X = 360;                 // 走廊中心
+
+const $ = id => document.getElementById(id);
+const hud = $('hud'), floorNum = $('floorNum'), countNum = $('countNum'),
+      msgBox = $('msgBox'), closeBtn = $('closeBtn');
+
+/* ---------------- 音效（WebAudio 合成，預設關） ---------------- */
+let audioOn = false, AC = null, master = null;
+function ensureAudio(){
+  if (!AC) {
+    try {
+      AC = new (window.AudioContext || window.webkitAudioContext)();
+      master = AC.createGain(); master.gain.value = 0.5; master.connect(AC.destination);
+    } catch(e) { AC = null; }
+  }
+  if (AC && AC.state === 'suspended') AC.resume();
+}
+function tone(freq, dur, type, vol, slideTo, delay){
+  if (!audioOn || !AC) return;
+  const t0 = AC.currentTime + (delay || 0);
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t0);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t0 + dur);
+  g.gain.setValueAtTime(0, t0);
+  g.gain.linearRampToValueAtTime(vol, t0 + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + 0.05);
+}
+function noiseBurst(dur, vol, freq, q, delay){
+  if (!audioOn || !AC) return;
+  const t0 = AC.currentTime + (delay || 0);
+  const len = Math.max(1, (dur * AC.sampleRate) | 0);
+  const buf = AC.createBuffer(1, len, AC.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  const src = AC.createBufferSource(); src.buffer = buf;
+  const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq || 800; f.Q.value = q || 0.8;
+  const g = AC.createGain();
+  g.gain.setValueAtTime(vol, t0);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(f); f.connect(g); g.connect(master); src.start(t0);
+}
+const sfx = {
+  ding(){ tone(1318, .5, 'sine', .20); tone(1760, .7, 'sine', .14, null, .09); },
+  doorOpen(){ noiseBurst(.5, .10, 300, .6); tone(90, .5, 'sine', .06, 60); },
+  doorClose(){ noiseBurst(.45, .12, 260, .6); tone(80, .45, 'sine', .08, 45); },
+  thud(){ noiseBurst(.16, .30, 120, .5); tone(55, .25, 'sine', .30, 30); },
+  step(near){ noiseBurst(.05, .03 + near * .10, 500 + near * 300, 1.2); },
+  drone(){ tone(58, 1.4, 'sawtooth', .16, 40); tone(87, 1.4, 'sawtooth', .10, 55); },
+  heart(){ tone(52, .14, 'sine', .5, 38); tone(48, .12, 'sine', .35, 36, .16); },
+  board(){ tone(880, .12, 'sine', .10); tone(1174, .2, 'sine', .08, null, .07); },
+  scream(){
+    tone(1400, 1.1, 'sawtooth', .4, 300);
+    tone(1750, 1.0, 'square', .22, 220, .05);
+    noiseBurst(1.1, .35, 1800, .4);
+    tone(90, 1.2, 'sawtooth', .3, 34, .1);
+  },
+  clear(){ [523,659,784,1046].forEach((f,i)=>tone(f,.35,'sine',.12,null,i*.11)); },
+  fail(){ [392,330,262,196].forEach((f,i)=>tone(f,.4,'sine',.12,null,i*.13)); }
+};
+$('soundBtn').addEventListener('click', () => {
+  audioOn = !audioOn;
+  if (audioOn) ensureAudio();
+  $('soundBtn').textContent = audioOn ? '🔊' : '🔇';
+  $('soundBtn').classList.toggle('on', audioOn);
+});
+
+/* ---------------- 存檔 ---------------- */
+const store = {
+  get best(){ return +(localStorage.getItem('le_best') || 0); },
+  set best(v){ localStorage.setItem('le_best', v); },
+  get perfect(){ return +(localStorage.getItem('le_perfect') || 0); },
+  set perfect(v){ localStorage.setItem('le_perfect', v); }
+};
+function showRecords(){
+  $('recordBox').innerHTML =
+    '最佳救援 <b>' + store.best + ' / 15</b> 人<br>全員生還 <b>' + store.perfect + '</b> 次';
+}
+showRecords();
+
+/* ---------------- 遊戲狀態 ---------------- */
+let G = null;           // 本局狀態
+let paused = false;
+let lastTs = 0;
+
+function rand(a, b){ return a + Math.random() * (b - a); }
+function pick(arr){ return arr[(Math.random() * arr.length) | 0]; }
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+/* 人物外觀變化 */
+const COATS = ['#3a4149','#4a3f35','#37424a','#51443e','#2f3a33','#463a4d','#5a4a3a','#33404d'];
+const PANTS = ['#23272c','#2c2620','#1f2733','#2a2a2e'];
+const HAIRS = ['#191512','#2c2119','#3d2f22','#101010','#4a3a28'];
+function makeLook(){
+  return {
+    coat: pick(COATS), pants: pick(PANTS), hair: pick(HAIRS),
+    hairStyle: pick(['short','long','bun','bald','cap','long']),
+    skin: pick(['#c9a486','#b98f6e','#d9b995','#a87f5f']),
+    bag: Math.random() < 0.45, umbrella: Math.random() < 0.18,
+    female: Math.random() < 0.45
+  };
+}
+
+/* 變形種類 */
+const DEFORMS = ['neck', 'mouth', 'spiral', 'bighead', 'blackface'];
+const DEFORM_HINT = {
+  neck: '他的脖子……折斷了！', mouth: '那張嘴張得不像人……',
+  spiral: '他的臉在旋轉……', bighead: '他的頭在膨脹！', blackface: '他的臉……整片黑掉了！'
+};
+
+/* ---------------- 排程：一局的停靠站 ----------------
+   恰好 15 名真人：教學1 + 雙人2 + 三人3 + 追逐2 + 尾隨1 + 假追逐住戶1
+   + 側門延遲1 + 單人×4 = 15                                        */
+function buildSchedule(){
+  const floors = [];
+  let f = 48;
+  while (floors.length < 22 && f > 2) { floors.push(f); f -= 2 + ((Math.random() * 2) | 0); }
+  if (floors[floors.length - 1] !== 2) floors.push(2);
+
+  const ev = [];
+  ev.push({ type: 'single', teach: true });                 // 教學 1：普通人
+  ev.push({ type: 'mimic', teach: true });                  // 教學 2：擬態怪（早變形）
+  const mid = [
+    { type: 'group', n: 2 },
+    { type: 'group', n: 3 },
+    { type: 'chase', n: 2 },
+    { type: 'tail' },
+    { type: 'fakechase' },
+    { type: 'delayed' },
+    { type: 'single' }, { type: 'single' }, { type: 'single' }, { type: 'single' },
+    { type: 'mimic' }, { type: 'mimic' }, { type: 'mimic' }, { type: 'mimic' },
+    { type: 'ambush' },
+    { type: 'vacuum' }, { type: 'vacuum' }
+  ];
+  shuffle(mid);
+  ev.push(...mid);
+  // 站數對齊樓層數（多的截斷、少的用真空層補；真人總數不受影響）
+  while (ev.length > floors.length) {
+    const i = ev.findIndex((e, ix) => ix > 1 && (e.type === 'vacuum' || e.type === 'mimic'));
+    if (i < 0) break; ev.splice(i, 1);
+  }
+  while (ev.length < floors.length) ev.push({ type: 'vacuum' });
+  return ev.map((e, i) => ({ floor: floors[i], ...e }));
+}
+
+/* ---------------- 實體 ----------------
+   t: 0=走廊深處, 1=電梯門口；enterT 為「抵達門口」門檻           */
+let entSeq = 0;
+function makeEnt(kind, opts){
+  opts = opts || {};
+  return {
+    id: entSeq++,
+    kind,                                   // 'human' | 'mimic' | 'pursuer'
+    t: opts.t0 != null ? opts.t0 : -0.05,
+    speed: opts.speed || 0.22,              // 每秒推進的 t
+    lane: opts.lane || 0,                   // -1..1 橫向偏移
+    look: opts.look || makeLook(),
+    deform: opts.deform || null,
+    deformAt: opts.deformAt != null ? opts.deformAt : 0.55,
+    deformK: 0, deformAnnounced: false,
+    boarded: false, gone: false,
+    walkPhase: Math.random() * 6,
+    delay: opts.delay || 0,                 // 出現前等待秒數
+    scaleMul: opts.scaleMul || 1,
+    label: opts.label || ''
+  };
+}
+
+function newGame(){
+  entSeq = 0;
+  G = {
+    state: 'descend',          // descend | opening | event | closing | done
+    schedule: buildSchedule(),
+    idx: -1,
+    floor: 50,
+    displayFloor: 50,
+    rescued: 0,
+    lostCount: 0,
+    ents: [],
+    door: 0,                   // 0=全關 1=全開
+    stateT: 0,
+    targetFloor: 50,
+    eventT: 0,
+    sideDoorT: -1,             // delayed 事件：側門開啟倒數
+    ambushT: -1,
+    heartT: 0, stepT: 0,
+    chaseAlert: false,
+    flicker: 0,
+    shake: 0,
+    over: false
+  };
+  countNum.textContent = '0';
+  floorNum.textContent = '50';
+  setMsg('');
+  nextStop();
+}
+
+function setMsg(t, warn){
+  msgBox.textContent = t || '';
+  msgBox.className = warn ? 'warn' : '';
+  msgBox.id = 'msgBox';
+}
+
+/* 難度：越接近 1 樓，人走越快、變形越晚 */
+function diff(){ return G ? G.idx / Math.max(1, G.schedule.length - 1) : 0; }
+function humanSpeed(){ return rand(0.20, 0.24) + diff() * 0.10; }        // 約 3.5~5 秒抵達
+function mimicDeformAt(teach){ return teach ? 0.30 : 0.45 + diff() * 0.30 + rand(-0.05, 0.05); }
+
+/* ---------------- 停靠流程 ---------------- */
+function nextStop(){
+  G.idx++;
+  if (G.idx >= G.schedule.length) { descendTo(1, finishGame); return; }
+  const stop = G.schedule[G.idx];
+  descendTo(stop.floor, openDoors);
+}
+function descendTo(target, cb){
+  G.state = 'descend'; G.targetFloor = target; G.stateT = 0; G.afterDescend = cb;
+  closeBtn.disabled = true;
+}
+function openDoors(){
+  G.state = 'opening'; G.stateT = 0;
+  sfx.ding();
+}
+function startEvent(){
+  const stop = G.schedule[G.idx];
+  G.state = 'event'; G.eventT = 0; G.ents = [];
+  G.sideDoorT = -1; G.ambushT = -1; G.chaseAlert = false;
+  closeBtn.disabled = false;
+  spawnEvent(stop);
+  if (stop.teach && stop.type === 'single') setMsg('有人來了。等他走進電梯，再按「關門」。');
+  else if (stop.teach && stop.type === 'mimic') setMsg('又有人來了……仔細看他的臉。');
+  else setMsg('');
+}
+function spawnEvent(stop){
+  const d = diff();
+  switch (stop.type) {
+    case 'single':
+      G.ents.push(makeEnt('human', { speed: humanSpeed(), lane: rand(-0.2, 0.2) }));
+      break;
+    case 'group':
+      for (let i = 0; i < stop.n; i++)
+        G.ents.push(makeEnt('human', {
+          speed: humanSpeed() * (1 - i * 0.16), lane: (i - (stop.n - 1) / 2) * 0.45,
+          t0: -0.05 - i * 0.10
+        }));
+      break;
+    case 'mimic':
+      G.ents.push(makeEnt('mimic', {
+        speed: rand(0.22, 0.25) + d * 0.06, lane: rand(-0.15, 0.15),
+        deform: pick(DEFORMS), deformAt: mimicDeformAt(stop.teach)
+      }));
+      break;
+    case 'chase': {
+      for (let i = 0; i < stop.n; i++)
+        G.ents.push(makeEnt('human', {
+          speed: 0.42 + d * 0.08, lane: (i - (stop.n - 1) / 2) * 0.4,
+          t0: -0.05 - i * 0.06, label: 'runner'
+        }));
+      G.ents.push(makeEnt('pursuer', {
+        speed: 0.335 + d * 0.07, lane: 0, t0: -0.30, scaleMul: 1.12, label: 'chaser'
+      }));
+      setMsg('有人在逃命——後面有東西在追！', true);
+      break;
+    }
+    case 'tail':
+      G.ents.push(makeEnt('human', { speed: humanSpeed(), lane: -0.18 }));
+      G.ents.push(makeEnt('mimic', {
+        speed: humanSpeed() * 0.97, lane: 0.22, t0: -0.28,
+        deform: pick(DEFORMS), deformAt: mimicDeformAt(false)
+      }));
+      break;
+    case 'fakechase':
+      G.ents.push(makeEnt('mimic', {
+        speed: 0.40 + d * 0.06, lane: -0.1, label: 'runner',
+        deform: pick(DEFORMS), deformAt: 0.45 + d * 0.2
+      }));
+      G.ents.push(makeEnt('human', {
+        speed: 0.185, lane: 0.25, t0: -0.35, label: 'resident'
+      }));
+      setMsg('有人在逃命——等等，先看清楚跑在前面那個的臉……', true);
+      break;
+    case 'delayed':
+      G.sideDoorT = 2.0;      // 約 2 秒後側門開啟，真人衝出
+      break;
+    case 'ambush':
+      G.ambushT = rand(0.7, 1.1);
+      break;
+    case 'vacuum':
+      setMsg('這一層……沒有人。');
+      break;
+  }
+}
+
+/* ---------------- 關門 ---------------- */
+function tryClose(){
+  if (!G || paused || G.state !== 'event') return;
+  G.state = 'closing'; G.stateT = 0;
+  sfx.doorClose();
+  closeBtn.disabled = true;
+  // 還在走廊的人 = 沒救到
+  for (const e of G.ents) if (e.kind === 'human' && !e.boarded && !e.gone) { e.gone = true; G.lostCount++; }
+}
+closeBtn.addEventListener('click', tryClose);
+window.addEventListener('keydown', e => {
+  if (e.code === 'Space') { e.preventDefault(); if (!paused) tryClose(); }
+  if (e.code === 'Escape') {
+    if (G && !G.over) togglePause();
+  }
+});
+
+function togglePause(){
+  paused = !paused;
+  $('pauseScreen').classList.toggle('hidden', !paused);
+}
+$('resumeBtn').addEventListener('click', togglePause);
+$('quitBtn').addEventListener('click', () => { paused = false; $('pauseScreen').classList.add('hidden'); toTitle(); });
+$('startBtn').addEventListener('click', () => { ensureAudio(); startGame(); });
+$('againBtn').addEventListener('click', () => { ensureAudio(); startGame(); });
+$('backBtn').addEventListener('click', toTitle);
+
+function startGame(){
+  $('titleScreen').classList.add('hidden');
+  $('endScreen').classList.add('hidden');
+  hud.classList.remove('hidden');
+  newGame();
+}
+function toTitle(){
+  G = null;
+  hud.classList.add('hidden');
+  $('endScreen').classList.add('hidden');
+  $('titleScreen').classList.remove('hidden');
+  showRecords();
+}
+
+/* ---------------- 主更新 ---------------- */
+function update(dt){
+  if (!G || paused || G.over) return;
+  G.flicker = Math.max(0, G.flicker - dt);
+  if (Math.random() < dt * 0.25) G.flicker = rand(0.03, 0.1);
+  G.shake = Math.max(0, G.shake - dt * 2.2);
+
+  switch (G.state) {
+    case 'descend': {
+      G.stateT += dt;
+      const from = G.displayFloor, to = G.targetFloor;
+      const total = Math.max(0.7, Math.abs(from - to) * 0.16);
+      const k = Math.min(1, G.stateT / total);
+      G.displayFloor = Math.round(from + (to - from) * k);
+      floorNum.textContent = G.displayFloor;
+      if (k >= 1) { G.floor = to; const cb = G.afterDescend; G.afterDescend = null; cb && cb(); }
+      break;
+    }
+    case 'opening':
+      G.stateT += dt;
+      G.door = Math.min(1, G.stateT / 0.6);
+      if (G.stateT === dt) sfx.doorOpen();
+      if (G.door >= 1) startEvent();
+      break;
+    case 'event':
+      updateEvent(dt, false);
+      break;
+    case 'closing': {
+      G.stateT += dt;
+      G.door = Math.max(0, 1 - G.stateT / 0.6);
+      updateEvent(dt, true);            // 關門中人與怪仍在動
+      if (G.over) break;
+      if (G.door <= 0) { setMsg(''); nextStop(); }
+      break;
+    }
+  }
+}
+
+function updateEvent(dt, closing){
+  G.eventT += dt;
+  const stop = G.schedule[G.idx];
+
+  /* 側門延遲事件 */
+  if (stop.type === 'delayed' && G.sideDoorT > 0) {
+    G.sideDoorT -= dt;
+    if (G.sideDoorT <= 0) {
+      G.ents.push(makeEnt('human', { speed: 0.5, lane: 0.55, t0: 0.06, label: 'sidedoor' }));
+      sfx.doorOpen();
+      setMsg('側門有人衝出來了！');
+    }
+  }
+  /* 空走廊突襲 */
+  if (stop.type === 'ambush' && G.ambushT > 0) {
+    G.ambushT -= dt;
+    if (G.ambushT <= 0) {
+      G.ents.push(makeEnt('mimic', {
+        speed: 0.62, lane: 0, t0: 0.25, scaleMul: 1.55, label: 'ambush',
+        deform: 'blackface', deformAt: 2
+      }));
+      G.shake = 1; sfx.thud();
+      setMsg('有東西掉下來了——關門！！', true);
+    }
+  }
+
+  let anyRunner = false, allHumansIn = true, threatActive = false;
+  for (const e of G.ents) {
+    if (e.gone || e.boarded) continue;
+    if (e.delay > 0) { e.delay -= dt; continue; }
+    if (e.t < 0 && !closing) { e.t += e.speed * dt * 0.4; continue; }  // 還在走廊深處醞釀
+    e.t += e.speed * dt;
+    e.walkPhase += dt * (4 + e.t * 7);
+
+    if (e.kind === 'human') {
+      allHumansIn = false;
+      if (e.label === 'runner') anyRunner = true;
+      if (e.t >= 1) {                          // 進電梯
+        e.boarded = true; G.rescued++;
+        countNum.textContent = G.rescued;
+        sfx.board();
+        if (stop.type === 'chase') checkChaseAlert();
+      }
+    } else {
+      threatActive = true;
+      /* 變形進度 */
+      if (e.deform && e.t >= e.deformAt && e.deformK < 1) {
+        e.deformK = Math.min(1, e.deformK + dt * 1.6);
+        if (!e.deformAnnounced && e.deformK > 0.25) {
+          e.deformAnnounced = true; sfx.drone();
+          if (stop.type !== 'fakechase') setMsg(DEFORM_HINT[e.deform], true);
+          else setMsg('跑在前面那個……臉變形了！後面的只是住戶！', true);
+        }
+      }
+      /* 怪物抵達門口：門還沒完全合上 = 混入 */
+      if (e.t >= 0.97 && !(G.state === 'closing' && G.door <= 0)) {
+        gameOver(e);
+        return;
+      }
+    }
+  }
+
+  /* 腳步聲與心跳 */
+  G.stepT -= dt;
+  const nearest = G.ents.filter(e => !e.gone && !e.boarded && e.t > 0).sort((a, b) => b.t - a.t)[0];
+  if (nearest && G.stepT <= 0) { sfx.step(nearest.t); G.stepT = 0.42 - nearest.t * 0.2; }
+  if (stop.type === 'chase' || stop.type === 'fakechase') {
+    G.heartT -= dt;
+    if (G.heartT <= 0) { sfx.heart(); G.heartT = 0.85; }
+  }
+
+  /* 提示：人到齊可關門 */
+  if (!closing && G.state === 'event') {
+    const humansOut = G.ents.some(e => e.kind === 'human' && !e.boarded && !e.gone);
+    const pendingSpawn = (stop.type === 'delayed' && G.sideDoorT > 0);
+    if (!humansOut && !pendingSpawn && !threatActive) {
+      if (stop.type !== 'vacuum' && msgBox.textContent.indexOf('可以關門') < 0 && G.ents.length)
+        setMsg('人都進來了，可以關門了。');
+    }
+    if (anyRunner) { /* 追逐中不覆蓋警告 */ }
+  }
+}
+
+function checkChaseAlert(){
+  const stop = G.schedule[G.idx];
+  const humans = G.ents.filter(e => e.kind === 'human');
+  if (humans.every(e => e.boarded)) {
+    G.chaseAlert = true;
+    setMsg('就是現在——關門！！', true);
+  }
+}
+
+/* ---------------- Game Over ---------------- */
+function gameOver(e){
+  G.over = true; G.state = 'done';
+  sfx.scream();
+  const sc = $('scare');
+  sc.style.display = 'block';
+  drawScare(e && e.deform ? e.deform : 'blackface');
+  setTimeout(() => {
+    sc.style.display = 'none';
+    hud.classList.add('hidden');
+    $('endTitle').textContent = '牠 跟 進 來 了';
+    $('endCount').textContent = G.rescued + ' / 15';
+    $('endCount').style.color = '#ff7a6a';
+    $('endText').textContent =
+      '電梯門合上的前一刻，那張臉貼了上來。\n' +
+      '你在 ' + G.floor + ' 樓放進了不該放的東西——這一班，只救出 ' + G.rescued + ' 人。\n' +
+      '大樓的夜，還很長。';
+    $('endScreen').classList.remove('hidden');
+    if (G.rescued > store.best) store.best = G.rescued;
+    sfx.fail();
+  }, 1500);
+}
+
+/* ---------------- 結算 ---------------- */
+function finishGame(){
+  G.state = 'done'; G.over = true;
+  G.displayFloor = 1; floorNum.textContent = '1';
+  hud.classList.add('hidden');
+  const n = G.rescued;
+  $('endCount').textContent = n + ' / 15';
+  $('endCount').style.color = '#bfe8c8';
+  if (n >= 15) {
+    $('endTitle').textContent = '全 員 生 還';
+    $('endText').textContent =
+      '15 個人，一個都沒少。\n' +
+      '天快亮了，你把最後一班電梯停進 1 樓，\n走出大樓的時候，身後沒有任何腳步聲。\n——完美的一班。';
+    store.perfect = store.perfect + 1;
+    sfx.clear();
+  } else if (n >= 1) {
+    $('endTitle').textContent = '成 功 逃 出';
+    $('endText').textContent =
+      '電梯抵達 1 樓，你活著出來了。\n' +
+      '但有 ' + (15 - n) + ' 個人被留在了上面的走廊裡——\n他們敲門的聲音，你大概會記得一陣子。';
+    sfx.clear();
+  } else {
+    $('endTitle').textContent = '空 車 抵 達';
+    $('endText').textContent =
+      '電梯空著抵達 1 樓。\n15 個人，一個都沒救到。\n' +
+      '你站在大廳裡，聽見樓上很遠的地方，\n傳來此起彼落的敲門聲。';
+    sfx.fail();
+  }
+  if (n > store.best) store.best = n;
+  $('endScreen').classList.remove('hidden');
+}
+
+/* ============================================================
+   繪製
+   ============================================================ */
+function drawCorridor(){
+  const flick = G && G.flicker > 0 ? 0.82 : 1;
+  // 後牆（走廊盡頭）
+  const g0 = ctx.createLinearGradient(0, 120, 0, HORIZON_Y + 160);
+  g0.addColorStop(0, '#0a0d0f'); g0.addColorStop(1, '#11161a');
+  ctx.fillStyle = g0; ctx.fillRect(0, 0, W, H);
+
+  const vx = DOOR_X, vy = HORIZON_Y;
+  // 天花板
+  ctx.fillStyle = '#0d1114';
+  ctx.beginPath(); ctx.moveTo(0, 90); ctx.lineTo(W, 90); ctx.lineTo(vx + 90, vy - 60); ctx.lineTo(vx - 90, vy - 60); ctx.closePath(); ctx.fill();
+  // 地板
+  const gf = ctx.createLinearGradient(0, vy, 0, H);
+  gf.addColorStop(0, '#141a1e'); gf.addColorStop(1, '#1d2320');
+  ctx.fillStyle = gf;
+  ctx.beginPath(); ctx.moveTo(0, H); ctx.lineTo(W, H); ctx.lineTo(vx + 150, vy + 40); ctx.lineTo(vx - 150, vy + 40); ctx.closePath(); ctx.fill();
+  // 左右牆
+  ctx.fillStyle = '#10151a';
+  ctx.beginPath(); ctx.moveTo(0, 90); ctx.lineTo(vx - 90, vy - 60); ctx.lineTo(vx - 150, vy + 40); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#0e1319';
+  ctx.beginPath(); ctx.moveTo(W, 90); ctx.lineTo(vx + 90, vy - 60); ctx.lineTo(vx + 150, vy + 40); ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+
+  // 透視線條（牆角/地磚）
+  ctx.strokeStyle = 'rgba(120,140,150,0.13)'; ctx.lineWidth = 2;
+  for (const [ox, oy] of [[-90, -60], [90, -60], [-150, 40], [150, 40]]) {
+    ctx.beginPath(); ctx.moveTo(vx + ox, vy + oy);
+    const sx = ox < 0 ? 0 : W, sy = oy < 0 ? 90 : H;
+    ctx.lineTo(sx, sy); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(120,140,150,0.07)';
+  for (let i = 1; i <= 4; i++) {
+    const k = i / 5, y = vy + 40 + (H - vy - 40) * k * k;
+    ctx.beginPath(); ctx.moveTo(vx - 150 - (vx - 150) * k * 1.4, y); ctx.lineTo(vx + 150 + (vx - 150) * k * 1.4, y); ctx.stroke();
+  }
+  // 側門（左右牆上，延遲事件用右側門）
+  drawSideDoor(86, 700, false);
+  drawSideDoor(W - 86, 700, G && G.schedule && G.schedule[G.idx] && G.schedule[G.idx].type === 'delayed' && G.sideDoorT <= 0 && G.state !== 'descend');
+  // 走廊燈（閃爍）
+  for (let i = 0; i < 3; i++) {
+    const k = i / 3, lx = vx, ly = 90 + (vy - 150) * k, s = 60 - i * 16;
+    const bright = (0.25 + 0.55 * (1 - k)) * flick;
+    const rg = ctx.createRadialGradient(lx, ly, 2, lx, ly, s * 2.4);
+    rg.addColorStop(0, 'rgba(255,236,190,' + bright + ')');
+    rg.addColorStop(1, 'rgba(255,236,190,0)');
+    ctx.fillStyle = rg; ctx.fillRect(lx - s * 2.4, ly - s * 2.4, s * 4.8, s * 4.8);
+    ctx.fillStyle = 'rgba(255,244,214,' + (0.5 + bright * 0.5) + ')';
+    ctx.fillRect(lx - s / 2, ly - 3, s, 6);
+  }
+  // 盡頭的門（走廊深處微光）
+  ctx.fillStyle = 'rgba(160,190,200,0.10)';
+  ctx.fillRect(vx - 34, vy - 58, 68, 100);
+  ctx.strokeStyle = 'rgba(150,180,190,0.22)'; ctx.lineWidth = 2;
+  ctx.strokeRect(vx - 34, vy - 58, 68, 100);
+}
+
+function drawSideDoor(x, y, open){
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = open ? '#05070a' : '#131a1f';
+  ctx.fillRect(-34, -130, 68, 260);
+  ctx.strokeStyle = 'rgba(140,160,170,0.35)'; ctx.lineWidth = 2;
+  ctx.strokeRect(-34, -130, 68, 260);
+  ctx.fillStyle = open ? '#000' : 'rgba(200,220,230,0.5)';
+  ctx.beginPath(); ctx.arc(x > W / 2 ? -22 : 22, 0, 4, 0, 7); ctx.fill();
+  ctx.restore();
+}
+
+/* 人物：t 越大越近越大 */
+function entPose(e){
+  const t = Math.max(0, Math.min(1, e.t));
+  const persp = 0.16 + 0.84 * Math.pow(t, 1.6);
+  const h = 640 * persp * (e.scaleMul || 1);
+  const x = DOOR_X + e.lane * (90 + 300 * t);
+  const feetY = HORIZON_Y + 60 + (FLOOR_Y - HORIZON_Y - 60) * Math.pow(t, 1.35);
+  return { x, feetY, h, t };
+}
+
+function drawPerson(e){
+  if (e.t < 0 || e.boarded || e.gone) return;
+  const { x, feetY, h } = entPose(e);
+  const L = e.look;
+  const isMonster = e.kind !== 'human';
+  const dk = e.deformK || 0;
+  const bob = Math.sin(e.walkPhase) * h * 0.012;
+  const legSwing = Math.sin(e.walkPhase) * h * 0.055;
+  const headR = h * 0.085;
+  const shoulderY = feetY - h * 0.78 + bob;
+  const hipY = feetY - h * 0.48 + bob;
+
+  ctx.save();
+  ctx.translate(x, 0);
+  // 影子
+  ctx.fillStyle = 'rgba(0,0,0,0.4)';
+  ctx.beginPath(); ctx.ellipse(0, feetY + 4, h * 0.16, h * 0.03, 0, 0, 7); ctx.fill();
+  // 腿
+  ctx.strokeStyle = isMonster ? '#0a0a0c' : L.pants;
+  ctx.lineWidth = h * 0.052; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-h * 0.045, hipY); ctx.lineTo(-h * 0.045 + legSwing, feetY); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(h * 0.045, hipY); ctx.lineTo(h * 0.045 - legSwing, feetY); ctx.stroke();
+  // 身體（大衣/上衣）
+  ctx.fillStyle = isMonster ? '#0b0b0e' : L.coat;
+  ctx.beginPath();
+  ctx.moveTo(-h * 0.115, shoulderY);
+  ctx.lineTo(h * 0.115, shoulderY);
+  ctx.lineTo(h * 0.085, hipY + h * 0.05);
+  ctx.lineTo(-h * 0.085, hipY + h * 0.05);
+  ctx.closePath(); ctx.fill();
+  // 手臂（怪物特別長）
+  const armLen = isMonster ? h * 0.52 : h * 0.36;
+  const armSwing = Math.sin(e.walkPhase) * h * 0.04;
+  ctx.strokeStyle = isMonster ? '#0a0a0c' : L.coat;
+  ctx.lineWidth = h * 0.042;
+  ctx.beginPath(); ctx.moveTo(-h * 0.11, shoulderY + h * 0.03); ctx.lineTo(-h * 0.14, shoulderY + armLen + armSwing); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(h * 0.11, shoulderY + h * 0.03); ctx.lineTo(h * 0.14, shoulderY + armLen - armSwing); ctx.stroke();
+  // 公事包 / 雨傘
+  if (!isMonster && L.bag) {
+    ctx.fillStyle = '#241a12';
+    ctx.fillRect(h * 0.13, shoulderY + armLen - armSwing - h * 0.02, h * 0.11, h * 0.085);
+  }
+  if (!isMonster && L.umbrella) {
+    ctx.strokeStyle = '#3c4650'; ctx.lineWidth = h * 0.014;
+    ctx.beginPath(); ctx.moveTo(-h * 0.15, shoulderY + armLen + armSwing); ctx.lineTo(-h * 0.17, feetY - h * 0.05); ctx.stroke();
+  }
+
+  /* ---- 頭 ---- */
+  let hx = 0, hy = shoulderY - headR * 1.15 + bob * 0.4, hr = headR, rot = 0;
+  if (e.deform === 'neck') { hx += dk * headR * 1.5; hy += dk * headR * 0.9; rot = dk * 0.85; }
+  if (e.deform === 'bighead') hr = headR * (1 + dk * 1.05);
+  ctx.save();
+  ctx.translate(hx, hy); ctx.rotate(rot);
+  // 臉
+  const black = e.deform === 'blackface' && dk > 0.4;
+  ctx.fillStyle = isMonster && e.kind === 'pursuer' ? '#060607' : (black ? '#020202' : L.skin);
+  ctx.beginPath(); ctx.arc(0, 0, hr, 0, 7); ctx.fill();
+  // 頭髮
+  if (!isMonster && !black) {
+    ctx.fillStyle = L.hair;
+    if (L.hairStyle === 'short' || L.hairStyle === 'cap') {
+      ctx.beginPath(); ctx.arc(0, -hr * 0.18, hr * 0.98, Math.PI, 0); ctx.fill();
+      if (L.hairStyle === 'cap') { ctx.fillStyle = '#5a2e2e'; ctx.fillRect(-hr, -hr * 0.25, hr * 2, hr * 0.3); }
+    } else if (L.hairStyle === 'long') {
+      ctx.fillRect(-hr * 1.02, -hr * 0.4, hr * 0.4, hr * 1.7);
+      ctx.fillRect(hr * 0.62, -hr * 0.4, hr * 0.4, hr * 1.7);
+      ctx.beginPath(); ctx.arc(0, -hr * 0.2, hr * 0.98, Math.PI, 0); ctx.fill();
+    } else if (L.hairStyle === 'bun') {
+      ctx.beginPath(); ctx.arc(0, -hr * 0.2, hr * 0.98, Math.PI, 0); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, -hr * 1.05, hr * 0.42, 0, 7); ctx.fill();
+    }
+  }
+  // 五官（夠近才看得清）
+  const faceVisible = e.t > 0.35 && !black;
+  if (faceVisible) {
+    const fw = hr;
+    ctx.fillStyle = '#14100c';
+    if (e.deform === 'spiral' && dk > 0) {
+      ctx.save(); ctx.rotate(dk * 2.6);
+      ctx.beginPath(); ctx.arc(-fw * 0.34, -fw * 0.1, fw * 0.09, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(fw * 0.34, -fw * 0.1, fw * 0.09, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#14100c'; ctx.lineWidth = fw * 0.07;
+      ctx.beginPath(); ctx.arc(0, fw * 0.3, fw * 0.3, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+      ctx.restore();
+      ctx.strokeStyle = 'rgba(20,16,12,0.55)'; ctx.lineWidth = fw * 0.05;
+      ctx.beginPath(); ctx.arc(0, 0, fw * (0.4 + dk * 0.25), 0, 7); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.arc(-fw * 0.34, -fw * 0.1, fw * 0.09, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(fw * 0.34, -fw * 0.1, fw * 0.09, 0, 7); ctx.fill();
+      if (e.deform === 'mouth' && dk > 0) {
+        ctx.fillStyle = '#000';
+        ctx.beginPath(); ctx.ellipse(0, fw * 0.42, fw * (0.12 + dk * 0.55), fw * (0.08 + dk * 0.75), 0, 0, 7); ctx.fill();
+      } else {
+        ctx.strokeStyle = '#14100c'; ctx.lineWidth = fw * 0.07;
+        const scared = e.label === 'runner';
+        ctx.beginPath(); ctx.arc(0, fw * (scared ? 0.42 : 0.3), fw * (scared ? 0.16 : 0.28), 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+      }
+    }
+  }
+  // 追兵 / 突襲怪：發亮的眼睛
+  if (e.kind === 'pursuer' || e.label === 'ambush') {
+    ctx.fillStyle = '#ff3b2d';
+    ctx.beginPath(); ctx.arc(-hr * 0.34, -hr * 0.08, hr * 0.10, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(hr * 0.34, -hr * 0.08, hr * 0.10, 0, 7); ctx.fill();
+  }
+  ctx.restore();
+  ctx.restore();
+}
+
+/* 電梯門（左右兩扇，door: 0關 1開） */
+function drawDoors(){
+  const openW = G ? G.door * (W / 2 - 6) : 0;
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, '#2b3237'); grad.addColorStop(0.5, '#394147'); grad.addColorStop(1, '#242b30');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W / 2 - openW, H);
+  ctx.fillRect(W / 2 + openW, 0, W / 2 - openW, H);
+  // 門縫與門框
+  ctx.fillStyle = '#12161a';
+  ctx.fillRect(W / 2 - openW - 5, 0, 5, H);
+  ctx.fillRect(W / 2 + openW, 0, 5, H);
+  ctx.fillStyle = '#4a545c';
+  ctx.fillRect(0, 0, 8, H); ctx.fillRect(W - 8, 0, 8, H); ctx.fillRect(0, 0, W, 10);
+  // 門板直紋
+  ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 3;
+  for (const base of [70, 170, 270]) {
+    if (base < W / 2 - openW) { ctx.beginPath(); ctx.moveTo(base, 30); ctx.lineTo(base, H - 30); ctx.stroke(); }
+    const r = W - base;
+    if (r > W / 2 + openW) { ctx.beginPath(); ctx.moveTo(r, 30); ctx.lineTo(r, H - 30); ctx.stroke(); }
+  }
+  // 樓層指示燈（門框上）
+  ctx.fillStyle = '#0c0f11'; ctx.fillRect(W / 2 - 52, 16, 104, 40);
+  ctx.fillStyle = '#ffb648'; ctx.font = 'bold 30px "Courier New",monospace';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(G ? G.displayFloor : 50, W / 2, 37);
+}
+
+function drawScene(){
+  ctx.clearRect(0, 0, W, H);
+  ctx.save();
+  if (G && G.shake > 0) ctx.translate(rand(-1, 1) * G.shake * 9, rand(-1, 1) * G.shake * 9);
+  drawCorridor();
+  if (G && G.ents) {
+    const sorted = [...G.ents].sort((a, b) => a.t - b.t);
+    for (const e of sorted) drawPerson(e);
+  }
+  ctx.restore();
+  drawDoors();
+  // 暗角加重
+  const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.75);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.5)');
+  ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+}
+
+/* ---------------- Jumpscare 鬼臉 ---------------- */
+function drawScare(deform){
+  const c2 = $('scareCanvas').getContext('2d');
+  c2.fillStyle = '#000'; c2.fillRect(0, 0, 720, 1280);
+  const cx = 360 + rand(-14, 14), cy = 560 + rand(-14, 14);
+  // 蒼白的臉
+  const fg = c2.createRadialGradient(cx, cy - 60, 60, cx, cy, 430);
+  fg.addColorStop(0, '#cfd0c8'); fg.addColorStop(0.75, '#8f9189'); fg.addColorStop(1, '#3c3e3a');
+  c2.fillStyle = fg;
+  c2.beginPath(); c2.ellipse(cx, cy, 265, 380, 0, 0, 7); c2.fill();
+  // 眼窩
+  c2.fillStyle = '#000';
+  c2.beginPath(); c2.ellipse(cx - 95, cy - 90, 52, 78, 0.15, 0, 7); c2.fill();
+  c2.beginPath(); c2.ellipse(cx + 95, cy - 90, 52, 78, -0.15, 0, 7); c2.fill();
+  // 鼻
+  c2.beginPath(); c2.ellipse(cx, cy + 40, 16, 34, 0, 0, 7); c2.fill();
+  // 尖叫的嘴
+  c2.beginPath(); c2.ellipse(cx, cy + 215, 88, 150, 0, 0, 7); c2.fill();
+  c2.fillStyle = '#1a0505';
+  c2.beginPath(); c2.ellipse(cx, cy + 235, 60, 110, 0, 0, 7); c2.fill();
+  // 血絲裂紋
+  c2.strokeStyle = 'rgba(90,10,10,0.7)'; c2.lineWidth = 3;
+  for (let i = 0; i < 9; i++) {
+    c2.beginPath();
+    let x = cx + rand(-220, 220), y = cy + rand(-330, -60);
+    c2.moveTo(x, y);
+    for (let j = 0; j < 4; j++) { x += rand(-34, 34); y += rand(18, 52); c2.lineTo(x, y); }
+    c2.stroke();
+  }
+  // 雙手扒門
+  c2.fillStyle = '#7e8078';
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 4; i++) {
+      c2.save();
+      c2.translate(cx + s * (300 + i * 6), cy + 160 + i * 62);
+      c2.rotate(s * 0.5);
+      c2.fillRect(-13, -64, 26, 128);
+      c2.restore();
+    }
+  }
+}
+
+/* ---------------- 主迴圈 ---------------- */
+function frame(ts){
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0.016);
+  lastTs = ts;
+  update(dt);
+  drawScene();
+}
+requestAnimationFrame(frame);
+
+/* 測試/展示用：網址加 #auto 直接開局，並同步快轉約 4.5 秒到第一站事件中 */
+if (location.hash.indexOf('auto') >= 0) {
+  startGame();
+  for (let i = 0; i < 90; i++) update(0.05);
+  drawScene();
+}
+</script>
+</body>
+</html>
