@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>手把測試｜Gamepad Test</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { background:#2b2733; min-height:100%; }
+  body { font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif; color:#e8e4f0;
+    display:flex; flex-direction:column; align-items:center; padding:20px 12px 40px; }
+  h1 { font-size:20px; letter-spacing:.08em; }
+  h1 span { color:#e5484d; }
+  .sub { font-size:11px; color:#9a92ad; letter-spacing:.28em; margin:4px 0 14px; }
+  .card { width:min(96vw,560px); background:#241f2e; border-radius:14px; padding:14px 16px; margin-bottom:12px;
+    box-shadow:inset 0 2px 8px rgba(0,0,0,.6); }
+  .status { font-size:14px; line-height:1.8; }
+  .status b { color:#f0c75e; }
+  .ok { color:#7dd87d; font-weight:700; }
+  .no { color:#e5484d; font-weight:700; }
+  .ua { font-size:10.5px; color:#8f86ad; word-break:break-all; line-height:1.6; margin-top:6px; }
+  /* pad diagram */
+  .pad { display:flex; justify-content:space-between; align-items:center; gap:6px; padding:6px 2px; }
+  .cluster { display:flex; flex-direction:column; align-items:center; gap:8px; }
+  .stickbox { width:86px; height:86px; border:2px solid #4a4266; border-radius:12px; position:relative; background:#1b1725; }
+  .stickbox .dot { position:absolute; width:26px; height:26px; border-radius:50%; background:#6e6584; left:28px; top:28px;
+    display:flex; align-items:center; justify-content:center; font-size:9px; color:#cfc8e2; font-weight:700; }
+  .stickbox.on .dot { background:#e5484d; color:#fff; }
+  .dpad { position:relative; width:96px; height:96px; }
+  .dpad i { position:absolute; background:#3a3450; border-radius:5px; transition:background .05s; }
+  .dpad .u { left:32px; top:0; width:32px; height:34px; } .dpad .d { left:32px; top:62px; width:32px; height:34px; }
+  .dpad .l { left:0; top:31px; width:34px; height:32px; } .dpad .r { left:62px; top:31px; width:34px; height:32px; }
+  .dpad i.on { background:#f0c75e; }
+  .abxy { position:relative; width:110px; height:110px; }
+  .abxy i { position:absolute; width:36px; height:36px; border-radius:50%; background:#3a3450; color:#cfc8e2;
+    display:flex; align-items:center; justify-content:center; font-style:normal; font-weight:900; font-size:14px; transition:background .05s; }
+  .abxy .y { left:37px; top:0; } .abxy .x { left:0; top:37px; } .abxy .b { left:37px; top:74px; } .abxy .a { left:74px; top:37px; }
+  .abxy i.on { background:#e5484d; color:#fff; }
+  .mid { display:flex; gap:10px; }
+  .pill { padding:5px 12px; border-radius:999px; background:#3a3450; font-size:11px; font-weight:700; letter-spacing:.08em; }
+  .pill.on { background:#f0c75e; color:#241f2e; }
+  .shoulders { display:flex; gap:8px; width:100%; }
+  .sh { flex:1; text-align:center; }
+  .sh .bar { height:12px; background:#1b1725; border-radius:6px; overflow:hidden; margin-top:4px; }
+  .sh .bar i { display:block; height:100%; width:0%; background:#7dd87d; }
+  .sh .lb { font-size:11px; font-weight:700; color:#cfc8e2; padding:4px 0; border-radius:6px; background:#3a3450; }
+  .sh .lb.on { background:#f0c75e; color:#241f2e; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  td, th { padding:5px 6px; border-bottom:1px solid rgba(255,255,255,.07); text-align:left; }
+  th { color:#9a92ad; font-weight:700; font-size:11px; letter-spacing:.1em; }
+  tr.on td { color:#f0c75e; font-weight:700; }
+  .vbar { width:90px; height:9px; background:#1b1725; border-radius:5px; overflow:hidden; display:inline-block; vertical-align:middle; }
+  .vbar i { display:block; height:100%; background:#6e6584; width:0%; }
+  tr.on .vbar i { background:#e5484d; }
+  .axrow { display:flex; align-items:center; gap:8px; font-size:12px; margin:5px 0; }
+  .axrow .nm { width:86px; color:#cfc8e2; }
+  .axrow .tr { flex:1; height:12px; background:#1b1725; border-radius:6px; position:relative; }
+  .axrow .tr::before { content:''; position:absolute; left:50%; top:0; width:1px; height:100%; background:#4a4266; }
+  .axrow .pt { position:absolute; width:12px; height:12px; border-radius:50%; background:#f0c75e; top:0; left:50%; margin-left:-6px; }
+  .axrow .vl { width:52px; text-align:right; font-variant-numeric:tabular-nums; }
+  button.act { background:#8c2f4e; color:#ffe9ec; border:0; border-radius:999px; padding:9px 20px; font-size:13.5px; font-weight:700; cursor:pointer; }
+  button.act:active { transform:translateY(2px); }
+  .log { font-size:11.5px; color:#9a92ad; line-height:1.7; max-height:120px; overflow-y:auto; }
+  .note { font-size:12px; color:#bdb4d4; line-height:1.8; }
+  a { color:#f0c75e; }
+</style>
+</head>
+<body>
+  <h1>DONTTALK <span>GAMEPAD</span> TEST</h1>
+  <div class="sub">實體手把按鍵／搖桿即時檢測</div>
+
+  <div class="card status" id="statusCard">
+    <div id="connState"><span class="no">● 未偵測到手把</span>——插上 USB-C 手把後，按下任意一顆按鍵，瀏覽器才會顯示它（隱私設計）。</div>
+    <div id="padInfo"></div>
+    <div id="vibInfo"></div>
+    <div class="ua" id="uaLine"></div>
+  </div>
+
+  <div class="card">
+    <div class="shoulders">
+      <div class="sh"><div class="lb" id="b4">L1</div><div class="bar"><i id="v6"></i></div><div style="font-size:10px;color:#9a92ad;margin-top:2px">L2 扳機值</div></div>
+      <div class="sh"><div class="lb" id="b5">R1</div><div class="bar"><i id="v7"></i></div><div style="font-size:10px;color:#9a92ad;margin-top:2px">R2 扳機值</div></div>
+    </div>
+    <div class="pad">
+      <div class="cluster">
+        <div class="stickbox" id="stickL"><div class="dot">L</div></div>
+        <div style="font-size:10px;color:#9a92ad">左搖桿（按壓＝L3）</div>
+      </div>
+      <div class="cluster">
+        <div class="dpad"><i class="u" id="b12"></i><i class="d" id="b13"></i><i class="l" id="b14"></i><i class="r" id="b15"></i></div>
+        <div class="mid"><span class="pill" id="b8">SELECT</span><span class="pill" id="b9">START</span></div>
+      </div>
+      <div class="cluster">
+        <div class="abxy"><i class="y" id="b3">Y</i><i class="x" id="b2">X</i><i class="a" id="b0">A</i><i class="b" id="b1">B</i></div>
+        <div class="stickbox" id="stickR" style="width:64px;height:64px"><div class="dot" style="left:17px;top:17px">R</div></div>
+        <div style="font-size:10px;color:#9a92ad">右搖桿（按壓＝R3）</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="axrow"><span class="nm">左桿 X（軸0）</span><span class="tr"><span class="pt" id="ax0"></span></span><span class="vl" id="axv0">0.00</span></div>
+    <div class="axrow"><span class="nm">左桿 Y（軸1）</span><span class="tr"><span class="pt" id="ax1"></span></span><span class="vl" id="axv1">0.00</span></div>
+    <div class="axrow"><span class="nm">右桿 X（軸2）</span><span class="tr"><span class="pt" id="ax2"></span></span><span class="vl" id="axv2">0.00</span></div>
+    <div class="axrow"><span class="nm">右桿 Y（軸3）</span><span class="tr"><span class="pt" id="ax3"></span></span><span class="vl" id="axv3">0.00</span></div>
+    <table>
+      <tr><th>編號</th><th>按鍵</th><th>狀態</th><th>值</th></tr>
+      <tbody id="btnTable"></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="note" style="margin-bottom:10px">震動測試（vibrationActuator，部分瀏覽器／Safari 仍屬實驗功能，讀不到就如實顯示不支援）：</div>
+    <button class="act" id="vibBtn">測試震動</button>
+    <span id="vibResult" style="margin-left:10px;font-size:12.5px"></span>
+    <div class="log" id="log" style="margin-top:12px"></div>
+  </div>
+
+  <div class="card note">
+    回報方式：把最上面那張卡的資訊（手把名稱、mapping、瀏覽器 UA）截圖或複製給 Muse 就好。<br>
+    玩遊戲 → <a href="/games/handheld-51/">掌機遊戲間</a>
+  </div>
+
+<script>
+"use strict";
+const NAMES = ['A','B','X','Y','L1','R1','L2','R2','SELECT','START','L3（左桿按壓）','R3（右桿按壓）','十字 ↑','十字 ↓','十字 ←','十字 →','Home／Guide'];
+const $ = id => document.getElementById(id);
+const logEl = $('log');
+function log(msg){
+  const d = document.createElement('div');
+  d.textContent = new Date().toLocaleTimeString('zh-TW') + '　' + msg;
+  logEl.prepend(d);
+}
+$('uaLine').textContent = '瀏覽器 UA：' + navigator.userAgent;
+
+// build button table
+const rows = [];
+NAMES.forEach((n, i)=>{
+  const tr = document.createElement('tr');
+  tr.innerHTML = '<td>' + i + '</td><td>' + n + '</td><td class="st">—</td><td><span class="vbar"><i></i></span> <span class="vv">0.00</span></td>';
+  $('btnTable').appendChild(tr); rows.push(tr);
+});
+
+let curPad = null;
+window.addEventListener('gamepadconnected', e=>{
+  log('已連接：' + e.gamepad.id + '（index ' + e.gamepad.index + '）');
+});
+window.addEventListener('gamepaddisconnected', e=>{
+  log('已斷開：' + e.gamepad.id);
+  if (curPad && e.gamepad.index === curPad) curPad = null;
+});
+
+function setOn(id, on){ const el = $(id); if (el) el.classList.toggle('on', !!on); }
+
+function frame(){
+  requestAnimationFrame(frame);
+  let gp = null;
+  if (navigator.getGamepads){
+    for (const g of navigator.getGamepads()){ if (g && g.connected){ gp = g; break; } }
+  }
+  if (!gp){
+    $('connState').innerHTML = '<span class="no">● 未偵測到手把</span>——插上 USB-C 手把後，按下任意一顆按鍵，瀏覽器才會顯示它（隱私設計）。';
+    $('padInfo').textContent = ''; $('vibInfo').textContent = '';
+    return;
+  }
+  curPad = gp.index;
+  $('connState').innerHTML = '<span class="ok">● 手把已連接</span>';
+  $('padInfo').innerHTML = '名稱：<b>' + gp.id + '</b><br>index ' + gp.index + '・mapping：<b>' + (gp.mapping || '（空，非標準）') + '</b>・按鍵 ' + gp.buttons.length + ' 顆・軸 ' + gp.axes.length + ' 條';
+  $('vibInfo').innerHTML = '震動馬達（vibrationActuator）：' + (gp.vibrationActuator ? '<span class="ok">有</span>' : '<span class="no">無／不支援</span>');
+  gp.buttons.forEach((b, i)=>{
+    setOn('b' + i, b.pressed);
+    const tr = rows[i]; if (!tr) return;
+    tr.classList.toggle('on', b.pressed);
+    tr.querySelector('.st').textContent = b.pressed ? '按下' : '—';
+    tr.querySelector('.vbar i').style.width = Math.round(b.value * 100) + '%';
+    tr.querySelector('.vv').textContent = b.value.toFixed(2);
+  });
+  const v6 = $('v6'), v7 = $('v7');
+  if (v6 && gp.buttons[6]) v6.style.width = Math.round(gp.buttons[6].value * 100) + '%';
+  if (v7 && gp.buttons[7]) v7.style.width = Math.round(gp.buttons[7].value * 100) + '%';
+  for (let i = 0; i < 4; i++){
+    const v = gp.axes[i] || 0;
+    const pt = $('ax' + i); if (pt) pt.style.left = ((v + 1) / 2 * 100) + '%';
+    const vl = $('axv' + i); if (vl) vl.textContent = v.toFixed(2);
+  }
+  const sl = $('stickL'), sr = $('stickR');
+  if (sl){ const dot = sl.querySelector('.dot'); dot.style.left = (28 + (gp.axes[0]||0) * 24) + 'px'; dot.style.top = (28 + (gp.axes[1]||0) * 24) + 'px'; sl.classList.toggle('on', !!(gp.buttons[10] && gp.buttons[10].pressed)); }
+  if (sr){ const dot = sr.querySelector('.dot'); dot.style.left = (17 + (gp.axes[2]||0) * 14) + 'px'; dot.style.top = (17 + (gp.axes[3]||0) * 14) + 'px'; sr.classList.toggle('on', !!(gp.buttons[11] && gp.buttons[11].pressed)); }
+}
+requestAnimationFrame(frame);
+
+$('vibBtn').addEventListener('click', async ()=>{
+  const out = $('vibResult');
+  let gp = null;
+  if (navigator.getGamepads) for (const g of navigator.getGamepads()){ if (g && g.connected){ gp = g; break; } }
+  if (!gp){ out.textContent = '先連接手把再試。'; return; }
+  if (!gp.vibrationActuator || !gp.vibrationActuator.playEffect){ out.textContent = '這支手把／瀏覽器沒有提供震動介面。'; return; }
+  try {
+    await gp.vibrationActuator.playEffect('dual-rumble', { duration: 350, strongMagnitude: 0.8, weakMagnitude: 0.5 });
+    out.textContent = '已送出震動指令（有沒有真的震，以手感為準）。';
+  } catch (err) {
+    out.textContent = '震動呼叫失敗：' + (err && err.message ? err.message : err);
+  }
+});
+</script>
+</body>
+</html>
