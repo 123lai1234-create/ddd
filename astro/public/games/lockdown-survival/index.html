@@ -11,7 +11,7 @@
      造成無樣式、隱藏區塊全現形、難度／對手選項空白。跟 confinement-escape
      鏡像同一招：base 釘死在遊戲資料夾，兩種網址都通。 -->
 <base href="/games/lockdown-survival/" />
-<link rel="stylesheet" href="./styles.css?v=20261216s6" />
+<link rel="stylesheet" href="./styles.css?v=20261217v1" />
 </head>
 <body class="ls-body">
 <div class="ls-app">
@@ -29,7 +29,7 @@
       <div class="ls-title-actions">
         <button class="ls-btn primary" id="btn-quickstart">⚡ 快速開始（一人 + AI 補位）</button>
       </div>
-      <p class="ls-cost" style="text-align:center;margin:0">快速開始：自動開一間 12 人房，AI 補滿，進等待室按「開始遊戲」即可開局。</p>
+      <p class="ls-cost" style="text-align:center;margin:0">快速開始：自動開一間 12 人房，AI 補滿，進等候室按「開始遊戲」即可開局。</p>
 
       <div class="ls-title-actions">
         <button class="ls-btn ghost" id="btn-online">🌐 線上房間（連線對戰）</button>
@@ -214,7 +214,7 @@
     </div>
   </section>
 
-  <!-- ── 線上房間等待室 ───────────────────────────────────────── -->
+  <!-- ── 線上房間等候室 ───────────────────────────────────────── -->
   <section class="ls-screen hidden" id="screen-room">
     <div class="ls-setup-wrap">
       <div class="ls-setup-head">
@@ -290,7 +290,7 @@
   <!-- ── 線上對局（第三段：照 LBR 範本主畫面） ─────────────────── -->
   <section class="ls-screen hidden" id="screen-online">
     <header class="lbr-top">
-      <span class="lbr-room" id="online-room-badge">房號 ----・第 1 輪</span>
+      <span class="lbr-room" id="online-room-badge">房號 ----・第 1 回合</span>
       <span class="ls-badge" id="online-cheat-badge"></span>
       <span class="lbr-top-right">
         <button class="ls-btn sm ghost" id="btn-online-quit">🏠 回到封面</button>
@@ -301,7 +301,7 @@
       <span class="lbr-chip">👤 玩家 <b id="online-status-name">—</b></span>
       <span class="lbr-chip">🕹️ 階段 <b id="online-status-phase">—</b></span>
       <span class="lbr-chip">⏱ <b id="online-timer">—</b></span>
-      <span class="lbr-stat hp">❤️ 生命 <b id="online-hp-num">10</b><small>每輪結算後公布</small></span>
+      <span class="lbr-stat hp">❤️ 生命 <b id="online-hp-num">10</b><small>每回合結算後公布</small></span>
       <span class="lbr-stat might">⚔️ 武力 <b id="online-status-might">0</b></span>
       <span class="lbr-stat speed">👟 速度 <b id="online-status-speed">0</b></span>
       <span class="lbr-stat weight">🎒 負重 <b id="online-status-weight">0/0</b></span>
@@ -342,7 +342,7 @@
             <button class="ls-icon-btn" id="btn-online-round-toggle" title="收合／展開總表">▾</button>
           </div>
           <div class="ls-round-scroll" id="online-round-scroll">
-            <p class="ls-hint" style="margin:6px 2px">落地戰後，這裡會逐輪列出全員生命與事件。</p>
+            <p class="ls-hint" style="margin:6px 2px">落地戰後，這裡會逐回合列出全員生命與事件。</p>
           </div>
         </section>
       </div>
@@ -363,7 +363,7 @@
               <span class="ls-round-title">📊 生命與事件列表</span>
             </div>
             <div class="ls-round-scroll" id="online-round-scroll-w">
-              <p class="ls-hint" style="margin:6px 2px">落地戰後，這裡會逐輪列出全員生命與事件。</p>
+              <p class="ls-hint" style="margin:6px 2px">落地戰後，這裡會逐回合列出全員生命與事件。</p>
             </div>
           </section>
         </div>
@@ -404,6 +404,6 @@
 <script src="./js/cloud.js?v=20261216s6"></script>
 <script src="./js/ui.js?v=20261216s6"></script>
 <script src="./js/online.js?v=20261216s6"></script>
-<script src="./js/online-game.js?v=20261216s6"></script>
+<script src="./js/online-game.js?v=20261217v1"></script>
 </body>
 </html>

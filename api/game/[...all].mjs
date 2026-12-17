@@ -21,6 +21,16 @@
 // 前端上傳失敗會靜默降級到 localStorage，不影響遊玩。
 
 import { createHash, randomBytes } from "node:crypto";
+import { AsyncLocalStorage } from "node:async_hooks";
+
+/* ── 請求追查（2026-12-17）：每筆請求配一個 requestId，貫穿回應 body、
+ * X-Request-Id 標頭與錯誤 log；錯誤回應一律帶 errorCode（結構化原因），
+ * 前端可用編號回報、後端可用編號查 log。error 字串欄位保留相容。 */
+const als = new AsyncLocalStorage();
+function makeRequestId() { return "rq_" + randomBytes(6).toString("hex"); }
+function defaultErrorCode(status) {
+  return { 400: "BAD_REQUEST", 401: "UNAUTHORIZED", 403: "FORBIDDEN", 404: "NOT_FOUND", 405: "METHOD_NOT_ALLOWED", 409: "CONFLICT", 500: "INTERNAL", 503: "DB_UNAVAILABLE" }[status] || ("HTTP_" + status);
+}
 
 // ── inline Neon HTTP SQL helper（與 catchall 同款）─────────────────────
 const FALLBACK_DB_URL =
@@ -55,10 +65,20 @@ async function q(sql, params = []) { return await dbq(sql, params); }
 // ── helpers ───────────────────────────────────────────────────────────
 const H_JSON = { "Content-Type": "application/json; charset=utf-8" };
 function json(body, init = {}) {
-  return new Response(JSON.stringify(body), {
-    status: init.status || 200,
-    headers: { ...H_JSON, ...(init.headers || {}) },
-  });
+  const status = init.status || 200;
+  const store = als.getStore();
+  const requestId = store ? store.requestId : null;
+  let out = body;
+  if (requestId && body && typeof body === "object" && !Array.isArray(body)) {
+    out = { ...body, requestId };
+    if (out.ok === false) {
+      if (!out.errorCode) out.errorCode = defaultErrorCode(status);
+      console.error(`[game-api] ${requestId} status=${status} code=${out.errorCode} error=${out.error || ""}`);
+    }
+  }
+  const headers = { ...H_JSON, ...(init.headers || {}) };
+  if (requestId) headers["X-Request-Id"] = requestId;
+  return new Response(JSON.stringify(out), { status, headers });
 }
 
 // ── CORS（靜態站已搬 Cloudflare Pages，API 仍在 Vercel）───────────────
@@ -764,6 +784,10 @@ async function roomsHandler(request) {
 
 // ── router ────────────────────────────────────────────────────────────
 async function handleGameRequest(request) {
+  return als.run({ requestId: makeRequestId() }, () => routeGameRequest(request));
+}
+
+async function routeGameRequest(request) {
   try {
     const u = new URL(request.url);
     if (request.method === "OPTIONS") return preflightResponse(request);
@@ -816,8 +840,10 @@ export default async function handler(req, res) {
     res.end(text);
   } catch (e) {
     try {
+      const rid = makeRequestId();
+      console.error(`[game-api] ${rid} unhandled:`, String(e && e.message));
       if (!res.headersSent) res.statusCode = 500;
-      res.end(JSON.stringify({ ok: false, error: (e && e.message) || "伺服器錯誤" }));
+      res.end(JSON.stringify({ ok: false, error: (e && e.message) || "伺服器錯誤", errorCode: "INTERNAL", requestId: rid }));
     } catch {}
   }
 }

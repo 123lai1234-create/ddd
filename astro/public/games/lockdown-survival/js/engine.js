@@ -95,11 +95,11 @@
             steps: [],
             result: null,
             pending: null,
-            /* 第四段：本輪丟棄（回收裝置用）、咒術記錄 */
+            /* 第四段：本回合丟棄（回收裝置用）、咒術記錄 */
             roundDiscards: [],
             warlockCurses: [],
             /* 2026-12-16 晚改版：駭客封鎖房間 { roomId, byId }、監視報告、
-               本輪各人路徑（監視用）、催眠治療記錄 */
+               本回合各人路徑（監視用）、催眠治療記錄 */
             blockedRoom: null,
             monitorReports: {},
             lastPaths: {},
@@ -159,18 +159,18 @@
             /* 第四段：職業技能狀態 */
             career: o.career || null,
             skillUsed: {},          /* { 技能名: 已用次數 }（全場累計） */
-            phantom: false,         /* 本輪偽影中 */
+            phantom: false,         /* 本回合偽影中 */
             canSurgery: false,      /* （舊制欄位，保留相容；手術改 B202 佔房制） */
-            hypnotized: false,      /* 本輪被催眠 */
+            hypnotized: false,      /* 本回合被催眠 */
             hypnotizedEver: false,  /* 全場被催眠過 */
-            cursedNoItems: false,   /* 本輪不能用道具（吸血鬼詛咒） */
+            cursedNoItems: false,   /* 本回合不能用道具（吸血鬼詛咒） */
             skillBlocked: false,    /* （舊制欄位，保留相容） */
-            skillUsedThisRound: false, /* 本輪已用過技能（每輪至多 1 次） */
-            /* 2026-12-16 晚改版：激光經過標記／基因庫增益／監視／遠程控制 */
-            laserPassed: false,     /* 本輪經過或停留激光室（判定第一層結算） */
-            geneBoost: false,       /* 本輪抵達基因庫（結算 +1/+1/+1） */
-            monitorRoom: null,      /* 駭客本輪監視的房間 */
-            roundStartRoom: null,   /* 本輪起始房間（監視放置點） */
+            skillUsedThisRound: false, /* 本回合已用過技能（每回合至多 1 次） */
+            /* 2026-12-16 晚改版：雷射經過標記／基因庫增益／監視／遠程控制 */
+            laserPassed: false,     /* 本回合經過或停留雷射室（判定第一層結算） */
+            geneBoost: false,       /* 本回合抵達基因庫（結算 +1/+1/+1） */
+            monitorRoom: null,      /* 駭客本回合監視的房間 */
+            roundStartRoom: null,   /* 本回合起始房間（監視放置點） */
             remoteUsed: {},         /* 遠程控制已用功能 { gene/control/genes: true } */
             stats: newStats(),
         };
@@ -259,8 +259,8 @@
             p.controlChoice = null;
             p.geneRealloc = null;
             p.path = [];
-            /* 腎上腺素：改行動階段使用，本輪即生效（速度 10、保底 1）；
-               每輪開始先關閉，行動階段使用時由套用端重新開啟 */
+            /* 腎上腺素：改行動階段使用，本回合即生效（速度 10、保底 1）；
+               每回合開始先關閉，行動階段使用時由套用端重新開啟 */
             p.adrenaline.active = false;
             p.phantom = false;
             p.canSurgery = false;
@@ -288,7 +288,7 @@
     /* ── 移動 ────────────────────────────────────────────────────── */
     function neighbors(state, player, fromRoomId, opts) {
         const out = new Set();
-        /* 繩索：本輪可自由走垂直通道（電梯上下）；貨車司機無法使用繩索 */
+        /* 繩索：本回合可自由走垂直通道（電梯上下）；貨車司機無法使用繩索 */
         const canClimb = player.isShadow || (hasItem(player, 'rope') && player.career !== 'truck_driver');
         for (const e of D.EDGES) {
             if (e.from !== fromRoomId) continue;
@@ -304,7 +304,7 @@
         return [...out];
     }
 
-    /* 駭客功能封鎖：本輪被關閉的房間，對順位在駭客之後的玩家不觸發功能
+    /* 駭客功能封鎖：本回合被關閉的房間，對順位在駭客之後的玩家不觸發功能
        （雷射／手術／基因庫／餐廳／控制室／操作室／傳送／滑行／停機坪）。
        抽卡不受影響。 */
     function roomBlocked(state, roomId, player) {
@@ -385,7 +385,7 @@
             }
         }
 
-        /* 激光室：經過或停留只做標記，傷害改在判定第一層結算（範本層序） */
+        /* 雷射室：經過或停留只做標記，傷害改在判定第一層結算（範本層序） */
         for (const roomId of path) {
             const room = ROOM_MAP.get(roomId);
             if (room && room.laser && !player.isShadow) { player.laserPassed = true; break; }
@@ -814,7 +814,7 @@
     /* 房間停留觸發（範本抽卡／庫存制）：移動結束後呼叫，回傳提示文字。
        有庫存的房間抽最多 drawLimit 張，依優先序自動保留（受負重、
        限 1、修士禁酒、垃圾場非垃圾保留上限約束），沒保留的進棄牌堆；
-       202 停機坪領取本輪空投；功能房只做標記，效果在判定時結算。 */
+       202 停機坪領取本回合空投；功能房只做標記，效果在判定時結算。 */
     function applyRoomEntry(state, player) {
         const notices = [];
         if (player.isShadow || player.phantom || !player.roomId) return notices;
@@ -835,7 +835,7 @@
             }
             if (got.length) notices.push(`202 停機坪：空投送達，獲得 ${fmtItems(got.map((id) => ({ itemId: id, quantity: 1 })))}`);
             else if (state.airdrop.length) notices.push('202 停機坪：空投在場，但你的背包放不下');
-            notices.push('202 停機坪：本輪不受毒氣影響；下一輪可搭直升機');
+            notices.push('202 停機坪：本回合不受毒氣影響；下一回合可搭直升機');
         } else if (rs && room.drawLimit) {
             const drawn = drawCards(state, player, player.roomId);
             if (drawn.length) {
@@ -872,7 +872,7 @@
         }
         if (room.special === 'control_room') notices.push('控制室：可查看全員生命、位置與毒氣樓層，並選擇毒票 ×10 或解毒');
         if (room.special === 'operating_room') notices.push('手術室：恰 2 人同房時結算各 +4 生命；3 人以上直接亂鬥');
-        if (room.special === 'dining_room') notices.push('餐廳：本輪結算無需上交水糧');
+        if (room.special === 'dining_room') notices.push('餐廳：本回合結算無需上交水糧');
         if (room.special === 'gene_op') notices.push('操作室：可在行動階段重新分配基因點數');
         return notices;
     }
@@ -1012,7 +1012,7 @@
             const def = careerSkill(p, u.skill);
             if (!def || def.kind === 'passive') continue;
             if (p.skillUsedThisRound && !(def.kind === 'phantom' && p.phantom)) {
-                effects.push({ actor: p.id, skill: u.skill, text: `${p.name} 本輪已使用過技能` });
+                effects.push({ actor: p.id, skill: u.skill, text: `${p.name} 本回合已使用過技能` });
                 continue;
             }
             if (def.limit != null && skillUsedCount(p, def.name) >= def.limit) continue;
@@ -1029,7 +1029,7 @@
             if (def.kind === 'remoteControl') {
                 const mode = u.remoteMode;
                 if (R < 2 || !['gene', 'control', 'genes'].includes(mode) || p.remoteUsed[mode]) {
-                    effects.push({ actor: p.id, skill: def.name, text: `${p.name} 遠程控制：沒有生效（第二輪起、每種功能全場限 1 次）` });
+                    effects.push({ actor: p.id, skill: def.name, text: `${p.name} 遠程控制：沒有生效（第二回合起、每種功能全場限 1 次）` });
                     continue;
                 }
                 consumeSkill(p, def);
@@ -1051,12 +1051,12 @@
                 consumeSkill(p, def);
                 p.skillUsedThisRound = true;
                 p.monitorRoom = p.roundStartRoom || p.roomId;
-                effects.push({ actor: p.id, skill: def.name, text: `${p.name} 監視系統：已在本輪起始位置架設監視` });
+                effects.push({ actor: p.id, skill: def.name, text: `${p.name} 監視系統：已在本回合起始位置架設監視` });
                 continue;
             }
             if (def.kind === 'phantom') {
                 if (p.career === 'shadow_envoy' && R >= D.TOTAL_ROUNDS) {
-                    effects.push({ actor: p.id, skill: def.name, text: `${p.name} 遁入黑暗：第 6 輪不可使用` });
+                    effects.push({ actor: p.id, skill: def.name, text: `${p.name} 遁入黑暗：第 6 回合不可使用` });
                     continue;
                 }
                 /* 移動階段已宣告過（bots／線上預套用）：不重複計次 */
@@ -1076,7 +1076,7 @@
     }
 
     /* ── 結算（2026-12-16 晚改版：範本四層）────────────────────────
-     * resolveVerdict ＝ 第一層判定（衝撞／激光／手術／催眠治療）＋
+     * resolveVerdict ＝ 第一層判定（衝撞／雷射／手術／催眠治療）＋
      * 第二層（戰鬥・亂鬥／暗影・偽影／吸血／毒氣）＋第三層（病毒交叉
      * 感染／毒師遺毒殘響）＋飢渴；resolveItems ＝ 道具階段＋第四層
      * （轟炸／生化攻擊）＋生命公布。resolveRound 為兩者串接（相容舊呼叫）。 */
@@ -1146,14 +1146,14 @@
             steps.push({ step: 'truck', round: R, content: { drivers, damaged, adrenalineSaved: state.currentSaves } });
         }
 
-        /* ── 第一層：激光機關（經過或停留激光室 −1）──────────────── */
+        /* ── 第一層：雷射機關（經過或停留雷射室 −1）──────────────── */
         {
             const damaged = {};
             state.currentSaves = [];
             for (const p of state.players) {
                 if (!p.laserPassed || p.isShadow || p.phantom) continue;
                 if (roomBlocked(state, '102', p)) continue;
-                const dealt = applyDamage(state, p, 1, 'laser', '激光機關');
+                const dealt = applyDamage(state, p, 1, 'laser', '雷射機關');
                 if (dealt > 0) damaged[p.id] = dealt;
             }
             steps.push({ step: 'laser', round: R, content: { damaged, adrenalineSaved: state.currentSaves } });
@@ -1391,7 +1391,12 @@
         }
 
         /* ── 飢渴（不算層）：水糧上繳（偽影／被催眠／餐廳免繳）────── */
-        {
+        if (R < D.RULES.SUPPLY_FROM_ROUND) {
+            /* 免繳回合（規則單一來源 LS.RULES.SUPPLY_FROM_ROUND）：
+               不消耗水糧、不扣血，只推 skipped 步驟，
+               事件列表會顯示「第一回合免上繳」。 */
+            steps.push({ step: 'supplies', round: R, content: { perPlayer: {}, skipped: true, inProgress: false } });
+        } else {
             const perPlayer = {};
             const orderIds = state.order;
             for (const id of orderIds) {
@@ -1409,7 +1414,7 @@
                 if (hasItem(p, 'water')) { water = true; usedWater = true; }
                 if (hasItem(p, 'food')) { food = true; usedFood = true; }
                 if ((!water || !food) && hasItem(p, 'survival_kit')) {
-                    /* 生存補給：抵銷本輪所有飢渴 */
+                    /* 生存補給：抵銷本回合所有飢渴 */
                     kit = true; water = true; food = true;
                     removeItem(p, 'survival_kit', 1);
                 }
@@ -1423,9 +1428,12 @@
                 p.stats.lastSupplyDamage = dmg;
                 p.stats.lastSupplyExempt = false;
                 const before = p.hp;
-                if (dmg > 0) applyDamage(state, p, dmg, 'supply', '脫水／飢餓');
+                /* 宣讀口徑＝實際傷害：perPlayer.damage 記 applyDamage 的實際
+                   回傳值（腎上腺素保命／生命見底時會小於名義值），名義值另存
+                   nominal，避免宣讀合計與生命變化對不起來。 */
+                const dealt = dmg > 0 ? applyDamage(state, p, dmg, 'supply', '脫水／飢餓') : 0;
                 const saved = before > 0 && p.hp > 0 && p.adrenaline.active;
-                perPlayer[p.id] = { water, food, kit, exempt: false, damage: dmg, adrenalineSaved: saved };
+                perPlayer[p.id] = { water, food, kit, exempt: false, damage: dealt, nominal: dmg, adrenalineSaved: saved };
             }
             steps.push({ step: 'supplies', round: R, content: { perPlayer, inProgress: false } });
         }
@@ -1720,7 +1728,7 @@
         state.phase = 'ended';
         /* 範本：遊戲結算時每根金條算 1 點生命。
            名次：有效生命（生命＋金條）→ 道具數 → 武力 → 綜合分。 */
-        const effHp = (p) => (p.isShadow ? p.shadowHp : p.hp + itemCount(p, 'gold_bar'));
+        const effHp = (p) => (p.isShadow ? p.shadowHp : p.hp + itemCount(p, 'gold_bar') * D.RULES.GOLD_HP_VALUE);
         const finalRanking = state.players.slice().sort((a, b) => {
             const ha = effHp(a);
             const hb = effHp(b);
@@ -1738,6 +1746,8 @@
                 rank: i + 1,
                 id: p.id, name: p.name, isBot: p.isBot,
                 hp: p.isShadow ? p.shadowHp : p.hp,
+                effHp: effHp(p),
+                goldBars: p.isShadow ? 0 : itemCount(p, 'gold_bar'),
                 isShadow: p.isShadow,
                 score: scoreOf(p),
                 achievements: achievementsFor(p, state),

@@ -377,7 +377,7 @@
             waitingFor: c.waitingFor || [],
             announce: c.announce || [],
             summary: c.summary || null,
-            /* 第三段：生命與事件歷史表（落地戰＋逐輪）與階段截止時間 */
+            /* 第三段：生命與事件歷史表（落地戰＋逐回合）與階段截止時間 */
             history: c.history || [],
             deadline: c.deadline || null,
             /* 順位制道具階段進度與託管名單（房主編排提供） */
@@ -425,8 +425,8 @@
             hypnotized: !!p.hypnotized,
             itemBan: p.isShadow ? '暗影不能使用道具'
                 : p.phantom ? '偽影狀態不能使用道具'
-                : p.hypnotized ? '被催眠，本輪不能使用道具'
-                : p.cursedNoItems ? '詛咒：本輪只能使用金條換生命'
+                : p.hypnotized ? '被催眠，本回合不能使用道具'
+                : p.cursedNoItems ? '詛咒：本回合只能使用金條換生命'
                 : null,
             controlInfo: (() => {
                 const room = p.roomId ? D.ROOM_MAP.get(p.roomId) : null;
@@ -454,7 +454,7 @@
             operating_room: '手術結算', skills: '職業技能', encounter: '戰鬥 / 亂鬥 / 暗影相遇',
             gas: '毒氣樓層公布', supplies: '水糧上繳', rocket: '火箭筒轟炸',
             items: '道具卡使用', revival: '暗影復活', hp_announce: '生命值公告',
-            biochem: '生化攻擊', truck: '貨車衝撞', laser: '激光機關',
+            biochem: '生化攻擊', truck: '貨車衝撞', laser: '雷射機關',
             infection: '病毒／遺毒', gene_fx: '基因',
         };
         for (const s of steps) {
@@ -463,39 +463,39 @@
             switch (s.step) {
                 case 'operating_room': {
                     for (const h of c.heals || []) lines.push(`🏥 B202 手術室雙人手術：${name(h.target)} 回復 ${h.amount} 點生命`);
-                    if (!lines.length) lines.push(c.count >= 3 ? 'B202 手術室有 3 人以上，不手術、直接亂鬥' : '本輪沒有手術發生');
+                    if (!lines.length) lines.push(c.count >= 3 ? 'B202 手術室有 3 人以上，不手術、直接亂鬥' : '本回合沒有手術發生');
                     break;
                 }
                 case 'truck': {
                     for (const [pid, v] of Object.entries(c.damaged || {})) if (v > 0) lines.push(`${name(pid)} 被貨車衝撞 −${v}`);
-                    if (!lines.length) lines.push('本輪沒有人被貨車衝撞');
+                    if (!lines.length) lines.push('本回合沒有人被貨車衝撞');
                     break;
                 }
                 case 'laser': {
-                    for (const [pid, v] of Object.entries(c.damaged || {})) if (v > 0) lines.push(`${name(pid)} 激光機關 −${v}`);
-                    if (!lines.length) lines.push('本輪沒有人觸發激光機關');
+                    for (const [pid, v] of Object.entries(c.damaged || {})) if (v > 0) lines.push(`${name(pid)} 雷射機關 −${v}`);
+                    if (!lines.length) lines.push('本回合沒有人觸發雷射機關');
                     break;
                 }
                 case 'infection': {
                     for (const [pid, v] of Object.entries(c.virusDamaged || {})) if (v > 0) lines.push(`${name(pid)} 病毒交叉感染 −${v}`);
                     for (const [pid, v] of Object.entries(c.poisonDamaged || {})) if (v > 0) lines.push(`${name(pid)} 毒師遺毒殘響 −${v}`);
-                    if (!lines.length) lines.push('本輪沒有病毒感染或遺毒殘響');
+                    if (!lines.length) lines.push('本回合沒有病毒感染或遺毒殘響');
                     break;
                 }
                 case 'gene_fx': {
                     for (const e of c.effects || []) lines.push(e.text);
-                    if (!lines.length) lines.push('本輪沒有基因變化');
+                    if (!lines.length) lines.push('本回合沒有基因變化');
                     break;
                 }
                 case 'skills': {
                     for (const e of c.effects || []) lines.push(e.text);
-                    if (!lines.length) lines.push('本輪沒有人使用技能');
+                    if (!lines.length) lines.push('本回合沒有人使用技能');
                     break;
                 }
                 case 'biochem': {
                     for (const [pid, v] of Object.entries(c.damaged || {})) if (v > 0) lines.push(`${name(pid)} 生化攻擊受傷 −${v}`);
                     for (const pb of c.paybacks || []) lines.push(`${name(pb.warlock)} 加倍奉還 +${pb.amount}`);
-                    if (!lines.length) lines.push('本輪沒有生化攻擊');
+                    if (!lines.length) lines.push('本回合沒有生化攻擊');
                     break;
                 }
                 case 'encounter': {
@@ -519,7 +519,7 @@
                 case 'supplies': {
                     if (c.skipped) { lines.push('第一回合免上繳'); break; }
                     for (const [pid, v] of Object.entries(c.perPlayer || {})) {
-                        if (v.exempt) lines.push(`${name(pid)} 本輪免繳水糧`);
+                        if (v.exempt) lines.push(`${name(pid)} 本回合免繳水糧`);
                         else if (v.damage) lines.push(`${name(pid)} 缺${!v.water ? '水' : ''}${!v.food ? '糧' : ''}，受傷 −${v.damage}`);
                         else if (v.kit) lines.push(`${name(pid)} 用生存補給上繳`);
                         else lines.push(`${name(pid)} 水糧上繳完成`);
@@ -557,10 +557,10 @@
         return blocks;
     }
 
-    /* 判定宣讀（範本四層）：第一層 貨車衝撞／激光機關／手術／催眠治療 →
+    /* 判定宣讀（範本四層）：第一層 貨車衝撞／雷射機關／手術／催眠治療 →
        第二層 戰鬥／亂鬥／暗影・偽影／吸血鬼／毒氣 → 第三層 病毒交叉感染／
        毒師遺毒殘響 → 飢渴 →（道具階段後）第四層轟炸／生化另行宣讀。 */
-    function describeVerdict(state, steps) {
+    function describeVerdict(state, steps, hpBefore) {
         const name = (id) => nameOf(state, id);
         const room = (id) => E.roomLabel(id);
         const by = {};
@@ -574,7 +574,7 @@
         items.push('貨車衝撞 ' + (truckHit.length ? truckHit.join('、') : '沒有人被衝撞'));
         const laser = by.laser || {};
         const laserHit = dmgLines(laser.damaged);
-        items.push('激光機關 ' + (laserHit.length ? laserHit.join('、') : '沒有人觸發激光'));
+        items.push('雷射機關 ' + (laserHit.length ? laserHit.join('、') : '沒有人觸發雷射'));
         const op = by.operating_room || {};
         if ((op.heals || []).length) items.push('手術 ' + op.heals.map((h) => `${name(h.target)} 手術 +${h.amount}`).join('；'));
         else if (op.count >= 3) items.push('手術 B202 有 3 人以上，不手術、直接亂鬥');
@@ -611,9 +611,23 @@
         items.push('飢渴 ' + (supHit.length ? supHit.join('、') : '全員水糧充足'));
         /* 生死 */
         const newShadows = state.players.filter((p) => p.isShadow && p.deathRound === R).map((p) => p.name);
-        items.push('本輪成為暗影 ' + (newShadows.length ? newShadows.join('、') : '沒有'));
+        items.push('本回合成為暗影 ' + (newShadows.length ? newShadows.join('、') : '沒有'));
         const rev = ((by.revival || {}).revived || []).map(name);
-        items.push('本輪復活 ' + (rev.length ? rev.join('、') : '沒有'));
+        items.push('本回合復活 ' + (rev.length ? rev.join('、') : '沒有'));
+        /* 淨變化（口徑統一）：上面各行是各來源的毛傷害／毛治療，生命實際
+           變化是淨值——同回合有手術／催眠／吸血等治療時，傷害合計會大於
+           實際下降。這一行直接給判定前 → 判定後（道具階段前）的淨變化，
+           讓宣讀與生命值公告對得起來。 */
+        if (hpBefore) {
+            const nets = [];
+            for (const p of state.players) {
+                const b = hpBefore[p.id];
+                if (b == null) continue;
+                const nowTxt = p.isShadow ? '暗影' : String(p.hp);
+                if (p.isShadow || p.hp !== b) nets.push(`${p.name} ${b} → ${nowTxt}`);
+            }
+            items.push('本回合淨變化 ' + (nets.length ? nets.join('、') : '全員生命無變化'));
+        }
         return {
             round: R, title: '判定', verdict: true, hotLines: [8, 9],
             lines: items.map((t, i) => `${i + 1} ${t}`),
@@ -629,10 +643,10 @@
         const rk = by.rocket || {};
         const bombHit = Object.entries(rk.damaged || {}).filter(([, v]) => v > 0).map(([pid, v]) => `${name(pid)} −${v}`);
         const lines = [];
-        lines.push('轟炸 ' + ((rk.bombedRooms || []).length ? (rk.bombedRooms || []).map(room).join('、') + (bombHit.length ? '；' + bombHit.join('、') : '') : '本輪沒有轟炸'));
+        lines.push('轟炸 ' + ((rk.bombedRooms || []).length ? (rk.bombedRooms || []).map(room).join('、') + (bombHit.length ? '；' + bombHit.join('、') : '') : '本回合沒有轟炸'));
         const bc = by.biochem || {};
         const bcHit = Object.entries(bc.damaged || {}).filter(([, v]) => v > 0).map(([pid, v]) => `${name(pid)} −${v}`);
-        lines.push('生化攻擊 ' + (bcHit.length ? bcHit.join('、') : '本輪沒有生化攻擊'));
+        lines.push('生化攻擊 ' + (bcHit.length ? bcHit.join('、') : '本回合沒有生化攻擊'));
         return { round: state.round, title: '轟炸／生化', lines };
     }
 
@@ -692,7 +706,7 @@
             } else if (s.step === 'truck') {
                 for (const [pid, v] of Object.entries(c.damaged || {})) if (v > 0) push(pid, `貨車衝撞 −${v}`);
             } else if (s.step === 'laser') {
-                for (const [pid, v] of Object.entries(c.damaged || {})) if (v > 0) push(pid, `激光 −${v}`);
+                for (const [pid, v] of Object.entries(c.damaged || {})) if (v > 0) push(pid, `雷射 −${v}`);
             } else if (s.step === 'infection') {
                 for (const [pid, v] of Object.entries(c.virusDamaged || {})) if (v > 0) push(pid, `病毒感染 −${v}`);
                 for (const [pid, v] of Object.entries(c.poisonDamaged || {})) if (v > 0) push(pid, `遺毒殘響 −${v}`);
@@ -923,8 +937,11 @@
         tab: 'action',          /* 第三段：右欄分頁 action/skill/players/bag/help */
         helpTab: 'items',       /* 解說子頁 items/careers/rooms/order */
         rtView: 'hp',           /* 戰況表檢視 hp/items */
-        overlayKey: '',         /* 結算遮罩已播到哪一輪 */
+        overlayKey: '',         /* 結算遮罩已播到哪一回合 */
         overlayStep: -1,        /* -1 關閉；0 判定 1 道具階段 2 生命公布 */
+        cine: null,             /* 判定全屏演出（F-04）：{ key, total, hot, shown, done, timer } */
+        lastRooms: null,        /* 上一幀各玩家所在房間（結算移動動畫比對用） */
+        dotOverrideRoom: null,  /* 移動預覽播放前，強制把自己的棋子畫在這個房間 */
         onSubmit: null,         /* (phase, payload) => void */
         onInstant: null,        /* (payload) => void */
         onAnswerTrade: null,    /* (index, accept) => void */
@@ -1006,7 +1023,7 @@
         if (!snap || !View.priv) return;
         const key = snap.round + ':' + snap.phase;
         if (View.draftKey === key && View.draft) return;
-        /* 同一輪換階段時，移動步驟投的毒票帶進新草稿（顯示與預設沿用） */
+        /* 同一回合換階段時，移動步驟投的毒票帶進新草稿（顯示與預設沿用） */
         const carryGas = View.draft && View.draftRound === snap.round ? View.draft.gasVote : null;
         View.draftKey = key;
         View.draftRound = snap.round;
@@ -1026,9 +1043,279 @@
         };
     }
 
+    /* ═══════════════════════════════════════════════════════════
+     *  移動預覽動畫（點擊先預覽）
+     *  ─ 點可達房間：棋子從本回合起點沿 BFS 路徑跑過去（每格
+     *    0.25 秒、朝向翻面、輕微彈跳），停在目標格；只是視覺，
+     *    草稿路徑在動畫播完才寫入，按「確定位置」才真正送出。
+     *  ─ 鄰房按鈕／方向鍵：逐步走，一步一段動畫，播完才接上草稿。
+     *  ─ 播放中鎖住其他操作（送出／投毒／道具…）；點地圖別格 =
+     *    取消重算、「退一步／重新規劃」= 取消預覽。
+     *  ─ 結算時別人的移動（含託管）若遮罩沒開，也用同一套動畫
+     *    加速播（每格 0.09 秒）。
+     * ═══════════════════════════════════════════════════════════ */
+    const MoveAnim = {
+        busy: false, gen: 0, raf: 0, pendingRender: false, onCancel: null,
+        cancel() {
+            this.gen++;
+            if (this.raf) cancelAnimationFrame(this.raf);
+            this.raf = 0;
+            const wasBusy = this.busy;
+            this.busy = false;
+            const cb = this.onCancel; this.onCancel = null;
+            if (wasBusy && cb) cb();
+            flushPendingRender();
+        },
+    };
+    function flushPendingRender() {
+        if (MoveAnim.pendingRender && !MoveAnim.busy) {
+            MoveAnim.pendingRender = false;
+            renderAll();
+        }
+    }
+    /* 棋子在某房間的錨點（與 renderMap 的棋子定位一致：房間底部中央） */
+    function soloAnchor(roomId) {
+        const box = D.MAP_BOXES[roomId];
+        if (!box) return { x: 0, y: 0 };
+        return { x: box.x + box.w / 2, y: box.y + box.h - 5 };
+    }
+    function dotElOf(playerId) {
+        const svg = $('online-map');
+        return svg ? svg.querySelector(`g.p-dot[data-player="${playerId}"]`) : null;
+    }
+    /* 棋子圖形的錨點＝影子橢圓的中心（renderMap 第一個 rect：cx-8, base-3, 16×3） */
+    function dotBaseOf(dot) {
+        const r = dot.querySelector('rect');
+        if (!r) return { x: 0, y: 0 };
+        return { x: (Number(r.getAttribute('x')) || 0) + 8, y: (Number(r.getAttribute('y')) || 0) + 1.5 };
+    }
+    /* 沿 anchors（絕對座標陣列）移動一個棋子元素；每段 perStep 毫秒，
+       帶朝向翻面與彈跳弧線。完成呼叫 onDone（取消則不呼叫）。 */
+    function runDotAnim(dot, anchors, perStep, onDone) {
+        if (!dot || !anchors || anchors.length < 2) { if (onDone) onDone(); return; }
+        const gen = MoveAnim.gen; /* 取消＝epoch+1，本動畫即失效；多隻棋子可同 epoch 並行 */
+        const base = dotBaseOf(dot);
+        let seg = 0;
+        let segStart = performance.now();
+        let from = anchors[0];
+        let flip = 1;
+        const frame = (now) => {
+            if (gen !== MoveAnim.gen) return; /* 已取消 */
+            let t = (now - segStart) / perStep;
+            if (t >= 1) {
+                seg++;
+                if (seg > anchors.length - 1) {
+                    dot.removeAttribute('transform');
+                    MoveAnim.raf = 0;
+                    if (onDone) onDone();
+                    return;
+                }
+                from = anchors[seg];
+                segStart = now;
+                t = 0;
+            }
+            const to = anchors[Math.min(seg + 1, anchors.length - 1)];
+            const dx = to.x - from.x;
+            if (dx < -2) flip = -1; else if (dx > 2) flip = 1;
+            const x = from.x + (to.x - from.x) * t;
+            const y = from.y + (to.y - from.y) * t - Math.sin(Math.PI * Math.min(1, t)) * 4.5;
+            dot.setAttribute('transform',
+                `translate(${x} ${y}) scale(${flip} 1) translate(${-base.x} ${-base.y})`);
+            MoveAnim.raf = requestAnimationFrame(frame);
+        };
+        MoveAnim.raf = requestAnimationFrame(frame);
+    }
+    /* 自己的棋子目前應該畫在哪個房間（移動階段＝草稿路徑末端） */
+    function myDisplayRoom() {
+        const me = myPub();
+        if (!me) return null;
+        if (View.dotOverrideRoom) return View.dotOverrideRoom;
+        const snap = View.snapshot;
+        if (snap && snap.phase === 'move' && View.draft && View.draft.path && View.draft.path.length > 1) {
+            return View.draft.path[View.draft.path.length - 1];
+        }
+        return me.roomId;
+    }
+    /* 點地圖預覽：從起點沿 path 跑一遍，播完才寫入草稿 */
+    function startPreview(path) {
+        const me = myPub();
+        if (!me || !path || path.length < 2 || !View.draft) return;
+        if (MoveAnim.busy) MoveAnim.cancel();
+        if ((View.draft.path || []).join() === path.join()) return;
+        View.dotOverrideRoom = me.roomId;
+        renderMap();
+        const dot = dotElOf(View.priv.you);
+        if (!dot || prefersReducedMotion()) {
+            View.dotOverrideRoom = null;
+            View.draft.path = path.slice();
+            renderMap(); renderAction();
+            return;
+        }
+        MoveAnim.busy = true;
+        MoveAnim.onCancel = () => {
+            View.dotOverrideRoom = null;
+            renderMap(); renderAction();
+        };
+        renderAction(); /* 播放中先把操作鈕鎖上 */
+        runDotAnim(dot, path.map(soloAnchor), 250, () => {
+            MoveAnim.busy = false;
+            MoveAnim.onCancel = null;
+            View.dotOverrideRoom = null;
+            View.draft.path = path.slice();
+            renderMap(); renderAction();
+            flushPendingRender();
+        });
+    }
+    /* 逐步移動一段（鄰房按鈕／方向鍵／退一步共用）：
+       先播 from→to，播完才執行 commit（改草稿＋重繪） */
+    function animateStep(fromRoom, toRoom, perStep, commit) {
+        const dot = View.priv ? dotElOf(View.priv.you) : null;
+        if (!dot || prefersReducedMotion()) { commit(); return; }
+        MoveAnim.busy = true;
+        MoveAnim.onCancel = () => { renderMap(); renderAction(); };
+        renderAction(); /* 播放中先把操作鈕鎖上 */
+        runDotAnim(dot, [soloAnchor(fromRoom), soloAnchor(toRoom)], perStep, () => {
+            MoveAnim.busy = false;
+            MoveAnim.onCancel = null;
+            commit();
+            flushPendingRender();
+        });
+    }
+    function appendStep(nb) {
+        const d = View.draft, me = myPub();
+        if (!d || !me || MoveAnim.busy) return;
+        if (d.path.includes(nb)) return;
+        const speed = View.priv.speedNow != null ? View.priv.speedNow : View.priv.genes.speed;
+        if (d.path.length - 1 >= speed) return;
+        const from = d.path[d.path.length - 1] || me.roomId;
+        animateStep(from, nb, 250, () => {
+            d.path.push(nb);
+            renderMap(); renderAction();
+        });
+    }
+    function stepBackPreview() {
+        const d = View.draft;
+        if (!d) return;
+        if (MoveAnim.busy) { MoveAnim.cancel(); return; }
+        if (d.path.length <= 1) return;
+        const from = d.path[d.path.length - 1];
+        const to = d.path[d.path.length - 2];
+        animateStep(from, to, 150, () => {
+            d.path.pop();
+            renderMap(); renderAction();
+        });
+    }
+    function resetPreview() {
+        const d = View.draft, me = myPub();
+        if (!d || !me) return;
+        if (MoveAnim.busy) {
+            MoveAnim.cancel();
+            d.path = [me.roomId];
+            renderMap(); renderAction();
+            return;
+        }
+        if (d.path.length <= 1) return;
+        const back = d.path.slice().reverse();
+        const dot = dotElOf(View.priv.you);
+        if (!dot || prefersReducedMotion()) {
+            d.path = [me.roomId];
+            renderMap(); renderAction();
+            return;
+        }
+        MoveAnim.busy = true;
+        MoveAnim.onCancel = () => { renderMap(); renderAction(); };
+        runDotAnim(dot, back.map(soloAnchor), 90, () => {
+            MoveAnim.busy = false;
+            MoveAnim.onCancel = null;
+            d.path = [me.roomId];
+            renderMap(); renderAction();
+            flushPendingRender();
+        });
+    }
+    /* 方向鍵逐步移動：從草稿末端往該方向最對齊的鄰房走一步 */
+    function stepByDirection(dir) {
+        const d = View.draft, me = myPub(), stub = myStub();
+        if (!d || !me || !stub || MoveAnim.busy) return false;
+        const head = d.path[d.path.length - 1] || me.roomId;
+        const hc = (() => { const b = D.MAP_BOXES[head]; return b ? { x: b.x + b.w / 2, y: b.y + b.h / 2 } : null; })();
+        if (!hc) return false;
+        const opts = { helipad: d.path.length === 1 && stub.helicopter && !stub.isShadow };
+        const nbs = E.neighbors(null, stub, head, opts).filter((r) => !d.path.includes(r));
+        let best = null, bestScore = 0.5;
+        for (const nb of nbs) {
+            const b = D.MAP_BOXES[nb];
+            if (!b) continue;
+            const vx = (b.x + b.w / 2) - hc.x, vy = (b.y + b.h / 2) - hc.y;
+            const len = Math.hypot(vx, vy) || 1;
+            const score = (vx * dir.x + vy * dir.y) / len;
+            if (score > bestScore) { bestScore = score; best = nb; }
+        }
+        if (!best) return false;
+        appendStep(best);
+        return true;
+    }
+    /* 結算移動動畫：快照裡位置變了的玩家（含託管／機器人），
+       遮罩沒開時沿其路徑加速跑到新房間；遮罩開著就直接跳過。 */
+    function playSnapshotMoves() {
+        const snap = View.snapshot;
+        if (!snap) return;
+        const cur = new Map();
+        for (const p of snap.players) if (p.roomId) cur.set(p.id, p.roomId);
+        const prev = View.lastRooms;
+        View.lastRooms = cur;
+        if (!prev || View.overlayStep !== -1 || MoveAnim.busy) return;
+        if (prefersReducedMotion()) return;
+        const movers = [];
+        for (const p of snap.players) {
+            const from = prev.get(p.id);
+            if (!from || from === p.roomId || !p.roomId) continue;
+            const path = (p.path && p.path.length > 1 && p.path[0] === from && p.path[p.path.length - 1] === p.roomId)
+                ? p.path : [from, p.roomId];
+            movers.push({ id: p.id, from, path });
+        }
+        if (!movers.length) return;
+        if (!View.dotOverrideRooms) View.dotOverrideRooms = new Map();
+        for (const m of movers) View.dotOverrideRooms.set(m.id, m.from);
+        renderMap(); /* 先把移動者畫回舊房間，再沿路徑跑到新房間 */
+        MoveAnim.busy = true;
+        let remain = movers.length;
+        const finish = () => {
+            for (const m of movers) View.dotOverrideRooms.delete(m.id);
+            MoveAnim.busy = false;
+            MoveAnim.onCancel = null;
+            renderMap();
+            flushPendingRender();
+        };
+        MoveAnim.onCancel = finish;
+        for (const m of movers) {
+            const dot = dotElOf(m.id);
+            if (!dot) { if (--remain === 0) finish(); continue; }
+            runDotAnim(dot, m.path.map(soloAnchor), 90, () => { if (--remain === 0) finish(); });
+        }
+    }
+    /* 道具階段自動略過：輪到我且身上沒有可用道具時，自動送出空清單，
+       不讓玩家卡在沒東西可用的道具視窗（結局遮罩同樣受惠） */
+    function usableItemCount() {
+        const priv = View.priv;
+        if (!priv) return 0;
+        return priv.items.filter((it) => D.ITEMS[it.itemId] && D.ITEMS[it.itemId].usableInResolution).length;
+    }
+    function maybeAutoSkipItems() {
+        const snap = View.snapshot;
+        if (!snap || snap.phase !== 'itemphase' || !View.priv || !View.draft) return;
+        if (View.priv.itemBan) return; /* 有禁令要讓玩家看原因，不自動跳 */
+        if (View.localSubmittedKey === View.draftKey) return;
+        const turn = snap.itemsTurn;
+        if (turn && turn.mode === 'sequential' && turn.current !== View.priv.you) return;
+        if (usableItemCount() > 0) return;
+        submitItems();
+        if (View.overlayStep === 1) { View.overlayStep = 2; renderOverlay(); }
+    }
+
     /* ── 渲染 ──────────────────────────────────────────────────── */
     function renderAll() {
         if (!View.snapshot || !View.priv) return;
+        if (MoveAnim.busy) { MoveAnim.pendingRender = true; return; }
         resetDraftIfNeeded();
         renderTop();
         renderMap();
@@ -1040,6 +1327,8 @@
         renderAnnounce();
         renderRoundTable();
         renderWar();
+        playSnapshotMoves();
+        maybeAutoSkipItems();
         maybeOverlay();
         tickTimer();
         applyTabs();
@@ -1051,13 +1340,23 @@
     function renderTop() {
         const snap = View.snapshot;
         const me = myPub();
-        const code = View.session && View.session.code ? View.session.code : '----';
+        const spectating = !!(View.priv && View.priv.spectating);
+        const code = (View.session && View.session.code) || View.spectateCode || '----';
         const rb = $('online-room-badge');
-        if (rb) rb.textContent = `房號 ${code}・第 ${snap.phase === 'landing' ? 1 : snap.round} 輪`;
+        if (rb) rb.textContent = `房號 ${code}・第 ${snap.phase === 'landing' ? 1 : snap.round} 回合`;
         const nm = $('online-status-name');
-        if (nm && me) {
-            const seat = snap.players.indexOf(me) + 1;
-            nm.textContent = `${me.name}（${seat} 號）`;
+        if (nm) {
+            if (spectating) nm.textContent = '觀戰中';
+            else if (me) {
+                const seat = snap.players.indexOf(me) + 1;
+                nm.textContent = `${me.name}（${seat} 號）`;
+            }
+        }
+        /* 觀戰者沒有個人數值：生命／武力／速度／負重四格直接隱藏，
+           不要停在 HTML 預設值（生命 10 等）誤導 */
+        for (const id of ['online-hp-num', 'online-status-might', 'online-status-speed', 'online-status-weight']) {
+            const n = $(id);
+            if (n && n.closest('.lbr-stat')) n.closest('.lbr-stat').style.display = spectating ? 'none' : '';
         }
         const ph = $('online-status-phase');
         if (ph) ph.textContent = PHASE_NAMES[snap.phase] || snap.phase;
@@ -1105,17 +1404,96 @@
         const svg = $('online-map');
         if (!svg) return;
         const parts = [];
-        /* 插畫風天空（夕陽漸層＋太陽＋雲）— 自製 SVG 装飾 */
-        parts.push('<defs><linearGradient id="lbr-sky" x1="0" y1="0" x2="0" y2="1">'
-            + '<stop offset="0%" stop-color="#2b1b4a"/><stop offset="55%" stop-color="#7c2d52"/><stop offset="100%" stop-color="#e2703a"/>'
-            + '</linearGradient></defs>');
-        parts.push('<rect x="0" y="0" width="1568" height="118" fill="url(#lbr-sky)" rx="8"/>');
-        parts.push('<circle cx="1420" cy="52" r="26" fill="#ffd97a" opacity="0.9"/>');
-        parts.push('<g fill="#ffffff" opacity="0.55"><ellipse cx="240" cy="42" rx="52" ry="13"/><ellipse cx="282" cy="34" rx="36" ry="11"/><ellipse cx="1050" cy="30" rx="44" ry="11"/><ellipse cx="1086" cy="24" rx="28" ry="9"/></g>');
-        for (const b of D.FLOOR_BANDS) {
-            parts.push(`<rect x="0" y="${b.y - 6}" width="1568" height="${b.h + 6}" fill="rgba(255,255,255,.015)" rx="6"/>`);
-            parts.push(`<text x="14" y="${b.y + b.h / 2 + 5}" fill="#6b7a8c" font-size="15" font-weight="700">${esc(b.label)}</text>`);
+        /* ── 像素插畫風剖面場景（F-02）：全部自製 SVG 程式繪製，未用範本圖檔。
+         * 夕陽天空＋像素太陽／方塊雲／直升機、建築剖面背板＋中央電梯豎井、
+         * 特殊房像素小圖示、房號房名白粗字、爬梯 glyph、玩家小像素人形。
+         * 座標沿用 D.MAP_BOXES（viewBox 1245×712）。 */
+        const R = (x, y, w, h, fill, extra) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"${extra ? ' ' + extra : ''}/>`;
+        parts.push('<defs>'
+            + '<linearGradient id="lbr-sky" x1="0" y1="0" x2="0" y2="1">'
+            + '<stop offset="0%" stop-color="#241743"/><stop offset="20%" stop-color="#6d2a50"/>'
+            + '<stop offset="34%" stop-color="#e2703a"/><stop offset="48%" stop-color="#8a4433"/>'
+            + '<stop offset="66%" stop-color="#2a161c"/><stop offset="100%" stop-color="#0b0709"/>'
+            + '</linearGradient>'
+            + '<linearGradient id="lbr-room" x1="0" y1="0" x2="0" y2="1">'
+            + '<stop offset="0%" stop-color="#263449"/><stop offset="100%" stop-color="#131c2a"/>'
+            + '</linearGradient>'
+            + '<linearGradient id="lbr-room-sp" x1="0" y1="0" x2="0" y2="1">'
+            + '<stop offset="0%" stop-color="#37301c"/><stop offset="100%" stop-color="#1b1710"/>'
+            + '</linearGradient>'
+            + '<radialGradient id="lbr-spot" cx="50%" cy="50%" r="50%">'
+            + '<stop offset="0%" stop-color="#ffffff" stop-opacity=".13"/><stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>'
+            + '</radialGradient>'
+            + '<pattern id="lbr-dither" width="4" height="4" patternUnits="userSpaceOnUse">'
+            + '<rect x="0" y="0" width="1" height="1" fill="#ffffff" opacity=".05"/><rect x="2" y="2" width="1" height="1" fill="#ffffff" opacity=".05"/>'
+            + '</pattern>'
+            + '<pattern id="lbr-gasdots" width="9" height="9" patternUnits="userSpaceOnUse">'
+            + '<rect width="9" height="9" fill="rgba(110,255,110,.06)"/><rect x="1" y="1" width="2" height="2" fill="#7cff7a" opacity=".28"/><rect x="5" y="5" width="2" height="2" fill="#7cff7a" opacity=".2"/>'
+            + '</pattern>'
+            + '</defs>');
+        /* 天空底 + 星點 */
+        parts.push(R(0, 0, 1245, 712, 'url(#lbr-sky)'));
+        parts.push('<g fill="#ffffff" opacity=".65">'
+            + [[30, 18], [210, 10], [420, 22], [640, 12], [905, 20], [1180, 14], [520, 34], [760, 30], [90, 44], [330, 40]]
+                .map(([sx, sy]) => R(sx, sy, 2, 2, '#ffffff')).join('') + '</g>');
+        /* 像素太陽（左上） */
+        {
+            const sunRows = [[84, 20, '#ffd97a'], [90, 28, '#ffd97a'], [96, 32, '#ffcf6e'], [102, 34, '#ffb347'], [108, 36, '#f79c4e'], [114, 36, '#f2703a'], [120, 34, '#e85d3d'], [126, 32, '#e85d3d'], [132, 28, '#d94f35'], [138, 20, '#d94f35']];
+            parts.push('<g>' + sunRows.map(([sy, hw, col]) => R(150 - hw, sy, hw * 2, 5, col)).join('') + '</g>');
         }
+        /* 方塊雲 */
+        {
+            const cloud = (x, y, col) => `<g fill="${col}" opacity=".85">${R(x, y + 5, 44, 7, col)}${R(x + 7, y, 20, 5, col)}${R(x + 26, y + 2, 16, 4, col)}</g>`;
+            parts.push(cloud(56, 24, '#f7a072') + cloud(430, 10, '#e88a68') + cloud(690, 14, '#f7a072'));
+        }
+        /* 像素直升機（202 停機坪上方） */
+        parts.push('<g>'
+            + R(1002, 10, 190, 3, '#2b2b33') + R(1090, 13, 4, 6, '#2b2b33')
+            + R(1058, 19, 62, 20, '#f5c518') + R(1064, 23, 20, 9, '#12303f') + R(1088, 23, 10, 9, '#1d4e5f')
+            + R(1006, 26, 52, 6, '#d9a521') + R(998, 18, 8, 16, '#d9a521') + R(996, 16, 3, 20, '#2b2b33')
+            + R(1102, 30, 14, 5, '#b98a1e')
+            + R(1066, 39, 3, 4, '#8a6b1c') + R(1110, 39, 3, 4, '#8a6b1c') + R(1054, 43, 70, 3, '#8a6b1c')
+            + '</g>');
+        /* 地面土壤帶 + 斑點 */
+        parts.push(R(0, 703, 1245, 9, '#17100b'));
+        parts.push('<g>' + [[40, 706], [180, 708], [300, 705], [520, 707], [700, 708], [900, 706], [1050, 705], [1150, 708]]
+            .map(([sx, sy]) => R(sx, sy, 2, 2, '#2e2118')).join('') + '</g>');
+        /* 左側瞭望塔剪影 + 圍籬 */
+        parts.push('<g fill="#1d1622">'
+            + R(264, 512, 60, 7, '#1d1622') + R(272, 519, 44, 30, '#1d1622')
+            + R(278, 549, 5, 154, '#1d1622') + R(305, 549, 5, 154, '#1d1622')
+            + R(276, 586, 36, 4, '#1d1622') + R(276, 640, 36, 4, '#1d1622')
+            + '</g>' + R(284, 526, 12, 10, '#ffd97a', 'opacity=".9"'));
+        {
+            let fence = '';
+            for (let fx = 16; fx <= 232; fx += 24) fence += R(fx, 678, 4, 25, '#241a20');
+            fence += R(12, 684, 226, 3, '#241a20') + R(12, 694, 226, 3, '#241a20');
+            parts.push('<g>' + fence + '</g>');
+        }
+        /* 建築背板 + 屋頂線 + 側牆 + 樓層隔板線 */
+        parts.push(R(344, 40, 888, 670, '#0d1320', 'stroke="#2b3f58" stroke-width="2"'));
+        parts.push(R(344, 40, 888, 7, '#3d5a80'));
+        parts.push(R(344, 47, 4, 663, '#223650') + R(1228, 47, 4, 663, '#223650'));
+        for (const ly of [129, 199, 271, 343, 417, 489, 560, 632]) parts.push(R(348, ly, 880, 2, '#ffffff', 'opacity=".05"'));
+        /* 中央電梯豎井（x 876..940：2F–B5 連續段 + B7 段）+ 電梯廂 */
+        {
+            const shaft = (y0, y1) => R(876, y0, 64, y1 - y0, '#0a0e16', 'stroke="#26334a" stroke-width="1.5"')
+                + R(882, y0, 3, y1 - y0, '#3d5a80') + R(930, y0, 3, y1 - y0, '#3d5a80');
+            parts.push(shaft(59, 560) + shaft(633, 703));
+            let rungs = '';
+            for (let ry = 84; ry < 556; ry += 26) rungs += R(885, ry, 45, 2, '#22314a');
+            parts.push('<g>' + rungs + '</g>');
+            parts.push(R(907, 59, 2, 241, '#3d5a80')
+                + R(888, 300, 40, 46, '#1c2a3f', 'stroke="#c9a227" stroke-width="1.5"')
+                + R(907, 300, 2, 46, '#c9a227') + R(904, 306, 8, 3, '#ffd94d'));
+        }
+        /* 樓層標籤 */
+        for (const b of D.FLOOR_BANDS) {
+            parts.push(`<text class="lbr-floor-label" x="14" y="${b.y + b.h / 2 + 5}">${esc(b.label)}</text>`);
+        }
+        /* 連接線；climb 邊另收集梯子位置（去重後畫在房間之上） */
+        const ladders = [];
+        const climbSeen = new Set();
         for (const e of D.EDGES) {
             const a = D.MAP_BOXES[e.from], b = D.MAP_BOXES[e.to];
             if (!a || !b) continue;
@@ -1123,14 +1501,73 @@
             const pa = rectBorder(a, cb.x, cb.y), pb = rectBorder(b, ca.x, ca.y);
             const cls = e.type === 'climb' ? 'climb' : e.type === 'link' ? 'link' : '';
             parts.push(`<line class="rm-edge ${cls}" x1="${pa.x}" y1="${pa.y}" x2="${pb.x}" y2="${pb.y}"/>`);
+            if (e.type === 'climb') {
+                const k = e.from < e.to ? e.from + '>' + e.to : e.to + '>' + e.from;
+                if (!climbSeen.has(k)) { climbSeen.add(k); ladders.push([(pa.x + pb.x) / 2, (pa.y + pb.y) / 2]); }
+            }
         }
+        /* 特殊房像素小圖示（24×24 像素格、左上為原點；全自製） */
+        const ICONS = {
+            '201': (x, y) => R(x + 1, y + 19, 22, 3, '#5b6b82')
+                + [3, 10, 17].map((o, i) => R(x + o, y + 4, 4, 15, '#9fb0c3') + R(x + o + 1, y + 9, 2, 9, ['#57e6c9', '#f472b6', '#ffd94d'][i]) + R(x + o, y + 2, 4, 2, '#dfe7f2')).join(''),
+            '101': (x, y) => R(x + 4, y + 3, 16, 14, '#3f6d8e') + R(x + 8, y + 1, 8, 2, '#5b87a8')
+                + R(x + 11, y + 7, 2, 2, '#bfe6ff') + R(x + 10, y + 9, 4, 4, '#bfe6ff') + R(x + 11, y + 13, 2, 1, '#bfe6ff')
+                + R(x + 5, y + 17, 3, 5, '#2c4a61') + R(x + 16, y + 17, 3, 5, '#2c4a61'),
+            B101: (x, y) => R(x + 2, y + 3, 15, 11, '#0e2a38') + R(x + 4, y + 5, 11, 7, '#39d0d8')
+                + R(x + 8, y + 14, 3, 3, '#5b6b82') + R(x + 5, y + 17, 9, 2, '#5b6b82')
+                + R(x + 18, y + 6, 5, 8, '#12303f') + R(x + 19, y + 8, 3, 4, '#2b8a76') + R(x + 20, y + 16, 2, 2, '#ffd94d'),
+            B105: (x, y) => R(x + 9, y + 2, 6, 8, '#5b6b82') + R(x + 6, y + 10, 12, 3, '#7fd4a8')
+                + R(x + 8, y + 13, 8, 3, '#7fd4a8') + R(x + 10, y + 16, 4, 4, '#7fd4a8') + R(x + 5, y + 20, 14, 3, '#39465c'),
+            B107: (x, y) => R(x + 2, y + 3, 2, 18, '#5b6b82') + R(x + 20, y + 3, 2, 18, '#5b6b82') + R(x + 2, y + 12, 20, 2, '#5b6b82')
+                + [6, 13].map((o) => R(x + o, y + 3, 2, 2, '#8fa3c8') + R(x + o, y + 5, 2, 9, '#c8d4e4') + R(x + o + 2, y + 11, 3, 2, '#c8d4e4')).join(''),
+            B202: (x, y) => R(x + 11, y + 1, 3, 9, '#ff5a6e') + R(x + 8, y + 4, 9, 3, '#ff5a6e')
+                + R(x + 2, y + 12, 5, 2, '#dfe7f2') + R(x + 1, y + 14, 22, 3, '#8fa3c8')
+                + R(x + 3, y + 17, 2, 4, '#5b6b82') + R(x + 19, y + 17, 2, 4, '#5b6b82'),
+            B204: (x, y) => R(x + 11, y + 3, 2, 2, '#ffd94d') + R(x + 9, y + 5, 6, 2, '#c8d4e4') + R(x + 7, y + 7, 10, 3, '#c8d4e4')
+                + R(x + 3, y + 10, 18, 2, '#d9b380') + R(x + 11, y + 12, 2, 7, '#8a6b42'),
+            B206: (x, y) => R(x + 8, y + 5, 8, 4, '#ffd94d') + R(x + 3, y + 10, 8, 4, '#f5c518') + R(x + 13, y + 10, 8, 4, '#f5c518')
+                + R(x + 3, y + 15, 8, 4, '#eab308') + R(x + 13, y + 15, 8, 4, '#eab308') + R(x + 20, y + 2, 2, 2, '#fff3b0'),
+            B301: (x, y) => R(x + 4, y + 5, 3, 3, '#dfe7f2') + R(x + 3, y + 8, 5, 12, '#7fd4a8')
+                + R(x + 11, y + 3, 3, 3, '#dfe7f2') + R(x + 10, y + 6, 5, 14, '#f2f5fa')
+                + R(x + 12, y + 10, 2, 6, '#ff5a6e') + R(x + 11, y + 12, 4, 2, '#ff5a6e')
+                + R(x + 18, y + 6, 3, 3, '#dfe7f2') + R(x + 17, y + 9, 5, 11, '#57b6e6'),
+            B304: (x, y) => [0, 1, 2, 3, 4].map((i) => {
+                    const ly = y + 3 + i * 4, lx = x + (i % 2 ? 11 : 6), rx = x + (i % 2 ? 13 : 18);
+                    return R(lx, ly, 3, 3, '#57e6c9') + R(rx, ly, 3, 3, '#f472b6') + R(Math.min(lx, rx) + 3, ly + 1, Math.abs(rx - lx) - 3, 1, '#5b6b82');
+                }).join(''),
+            B403: (x, y) => `<rect x="${x + 3}" y="${y + 2}" width="18" height="19" fill="none" stroke="#b07cff" stroke-width="2"/>`
+                + `<rect x="${x + 7}" y="${y + 6}" width="10" height="11" fill="none" stroke="#57e6c9" stroke-width="2"/>`
+                + R(x + 11, y + 10, 2, 4, '#e9d5ff') + R(x + 1, y + 21, 22, 2, '#39465c'),
+            B503: (x, y) => R(x + 2, y + 18, 20, 4, '#5b6b82') + R(x + 5, y + 14, 14, 4, '#6b7a8c') + R(x + 8, y + 10, 8, 4, '#7c8ea6')
+                + R(x + 11, y + 5, 3, 5, '#9fb0c3') + R(x + 4, y + 15, 2, 2, '#ffd94d') + R(x + 17, y + 15, 6, 6, '#22262e') + R(x + 19, y + 17, 2, 2, '#0d1117'),
+            B505: (x, y) => R(x + 5, y + 7, 3, 3, '#a8894f') + R(x + 2, y + 10, 9, 11, '#c9a86a')
+                + R(x + 15, y + 7, 3, 3, '#a8894f') + R(x + 12, y + 10, 9, 11, '#bfa05e')
+                + R(x + 10, y + 11, 3, 3, '#a8894f') + R(x + 7, y + 14, 9, 8, '#d3b578'),
+            B601: (x, y) => [2, 13].map((o) => R(x + o + 1, y + 4, 7, 2, '#96603a') + R(x + o, y + 6, 9, 15, '#7a4a2b')
+                + R(x + o, y + 10, 9, 2, '#3d2c1c') + R(x + o, y + 16, 9, 2, '#3d2c1c')).join(''),
+            B701: (x, y) => R(x + 4, y + 8, 4, 2, '#dfe7f2') + R(x + 4, y + 10, 10, 3, '#dfe7f2')
+                + R(x + 1, y + 13, 22, 3, '#8fa3c8') + R(x + 16, y + 11, 3, 2, '#ffd94d')
+                + R(x + 3, y + 16, 2, 5, '#5b6b82') + R(x + 19, y + 16, 2, 5, '#5b6b82'),
+        };
+        /* 大倉庫貨架（34×34 版） */
+        const WAREHOUSE = (x, y) => R(x, y + 2, 2, 30, '#5b4632') + R(x + 32, y + 2, 2, 30, '#5b4632')
+            + R(x, y + 14, 34, 2, '#8a6b42') + R(x, y + 27, 34, 2, '#8a6b42')
+            + R(x + 2, y + 7, 7, 7, '#b08954') + R(x + 11, y + 8, 6, 6, '#96754a') + R(x + 20, y + 6, 8, 8, '#b08954') + R(x + 29, y + 8, 5, 6, '#7a5f3a')
+            + R(x + 3, y + 20, 8, 7, '#96754a') + R(x + 14, y + 21, 7, 6, '#b08954') + R(x + 24, y + 20, 7, 7, '#7a5f3a');
+        /* 空房小裝飾（窗／通風口／管線，依房號雜湊三選一） */
+        const emptyDecor = (r, x, y) => {
+            const v = (r.id.charCodeAt(0) + r.id.charCodeAt(r.id.length - 1)) % 3;
+            if (v === 0) return `<rect x="${x}" y="${y}" width="11" height="11" fill="#101c2c" stroke="#3d5a80" stroke-width="1.5"/>`
+                + R(x + 5, y, 1, 11, '#3d5a80') + R(x, y + 5, 11, 1, '#3d5a80');
+            if (v === 1) return R(x, y + 1, 12, 2, '#2c3a4f') + R(x, y + 5, 12, 2, '#2c3a4f') + R(x, y + 9, 12, 2, '#2c3a4f');
+            return R(x + 1, y, 3, 13, '#33455e') + R(x, y + 5, 5, 3, '#46586e') + R(x + 4, y + 6, 9, 2, '#33455e');
+        };
         const me = myPub();
         const reach = snap.phase === 'move' ? reachableSet() : new Map();
         const pathSet = new Set(View.draft ? View.draft.path : []);
         for (const r of D.ROOMS) {
             const box = D.MAP_BOXES[r.id];
             if (!box) continue;
-            const c = rectCenter(box);
             const cls = [
                 'rm-box',
                 r.special ? 'special' : '',
@@ -1140,20 +1577,46 @@
                 me && r.id === me.roomId ? 'here' : '',
             ].join(' ');
             parts.push(`<g data-room="${r.id}">`);
-            parts.push(`<rect class="${cls}" x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" rx="7"/>`);
-            const label = r.name === '(空房)' ? r.id : `${r.id} ${r.name}`;
-            const fs = label.length > 7 ? 12 : 14;
-            parts.push(`<text class="rm-label" x="${c.x}" y="${c.y - 2}" style="font-size:${fs}px">${esc(label)}</text>`);
-            if (D.ROOM_TAGS[r.id]) parts.push(`<text class="rm-tag" x="${c.x}" y="${c.y + 16}">${esc(D.ROOM_TAGS[r.id])}</text>`);
-            if (r.helipad) parts.push(`<text class="rm-helipad" x="${box.x + box.w - 12}" y="${box.y + 14}">H</text>`);
-            if (r.id === '202') parts.push(`<text class="rm-heli" x="${box.x + 16}" y="${box.y + 18}">🚁</text>`);
+            parts.push(`<rect class="${cls}" x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" rx="4"/>`);
+            parts.push('<g class="rm-decor">');
+            parts.push(`<ellipse cx="${box.x + box.w / 2}" cy="${box.y + 13}" rx="${Math.round(box.w * 0.44)}" ry="13" fill="url(#lbr-spot)"/>`);
+            parts.push(R(box.x + 1, box.y + box.h - 6, box.w - 2, 5, '#000000', 'opacity=".32"'));
+            if (r.laser) {
+                for (const ly of [30, 39, 48]) {
+                    parts.push(`<line x1="${box.x + 5}" y1="${box.y + ly}" x2="${box.x + box.w - 5}" y2="${box.y + ly}" stroke="#ff4757" stroke-width="3" opacity=".28"/>`);
+                    parts.push(`<line x1="${box.x + 5}" y1="${box.y + ly}" x2="${box.x + box.w - 5}" y2="${box.y + ly}" stroke="#ff8fa3" stroke-width="1.2"/>`);
+                }
+                parts.push(R(box.x + 1, box.y + 26, 4, 26, '#39465c') + R(box.x + box.w - 5, box.y + 26, 4, 26, '#39465c'));
+            } else if (r.id === '202') {
+                parts.push(`<circle cx="${box.x + box.w / 2}" cy="${box.y + 32}" r="17" fill="none" stroke="#ffd94d" stroke-width="2" stroke-dasharray="4 3" opacity=".85"/>`);
+                parts.push(`<text class="rm-helipad" x="${box.x + box.w / 2}" y="${box.y + 38}" style="font-size:16px">H</text>`);
+            } else if (r.id === 'B501') {
+                parts.push(WAREHOUSE(box.x + box.w - 42, box.y + box.h - 42));
+            } else if (ICONS[r.id]) {
+                parts.push(ICONS[r.id](box.x + box.w - 29, box.y + box.h - 31));
+            } else if (!r.spawn && !r.helipad) {
+                parts.push(emptyDecor(r, box.x + box.w - 17, box.y + 6));
+            }
+            if (isGassedRoom(r.id)) parts.push(`<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" fill="url(#lbr-gasdots)"/>`);
+            parts.push(`<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" fill="url(#lbr-dither)"/>`);
+            parts.push('</g>');
+            /* 房號＋房名（左上白粗字、深色描邊）＋功能標籤（寬房才放） */
+            parts.push(`<text class="rm-pid" x="${box.x + 7}" y="${box.y + 17}">${esc(r.id)}</text>`);
+            if (r.name !== '(空房)') parts.push(`<text class="rm-pname${r.special ? ' sp' : ''}" x="${box.x + 7}" y="${box.y + 32}">${esc(r.name)}</text>`);
+            if (D.ROOM_TAGS[r.id] && box.w >= 100) parts.push(`<text class="rm-ptag" x="${box.x + 7}" y="${box.y + 47}">${esc(D.ROOM_TAGS[r.id])}</text>`);
+            if (r.spawn) parts.push(`<g class="rm-decor">${R(box.x + box.w - 13, box.y + 5, 2, 12, '#c9a227')}<path d="M ${box.x + box.w - 11} ${box.y + 5} L ${box.x + box.w - 3} ${box.y + 8.5} L ${box.x + box.w - 11} ${box.y + 12} Z" fill="#ffd94d"/></g>`);
+            if (r.helipad && r.id !== '202') parts.push(`<text class="rm-helipad" x="${box.x + box.w - 11}" y="${box.y + 15}">H</text>`);
             parts.push(`</g>`);
         }
         const byRoom = new Map();
         for (const p of snap.players) {
             if (!p.roomId) continue;
-            if (!byRoom.has(p.roomId)) byRoom.set(p.roomId, []);
-            byRoom.get(p.roomId).push(p);
+            /* 自己的棋子跟草稿／預覽走；結算移動動畫中的玩家先停在舊房間 */
+            let roomFor = p.roomId;
+            if (View.priv && p.id === View.priv.you) roomFor = myDisplayRoom() || p.roomId;
+            else if (View.dotOverrideRooms && View.dotOverrideRooms.has(p.id)) roomFor = View.dotOverrideRooms.get(p.id);
+            if (!byRoom.has(roomFor)) byRoom.set(roomFor, []);
+            byRoom.get(roomFor).push(p);
         }
         const colors = ['#9dff8a', '#60a5fa', '#f2b544', '#f472b6', '#b07cff', '#f87171', '#2dd4bf', '#fbbf24'];
         let ci = 0;
@@ -1164,13 +1627,24 @@
                 const mine = View.priv && p.id === View.priv.you;
                 const col = mine ? '#9dff8a' : colors[ci++ % colors.length];
                 const cx = box.x + box.w / 2 + (i - (group.length - 1) / 2) * 17;
-                const cy = box.y + box.h - 13;
+                const base = box.y + box.h - 5;
                 const dim = p.isShadow ? 0.45 : 1;
-                parts.push(`<g class="p-dot" data-player="${p.id}">`);
-                parts.push(`<circle cx="${cx}" cy="${cy}" r="7" fill="${p.isShadow ? '#05080b' : col}" stroke="${col}" stroke-width="2" opacity="${dim}"/>`);
-                parts.push(`<text class="p-label ${p.isShadow ? 'out' : ''}" x="${cx}" y="${cy + 4}" opacity="${dim}">${esc(p.name.slice(0, 1))}</text>`);
+                /* 小像素人形：影子橢圓＋腿＋身體（玩家色）＋頭＋名字首字 */
+                parts.push(`<g class="p-dot" data-player="${p.id}" opacity="${dim}">`);
+                parts.push(R(cx - 8, base - 3, 16, 3, '#000000', 'opacity=".3"'));
+                parts.push(R(cx - 5, base - 9, 4, 6, p.isShadow ? '#05080b' : '#0d1420') + R(cx + 1, base - 9, 4, 6, p.isShadow ? '#05080b' : '#0d1420'));
+                parts.push(`<rect x="${cx - 6}" y="${base - 19}" width="12" height="11" fill="${p.isShadow ? '#05080b' : col}"${p.isShadow ? ` stroke="${col}" stroke-width="1.5"` : ''}/>`);
+                parts.push(`<rect x="${cx - 4}" y="${base - 27}" width="8" height="8" fill="${p.isShadow ? '#05080b' : '#f0c08a'}"${p.isShadow ? ` stroke="${col}" stroke-width="1"` : ''}/>`);
+                parts.push(`<text class="p-label ${p.isShadow ? 'out' : ''}" x="${cx}" y="${base - 11}">${esc(p.name.slice(0, 1))}</text>`);
                 parts.push(`</g>`);
             });
+        }
+        /* 爬梯 glyph（畫在房間與人物之上才看得見） */
+        for (const [lx, ly] of ladders) {
+            parts.push(`<g class="rm-ladder" transform="translate(${lx} ${ly})">`
+                + R(-6, -10, 3, 20, '#d9a521') + R(3, -10, 3, 20, '#d9a521')
+                + R(-6, -6, 12, 2, '#d9a521') + R(-6, -1, 12, 2, '#d9a521') + R(-6, 4, 12, 2, '#d9a521')
+                + '</g>');
         }
         svg.innerHTML = parts.join('');
 
@@ -1207,7 +1681,7 @@
         if (View.hostUi && View.hostUi.setItemsMode) {
             const bar = el('div', 'ls-box');
             const mode = Host.itemsMode;
-            bar.innerHTML = `<p>房主設定：道具階段模式（下一輪道具階段生效）</p>
+            bar.innerHTML = `<p>房主設定：道具階段模式（下一回合道具階段生效）</p>
                 <div class="ls-row" style="margin-top:6px">
                   <button class="ls-opt ${mode === 'sequential' ? 'on' : ''}" data-imode="sequential">依順位輪流</button>
                   <button class="ls-opt ${mode === 'simultaneous' ? 'on' : ''}" data-imode="simultaneous">全員同時</button>
@@ -1244,7 +1718,7 @@
             const html = [];
             for (let i = blocks.length - 1; i >= 0; i--) {
                 const b = blocks[i];
-                html.push(`<span class="line head">${b.round ? `— 第 ${b.round} 輪 —` : '— 落地戰 —'}${b.title === '判定' || b.title === '落地戰' ? '' : '・' + esc(b.title)}</span>`);
+                html.push(`<span class="line head">${b.round ? `— 第 ${b.round} 回合 —` : '— 落地戰 —'}${b.title === '判定' || b.title === '落地戰' ? '' : '・' + esc(b.title)}</span>`);
                 (b.lines || []).forEach((ln, li) => {
                     const hot = b.verdict && (b.hotLines || []).includes(li);
                     html.push(`<span class="line${hot ? ' hot' : ''}">${esc(ln)}</span>`);
@@ -1258,14 +1732,14 @@
         }
     }
 
-    /* 生命與事件列表（照範本）：列＝落地戰＋逐輪，欄＝各玩家生命＋六類事件 */
+    /* 生命與事件列表（照範本）：列＝落地戰＋逐回合，欄＝各玩家生命＋六類事件 */
     function renderRoundTable() {
         const note = $('online-round-note');
         const scroll = $('online-round-scroll');
         if (!View.snapshot) return;
         const snap = View.snapshot;
         const hist = snap.history || [];
-        if (note) note.textContent = hist.length > 1 ? `已結算 ${hist.length - 1} 輪` : '落地戰後開始累積';
+        if (note) note.textContent = hist.length > 1 ? `已結算 ${hist.length - 1} 回合` : '落地戰後開始累積';
         const cats = [['surgery', '手術'], ['fight', '戰鬥'], ['brawl', '亂鬥'], ['shadow', '暗影'], ['gas', '毒氣'], ['bomb', '轟炸']];
         let html = `<div class="ls-row" style="margin-bottom:6px">
             <button class="ls-opt ${View.rtView === 'hp' ? 'on' : ''}" data-rtview="hp">❤️ 生命</button>
@@ -1275,7 +1749,7 @@
         for (const [, label] of cats) html += `<th>${label}</th>`;
         html += '</tr></thead><tbody>';
         const labels = ['落地戰'];
-        for (let r = 1; r <= D.TOTAL_ROUNDS; r++) labels.push(`第 ${r} 輪`);
+        for (let r = 1; r <= D.TOTAL_ROUNDS; r++) labels.push(`第 ${r} 回合`);
         labels.forEach((label, li) => {
             const row = hist[li];
             html += `<tr><td class="c-ev">${label}</td>`;
@@ -1330,11 +1804,11 @@
         const canAct = snap && (snap.phase === 'move' || snap.phase === 'decide') && !priv.isShadow;
         let html = `<p class="ls-step-title">🎭 我的技能</p><div class="ls-box">
             <p>🎭 職業：<b style="color:${c.color}">${c.icon} ${esc(c.name)}</b></p>`;
-        if (priv.phantom) html += '<p class="ls-cost" style="margin-top:6px">🌑 本輪已化為偽影。</p>';
+        if (priv.phantom) html += '<p class="ls-cost" style="margin-top:6px">🌑 本回合已化為偽影。</p>';
         if (d && d.skillUse) {
             const su = d.skillUse;
             const tgt = su.targetId ? snap.players.find((p) => p.id === su.targetId) : null;
-            html += `<p class="ls-cost" style="margin-top:6px">✔ 本輪技能：<b>${esc(su.skill)}</b>${tgt ? ` → ${esc(tgt.name)}` : ''}${su.roomId ? ` @ ${esc(su.roomId)}` : ''}
+            html += `<p class="ls-cost" style="margin-top:6px">✔ 本回合技能：<b>${esc(su.skill)}</b>${tgt ? ` → ${esc(tgt.name)}` : ''}${su.roomId ? ` @ ${esc(su.roomId)}` : ''}
                 <button class="ls-btn sm ghost" data-skill-clear="1">取消</button></p>`;
         }
         for (const s of c.skills || []) {
@@ -1345,9 +1819,9 @@
             if (!canAct || s.kind === 'passive' || (left != null && left <= 0) || priv.skillUsedThisRound) continue;
             if (d && d.skillUse) continue;
             if (s.kind === 'phantom') {
-                html += `<button class="ls-btn sm ghost" data-skill-phantom="${esc(s.name)}">本輪使用（移動時生效）</button>`;
+                html += `<button class="ls-btn sm ghost" data-skill-phantom="${esc(s.name)}">本回合使用（移動時生效）</button>`;
             } else if (s.kind === 'monitor') {
-                html += `<button class="ls-btn sm ghost" data-skill-phantom="${esc(s.name)}">本輪使用（監視起始房間）</button>`;
+                html += `<button class="ls-btn sm ghost" data-skill-phantom="${esc(s.name)}">本回合使用（監視起始房間）</button>`;
             } else if (s.kind === 'blockRoom') {
                 html += `<div class="ls-row"><select class="ls-select" data-skill-room="${esc(s.name)}" style="flex:1;padding:7px;border-radius:8px;background:#0d1218;border:1px solid #23303f;color:#e8edf3">
                     <option value="">（選要封鎖的房間）</option>${D.BLOCKABLE_ROOMS.map((rid) => { const r = D.ROOM_MAP.get(rid); return `<option value="${rid}">${esc(rid)} ${esc(r ? r.name : '')}</option>`; }).join('')}</select></div>
@@ -1357,7 +1831,7 @@
                 const modes = [['gene', '遠程・基因庫'], ['control', '遠程・控制室'], ['genes', '遠程・操作室']];
                 html += '<div class="ls-row">' + modes.map(([m, label]) =>
                     `<button class="ls-opt" data-skill-remote="${esc(s.name)}:${m}" ${snap.round < 2 || ru[m] ? 'disabled' : ''}>${label}${ru[m] ? '（已用）' : ''}</button>`).join('') + '</div>'
-                    + (snap.round < 2 ? '<p class="ls-cost">第二輪起才能使用遠程控制。</p>' : '');
+                    + (snap.round < 2 ? '<p class="ls-cost">第二回合起才能使用遠程控制。</p>' : '');
             } else if (s.kind === 'dog' || s.kind === 'hypnotize') {
                 html += `<div class="ls-row"><select class="ls-select" data-skill-room="${esc(s.name)}" style="flex:1;padding:7px;border-radius:8px;background:#0d1218;border:1px solid #23303f;color:#e8edf3">
                     <option value="">（選房間）</option>${D.ROOMS.map((r) => `<option value="${r.id}">${esc(r.id)} ${esc(r.name)}</option>`).join('')}</select></div>`;
@@ -1381,7 +1855,7 @@
             }
         }
         html += `<button class="ls-btn primary grow" data-oa="goto-action" style="margin-top:10px">回到行動分頁</button>
-            <p class="ls-hint" style="margin-top:8px">💡 技能在每輪結算判定時生效（偽影要在移動前選好）；每輪至多使用 1 個技能。</p></div>`;
+            <p class="ls-hint" style="margin-top:8px">💡 技能在每回合結算判定時生效（偽影要在移動前選好）；每回合至多使用 1 個技能。</p></div>`;
         box.innerHTML = html;
     }
 
@@ -1436,52 +1910,165 @@
             html += '</div>';
         } else {
             html += `<div class="ls-box"><h4>📋 結算順序</h4>
-                <p style="margin-top:6px">第一層 判定：貨車衝撞／激光機關／B202 手術（恰 2 人各 +4）／催眠治療</p>
-                <p style="margin-top:6px">第二層：戰鬥（2 人）・亂鬥（3 人以上）／暗影・偽影吸取／吸血鬼吸血／毒氣（投票決定新毒層、同票小號優先、傷害第 1 輪 1 點、第 2 輪起 2 點）</p>
+                <p style="margin-top:6px">第一層 判定：貨車衝撞／雷射機關／B202 手術（恰 2 人各 +4）／催眠治療</p>
+                <p style="margin-top:6px">第二層：戰鬥（2 人）・亂鬥（3 人以上）／暗影・偽影吸取／吸血鬼吸血／毒氣（投票決定新毒層、同票小號優先、傷害第 1 回合 1 點、第 2 回合起 2 點）</p>
                 <p style="margin-top:6px">第三層：病毒交叉感染／毒師遺毒殘響</p>
-                <p style="margin-top:6px">飢渴（不算層）：缺水或缺糧各 −1（餐廳 B204 免繳、生存補給可抵銷）</p>
+                <p style="margin-top:6px">飢渴（不算層）：第 ${D.RULES.SUPPLY_FROM_ROUND} 回合起每回合上繳 1 份水＋1 份糧，缺水或缺糧各 −1（第 ${D.RULES.SUPPLY_FROM_ROUND - 1} 回合免繳；餐廳 B204 免繳、生存補給可抵銷）</p>
                 <p style="margin-top:6px">道具階段：判定後依順位輪流使用道具（藥片、酒、金條換道具……）</p>
                 <p style="margin-top:6px">第四層：火箭筒轟炸（4 點）／毒師生化攻擊</p>
+                <p style="margin-top:6px">名次：${esc(D.RULES.RANK_RULE_TEXT)}</p>
                 <p class="ls-hint" style="margin-top:8px">💡 提示：腎上腺素與循環回收裝置在行動階段使用；其餘道具在判定宣讀後的道具階段使用。</p></div>`;
         }
         box.innerHTML = html;
     }
 
     /* ── 結算遮罩（判定 → 道具階段 → 生命值公布，照範本節奏） ── */
+    /* 已看過的判定遮罩（同房同回合）記在 sessionStorage：重新整理／重連
+       回來不要重彈。值帶房號，重整後比對得上才略過。 */
+    function seenOverlayTag(key) {
+        const code = View.session ? View.session.code : '';
+        return code + ':' + key;
+    }
+    function loadSeenOverlay() {
+        try { return sessionStorage.getItem('ls-seen-overlay') || ''; } catch { return ''; }
+    }
+    function saveSeenOverlay(key) {
+        if (!key) return;
+        try { sessionStorage.setItem('ls-seen-overlay', seenOverlayTag(key)); } catch {}
+    }
+
     function maybeOverlay() {
         const snap = View.snapshot;
         if (!snap) return;
-        if (snap.phase !== 'itemphase' && snap.phase !== 'resolution' && snap.phase !== 'ended') {
+        /* 終局：直接收尾——關掉所有前一階段視窗、切到結算分頁看最終排名，
+           不再疊判定／道具／生命公告（P0 定版）。 */
+        if (snap.phase === 'ended') {
+            if (View.overlayStep !== -1) {
+                View.overlayStep = -1;
+                saveSeenOverlay(View.overlayKey);
+                renderOverlay();
+                switchTab('action');
+            }
+            return;
+        }
+        if (snap.phase !== 'itemphase' && snap.phase !== 'resolution') {
             if (View.overlayStep !== -1) { View.overlayStep = -1; renderOverlay(); }
             return;
         }
-        /* 以輪為鍵：itemphase → resolution 不重播遮罩 */
-        const key = snap.round + ':' + (snap.phase === 'ended' ? 'ended' : 'res');
+        /* 以回合為鍵：itemphase → resolution 不重播遮罩 */
+        const key = snap.round + ':res';
         if (View.overlayKey !== key) {
             View.overlayKey = key;
-            View.overlayStep = 0;
+            View.overlayStep = loadSeenOverlay() === seenOverlayTag(key) ? -1 : 0;
         }
         renderOverlay();
     }
+    /* ── 判定全屏演出（F-04）：黑底金字、說書人逐步揭示 ──────────
+     * 節奏：標題與開場白先行 → 呼吸圓點 → 判定行逐行浮現（一般行
+     * 約 0.62 秒一行、毒氣等 hot 行前停頓較久）。點任意處可跳過；
+     * prefers-reduced-motion 直接全顯示。所有行都留在 DOM（只是
+     * 未揭示的行先透明），揭示進度存 View.cine，輪詢重繪不重播。 */
+    function prefersReducedMotion() {
+        try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+        catch (_) { return false; }
+    }
+    function cineStop() {
+        if (View.cine && View.cine.timer) { clearTimeout(View.cine.timer); View.cine.timer = null; }
+    }
+    function cineFinish() {
+        const c = View.cine;
+        if (!c || c.done) return;
+        cineStop();
+        c.shown = c.total;
+        c.done = true;
+        const body = $('online-overlay-body');
+        if (body) {
+            body.classList.add('lbr-cine-done');
+            body.querySelectorAll('.lbr-vline.wait').forEach((n) => { n.classList.remove('wait'); n.classList.add('in'); });
+            body.dataset.cineSig = c.key + ':' + c.shown + ':1';
+        }
+    }
+    function cineSchedule() {
+        const c = View.cine;
+        if (!c || c.done || c.timer) return;
+        const hotNext = (c.hot || []).includes(c.shown);
+        const delay = c.shown === 0 ? 900 : (hotNext ? 1050 : 620);
+        c.timer = setTimeout(() => {
+            c.timer = null;
+            if (!View.cine || View.cine !== c || View.overlayStep !== 0) return;
+            c.shown += 1;
+            const body = $('online-overlay-body');
+            if (body) {
+                const node = body.querySelector(`.lbr-vline[data-li="${c.shown - 1}"]`);
+                if (node) { node.classList.remove('wait'); node.classList.add('in'); }
+            }
+            if (c.shown >= c.total) {
+                c.done = true;
+                if (body) {
+                    body.classList.add('lbr-cine-done');
+                    body.dataset.cineSig = c.key + ':' + c.shown + ':1';
+                }
+                return;
+            }
+            cineSchedule();
+        }, delay);
+    }
+    function cineCleanup(ov, body) {
+        cineStop();
+        if (ov) ov.classList.remove('lbr-cinema');
+        if (body) { body.classList.remove('lbr-cine-done'); delete body.dataset.cineSig; }
+    }
+
     function renderOverlay() {
         const ov = $('online-overlay');
         const body = $('online-overlay-body');
         if (!ov || !body) return;
         const snap = View.snapshot;
-        if (View.overlayStep < 0 || !snap) { ov.classList.add('hidden'); return; }
+        if (View.overlayStep < 0 || !snap) { ov.classList.add('hidden'); cineCleanup(ov, body); return; }
         const blocks = snap.announce || [];
         const verdict = [...blocks].reverse().find((b) => b.verdict && b.round === snap.round);
         const hpBlock = [...blocks].reverse().find((b) => b.title === '生命值公告' && b.round === snap.round);
+        /* 終局：不要再停在「道具階段」殘留視窗，直接跳到生命公布／最終結果 */
+        if (View.overlayStep === 1 && snap.phase === 'ended') View.overlayStep = 2;
         ov.classList.remove('hidden');
         if (View.overlayStep === 0) {
-            body.innerHTML = `<h3>📣 第 ${snap.round} 輪・判定</h3><p class="lbr-narrate">夜幕低垂，監獄的燈一盞一盞熄滅。說書人翻開命運之頁，緩緩宣讀這一輪的審判……</p><div class="lbr-dots"><span></span><span></span><span></span></div>`
-                + (verdict ? verdict.lines.map((ln, li) => `<p class="lbr-vline${(verdict.hotLines || []).includes(li) ? ' hot' : ''}">${esc(ln)}</p>`).join('') : '<p>（無判定資料）</p>')
-                + '<button class="ls-btn primary grow" data-ov="next">下一步 →</button>';
+            ov.classList.add('lbr-cinema');
+            const lines = verdict ? (verdict.lines || []) : [];
+            const hot = verdict ? (verdict.hotLines || []) : [];
+            const key = View.overlayKey + ':v';
+            if (!View.cine || View.cine.key !== key) {
+                cineStop();
+                const rm = prefersReducedMotion();
+                View.cine = {
+                    key, total: lines.length, hot,
+                    shown: (rm || !lines.length) ? lines.length : 0,
+                    done: rm || !lines.length, timer: null,
+                };
+            }
+            const c = View.cine;
+            body.classList.toggle('lbr-cine-done', c.done);
+            const sig = key + ':' + c.shown + ':' + (c.done ? 1 : 0);
+            if (body.dataset.cineSig !== sig) {
+                body.dataset.cineSig = sig;
+                body.innerHTML = '<div class="lbr-cine-kicker">— 說書人宣讀 —</div>'
+                    + `<h3 class="lbr-cine-title">第 ${snap.round} 回合・判定</h3>`
+                    + '<p class="lbr-narrate">夜幕低垂，監獄的燈一盞一盞熄滅。說書人翻開命運之頁，緩緩宣讀這一回合的審判……</p>'
+                    + '<div class="lbr-dots"><span></span><span></span><span></span></div>'
+                    + '<div class="lbr-cine-lines">'
+                    + (lines.length
+                        ? lines.map((ln, li) => `<p class="lbr-vline${hot.includes(li) ? ' hot' : ''} ${li < c.shown ? 'in' : 'wait'}" data-li="${li}">${esc(ln)}</p>`).join('')
+                        : '<p class="lbr-vline in">（無判定資料）</p>')
+                    + '</div>'
+                    + '<p class="lbr-cine-skip">說書人宣讀中……點任意處可跳過</p>'
+                    + '<button class="ls-btn primary grow lbr-cine-next" data-ov="next">下一步 →</button>';
+            }
+            if (!c.done) cineSchedule();
         } else if (View.overlayStep === 1) {
+            cineCleanup(ov, body);
             if (snap.phase === 'itemphase') {
                 /* 判定後道具階段：遮罩內直接操作（與行動分頁同一份草稿） */
                 body.innerHTML = '<h3>💊 道具階段</h3>'
-                    + '<p class="ls-hint">水糧已在結算時使用。藥片每片 +2 生命（最多 10）；腎上腺素下一輪速度 10、每層生命最低保留 1；酒一瓶一瓶喝，擲骰決定效果。</p>'
+                    + '<p class="ls-hint">水糧已在結算時使用。藥片每片 +2 生命（最多 10）；腎上腺素下一回合速度 10、每層生命最低保留 1；酒一瓶一瓶喝，擲骰決定效果。</p>'
                     + itemUseControlsHtml()
                     + '<button class="ls-btn primary grow" data-ov="submit-items">送出道具使用</button>';
             } else {
@@ -1490,12 +2077,13 @@
                 const evs = myRow ? (myRow.events || []) : [];
                 body.innerHTML = '<h3>💊 道具階段</h3>'
                     + (evs.length
-                        ? '<p>本輪你的結算紀錄：</p>' + evs.map((e) => `<p class="lbr-vline">${esc(e)}</p>`).join('')
+                        ? '<p>本回合你的結算紀錄：</p>' + evs.map((e) => `<p class="lbr-vline">${esc(e)}</p>`).join('')
                         : '<p>你沒有可以在這個階段使用的道具。</p>')
                     + '<button class="ls-btn primary grow" data-ov="next">完成</button>';
             }
         } else {
-            body.innerHTML = `<h3>📢 第 ${snap.round} 輪・生命值公布</h3><p class="ls-hint">本輪結束。公布全員目前的生命值……</p>`
+            cineCleanup(ov, body);
+            body.innerHTML = `<h3>📢 第 ${snap.round} 回合・生命值公布</h3><p class="ls-hint">本回合結束。公布全員目前的生命值……</p>`
                 + (hpBlock ? hpBlock.lines.map((ln) => `<p class="lbr-vline">${esc(ln)}</p>`).join('') : '')
                 + `<button class="ls-btn primary grow" data-ov="close">${snap.phase === 'ended' ? '查看最終結果' : '關閉'}</button>`;
         }
@@ -1550,10 +2138,10 @@
             const land = (snap.announce || []).find((b) => b.title === '落地戰');
             let html = '<h4>— 落地戰 —</h4>';
             for (const ln of (land ? land.lines : [])) html += `<p>${esc(ln)}</p>`;
-            html += '<p class="ls-hint">落地戰結束後進入第 1 輪自由階段。</p>';
+            html += '<p class="ls-hint">落地戰結束後進入第 1 回合自由階段。</p>';
             box.innerHTML = html;
             if (View.hostUi && View.hostUi.begin) {
-                const b = el('button', 'ls-btn primary grow', '開始第 1 輪 →');
+                const b = el('button', 'ls-btn primary grow', '開始第 1 回合 →');
                 b.onclick = () => View.hostUi.begin();
                 box.appendChild(b);
             }
@@ -1608,7 +2196,7 @@
         const head = d.path[d.path.length - 1] || me.roomId;
         const box = el('div');
         let html = `<p class="ls-step-title">🗺️ 我的行動</p>
-            <p class="ls-hint">本輪起點 ${esc(me.roomId)}・速度 ${speed}</p>
+            <p class="ls-hint">本回合起點 ${esc(me.roomId)}・速度 ${speed}</p>
             <button class="ls-btn grow lbr-skill-btn" data-oa="goto-skill">🎭 使用技能 ▶</button>
             <div class="ls-box"><p><b>${esc(head)}</b>（${moved ? `已走 ${used} 步` : '還沒移動，至少要走 1 步'}，剩 ${left} 步）</p>`;
         if (moved) {
@@ -1620,14 +2208,14 @@
             html += '<p class="ls-cost" style="margin-top:6px">可前往的房間：</p><div class="ls-floor-pick lbr-nb">';
             for (const r of nbs) {
                 const rm = D.ROOM_MAP.get(r);
-                html += `<button data-nb="${r}">${esc(r)}${rm && rm.name !== '(空房)' ? ' ' + esc(rm.name) : ''}</button>`;
+                html += `<button data-nb="${r}" ${MoveAnim.busy ? 'disabled' : ''}>${esc(r)}${rm && rm.name !== '(空房)' ? ' ' + esc(rm.name) : ''}</button>`;
             }
             if (!nbs.length) html += '<span class="ls-cost">沒有可前往的房間</span>';
             html += '</div>';
         }
         html += `<div class="ls-row" style="margin-top:8px">
-              <button class="ls-btn ghost sm" data-oa="step-back" ${moved ? '' : 'disabled'}>↶ 退一步</button>
-              <button class="ls-btn ghost sm" data-oa="reset-path" ${moved ? '' : 'disabled'}>⟲ 重新規劃</button>
+              <button class="ls-btn ghost sm" data-oa="step-back" ${(!moved && !MoveAnim.busy) ? 'disabled' : ''}>${MoveAnim.busy ? '✕ 取消預覽' : '↶ 退一步'}</button>
+              <button class="ls-btn ghost sm" data-oa="reset-path" ${(!moved && !MoveAnim.busy) ? 'disabled' : ''}>⟲ 重新規劃</button>
             </div></div>`;
 
         /* 投毒樓層（照範本同面板；已中毒樓層不可再投；鈕序照範本 1、2、B1–B7） */
@@ -1643,8 +2231,10 @@
         html += '</div>';
 
         html += `<div class="ls-actions">
-              <button class="ls-btn primary grow" data-oa="submit-move">${submittedNow() ? '更新路徑' : '確定位置'}</button>
+              <button class="ls-btn primary grow" data-oa="submit-move" ${(!moved || MoveAnim.busy) ? 'disabled' : ''}>${submittedNow() ? '更新路徑' : '確定位置'}</button>
             </div>`;
+        if (!moved) html += '<p class="ls-cost" style="margin-top:6px">至少要走 1 步才能確定位置：點地圖上可達的房間（會先播放移動預覽）、按上方房間鈕，或用方向鍵走一步。</p>';
+        html += '<p class="ls-cost" style="margin-top:6px">按鍵：方向鍵／WASD 逐步移動・Backspace 退一步・Enter 確定位置。</p>';
         if (submittedNow()) html += '<p class="ls-cost" style="margin-top:6px">已提交，等全員完成移動後繼續（仍可改路徑再送一次）。</p>';
         if (snap.waitingFor && snap.waitingFor.length) {
             const names = snap.waitingFor.map((id) => { const p = snap.players.find((x) => x.id === id); return p ? p.name : id; });
@@ -1674,7 +2264,7 @@
         /* 控制室（B101）：毒氣票 1 票算 10 票／為一間房永久解毒 */
         if (me.roomId === 'B101') {
             const cc = d.controlChoice;
-            html += `<div class="ls-box"><h4>🖥️ 控制室：選擇本輪操作</h4><div class="ls-row">
+            html += `<div class="ls-box"><h4>🖥️ 控制室：選擇本回合操作</h4><div class="ls-row">
                 <button class="ls-opt ${cc && cc.mode === 'gas10' ? 'on' : ''}" data-oa="ctrl-gas10">毒氣票 ×10</button>
                 <button class="ls-opt ${cc && cc.mode === 'detox' ? 'on' : ''}" data-oa="ctrl-detox">為一間房解毒</button>
               </div>`;
@@ -1705,7 +2295,7 @@
             html += '<div class="ls-box"><h4>⚡ 行動階段道具</h4><div class="ls-row">';
             if (has('adrenaline')) html += `<button class="ls-opt ${d.adrenaline ? 'on' : ''}" data-oa="use-adrenaline">💉 腎上腺素${d.adrenaline ? '（已排）' : ''}</button>`;
             if (has('recycler')) html += `<button class="ls-opt ${d.useRecycler ? 'on' : ''}" data-oa="use-recycler">♻️ 循環回收裝置${d.useRecycler ? '（已排）' : ''}</button>`;
-            html += '</div><p class="ls-cost" style="margin-top:6px">腎上腺素：本輪速度 10、生命最低保留 1。回收裝置：從棄牌堆隨機抽 1 張（棄牌堆現有 ${priv.discardCount || 0} 張）。</p></div>';
+            html += '</div><p class="ls-cost" style="margin-top:6px">腎上腺素：本回合速度 10、生命最低保留 1。回收裝置：從棄牌堆隨機抽 1 張（棄牌堆現有 ${priv.discardCount || 0} 張）。</p></div>';
         }
 
         /* 火箭筒 */
@@ -1726,7 +2316,7 @@
         html += '</div>';
 
         /* 技能摘要 */
-        html += '<div class="ls-box"><h4>🎭 本輪技能</h4>';
+        html += '<div class="ls-box"><h4>🎭 本回合技能</h4>';
         if (d.skillUse) {
             const tgt = d.skillUse.targetId ? snap.players.find((p) => p.id === d.skillUse.targetId) : null;
             html += `<p>✔ 已選：<b>${esc(d.skillUse.skill)}</b>${tgt ? ` → ${esc(tgt.name)}` : ''}${d.skillUse.roomId ? ` @ ${esc(d.skillUse.roomId)}` : ''}</p>`;
@@ -1737,7 +2327,7 @@
 
         /* 投毒票已在移動步驟設定，這裡只顯示 */
         html += `<div class="ls-box"><h4>☣️ 投毒樓層</h4>
-            <p>${d.gasVote ? `✔ 設定已送出・投毒 ${esc(floorLabel(d.gasVote))}` : '本輪沒有投毒（移動步驟未選）'}</p></div>`;
+            <p>${d.gasVote ? `✔ 設定已送出・投毒 ${esc(floorLabel(d.gasVote))}` : '本回合沒有投毒（移動步驟未選）'}</p></div>`;
 
         /* 交易 */
         html += '<div class="ls-box"><h4>交易（可略過）</h4>';
@@ -1858,9 +2448,14 @@
             return a ? a.name : id;
         };
         let html = `<div class="ls-box"><h4>${esc(res.reasonText || '本局結束')}</h4>`;
+        html += `<p class="ls-cost">${esc(D.RULES.RANK_RULE_TEXT)}。</p>`;
         for (const r of res.ranking) {
             const mine = View.priv && r.id === View.priv.you;
-            html += `<p>${r.rank}. <b>${esc(r.name)}</b>${r.isBot ? ' <span class="tag">BOT</span>' : ''}${mine ? ' <span class="tag">你</span>' : ''}｜${r.isShadow ? '暗影' : 'HP ' + r.hp}｜分數 ${r.score}${r.achievements && r.achievements.length ? `<br><span class="ls-cost">成就：${esc(r.achievements.map(achName).join('、'))}</span>` : ''}</p>`;
+            const hpText = r.isShadow ? '暗影'
+                : (r.goldBars > 0 && r.effHp != null
+                    ? `HP ${r.hp}＋金條 ${r.goldBars} 根＝有效生命 ${r.effHp}`
+                    : 'HP ' + r.hp);
+            html += `<p>${r.rank}. <b>${esc(r.name)}</b>${r.isBot ? ' <span class="tag">BOT</span>' : ''}${mine ? ' <span class="tag">你</span>' : ''}｜${hpText}｜分數 ${r.score}${r.achievements && r.achievements.length ? `<br><span class="ls-cost">成就：${esc(r.achievements.map(achName).join('、'))}</span>` : ''}</p>`;
         }
         html += '</div>';
         box.innerHTML = html;
@@ -1880,20 +2475,19 @@
             if (t.hasAttribute('data-trade-reject')) { View.onAnswerTrade && View.onAnswerTrade(Number(t.getAttribute('data-trade-reject')), false); return; }
 
             const oa = t.getAttribute('data-oa');
-            if (oa === 'reset-path') { const me = myPub(); d.path = me ? [me.roomId] : []; renderMap(); renderAction(); return; }
-            if (oa === 'step-back') { if (d.path.length > 1) d.path.pop(); renderMap(); renderAction(); return; }
+            /* 移動預覽播放中：只放行「取消預覽」性質的兩顆鈕，其餘操作一律鎖住 */
+            if (MoveAnim.busy && oa !== 'step-back' && oa !== 'reset-path') return;
+            if (oa === 'reset-path') { resetPreview(); return; }
+            if (oa === 'step-back') { stepBackPreview(); return; }
             if (oa === 'goto-skill') { switchTab('skill'); return; }
             if (oa === 'goto-action') { switchTab('action'); return; }
             if (t.hasAttribute('data-nb')) {
-                const nb = t.getAttribute('data-nb');
-                if (!d.path.includes(nb) && d.path.length - 1 < (View.priv.speedNow != null ? View.priv.speedNow : View.priv.genes.speed)) {
-                    d.path.push(nb);
-                    renderMap(); renderAction();
-                }
+                appendStep(t.getAttribute('data-nb'));
                 return;
             }
             if (oa === 'submit-move') {
-                /* 照範本：不能停在原地，至少走 1 步 */
+                if (MoveAnim.busy) return;
+                /* 照範本：不能停在原地，至少走 1 步（按鈕在未移動時已 disable，這裡是雙保險） */
                 if (d.path.length < 2) { toast('至少要走 1 步，不能停在原地'); return; }
                 View.onSubmit && View.onSubmit('move', { path: d.path.slice(), gasVote: d.gasVote, skillUse: d.skillUse });
                 View.localSubmittedKey = View.draftKey;
@@ -2001,7 +2595,10 @@
             const id = g.getAttribute('data-room');
             const me = myPub();
             if (!me) return;
-            if (id === me.roomId) { toast('你就在這個房間'); return; }
+            if (id === me.roomId) {
+                if (View.draft && View.draft.path.length > 1) { resetPreview(); return; }
+                toast('你就在這個房間'); return;
+            }
             const reach = reachableSet();
             if (!reach.has(id)) {
                 const full = bfsTo(id, 99);
@@ -2011,9 +2608,39 @@
             }
             const p = bfsTo(id);
             if (!p) { toast('走不過去'); return; }
-            View.draft.path = p;
-            renderMap();
-            renderAction();
+            /* 先播移動預覽：棋子沿路徑跑到目標格，播完才寫入草稿；
+               播放中再點別格＝從起點重算重播（startPreview 會先取消） */
+            startPreview(p);
+        });
+
+        /* 方向鍵／WASD 逐步移動（與點擊預覽共用同一套 appendStep 動畫） */
+        document.addEventListener('keydown', (e) => {
+            const scr = $('screen-online');
+            if (!scr || scr.classList.contains('hidden')) return;
+            const tag = (e.target && e.target.tagName) || '';
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) return;
+            const snap = View.snapshot;
+            if (!snap || snap.phase !== 'move' || !View.draft || !View.priv) return;
+            if (View.overlayStep !== -1) return;
+            const dirs = {
+                ArrowUp: { x: 0, y: -1 }, ArrowDown: { x: 0, y: 1 },
+                ArrowLeft: { x: -1, y: 0 }, ArrowRight: { x: 1, y: 0 },
+                w: { x: 0, y: -1 }, s: { x: 0, y: 1 }, a: { x: -1, y: 0 }, d: { x: 1, y: 0 },
+                W: { x: 0, y: -1 }, S: { x: 0, y: 1 }, A: { x: -1, y: 0 }, D: { x: 1, y: 0 },
+            };
+            if (dirs[e.key]) {
+                if (stepByDirection(dirs[e.key])) e.preventDefault();
+                return;
+            }
+            if (e.key === 'Backspace') { stepBackPreview(); e.preventDefault(); return; }
+            if (e.key === 'Enter') {
+                const d = View.draft;
+                if (!MoveAnim.busy && d.path.length >= 2) {
+                    View.onSubmit && View.onSubmit('move', { path: d.path.slice(), gasVote: d.gasVote, skillUse: d.skillUse });
+                    View.localSubmittedKey = View.draftKey;
+                    renderAction();
+                }
+            }
         });
 
         $('btn-online-quit').addEventListener('click', () => {
@@ -2115,7 +2742,7 @@
             const svg = $('online-map');
             if (kind === 'focus' || kind === 'start') {
                 if (svg) svg.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                if (kind === 'start') toast(me ? `本輪起點在 ${me.roomId}（你的目前位置）` : '尚無位置資訊');
+                if (kind === 'start') toast(me ? `本回合起點在 ${me.roomId}（你的目前位置）` : '尚無位置資訊');
             } else if (kind === 'mypos') {
                 toast(me ? `你現在在 ${me.roomId}${(D.ROOM_MAP.get(me.roomId) || {}).name ? ' ' + D.ROOM_MAP.get(me.roomId).name : ''}` : '尚無位置資訊');
             } else if (kind === 'roomfn') {
@@ -2124,7 +2751,7 @@
             } else if (kind === 'airdrop') {
                 const n = (snap && snap.airdropCount) || 0;
                 const sched = (D.AIRDROP_SCHEDULE || []).map((a) => `R${a.round} ${itemName(a.itemId)}`).join('、');
-                toast(n > 0 ? `202 停機坪目前有 ${n} 份空投待領取` : `本輪停機坪尚無空投待領。空投時程：${sched}`);
+                toast(n > 0 ? `202 停機坪目前有 ${n} 份空投待領取` : `本回合停機坪尚無空投待領。空投時程：${sched}`);
             } else if (kind === 'upstairs') {
                 toast('樓層由上而下：2F、1F、B1、B2、B3、B4、B5、B6、B7；黃色梯子可上下樓（部分需繩索）。');
             }
@@ -2132,6 +2759,11 @@
 
         const overlay = $('online-overlay');
         if (overlay) overlay.addEventListener('click', (e) => {
+            /* 判定演出宣讀中：點按鈕以外的任意處 → 跳過、直接揭示全部 */
+            if (View.overlayStep === 0 && View.cine && !View.cine.done && !e.target.closest('[data-ov]')) {
+                cineFinish();
+                return;
+            }
             const t = e.target.closest('button');
             if (!t || t.disabled) return;
             const d = View.draft, priv = View.priv;
@@ -2160,7 +2792,7 @@
             if (!b) return;
             if (b.getAttribute('data-ov') === 'submit-items') { submitItems(); View.overlayStep = 2; renderOverlay(); return; }
             if (b.getAttribute('data-ov') === 'next') { View.overlayStep = Math.min(2, View.overlayStep + 1); renderOverlay(); }
-            else { View.overlayStep = -1; renderOverlay(); if (View.snapshot && View.snapshot.phase === 'ended') switchTab('action'); }
+            else { saveSeenOverlay(View.overlayKey); View.overlayStep = -1; renderOverlay(); if (View.snapshot && View.snapshot.phase === 'ended') switchTab('action'); }
         });
     }
 
@@ -2207,7 +2839,7 @@
             this.session = session;
             this.state = built.state;
             this.maps = built;
-            /* 第三段：先落地戰宣讀，再開始第 1 輪 */
+            /* 第三段：先落地戰宣讀，再開始第 1 回合 */
             this.phase = 'landing';
             this.subs = { move: {}, decide: {}, items: {} };
             this.notices = {};
@@ -2242,7 +2874,7 @@
             this.landingTimer = setTimeout(() => this.beginRound1(), LANDING_MS);
         },
 
-        /* 落地戰結束 → 第 1 輪自由階段 */
+        /* 落地戰結束 → 第 1 回合自由階段 */
         beginRound1() {
             if (this.phase !== 'landing' || !this.state) return;
             clearTimeout(this.landingTimer);
@@ -2311,7 +2943,7 @@
                 View.priv = this.myPrivate();
                 renderAll();
                 await LS.onlineNet.hostSnapshot(this.session, snapshot, privates, statusOverride || undefined);
-            } catch (e) { /* 網路失敗：本機畫面已更新，下一輪再補送 */ }
+            } catch (e) { /* 網路失敗：本機畫面已更新，下一回合再補送 */ }
             this.publishing = false;
             if (this.publishQueued) {
                 this.publishQueued = false;
@@ -2345,7 +2977,7 @@
         },
         setItemsMode(mode) {
             if (mode !== 'sequential' && mode !== 'simultaneous') return;
-            if (this.phase === 'itemphase') { this.itemsModeNext = mode; return; }   /* 階段進行中不切換，下一輪道具階段生效 */
+            if (this.phase === 'itemphase') { this.itemsModeNext = mode; return; }   /* 階段進行中不切換，下一回合道具階段生效 */
             this.itemsMode = mode;
             this.publish();
         },
@@ -2473,10 +3105,12 @@
             C.applyDecides(this.state, this.subs.decide);
             C.runBots(this.state);
             /* 先只結算判定四層中的一、二、三層與飢渴，道具改判定後使用 */
+            const hpBefore = {};
+            for (const p of this.state.players) hpBefore[p.id] = p.isShadow ? null : p.hp;
             const steps = E.resolveVerdict(this.state);
             this.pendingSteps = steps;
             this.unflagAuto();
-            this.announce.push(C.describeVerdict(this.state, steps));
+            this.announce.push(C.describeVerdict(this.state, steps, hpBefore));
             this.verdictAt = Date.now();
             this.roundDeadline = null;
             this.beginItems();
@@ -2558,7 +3192,7 @@
                 if (b.title === '生命值公告') this.announce.push(b);
             }
             this.summary = C.summarizeSteps(this.state, allSteps);
-            this.history.push(C.historyRow(this.state, `第 ${this.state.round} 輪`, allSteps));
+            this.history.push(C.historyRow(this.state, `第 ${this.state.round} 回合`, allSteps));
             const end = E.checkEnd(this.state);
             this.phase = end ? 'ended' : 'resolution';
             this.notices = {};
@@ -2623,7 +3257,8 @@
                     .then(() => toast(on ? '已開啟託管，AI 將代你行動' : '已關閉託管'))
                     .catch(() => toast('送出失敗'));
             };
-            showScreen('screen-online');
+            /* 不先 showScreen：等第一份真快照進來再切畫面，
+               免得先閃過房號 ----／第 1 輪／生命 10 等預設值 */
             this.poll();
             this.pollTimer = setInterval(() => this.poll(), 2500);
         },
@@ -2642,6 +3277,8 @@
             View.snapshot = data.snapshot;
             View.priv = data.private;
             renderAll();
+            const scr = $('screen-online');
+            if (scr && scr.classList.contains('hidden')) showScreen('screen-online');
         },
         stop() { clearInterval(this.pollTimer); this.pollTimer = null; },
     };
@@ -2654,6 +3291,7 @@
         enter(code) {
             this.code = code;
             View.session = null;
+            View.spectateCode = code; /* 頂欄房號用（session 為 null 時的來源） */
             View.hostUi = null;
             View.onSubmit = () => toast('觀戰中，不能操作');
             View.onInstant = () => toast('觀戰中，不能操作');
@@ -2670,7 +3308,7 @@
                 itemBan: '觀戰中', controlInfo: null, pendingTrades: [],
                 myRoomPool: [], usedPileCount: 0, notices: [],
             };
-            showScreen('screen-online');
+            /* 同 Guest：等第一份快照再切畫面，不閃預設值 */
             this.poll();
             this.pollTimer = setInterval(() => this.poll(), 2500);
         },
@@ -2683,6 +3321,8 @@
             View.version = data.version;
             View.snapshot = data.snapshot;
             renderAll();
+            const scr = $('screen-online');
+            if (scr && scr.classList.contains('hidden')) showScreen('screen-online');
         },
         stop() { clearInterval(this.pollTimer); this.pollTimer = null; },
     };
@@ -2690,8 +3330,8 @@
     /* ── 對外入口（online.js 呼叫） ────────────────────────────── */
     LS.onlineGame = {
         View,
-        enterHost(session, built) { Guest.stop(); Spectator.stop(); View.draft = null; View.draftKey = ''; View.localSubmittedKey = ''; return Host.start(session, built); },
-        enterGuest(session) { Host.stop(); Spectator.stop(); View.draft = null; View.draftKey = ''; View.localSubmittedKey = ''; View.version = -1; Guest.enter(session); },
+        enterHost(session, built) { Guest.stop(); Spectator.stop(); View.spectateCode = null; View.draft = null; View.draftKey = ''; View.localSubmittedKey = ''; return Host.start(session, built); },
+        enterGuest(session) { Host.stop(); Spectator.stop(); View.spectateCode = null; View.draft = null; View.draftKey = ''; View.localSubmittedKey = ''; View.version = -1; Guest.enter(session); },
         enterSpectator(code) { Host.stop(); Guest.stop(); View.draft = null; View.draftKey = ''; View.localSubmittedKey = ''; View.version = -1; Spectator.enter(code); },
         leaveCurrent() {
             Host.stop();
@@ -2703,6 +3343,11 @@
                 LS.onlineNet.clearSession();
             }
             View.session = null; View.snapshot = null; View.priv = null; View.version = -1;
+            try {
+                const u = new URL(global.location.href);
+                u.searchParams.delete('room');
+                global.history.replaceState(null, '', u);
+            } catch {}
             if (LS.onlineLobby) LS.onlineLobby.showTitle();
         },
         bindEvents: bindOnlineEvents,

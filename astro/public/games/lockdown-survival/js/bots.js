@@ -650,7 +650,7 @@
             surgeryTarget: null,
         };
 
-        /* 0. 偽影技能：移動前宣告（影響本輪步數與受傷規則） */
+        /* 0. 偽影技能：移動前宣告（影響本回合步數與受傷規則） */
         const pre = decidePhantom(state, player);
         if (pre) {
             player.phantom = true;
@@ -670,7 +670,7 @@
         /* 2. 房間進入效果（範本抽卡／庫存制） */
         E.applyRoomEntry(state, player);
 
-        /* 2b. 行動階段道具：腎上腺素（本輪生效）／循環回收裝置（抽棄牌堆） */
+        /* 2b. 行動階段道具：腎上腺素（本回合生效）／循環回收裝置（抽棄牌堆） */
         if (!player.isShadow && !player.phantom) {
             const crowd = crowdOf(state, player.roomId);
             const danger = crowd > 0 || isGassed(state, player.roomId);

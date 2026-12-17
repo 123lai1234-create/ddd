@@ -4,7 +4,7 @@
  * LS.onlineNet：/api/game/rooms 的客戶端（房主權威＋短輪詢，後端併在
  * api/game/[...all].mjs：單段路徑＋query 參數 ?code= 傳房號）。
  * LS.onlineLobby：標題頁入口、大廳（房間列表／開房／房號加入）、
- * 房間等待室（準備／房主開始）、開局設定（出生點＋基因）收集。
+ * 房間等候室（準備／房主開始）、開局設定（出生點＋基因）收集。
  * 對局本身在 online-game.js。
  * ===================================================================== */
 (function (global) {
@@ -51,8 +51,20 @@
         let data = null;
         try { data = await res.json(); } catch { /* 非 JSON 回應 */ }
         if (!res.ok || !data || data.ok === false) {
-            const err = new Error((data && data.error) || ('http ' + res.status));
+            /* 可追查錯誤：端點＋狀態碼＋後端 requestId 寫進 console，
+               並把短編號附在錯誤訊息後面，使用者回報時給這個編號就能查 log */
+            const requestId = (data && data.requestId) || res.headers.get('x-request-id') || '';
+            const errorCode = (data && data.errorCode) || '';
+            console.error('[lockdown-api] 請求失敗', {
+                url, status: res.status, requestId, errorCode,
+                error: (data && data.error) || null,
+            });
+            const short = requestId ? requestId.replace(/^rq_/, '').slice(0, 6) : '';
+            const err = new Error(((data && data.error) || ('http ' + res.status)) + (short ? `（錯誤編號 ${short}）` : ''));
             err.data = data;
+            err.status = res.status;
+            err.requestId = requestId;
+            err.errorCode = errorCode;
             throw err;
         }
         return data;
@@ -143,6 +155,17 @@
             }
             this.applyMode();
             const roomParam = new URLSearchParams(global.location.search).get('room');
+            /* 帶 ?room= 回來且本機存有同房憑證 → 直接走原席重連，不要先落到
+               大廳／標題畫面。沒有憑證的才走「輸入房號加入」（已開局房間會
+               被擋，那是正確行為；原席重連靠 token 認證、是另一條路徑）。 */
+            if (roomParam) {
+                const saved = onlineNet.loadSession();
+                if (saved && saved.code === roomParam.toUpperCase()) {
+                    showScreen('screen-lobby');
+                    this.rejoin(saved);
+                    return;
+                }
+            }
             const codeInput = $('lobby-code');
             if (roomParam && codeInput && !codeInput.value) {
                 codeInput.value = roomParam.toUpperCase().slice(0, 8);
@@ -215,6 +238,7 @@
                 const data = await onlineNet.fetchState(s);
                 if (!data.you) throw new Error('憑證已失效');
                 this.leave();
+                s.resumed = true; /* 進對局畫面後要告知：未提交的草稿不保留 */
                 Room.enter(s, data);
             } catch {
                 onlineNet.clearSession();
@@ -299,7 +323,7 @@
 
         /* 快速開始（流程統一後的「單人玩法」）：自動開一間範本預設 12 人房 →
            AI 逐一補位到滿員（AI 自動準備、房主免準備，開始鈕隨即啟用）→
-           停在等待室，房主按「開始遊戲」即以同一套房間流程開局。 */
+           停在等候室，房主按「開始遊戲」即以同一套房間流程開局。 */
         async quickStart() {
             if (this._quickBusy) return;
             this._quickBusy = true;
@@ -370,7 +394,7 @@
     };
 
     /* ═══════════════════════════════════════════════════════════════
-     *  房間等待室＋開局設定
+     *  房間等候室＋開局設定
      * ═══════════════════════════════════════════════════════════════ */
     const Room = {
         session: null,
@@ -396,6 +420,12 @@
 
         enter(session, initialData) {
             this.session = session;
+            /* 網址保留房號：重新整理或複製網址回來都能定位這間房（重連路徑靠它） */
+            try {
+                const u = new URL(global.location.href);
+                u.searchParams.set('room', session.code);
+                global.history.replaceState(null, '', u);
+            } catch {}
             this.myReady = false;
             this.myWishes = [];
             this.careerSubmitted = false;
@@ -445,11 +475,22 @@
             }
             this.onState(data);
             if (this.session.isHost && data.status === 'setup') this.collectSetup();
-            if ((data.status === 'playing' || data.status === 'ended') && !this.gameStarted && !this.session.isHost) {
+            /* 對局已開始／已結束 → 直接進對局畫面（用伺服器快照重建視角）。
+               不分房主／玩家：正常開局的房主在 createGame() 已經 leave() 離開
+               等候室輪詢、不會走到這裡；還留在這裡的房主一定是重新整理／回房
+               的那位——以前這裡排除了房主，害他永遠卡在「對局進行中」的等候室。
+               回房的房主以訪客驅動進場：看得到現況、能送出自己的行動；
+               （房主瀏覽器權威是 v1 既有取捨，原房主頁面關掉後回合推進仍凍結。） */
+            if ((data.status === 'playing' || data.status === 'ended') && !this.gameStarted) {
                 this.gameStarted = true;
                 const s = this.session;
                 this.leave();
                 LS.onlineGame.enterGuest(s);
+                if (s.resumed) {
+                    s.resumed = false;
+                    /* 草稿不跨重整保留：明確告知，只提未提交的，已提交的不受影響 */
+                    setTimeout(() => toast('已回到對局。重新整理前「未提交」的移動與行動不會保留（已提交的不受影響），請重新確認本回合操作。'), 800);
+                }
             }
         },
 
@@ -921,7 +962,7 @@
             if (sig === this.s2Sig) return;
             this.s2Sig = sig;
             try { await onlineNet.hostSnapshot(this.session, { s2 }, {}, undefined); }
-            catch { this.s2Sig = ''; /* 寫入失敗：清掉簽名，下輪重試 */ }
+            catch { this.s2Sig = ''; /* 寫入失敗：清掉簽名，下回合重試 */ }
         },
 
         /* 房主：輪詢收集三段行動 + 推進流程 */
@@ -1062,6 +1103,12 @@
             this.leave();
             if (s) { try { await onlineNet.leave(s); } catch {} }
             onlineNet.clearSession();
+            /* 離房後網址不再指向舊房間，避免下次進大廳被自動帶回 */
+            try {
+                const u = new URL(global.location.href);
+                u.searchParams.delete('room');
+                global.history.replaceState(null, '', u);
+            } catch {}
             Lobby.enter();
         },
     };
