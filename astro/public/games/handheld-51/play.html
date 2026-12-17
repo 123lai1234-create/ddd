@@ -640,7 +640,8 @@ function padToast(msg){
 }
 window.addEventListener('gamepadconnected', e=>{
   document.body.classList.add('pad-on');
-  padToast('🎮 實體手把已連接：' + (e.gamepad.id || '').slice(0, 28));
+  const portrait = window.innerHeight > window.innerWidth;
+  padToast(portrait ? '🎮 手把已連接：點右上 ⛶ 全螢幕會自動轉橫向' : '🎮 實體手把已連接：' + (e.gamepad.id || '').slice(0, 24));
 });
 window.addEventListener('gamepaddisconnected', ()=>{
   document.body.classList.remove('pad-on');
@@ -708,11 +709,21 @@ const fsBtn = document.getElementById('fsBtn');
 function toggleFS(){
   if (document.fullscreenElement){ document.exitFullscreen().catch(()=>{}); return; }
   const el = document.querySelector('.console');
-  if (el && el.requestFullscreen) el.requestFullscreen().catch(()=>{});
+  if (el && el.requestFullscreen){
+    const p = el.requestFullscreen();
+    if (p && p.then) p.then(()=>{
+      if (document.body.classList.contains('pad-on') && screen.orientation && screen.orientation.lock){
+        screen.orientation.lock('landscape').catch(()=>{});
+      }
+    }).catch(()=>{});
+  }
 }
 if (fsBtn) fsBtn.addEventListener('click', toggleFS);
 document.addEventListener('fullscreenchange', ()=>{
   if (fsBtn) fsBtn.textContent = document.fullscreenElement ? '✕' : '⛶';
+  if (!document.fullscreenElement && screen.orientation && screen.orientation.unlock){
+    try { screen.orientation.unlock(); } catch(e) {}
+  }
 });
 
 </script>
