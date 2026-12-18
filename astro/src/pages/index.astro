@@ -1758,6 +1758,9 @@ html {
     .lab-smoke,
     .prize-hang,
     .sun-spin,
+    .coaster-doll,
+    .flora-sway,
+    .petal,
     .cloud-1, .cloud-2, .cloud-3,
     .ride[data-pick="true"]::after {
         animation: none !important;
@@ -1766,6 +1769,33 @@ html {
         transform: rotate(-0.8deg);
     }
     html { scroll-behavior: auto; }
+    /* 捲入浮現若已被 JS 武裝，reduced-motion 下強制直接可見 */
+    .rv-init { opacity: 1 !important; transform: none !important; transition: none !important; }
+}
+
+/* ════════ 動態節制（2026-12-19 盤點） ════════
+   1) 樂園捲離視窗時，區內 CSS 動畫全部暫停（.park-away 由頁尾 IO 腳本切換），
+      不在眼前的動畫不吃合成成本；捲回來自動續跑。
+   2) 捲入浮現（.rv-*）：只由 JS 在「非 reduced-motion 且支援
+      IntersectionObserver」時武裝；武裝前元素維持原始可見狀態，
+      無 JS／不支援／reduced-motion 時內容永遠完整可見。 */
+.park-map.park-away *,
+.park-map.park-away *::before,
+.park-map.park-away *::after {
+    animation-play-state: paused !important;
+}
+
+.rv-init {
+    opacity: 0;
+    transform: translateY(16px);
+}
+.rv-init.rv-in {
+    opacity: 1;
+    transform: translateY(0);
+    /* transition 只掛在浮現狀態：武裝瞬間直接隱藏（元素在折線下、看不到），
+       不會先播一段淡出；浮現時才平滑過渡。 */
+    transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.22, 0.61, 0.36, 1);
+    transition-delay: var(--rv-d, 0ms);
 }
 
 /* ════════ 3D 舞台（three.js 紙模型樂園） ════════
@@ -2342,6 +2372,70 @@ html {
             ease: 'outExpo',
             onComplete: function () { clearInline('.ride'); },
         });
+    })();
+</script>
+
+<script is:inline>
+    // 動態節制（2026-12-19 盤點）：(1) 樂園捲離視窗 → 暫停區內 CSS 動畫；
+    // (2) 頁尾區塊（關於區＋頁腳列）捲入視窗時淡入上浮，一次為限、依序 stagger。
+    // reduced-motion 或不支援 IntersectionObserver 時整段跳過：
+    // 動畫由 CSS 的 media query 關閉，浮現不武裝，內容直接完整可見。
+    (function () {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        if (!('IntersectionObserver' in window)) return;
+        // 等版面完全定版（load）才啟用：進場前的版面位移會讓 IO 誤判元素已在視窗內。
+        if (document.readyState === 'complete') init();
+        else window.addEventListener('load', init);
+        function init() {
+        var map = document.querySelector('.park-map');
+        if (map) {
+            // 本頁頁尾不長，樂園永遠不會完整捲出視窗，所以不看「有沒有交集」，
+            // 改看可見比例：剩不到 45%（設施區已離開畫面、只剩底部地面帶）就暫停。
+            // 比例不讀 entry 的快照值（快速捲動時會落後一拍），觸發時直接量當下幾何。
+            function updateParkAway() {
+                var r = map.getBoundingClientRect();
+                var vis = Math.max(0, Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0));
+                map.classList.toggle('park-away', (vis / map.offsetHeight) < 0.45);
+            }
+            new IntersectionObserver(updateParkAway, { threshold: [0, 0.25, 0.45, 0.6, 0.85, 1] }).observe(map);
+            // IO 回呼在主執行緒忙碌時會遲到（3D 場景軟體算圖時尤其明顯），
+            // 再掛一個 rAF 節流的 scroll 監聽保底，確保狀態跟得上捲動。
+            var parkTicking = false;
+            window.addEventListener('scroll', function () {
+                if (parkTicking) return;
+                parkTicking = true;
+                requestAnimationFrame(function () { parkTicking = false; updateParkAway(); });
+            }, { passive: true });
+            window.addEventListener('resize', updateParkAway);
+            updateParkAway();
+        }
+        var targets = document.querySelectorAll('.park-about-title, .park-about-text, .park-about-link, .park-footer-row');
+        if (!targets.length) return;
+        targets.forEach(function (el, i) {
+            el.style.setProperty('--rv-d', Math.min(i * 70, 350) + 'ms');
+            el.classList.add('rv-init');
+        });
+        function reveal(el) {
+            el.classList.add('rv-in');
+            // 浮現完清掉 class 與 delay，還給元素自己的 hover transition
+            setTimeout(function () {
+                el.classList.remove('rv-init', 'rv-in');
+                el.style.removeProperty('--rv-d');
+            }, 1150);
+        }
+        var io = new IntersectionObserver(function (entries) {
+            entries.forEach(function (e) {
+                if (e.isIntersecting) { reveal(e.target); io.unobserve(e.target); }
+            });
+        }, { threshold: 0.2, rootMargin: '0px 0px -40px 0px' });
+        targets.forEach(function (el) { io.observe(el); });
+        // 保險：3 秒後仍未觸發的一律直接浮現，避免任何情況下內容被藏住
+        setTimeout(function () {
+            targets.forEach(function (el) {
+                if (el.classList.contains('rv-init') && !el.classList.contains('rv-in')) reveal(el);
+            });
+        }, 3000);
+        }
     })();
 </script>
 
