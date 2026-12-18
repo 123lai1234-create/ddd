@@ -166,6 +166,21 @@ const W = 480, H = 432;
 const imgs = {};
 ALL.forEach(([id])=>{ const im = new Image(); im.src = '/games/handheld-51/avatars/'+id+'.webp'; imgs[id]=im; });
 { const bim = new Image(); bim.src = '/games/handheld-51/avatars/boy.webp'; imgs['boy'] = bim; }
+const sprites = {};
+['boy','arsonist','ashen'].forEach((id)=>{ const sm = new Image(); sm.src = '/games/handheld-51/sprites/'+id+'.png'; sprites[id] = sm; });
+function drawSpriteChar(id, cx, bottomY, S, face, moving, now){
+  const im = sprites[id];
+  if (!im || !im.complete || !im.naturalWidth) return false;
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  let row, fr = 0;
+  if (moving){ row = face > 0 ? 0 : 1; fr = Math.floor(now/115) % 4; }
+  else row = 2;
+  if (!moving && face < 0){ ctx.translate(cx, 0); ctx.scale(-1, 1); cx = 0; }
+  ctx.drawImage(im, fr*64, row*64, 64, 64, cx - S/2, bottomY - S, S, S);
+  ctx.restore();
+  return true;
+}
 
 let dex = {};
 try { dex = JSON.parse(localStorage.getItem('hh51-dex')||'{}'); } catch(e){ dex = {}; }
@@ -811,19 +826,29 @@ function drawWorld(now){
     const ex = e.x - camX;
     if (ex < -40 || ex > W+40) continue;
     if (e.dead){
-      const im = imgs[e.id];
-      ctx.save(); ctx.globalAlpha = 0.75;
-      if (im && im.complete && im.naturalWidth) ctx.drawImage(im, ex, e.y + e.h - 8, e.w, 8);
+      const sim = sprites[e.id];
+      ctx.save(); ctx.globalAlpha = 0.8;
+      if (sim && sim.complete && sim.naturalWidth){
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(sim, 0, 128, 64, 64, ex + e.w/2 - 24, e.y + e.h - 13, 48, 13);
+      } else {
+        const im = imgs[e.id];
+        if (im && im.complete && im.naturalWidth) ctx.drawImage(im, ex, e.y + e.h - 8, e.w, 8);
+      }
       ctx.restore();
       continue;
     }
     const eph = e.walkPh || 0;
     const ebob = e.ground ? -Math.abs(Math.sin(eph)) * 1.8 : 0;
-    ctx.save();
-    ctx.translate(ex + e.w/2, e.y + e.h + ebob);
-    ctx.rotate(e.ground ? Math.sin(eph) * 0.055 : 0);
-    drawToken(e.id, -e.w/2, -e.h, e.w, e.vx < 0);
-    ctx.restore();
+    if (sprites[e.id] && sprites[e.id].complete && sprites[e.id].naturalWidth){
+      drawSpriteChar(e.id, ex + e.w/2, e.y + e.h, 48, e.vx < 0 ? -1 : 1, !!e.ground, now);
+    } else {
+      ctx.save();
+      ctx.translate(ex + e.w/2, e.y + e.h + ebob);
+      ctx.rotate(e.ground ? Math.sin(eph) * 0.055 : 0);
+      drawToken(e.id, -e.w/2, -e.h, e.w, e.vx < 0);
+      ctx.restore();
+    }
   }
   // player
   if (player){
@@ -834,12 +859,16 @@ function drawWorld(now){
       let sx2 = 1, sy2 = 1;
       if (!player.ground){ sy2 = player.vy < -3 ? 1.07 : (player.vy > 5 ? 1.05 : 1); sx2 = 2 - sy2; }
       if (now - player.squashT < 150){ const k = 1 - (now - player.squashT)/150; sy2 = 1 - 0.16*k; sx2 = 1 + 0.14*k; }
-      ctx.save();
-      ctx.translate(px2 + player.w/2, py2 + player.h + bob);
-      ctx.rotate(walking ? Math.sin(player.walkPh) * 0.06 : 0);
-      ctx.scale(sx2, sy2);
-      drawToken(PLAYER_ID, -player.w/2, -player.h, player.w, player.face < 0);
-      ctx.restore();
+      if (sprites[PLAYER_ID] && sprites[PLAYER_ID].complete && sprites[PLAYER_ID].naturalWidth){
+        drawSpriteChar(PLAYER_ID, px2 + player.w/2, py2 + player.h, 48, player.face, walking, now);
+      } else {
+        ctx.save();
+        ctx.translate(px2 + player.w/2, py2 + player.h + bob);
+        ctx.rotate(walking ? Math.sin(player.walkPh) * 0.06 : 0);
+        ctx.scale(sx2, sy2);
+        drawToken(PLAYER_ID, -player.w/2, -player.h, player.w, player.face < 0);
+        ctx.restore();
+      }
       if (player.sword){
         const st = now - player.swingT;
         const swinging = st < 230;
