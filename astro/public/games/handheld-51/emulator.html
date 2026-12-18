@@ -62,6 +62,24 @@
     box-shadow:0 3px 0 rgba(0,0,0,.4);
   }
   .bar button:active { transform:translateY(2px); box-shadow:none; }
+  .load-err {
+    border:1px solid #a4443c; background:rgba(90,30,26,.35); color:#f3c1ba;
+    border-radius:10px; padding:12px 14px; font-size:13px; line-height:1.6; margin-bottom:12px;
+  }
+  .retry-btn {
+    margin-top:8px; cursor:pointer; border:none; border-radius:8px; padding:8px 16px;
+    background:#3a3547; color:#e8e4f0; font-size:13px; font-weight:700; font-family:inherit;
+    box-shadow:0 3px 0 rgba(0,0,0,.4);
+  }
+  #emuError {
+    display:none; margin-top:12px; border:1px solid #a4443c; background:rgba(90,30,26,.35);
+    color:#f3c1ba; border-radius:10px; padding:12px 14px; font-size:13.5px; line-height:1.6;
+  }
+  #emuError .row2 { display:flex; gap:10px; margin-top:10px; }
+  #emuError button {
+    flex:1; cursor:pointer; border:none; border-radius:8px; padding:9px 0;
+    background:#3a3547; color:#e8e4f0; font-size:13px; font-weight:700; font-family:inherit;
+  }
   .foot { margin-top:14px; font-size:11px; color:#9a92ad; text-align:center; line-height:1.7; max-width:560px; }
 </style>
 <link rel="manifest" href="manifest.webmanifest">
@@ -95,7 +113,7 @@
           </button>
           <button class="pick-btn game-btn" data-url="roms/tobunes.nes" data-core="nes" data-name="Tobu Tobu Girl">
             <b>▶ Tobu Tobu Girl（FC）</b>
-            <small>同款遊戲的紅白機移植版。</small>
+            <small>同款遊戲的紅白機移植版，Steven C. Burrow 移植（Unlicense）。</small>
           </button>
           <div id="fcGames"></div>
           <div class="row">
@@ -114,27 +132,134 @@
             <small>選你手機或電腦裡的 ROM 檔（.gb/.gbc/.gba/.nes/.smc/.sfc/.md/.zip）。檔案只在本機瀏覽器執行，不上傳。</small>
           </button>
           <input type="file" id="romFile" accept=".gb,.gbc,.gba,.nes,.smc,.sfc,.md,.gen,.bin,.zip,.n64,.z64,.v64" hidden>
+          <p class="note" id="pickStatus" style="min-height:16px"></p>
           <p class="note">操作：畫面下方有虛擬手把；電腦可用鍵盤（方向鍵＋Z/X/Enter/Shift）。模擬器工具列可存檔、全螢幕。ZIP 檔請先在上方選好主機再載入。</p>
         </div>
         <div id="gameWrap"><div id="game"></div><p class="note" style="margin-top:8px">若畫面停住沒動，點一下遊戲畫面就會開始（瀏覽器的聲音啟動規則）。</p></div>
+        <div id="emuError">
+          <div>⚠️ 遊戲啟動失敗：模擬器核心或 ROM 載入出了問題（網路中斷、檔案遺失或被擋）。</div>
+          <div class="row2">
+            <button id="btnEmuRetry" type="button">🔄 重試</button>
+            <button id="btnEmuBack" type="button">回清單</button>
+          </div>
+        </div>
         <div class="bar" id="bar">
           <button id="btnFull" type="button">⛶ 全螢幕</button>
+          <button id="btnSpeed" type="button" title="模擬器功能：切換遊戲速度（1x → 快 2x → 慢 0.5x）">⏩ 速度 1x</button>
           <button id="btnChange" type="button">換遊戲</button>
         </div>
       </div>
     </div>
   </div>
-  <p class="foot">模擬器：EmulatorJS 4.2.3（GPL-3.0，本站未修改；原始碼 <a href="https://github.com/EmulatorJS/EmulatorJS" target="_blank" rel="noopener" style="color:#f0c75e">github.com/EmulatorJS/EmulatorJS</a>）。本站不提供任何商業遊戲 ROM。內建遊戲授權：Tobu Tobu Girl Deluxe — Tangram Games（程式 MIT／美術 CC BY 4.0，來源 tangramgames.dk、itch.io）；Libbet and the Magic Floor — Damian Yerrick（Zlib，來源 GitHub）；2048-gb — Sanqui（Zlib，來源 GitHub）；Tobu Tobu Girl FC 移植 — Unlicense；Anguna — Nathan Tolbert（gauauu）作、Chris Hildenbrand 美術，作者於隨附說明明文允許免費散布遊戲本體（<a href="roms/anguna.txt" target="_blank" rel="noopener" style="color:#f0c75e">授權與說明全文</a>，官網 tolberts.net/anguna）。新增 FC 自製遊戲（五款授權全文彙整於 <a href="roms/fc/licenses.txt" target="_blank" rel="noopener" style="color:#f0c75e">licenses.txt</a>）：Falling — Jesse Williams (xram64)，MIT，來源 <a href="https://github.com/xram64/falling-nes" target="_blank" rel="noopener" style="color:#f0c75e">GitHub</a>；Stallar 0.1.0 — Wendel Scardua，MIT（音樂音效為公眾領域），來源 <a href="https://github.com/wendelscardua/stallar" target="_blank" rel="noopener" style="color:#f0c75e">GitHub</a>／<a href="https://wendelscardua.itch.io/stallar" target="_blank" rel="noopener" style="color:#f0c75e">itch.io</a>；Concentration Room 0.02a — Damian Yerrick，GPL-3.0 加作者明文豁免（其發行的原版 .nes 可再散布、不必附原始碼），來源 <a href="https://github.com/pinobatch/croom-nes" target="_blank" rel="noopener" style="color:#f0c75e">GitHub</a>；Thwaite 0.04 — Damian Yerrick，GPL-3.0，同版完整原始碼 <a href="roms/fc/thwaite-v0.04-source.zip" style="color:#f0c75e">在此下載</a>，來源 <a href="https://github.com/pinobatch/thwaite-nes" target="_blank" rel="noopener" style="color:#f0c75e">GitHub</a>；Minekart Madness v1.0（MMC1）— Matt Hughson、Tuï、Zolionline，MIT，來源 <a href="https://github.com/mhughson/mbh-cart/releases" target="_blank" rel="noopener" style="color:#f0c75e">GitHub</a>。想玩任天堂原版 FC 經典，請使用官方訂閱服務 Nintendo Switch Online 的 Family Computer Nintendo Classics；本站不提供任何商業遊戲 ROM。</p>
+  <p class="foot">模擬器：EmulatorJS 4.2.3（GPL-3.0，本站未修改；原始碼 <a href="https://github.com/EmulatorJS/EmulatorJS" target="_blank" rel="noopener" style="color:#f0c75e">github.com/EmulatorJS/EmulatorJS</a>）。本站不提供任何商業遊戲 ROM。內建遊戲授權：Tobu Tobu Girl Deluxe — Tangram Games（程式 MIT／美術 CC BY 4.0，來源 tangramgames.dk、itch.io）；Libbet and the Magic Floor — Damian Yerrick（Zlib，來源 GitHub）；2048-gb — Sanqui（Zlib，來源 GitHub）；Tobu Tobu Girl FC 移植 — 移植者 Steven C. Burrow（<a href="https://stevenchadburrow.itch.io" target="_blank" rel="noopener" style="color:#f0c75e">itch.io</a>），Unlicense（原作 Tobu Tobu Girl © Tangram Games，程式 MIT／素材 CC BY 4.0）；Anguna — Nathan Tolbert（gauauu）作、Chris Hildenbrand 美術，作者於隨附說明明文允許免費散布遊戲本體（<a href="roms/anguna.txt" target="_blank" rel="noopener" style="color:#f0c75e">授權與說明全文</a>，官網 tolberts.net/anguna）。新增 FC 自製遊戲（五款授權全文彙整於 <a href="roms/fc/licenses.txt" target="_blank" rel="noopener" style="color:#f0c75e">licenses.txt</a>）：Falling — Jesse Williams (xram64)，MIT，來源 <a href="https://github.com/xram64/falling-nes" target="_blank" rel="noopener" style="color:#f0c75e">GitHub</a>；Stallar 0.1.0 — Wendel Scardua，MIT（音樂音效為公眾領域），來源 <a href="https://github.com/wendelscardua/stallar" target="_blank" rel="noopener" style="color:#f0c75e">GitHub</a>／<a href="https://wendelscardua.itch.io/stallar" target="_blank" rel="noopener" style="color:#f0c75e">itch.io</a>；Concentration Room 0.02a — Damian Yerrick，GPL-3.0 加作者明文豁免（其發行的原版 .nes 可再散布、不必附原始碼），來源 <a href="https://github.com/pinobatch/croom-nes" target="_blank" rel="noopener" style="color:#f0c75e">GitHub</a>；Thwaite 0.04 — Damian Yerrick，GPL-3.0，同版完整原始碼 <a href="roms/fc/thwaite-v0.04-source.zip" style="color:#f0c75e">在此下載</a>，來源 <a href="https://github.com/pinobatch/thwaite-nes" target="_blank" rel="noopener" style="color:#f0c75e">GitHub</a>；Minekart Madness v1.0（MMC1）— Matt Hughson、Tuï、Zolionline，MIT，來源 <a href="https://github.com/mhughson/mbh-cart/releases" target="_blank" rel="noopener" style="color:#f0c75e">GitHub</a>。想玩任天堂原版 FC 經典，請使用官方訂閱服務 Nintendo Switch Online 的 Family Computer Nintendo Classics；本站不提供任何商業遊戲 ROM。</p>
 <script>
   var CORE_BY_EXT = {
     gb: 'gb', gbc: 'gb', gba: 'gba', nes: 'nes', smc: 'snes', sfc: 'snes',
     md: 'segaMD', gen: 'segaMD', smd: 'segaMD', bin: 'segaMD',
     n64: 'n64', z64: 'n64', v64: 'n64'
   };
+  // Virtual gamepad layouts: same as EmulatorJS defaults per system, minus
+  // the Fast/Slow pad buttons (speed lives in our toolbar instead).
+  var PAD_LAYOUTS = {
+    nes: [
+      { "type": "button", "text": "B", "id": "b", "location": "right", "right": 75, "top": 70, "bold": true, "input_value": 0 },
+      { "type": "button", "text": "A", "id": "a", "location": "right", "right": 5, "top": 70, "bold": true, "input_value": 8 },
+      { "type": "dpad", "id": "dpad", "location": "left", "left": "50%", "right": "50%", "joystickInput": false, "inputValues": [4, 5, 6, 7] },
+      { "type": "button", "text": "Start", "id": "start", "location": "center", "left": 60, "fontSize": 15, "block": true, "input_value": 3 },
+      { "type": "button", "text": "Select", "id": "select", "location": "center", "left": -5, "fontSize": 15, "block": true, "input_value": 2 }
+    ],
+    gb: [
+      { "type": "button", "text": "A", "id": "a", "location": "right", "left": 81, "top": 40, "bold": true, "input_value": 8 },
+      { "type": "button", "text": "B", "id": "b", "location": "right", "left": 10, "top": 70, "bold": true, "input_value": 0 },
+      { "type": "dpad", "id": "dpad", "location": "left", "left": "50%", "top": "50%", "joystickInput": false, "inputValues": [4, 5, 6, 7] },
+      { "type": "button", "text": "Start", "id": "start", "location": "center", "left": 60, "fontSize": 15, "block": true, "input_value": 3 },
+      { "type": "button", "text": "Select", "id": "select", "location": "center", "left": -5, "fontSize": 15, "block": true, "input_value": 2 }
+    ],
+    gba: [
+      { "type": "button", "text": "B", "id": "b", "location": "right", "left": 10, "top": 70, "bold": true, "input_value": 0 },
+      { "type": "button", "text": "A", "id": "a", "location": "right", "left": 81, "top": 40, "bold": true, "input_value": 8 },
+      { "type": "dpad", "id": "dpad", "location": "left", "left": "50%", "top": "50%", "joystickInput": false, "inputValues": [4, 5, 6, 7] },
+      { "type": "button", "text": "Start", "id": "start", "location": "center", "left": 60, "fontSize": 15, "block": true, "input_value": 3 },
+      { "type": "button", "text": "Select", "id": "select", "location": "center", "left": -5, "fontSize": 15, "block": true, "input_value": 2 },
+      { "type": "button", "text": "L", "id": "l", "location": "left", "left": 3, "top": -90, "bold": true, "block": true, "input_value": 10 },
+      { "type": "button", "text": "R", "id": "r", "location": "right", "right": 3, "top": -90, "bold": true, "block": true, "input_value": 11 }
+    ],
+    snes: [
+      { "type": "button", "text": "X", "id": "x", "location": "right", "left": 40, "bold": true, "input_value": 9 },
+      { "type": "button", "text": "Y", "id": "y", "location": "right", "top": 40, "bold": true, "input_value": 1 },
+      { "type": "button", "text": "A", "id": "a", "location": "right", "left": 81, "top": 40, "bold": true, "input_value": 8 },
+      { "type": "button", "text": "B", "id": "b", "location": "right", "left": 40, "top": 80, "bold": true, "input_value": 0 },
+      { "type": "dpad", "id": "dpad", "location": "left", "left": "50%", "top": "50%", "joystickInput": false, "inputValues": [4, 5, 6, 7] },
+      { "type": "button", "text": "Start", "id": "start", "location": "center", "left": 60, "fontSize": 15, "block": true, "input_value": 3 },
+      { "type": "button", "text": "Select", "id": "select", "location": "center", "left": -5, "fontSize": 15, "block": true, "input_value": 2 },
+      { "type": "button", "text": "L", "id": "l", "location": "left", "left": 3, "top": -100, "bold": true, "block": true, "input_value": 10 },
+      { "type": "button", "text": "R", "id": "r", "location": "right", "right": 3, "top": -100, "bold": true, "block": true, "input_value": 11 }
+    ],
+    segaMD: [
+      { "type": "button", "text": "A", "id": "a", "location": "right", "right": 145, "top": 70, "bold": true, "input_value": 1 },
+      { "type": "button", "text": "B", "id": "b", "location": "right", "right": 75, "top": 70, "bold": true, "input_value": 0 },
+      { "type": "button", "text": "C", "id": "c", "location": "right", "right": 5, "top": 70, "bold": true, "input_value": 8 },
+      { "type": "button", "text": "X", "id": "x", "location": "right", "right": 145, "top": 0, "bold": true, "input_value": 10 },
+      { "type": "button", "text": "Y", "id": "y", "location": "right", "right": 75, "top": 0, "bold": true, "input_value": 9 },
+      { "type": "button", "text": "Z", "id": "z", "location": "right", "right": 5, "top": 0, "bold": true, "input_value": 11 },
+      { "type": "dpad", "id": "dpad", "location": "left", "left": "50%", "right": "50%", "joystickInput": false, "inputValues": [4, 5, 6, 7] },
+      { "type": "button", "text": "Mode", "id": "mode", "location": "center", "left": -5, "fontSize": 15, "block": true, "input_value": 2 },
+      { "type": "button", "text": "Start", "id": "start", "location": "center", "left": 60, "fontSize": 15, "block": true, "input_value": 3 }
+    ],
+    n64: [
+      { "type": "button", "text": "B", "id": "b", "location": "right", "left": -10, "top": 95, "input_value": 1, "bold": true },
+      { "type": "button", "text": "A", "id": "a", "location": "right", "left": 40, "top": 150, "input_value": 0, "bold": true },
+      { "type": "zone", "id": "stick", "location": "left", "left": "50%", "top": "100%", "joystickInput": true, "inputValues": [16, 17, 18, 19] },
+      { "type": "zone", "id": "dpad", "location": "left", "left": "50%", "top": "0%", "joystickInput": false, "inputValues": [4, 5, 6, 7] },
+      { "type": "button", "text": "Start", "id": "start", "location": "center", "left": 30, "top": -10, "fontSize": 15, "block": true, "input_value": 3 },
+      { "type": "button", "text": "L", "id": "l", "block": true, "location": "top", "left": 10, "top": -40, "bold": true, "input_value": 10 },
+      { "type": "button", "text": "R", "id": "r", "block": true, "location": "top", "right": 10, "top": -40, "bold": true, "input_value": 11 },
+      { "type": "button", "text": "Z", "id": "z", "block": true, "location": "top", "left": 10, "bold": true, "input_value": 12 },
+      { "fontSize": 20, "type": "button", "text": "CU", "id": "cu", "joystickInput": true, "location": "right", "left": 25, "top": -65, "input_value": 23 },
+      { "fontSize": 20, "type": "button", "text": "CD", "id": "cd", "joystickInput": true, "location": "right", "left": 25, "top": 15, "input_value": 22 },
+      { "fontSize": 20, "type": "button", "text": "CL", "id": "cl", "joystickInput": true, "location": "right", "left": -15, "top": -25, "input_value": 21 },
+      { "fontSize": 20, "type": "button", "text": "CR", "id": "cr", "joystickInput": true, "location": "right", "left": 65, "top": -25, "input_value": 20 }
+    ]
+  };
+  var lastStart = null, bootWatch = null, coreWatchArmed = false;
+  function isCoreUrl(u) { return typeof u === 'string' && (u.indexOf('/cores/') !== -1 || /\.wasm(\?|$)/.test(u)); }
+  function isHtmlResp(r) { var ct = (r.headers && r.headers.get && r.headers.get('content-type')) || ''; return ct.indexOf('text/html') !== -1; }
+  // Watch core downloads while a game boots: a failed or HTML (SPA fallback)
+  // core response means the game can never start — surface the error UI.
+  (function () {
+    var of = window.fetch;
+    if (of) window.fetch = function () {
+      var url = arguments[0] && (arguments[0].url || arguments[0]);
+      return of.apply(this, arguments).then(function (r) {
+        if (coreWatchArmed && isCoreUrl(url) && (!r.ok || isHtmlResp(r))) showEmuError();
+        return r;
+      }, function (e) {
+        if (coreWatchArmed && isCoreUrl(url)) showEmuError();
+        throw e;
+      });
+    };
+    var oo = XMLHttpRequest.prototype.open, os = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.open = function (m, u) { this.__ejsUrl = u; return oo.apply(this, arguments); };
+    XMLHttpRequest.prototype.send = function () {
+      var x = this;
+      x.addEventListener('load', function () {
+        if (coreWatchArmed && isCoreUrl(x.__ejsUrl) && (x.status >= 400 || (x.getResponseHeader && (x.getResponseHeader('content-type') || '').indexOf('text/html') !== -1))) showEmuError();
+      });
+      x.addEventListener('error', function () { if (coreWatchArmed && isCoreUrl(x.__ejsUrl)) showEmuError(); });
+      return os.apply(this, arguments);
+    };
+  })();
+  function showEmuError() {
+    if (bootWatch) { clearInterval(bootWatch); bootWatch = null; }
+    coreWatchArmed = false;
+    document.getElementById('emuError').style.display = 'block';
+  }
   function startEmu(url, core, name) {
+    lastStart = { url: url, core: core, name: name };
     document.getElementById('picker').style.display = 'none';
     document.getElementById('gameWrap').style.display = 'block';
     document.getElementById('bar').style.display = 'flex';
+    document.getElementById('emuError').style.display = 'none';
     window.EJS_player = '#game';
     window.EJS_core = core;
     window.EJS_gameUrl = url;
@@ -142,41 +267,109 @@
     window.EJS_pathtodata = 'ejs/data/';
     window.EJS_startOnLoaded = true;
     window.EJS_backgroundColor = '#000000';
-    var s = document.createElement('script');
-    s.src = 'ejs/data/loader.js';
-    document.body.appendChild(s);
+    if (PAD_LAYOUTS[core]) window.EJS_VirtualGamepadSettings = PAD_LAYOUTS[core];
+    else delete window.EJS_VirtualGamepadSettings;
+    var checks = [];
+    // loader.js must come back as JavaScript — an HTML reply means the SPA
+    // fallback swallowed a wrong path; executing it would fail silently.
+    checks.push(fetch('ejs/data/loader.js').then(function (r) {
+      var ct = r.headers.get('content-type') || '';
+      if (!r.ok || (ct.indexOf('javascript') === -1 && ct.indexOf('ecmascript') === -1)) throw new Error('loader');
+      return r.text();
+    }));
+    if (url.indexOf('blob:') !== 0) {
+      checks.push(fetch(url, { method: 'HEAD' }).then(function (r) {
+        if (!r.ok || isHtmlResp(r)) throw new Error('rom');
+      }));
+    }
+    Promise.all(checks).then(function () {
+      coreWatchArmed = true;
+      var s = document.createElement('script');
+      s.src = 'ejs/data/loader.js';
+      s.onerror = function () { showEmuError(); };
+      document.body.appendChild(s);
+      var waited = 0;
+      if (bootWatch) clearInterval(bootWatch);
+      bootWatch = setInterval(function () {
+        waited += 1;
+        if (window.EJS_emulator) { clearInterval(bootWatch); bootWatch = null; setTimeout(function () { coreWatchArmed = false; }, 45000); }
+        else if (waited >= 25) { clearInterval(bootWatch); bootWatch = null; showEmuError(); }
+      }, 1000);
+    }).catch(function () { showEmuError(); });
   }
+  document.getElementById('btnEmuBack').addEventListener('click', function () {
+    try { sessionStorage.removeItem('hh51-autostart'); } catch (e) {}
+    location.reload();
+  });
+  document.getElementById('btnEmuRetry').addEventListener('click', function () {
+    if (lastStart && lastStart.url.indexOf('blob:') !== 0) {
+      try { sessionStorage.setItem('hh51-autostart', JSON.stringify(lastStart)); } catch (e) {}
+    }
+    location.reload();
+  });
+  try {
+    var auto = sessionStorage.getItem('hh51-autostart');
+    if (auto) {
+      sessionStorage.removeItem('hh51-autostart');
+      var a = JSON.parse(auto);
+      if (a && a.url && a.core) window.addEventListener('load', function () { startEmu(a.url, a.core, a.name); });
+    }
+  } catch (e) {}
   document.querySelectorAll('.game-btn').forEach(function (b) {
     b.addEventListener('click', function () {
       startEmu(b.dataset.url, b.dataset.core, b.dataset.name);
     });
   });
-  fetch('systems.json').then(function (r) { return r.json(); }).then(function (systems) {
+  function loadSystems() {
     var host = document.getElementById('fcGames');
     if (!host) return;
-    systems.forEach(function (sys) {
-      (sys.games || []).forEach(function (g) {
-        var b = document.createElement('button');
-        b.className = 'pick-btn game-btn fc-btn';
-        var img = document.createElement('img');
-        img.className = 'fc-cover'; img.src = g.cover; img.alt = g.name; img.loading = 'lazy';
-        var txt = document.createElement('span');
-        var title = document.createElement('b');
-        title.textContent = '▶ ' + g.name + '（FC）';
-        var small = document.createElement('small');
-        small.textContent = g.genre + ' — ' + g.author + '・' + g.version;
-        txt.appendChild(title); txt.appendChild(document.createElement('br')); txt.appendChild(small);
-        b.appendChild(img); b.appendChild(txt);
-        b.addEventListener('click', function () { startEmu(g.file, sys.core, g.name); });
-        host.appendChild(b);
+    host.innerHTML = '';
+    fetch('systems.json').then(function (r) {
+      var ct = r.headers.get('content-type') || '';
+      if (!r.ok || ct.indexOf('json') === -1) throw new Error('systems');
+      return r.json();
+    }).then(function (systems) {
+      systems.forEach(function (sys) {
+        (sys.games || []).forEach(function (g) {
+          var b = document.createElement('button');
+          b.className = 'pick-btn game-btn fc-btn';
+          var img = document.createElement('img');
+          img.className = 'fc-cover'; img.src = g.cover; img.alt = g.name; img.loading = 'lazy';
+          var txt = document.createElement('span');
+          var title = document.createElement('b');
+          title.textContent = '▶ ' + g.name + '（FC）';
+          var small = document.createElement('small');
+          small.textContent = g.genre + ' — ' + g.author + '・' + g.version;
+          txt.appendChild(title); txt.appendChild(document.createElement('br')); txt.appendChild(small);
+          b.appendChild(img); b.appendChild(txt);
+          b.addEventListener('click', function () { startEmu(g.file, sys.core, g.name); });
+          host.appendChild(b);
+        });
       });
+    }).catch(function () {
+      host.innerHTML = '';
+      var div = document.createElement('div');
+      div.className = 'load-err';
+      div.appendChild(document.createTextNode('⚠️ 遊戲清單載入失敗（網路或伺服器問題），內建 FC 遊戲暫時無法顯示。'));
+      div.appendChild(document.createElement('br'));
+      var btn = document.createElement('button');
+      btn.className = 'retry-btn'; btn.type = 'button'; btn.textContent = '🔄 重試';
+      btn.addEventListener('click', loadSystems);
+      div.appendChild(btn);
+      host.appendChild(div);
     });
-  }).catch(function () {});
+  }
+  loadSystems();
   var fileInput = document.getElementById('romFile');
+  var pickStatus = document.getElementById('pickStatus');
   document.getElementById('btnPick').addEventListener('click', function () { fileInput.click(); });
+  fileInput.addEventListener('cancel', function () {
+    if (pickStatus) pickStatus.textContent = '已取消選檔，留在遊戲清單。';
+  });
   fileInput.addEventListener('change', function () {
     var f = fileInput.files && fileInput.files[0];
-    if (!f) return;
+    if (!f) { if (pickStatus) pickStatus.textContent = '未選到檔案，留在遊戲清單。'; return; }
+    if (pickStatus) pickStatus.textContent = '';
     var ext = (f.name.split('.').pop() || '').toLowerCase();
     var sel = document.getElementById('sysSel').value;
     var core = (sel !== 'auto') ? sel : (CORE_BY_EXT[ext] || 'nes');
@@ -187,6 +380,17 @@
     var el = document.getElementById('consoleBox');
     if (el.requestFullscreen) el.requestFullscreen();
     else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+  });
+  var speedStates = ['1x', '2x', '0.5x'], speedIdx = 0;
+  document.getElementById('btnSpeed').addEventListener('click', function () {
+    var emu = window.EJS_emulator;
+    if (!emu || !emu.handleSpecialOptions) return;
+    speedIdx = (speedIdx + 1) % speedStates.length;
+    var st = speedStates[speedIdx];
+    if (st === '2x') { emu.handleSpecialOptions('ff-ratio', '2'); emu.handleSpecialOptions('fastForward', 'enabled'); }
+    else if (st === '0.5x') { emu.handleSpecialOptions('fastForward', 'disabled'); emu.handleSpecialOptions('sm-ratio', '0.5'); emu.handleSpecialOptions('slowMotion', 'enabled'); }
+    else { emu.handleSpecialOptions('fastForward', 'disabled'); emu.handleSpecialOptions('slowMotion', 'disabled'); }
+    this.textContent = '⏩ 速度 ' + st;
   });
 </script>
 <script>
