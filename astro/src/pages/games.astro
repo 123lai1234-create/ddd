@@ -3,8 +3,8 @@ import Base from '../layouts/Base.astro';
 ---
 
 <Base
-    title="線上遊戲 | 工程 × 生醫 × AI"
-    description="免安裝的瀏覽器小遊戲合集：封閉設施求生（連線回合制生存，AI 補滿人數）、禁閉逃殺：文字獄 — 抽卡 RPG、回合制戰鬥、肉鴿遠征、網路對戰，以及我的小茶坊 — 採茶製茶經營模擬、不說農場 — 種田捕蟲釣魚挖寶經營模擬，和不說廚房 — 1–6 人連線合作料理。"
+    title="遊戲館 | 工程 × 生醫 × AI"
+    description="免安裝的瀏覽器遊戲合集，共 13 款：DONTTALK BOY 掌機《51隻大冒險》與封閉設施求生（連線回合制生存，AI 補滿人數）、禁閉逃殺：文字獄 — 抽卡 RPG、回合制戰鬥、肉鴿遠征、網路對戰，以及我的小茶坊 — 採茶製茶經營模擬、不說農場 — 種田捕蟲釣魚挖寶經營模擬，和不說廚房 — 1–6 人連線合作料理。"
     bodyPage="games"
     pageStyles={[]}
     pageScripts={[]}
@@ -15,7 +15,7 @@ import Base from '../layouts/Base.astro';
     <div class="games-page">
         <header class="gp-hero">
             <div class="gp-kicker">PLAY IN BROWSER</div>
-            <h1>🎮 線上遊戲</h1>
+            <h1>🎮 遊戲館</h1>
             <p class="gp-sub">
                 純前端、免安裝、免登入就能玩。進度存在你自己的瀏覽器裡（localStorage），關掉再開也不會消失。
             </p>
@@ -43,10 +43,10 @@ import Base from '../layouts/Base.astro';
                         <span class="gp-tag">51 隻收集</span>
                     </div>
                     <p class="gp-desc">
-                        一台掌機，裝下《禁閉逃殺：文字獄》全部 51 隻角色與道具。你扮演私家偵探在橫向捲軸世界奔跑，
-                        從頭頂踩下去就能把角色抓回來登錄圖鑑；頂「？」磚掉道具，跑到終點旗幟過關。
+                        DONTTALK BOY 掌機，內含 1 款本站遊戲《51隻大冒險》：裝下《禁閉逃殺：文字獄》全部 51 隻角色與道具，
+                        你扮演私家偵探在橫向捲軸世界奔跑，從頭頂踩下去就能把角色抓回來登錄圖鑑；頂「？」磚掉道具，跑到終點旗幟過關。
                         被側邊撞到少一條命——集滿 51 隻才算全制霸。
-                        同台掌機另內建經典遊戲模擬器（GB／GBA／FC／SFC／MD），可載入你自己的 ROM，另附一款合法自製遊戲。
+                        同台模擬器另內建 15 款授權自製遊戲（GB／GBA／FC），也可載入你自己的 ROM 來玩。
                     </p>
                     <div class="gp-meta">
                         <span>♥ 3 條命闖關</span>
@@ -56,7 +56,6 @@ import Base from '../layouts/Base.astro';
                     </div>
                     <div class="gp-actions">
                         <a class="gp-btn primary" href="/games/handheld-51/" target="_blank" rel="noopener">開始遊玩 ↗</a>
-                        <a class="gp-btn ghost" href="/games/handheld-51/" target="_blank" rel="noopener">新分頁開啟</a>
                     </div>
                 </div>
             </article>
@@ -92,12 +91,11 @@ import Base from '../layouts/Base.astro';
                     </div>
                     <div class="gp-actions">
                         <a class="gp-btn primary" href="/games/last-elevator/" target="_blank" rel="noopener">開始遊玩 ↗</a>
-                        <a class="gp-btn ghost" href="/games/last-elevator/" target="_blank" rel="noopener">新分頁開啟</a>
                     </div>
                 </div>
             </article>
             <article class="gp-card">
-                <a class="gp-cover" href="/facility-survival" target="_blank" rel="noopener" aria-label="開始玩封閉設施求生">
+                <a class="gp-cover" href="/games/lockdown-survival/" target="_blank" rel="noopener" aria-label="開始玩封閉設施求生">
                     <img
                         src="/games/lockdown-survival/cover.svg"
                         alt="封閉設施求生 封面"
@@ -128,14 +126,13 @@ import Base from '../layouts/Base.astro';
                         <span>🔐 需登入（可訪客）</span>
                     </div>
                     <div class="gp-actions">
-                        <a class="gp-btn primary" href="/games/lockdown-survival/" target="_blank" rel="noopener">單機遊玩 ↗</a>
-                        <a class="gp-btn primary" href="/facility-survival">連線遊玩 ↗</a>
+                        <a class="gp-btn primary" href="/games/lockdown-survival/" target="_blank" rel="noopener">開始遊玩 ↗</a>
+                        <a class="gp-btn primary" href="/facility-survival">連線大廳 ↗</a>
                         <a class="gp-btn" href="/facility-world">世界 ↗</a>
                         <a class="gp-btn" href="/facility-review">累計戰績 ↗</a>
                     </div>
                 </div>
             </article>
-
             <article class="gp-card">
                 <a class="gp-cover" href="/games/confinement-escape/" target="_blank" rel="noopener" aria-label="開始玩禁閉逃殺：文字獄">
                     <img
@@ -169,9 +166,9 @@ import Base from '../layouts/Base.astro';
                     <div class="gp-actions">
                         <a class="gp-btn primary" href="/games/confinement-escape/" target="_blank" rel="noopener">開始遊玩 ↗</a>
                         <a class="gp-btn ghost" href="/3d-gallery" target="_blank" rel="noopener">角色 3D 檢視 ↗</a>
-                        <a class="gp-btn ghost" href="/games/confinement-escape/" target="_blank" rel="noopener">新分頁開啟</a>
                     </div>
                 </div>
+            </article>
             <article class="gp-card">
                 <a class="gp-cover" href="/games/tea-house/" target="_blank" rel="noopener" aria-label="開始玩我的小茶坊">
                     <img
@@ -200,11 +197,12 @@ import Base from '../layouts/Base.astro';
                         <span>⏱ 單局 1–5 分鐘</span>
                         <span>💾 進度自動存檔</span>
                         <span>📱 全螢幕沉浸</span>
-                        <span>🔐 需登入（可訪客）</span>
                     </div>
                     <div class="gp-actions">
                         <a class="gp-btn primary" href="/games/tea-house/" target="_blank" rel="noopener">開始遊玩 ↗</a>
-                        <a class="gp-btn ghost" href="/games/tea-house/" target="_blank" rel="noopener">新分頁開啟</a>
+                    </div>
+                </div>
+            </article>
             <article class="gp-card">
                 <a class="gp-cover" href="/games/farm/" target="_blank" rel="noopener" aria-label="開始玩不說農場">
                     <img
@@ -233,11 +231,9 @@ import Base from '../layouts/Base.astro';
                         <span>⏱ 單局 1–5 分鐘</span>
                         <span>💾 進度自動存檔</span>
                         <span>📱 全螢幕沉浸</span>
-                        <span>🔐 需登入（可訪客）</span>
                     </div>
                     <div class="gp-actions">
                         <a class="gp-btn primary" href="/games/farm/" target="_blank" rel="noopener">開始遊玩 ↗</a>
-                        <a class="gp-btn ghost" href="/games/farm/" target="_blank" rel="noopener">新分頁開啟</a>
                     </div>
                 </div>
             </article>
@@ -273,7 +269,6 @@ import Base from '../layouts/Base.astro';
                     </div>
                     <div class="gp-actions">
                         <a class="gp-btn primary" href="/games/kitchen/" target="_blank" rel="noopener">開始遊玩 ↗</a>
-                        <a class="gp-btn ghost" href="/games/kitchen/" target="_blank" rel="noopener">新分頁開啟</a>
                     </div>
                 </div>
             </article>
@@ -305,11 +300,9 @@ import Base from '../layouts/Base.astro';
                         <span>⏱ 發牌約 1 分鐘</span>
                         <span>💾 發牌記錄存檔</span>
                         <span>📱 全螢幕沉浸</span>
-                        <span>🔐 需登入（可訪客）</span>
                     </div>
                     <div class="gp-actions">
                         <a class="gp-btn primary" href="/games/avalon/" target="_blank" rel="noopener">開始遊玩 ↗</a>
-                        <a class="gp-btn ghost" href="/games/avalon/" target="_blank" rel="noopener">新分頁開啟</a>
                     </div>
                 </div>
             </article>
@@ -341,13 +334,12 @@ import Base from '../layouts/Base.astro';
                         <span>⏱ 單局約 1–2 分鐘</span>
                         <span>💾 最佳紀錄存檔</span>
                         <span>📱 全螢幕沉浸</span>
-                        <span>🔐 需登入（可訪客）</span>
                     </div>
                     <div class="gp-actions">
                         <a class="gp-btn primary" href="/games/torii-walk/" target="_blank" rel="noopener">開始遊玩 ↗</a>
-                        <a class="gp-btn ghost" href="/games/torii-walk/" target="_blank" rel="noopener">新分頁開啟</a>
                     </div>
                 </div>
+            </article>
             <article class="gp-card">
                 <a class="gp-cover" href="/games/werewolf/" target="_blank" rel="noopener" aria-label="開始用狼人殺上帝助手">
                     <img
@@ -376,11 +368,9 @@ import Base from '../layouts/Base.astro';
                         <span>⏱ 單局 20–40 分鐘</span>
                         <span>💾 進度自動存檔</span>
                         <span>📱 全螢幕沉浸</span>
-                        <span>🔐 需登入（可訪客）</span>
                     </div>
                     <div class="gp-actions">
                         <a class="gp-btn primary" href="/games/werewolf/" target="_blank" rel="noopener">開始遊玩 ↗</a>
-                        <a class="gp-btn ghost" href="/games/werewolf/" target="_blank" rel="noopener">新分頁開啟</a>
                     </div>
                 </div>
             </article>
@@ -400,11 +390,11 @@ import Base from '../layouts/Base.astro';
                     <div class="gp-tags">
                         <span class="gp-tag hot">鋼筆素描風</span>
                         <span class="gp-tag">開放世界</span>
-                        <span class="gp-tag">程序生成</span>
+                        <span class="gp-tag">程式生成</span>
                         <span class="gp-tag">打怪升級</span>
                     </div>
                     <p class="gp-desc">
-                        鋼筆素描風開放世界小遊戲：程序生成的野外任你探索，
+                        鋼筆素描風開放世界小遊戲：程式生成的野外任你探索，
                         選職業、打怪升級、晝夜循環——夜晚敵人更強、掉落更好，
                         在墨溪村接任務、跟村民打交道，寫自己的荒野故事。
                     </p>
@@ -416,7 +406,6 @@ import Base from '../layouts/Base.astro';
                     </div>
                     <div class="gp-actions">
                         <a class="gp-btn primary" href="/games/inkwild/" target="_blank" rel="noopener">開始遊玩 ↗</a>
-                        <a class="gp-btn ghost" href="/games/inkwild/" target="_blank" rel="noopener">新分頁開啟</a>
                     </div>
                 </div>
             </article>
@@ -452,7 +441,6 @@ import Base from '../layouts/Base.astro';
                     </div>
                     <div class="gp-actions">
                         <a class="gp-btn primary" href="/games/donttalk-park/" target="_blank" rel="noopener">開始遊玩 ↗</a>
-                        <a class="gp-btn ghost" href="/games/donttalk-park/" target="_blank" rel="noopener">新分頁開啟</a>
                     </div>
                 </div>
             </article>
@@ -488,7 +476,6 @@ import Base from '../layouts/Base.astro';
                     </div>
                     <div class="gp-actions">
                         <a class="gp-btn primary" href="/games/little-town/" target="_blank" rel="noopener">開始遊玩 ↗</a>
-                        <a class="gp-btn ghost" href="/games/little-town/" target="_blank" rel="noopener">新分頁開啟</a>
                     </div>
                 </div>
             </article>

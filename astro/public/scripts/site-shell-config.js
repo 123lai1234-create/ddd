@@ -24,7 +24,7 @@ window.SITE_SHELL_CONFIG = (function () {
         { href: '/firmware', label: '🔌 韌體 MCU' },
         { href: '/interview', label: '面試準備' },
         { href: '/stem-cell', label: '🧫 幹細胞研究' },
-        { href: '/games', label: '🎮 線上遊戲' },
+        { href: '/games', label: '🎮 遊戲館' },
         { href: '/3d-mascot', label: '🧊 3D mascot 模型' }
     ];
 
@@ -152,10 +152,10 @@ window.SITE_SHELL_CONFIG = (function () {
         },
         games: {
             brandHref: '/',
-            brandHtml: '<span class="nav-dot"></span>🎮 線上遊戲',
+            brandHtml: '<span class="nav-dot"></span>🎮 遊戲館',
             navLinks: STD_NAV,
             drawerLinks: STD_DRAWER,
-            footer: stdFooter('線上遊戲', '純前端小遊戲 · 免安裝 · 存檔在瀏覽器 · 2026')
+            footer: stdFooter('遊戲館', '純前端小遊戲 · 免安裝 · 存檔在瀏覽器 · 2026')
         }
     };
 })();
