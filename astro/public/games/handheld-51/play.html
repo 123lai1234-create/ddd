@@ -536,6 +536,20 @@ let dexPage = 0;
 let player, enemies, pickups, camX, score, lives, timeLeft, chain, roundCaught, flashMsg, flashUntil, goalX, startPos;
 let coins = 0, oneUp = false, items = [], fireballs = [], particles = [], bumps = [], prevB = false, flagTimer = 0, flagBonus = false;
 let boss = null, bossShots = [], bossWinT = 0, bossClear = false, titleLevel = 0;
+/* ---------- waves mode state (endless guard-the-arena run) ---------- */
+let waveMode = false, wave = 0, waveKills = 0, waveToSpawn = 0, waveSpawnT = 0, waveSpawnSide = 1;
+let waveCards = null, cardSel = 0, waveNewBest = false;
+let waveUp = { range:0, speed:0, jump:0, rate:0 };
+let waveBest = 0;
+try { const _wb = Number(localStorage.getItem('hh51p-wavebest')); if (Number.isFinite(_wb) && _wb > 0) waveBest = _wb; } catch(e){ waveBest = 0; }
+const CARD_POOL = [
+  { id:'range', icon:'🗡️', name:'攻擊範圍 +', desc:'寶劍揮砍範圍變大', stack:()=>waveUp.range },
+  { id:'speed', icon:'👟', name:'移動速度 +', desc:'走路與奔跑都更快', stack:()=>waveUp.speed },
+  { id:'heal',  icon:'💊', name:'回復 HP',   desc:'立刻回復 2 點 HP', stack:()=>null },
+  { id:'jump',  icon:'🦘', name:'跳躍力 +',   desc:'跳得更高、更遠', stack:()=>waveUp.jump },
+  { id:'rate',  icon:'⚡', name:'攻擊速度 +', desc:'揮劍間隔縮短', stack:()=>waveUp.rate },
+  { id:'maxhp', icon:'❤️', name:'最大 HP +1', desc:'HP 上限 +1 並回復 1', stack:()=>null }
+];
 const keys = {left:false, right:false, down:false, a:false, b:false};
 /* input sources kept separate, OR-merged into keys (brief priority-2 #5):
    releasing on one source must not clear a key held on another. */
@@ -604,6 +618,7 @@ function resetBoss(){
   bossShots = []; bossWinT = 0;
 }
 function startGame(startLevel){
+  waveMode = false;
   levelIdx = startLevel || 0;
   buildLevel();
   score = 0; lives = 3; timeLeft = 200; coins = 0; oneUp = false; prevB = false; isNewBest = false; bossClear = false;
@@ -789,6 +804,361 @@ function updateBoss(dt, now){
   }
 }
 
+/* ---------- waves mode: arena, spawning, combat, cards ---------- */
+const WAVE_COLS = 16;
+function buildWaveArena(){
+  COLS = WAVE_COLS;
+  grid = [];
+  for (let y=0;y<ROWS;y++){
+    const row = [];
+    for (let x=0;x<COLS;x++) row.push(y >= 10 ? '#' : ' ');
+    grid.push(row);
+  }
+  const plat = (x0,x1,y)=>{ for (let x=x0;x<=x1;x++) grid[y][x] = '='; };
+  plat(2,4,7); plat(11,13,7); plat(6,9,5);
+  enemies = []; pickups = []; items = []; fireballs = []; particles = []; bumps = [];
+  boss = null; bossShots = []; bossWinT = 0; goalX = -99999;
+  startPos = {x:7*TILE+2, y:9*TILE+2};
+  player = {x:startPos.x, y:startPos.y, w:26, h:26, vx:0, vy:0, face:1, ground:false, inv:0, coyote:0, state:'normal', star:0, airCap:2.2, sword:true, swingT:-9999, walkPh:0, squashT:0, dustT:0, wasGround:false, prevVy:0, hp:3, maxHp:3};
+  camX = 0; chain = 0; roundCaught = {};
+}
+function startWaves(){
+  waveMode = true;
+  levelIdx = 0;
+  waveUp = { range:0, speed:0, jump:0, rate:0 };
+  wave = 0; waveKills = 0; waveCards = null; waveNewBest = false;
+  score = 0; coins = 0; oneUp = false; prevB = false; bossClear = false;
+  buildWaveArena();
+  timeLeft = 9999;
+  mode = 'play';
+  bgmStart();
+  nextWave();
+  beep(523,523,.08); setTimeout(()=>beep(784,784,.08),90); setTimeout(()=>beep(1046,1046,.14),180);
+}
+function nextWave(){
+  wave++;
+  if (wave > waveBest){ // bank the record the moment a new best wave is reached
+    waveBest = wave; waveNewBest = true;
+    try{ localStorage.setItem('hh51p-wavebest', waveBest); }catch(e){}
+  }
+  waveCards = null;
+  enemies = [];
+  if (wave % 5 === 0){
+    spawnWaveBoss();
+    flash('👑 第 ' + wave + ' 波・魔王來襲！', 1600);
+    beep(98,49,.5,'sawtooth'); setTimeout(()=>beep(147,73,.4,'sawtooth'), 160);
+  } else {
+    waveToSpawn = Math.min(3 + 2*(wave-1), 14);
+    waveSpawnT = 0;
+    flash('⚔ 第 ' + wave + ' 波！', 1100);
+  }
+  mode = 'play';
+}
+function spawnWaveEnemy(){
+  const pool = ROSTER.filter(id=>id!==PLAYER_ID && id!=='boss');
+  const id = pool[(Math.random()*pool.length)|0];
+  waveSpawnSide = -waveSpawnSide;
+  const fromLeft = waveSpawnSide > 0;
+  const spd = Math.min(1.55, 0.55 * (1 + 0.06*(wave-1)));
+  enemies.push({x: fromLeft ? -30 : COLS*TILE + 4, y: 9*TILE + 2, w:26, h:26, vx:0, vy:0, id, dead:false, squash:0, spd, ground:false, walkPh:0});
+}
+function spawnWaveBoss(){
+  const round = wave / 5;
+  boss = makeBoss();
+  boss.x = COLS*TILE/2 - boss.w/2;
+  boss.y = 3*TILE;
+  boss.hp = boss.maxHp = 8 + 2*(round - 1);
+  boss.state = 'intro'; boss.phaseT = 0;
+  bossShots = [];
+  waveToSpawn = 0;
+}
+function waveHurt(){
+  if (!player || player.inv > 0 || player.star > 0) return false;
+  player.hp--;
+  player.inv = 2.0;
+  beep(300,60,.3,'sawtooth');
+  if (player.hp <= 0){ waveGameOver(); return true; }
+  flash('💔 HP ' + player.hp + ' / ' + player.maxHp, 700);
+  return false;
+}
+function waveGameOver(){
+  bgmStop();
+  mode = 'wover';
+  beep(392,392,.1); setTimeout(()=>beep(330,330,.1),110); setTimeout(()=>beep(262,262,.22),220);
+}
+function waveClear(){
+  const pool = CARD_POOL.slice();
+  waveCards = [];
+  for (let i=0;i<3;i++) waveCards.push(pool.splice((Math.random()*pool.length)|0, 1)[0]);
+  cardSel = 0;
+  mode = 'cards';
+  beep(659,659,.08); setTimeout(()=>beep(880,880,.08),90); setTimeout(()=>beep(1174,1174,.14),180);
+}
+function cardMove(d){
+  if (!waveCards) return;
+  cardSel = (cardSel + d + waveCards.length) % waveCards.length;
+  beep(760,760,.04,'square');
+}
+function cardConfirm(){
+  if (!waveCards || !waveCards[cardSel]) return;
+  const c = waveCards[cardSel];
+  if (c.id === 'range') waveUp.range++;
+  else if (c.id === 'speed') waveUp.speed++;
+  else if (c.id === 'jump') waveUp.jump++;
+  else if (c.id === 'rate') waveUp.rate++;
+  else if (c.id === 'heal') player.hp = Math.min(player.maxHp, player.hp + 2);
+  else if (c.id === 'maxhp'){ player.maxHp++; player.hp = Math.min(player.maxHp, player.hp + 1); }
+  flash('✨ ' + c.name, 900);
+  beep(880,880,.06); setTimeout(()=>beep(1320,1320,.1),70);
+  waveCards = null;
+  nextWave();
+}
+const CARD_W = 132, CARD_H = 178, CARD_GAP = 14, CARD_Y = 118;
+function cardX(i){ return (W - (3*CARD_W + 2*CARD_GAP))/2 + i*(CARD_W + CARD_GAP); }
+function cardTap(e){
+  if (!waveCards) return;
+  const r = cv.getBoundingClientRect();
+  const x = (e.clientX - r.left) * (W / r.width), y = (e.clientY - r.top) * (H / r.height);
+  for (let i=0;i<waveCards.length;i++){
+    if (x >= cardX(i) && x <= cardX(i)+CARD_W && y >= CARD_Y && y <= CARD_Y+CARD_H){ cardSel = i; cardConfirm(); return; }
+  }
+}
+function drawCards(now){
+  ctx.fillStyle = 'rgba(10,14,20,.72)'; ctx.fillRect(0, 0, W, H);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffd94d'; ctx.font = '900 24px "PingFang TC","Microsoft JhengHei",sans-serif';
+  ctx.fillText('🎉 第 ' + wave + ' 波清空！', W/2, 74);
+  ctx.fillStyle = '#e8f0e4'; ctx.font = '700 15px sans-serif';
+  ctx.fillText('選一張升級卡，迎接第 ' + (wave+1) + ' 波', W/2, 100);
+  if (!waveCards) return;
+  waveCards.forEach((c, i)=>{
+    const x = cardX(i), y = CARD_Y, sel = i === cardSel;
+    ctx.fillStyle = sel ? '#2c3e30' : '#1b2432';
+    rr(x, y, CARD_W, CARD_H, 12); ctx.fill();
+    ctx.strokeStyle = sel ? '#ffd94d' : 'rgba(255,255,255,.25)';
+    ctx.lineWidth = sel ? 3.5 : 1.5;
+    rr(x - (sel?2:0), y - (sel?2:0), CARD_W + (sel?4:0), CARD_H + (sel?4:0), 12); ctx.stroke();
+    ctx.font = '44px sans-serif'; ctx.fillText(c.icon, x + CARD_W/2, y + 62);
+    ctx.fillStyle = '#ffe9a8'; ctx.font = '900 16.5px "PingFang TC","Microsoft JhengHei",sans-serif';
+    ctx.fillText(c.name, x + CARD_W/2, y + 98);
+    ctx.fillStyle = '#cfe3d2'; ctx.font = '700 12.5px sans-serif';
+    ctx.fillText(c.desc, x + CARD_W/2, y + 124);
+    const st = c.stack ? c.stack() : null;
+    if (st !== null && st !== undefined){ ctx.fillStyle = '#9db8a6'; ctx.font = '700 12px sans-serif'; ctx.fillText('目前疊加 ×' + st, x + CARD_W/2, y + 150); }
+    if (sel){ ctx.fillStyle = '#ffd94d'; ctx.font = '900 15px sans-serif'; ctx.fillText('▼', x + CARD_W/2, y - 8); }
+  });
+  ctx.fillStyle = '#9db8a6'; ctx.font = '700 13.5px sans-serif';
+  ctx.fillText('◀ ▶ 選卡・A／Enter 確定・手機點卡片', W/2, CARD_Y + CARD_H + 34);
+}
+function drawWaveOver(now){
+  ctx.fillStyle = 'rgba(20,16,22,.9)'; ctx.fillRect(0, 0, W, H);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ff9d8a'; ctx.font = '900 36px "PingFang TC","Microsoft JhengHei",sans-serif';
+  ctx.fillText('💀 守衛失敗', W/2, 108);
+  ctx.fillStyle = '#fff'; ctx.font = '900 26px sans-serif';
+  ctx.fillText('存活到第 ' + wave + ' 波', W/2, 162);
+  ctx.font = '700 18px "PingFang TC","Microsoft JhengHei",sans-serif'; ctx.fillStyle = '#cfe3d2';
+  ctx.fillText('擊破 ' + waveKills + ' 隻・SCORE ' + score, W/2, 200);
+  if (waveNewBest){ ctx.fillStyle = '#ffd94d'; ctx.font = '900 18px sans-serif'; ctx.fillText('★ 新紀錄！最佳第 ' + waveBest + ' 波 ★', W/2, 236); }
+  else { ctx.fillStyle = '#9db8a6'; ctx.font = '700 15px sans-serif'; ctx.fillText('最佳紀錄：第 ' + waveBest + ' 波', W/2, 234); }
+  if ((performance.now()/600|0) % 2 === 0){
+    ctx.fillStyle = '#ffd94d'; ctx.font = '900 20px sans-serif';
+    ctx.fillText('PRESS START 回標題', W/2, 330);
+  }
+}
+function updateWaveBoss(dt, now){
+  if (!boss) return;
+  if (boss.caught){
+    if (bossWinT && now - bossWinT > 1200){ boss = null; bossShots = []; waveClear(); }
+    return;
+  }
+  if (boss.invulnT > 0) boss.invulnT -= dt;
+  if (boss.state === 'intro'){
+    boss.phaseT += dt;
+    boss.vy = Math.min(13, boss.vy + 0.62);
+    boss.hitWall = false;
+    collideMove(boss, dt);
+    if (boss.phaseT > 1.1){ boss.state = 'fight'; boss.phase = 'stalk'; boss.phaseT = 0; }
+    return;
+  }
+  if (boss.state === 'catchable'){
+    boss.vy = Math.min(13, boss.vy + 0.62);
+    boss.hitWall = false;
+    collideMove(boss, dt);
+    if (overlap(player, boss)) catchBoss(now);
+    return;
+  }
+  // fight: same patterns as the castle boss, arena-wide bounds
+  boss.face = player.x + player.w/2 < boss.x + boss.w/2 ? -1 : 1;
+  boss.phaseT += dt;
+  const speedMul = boss.hp <= 3 ? 1.3 : 1; // enrage at low HP
+  if (boss.phase === 'stalk'){
+    boss.vx = boss.face * 1.05 * speedMul;
+    if (boss.phaseT > 1.5 / speedMul){
+      boss.atkFlip = !boss.atkFlip;
+      boss.phase = boss.atkFlip ? 'windup' : 'throw';
+      boss.phaseT = 0; boss.vx = 0;
+    }
+  } else if (boss.phase === 'windup'){
+    boss.vx = 0;
+    if (boss.phaseT > 0.55){
+      boss.phase = 'charge'; boss.phaseT = 0;
+      boss.chargeDir = boss.face;
+      beep(220,440,.15,'sawtooth');
+    }
+  } else if (boss.phase === 'charge'){
+    boss.vx = boss.chargeDir * 5.4 * speedMul;
+    if (boss.hitWall || boss.phaseT > 1.1){
+      boss.phase = 'stunned'; boss.phaseT = 0; boss.vx = 0;
+      for (let i=0;i<5;i++) particles.push({type:'dust', x:boss.x+boss.w/2, y:boss.y+boss.h-2, vx:(Math.random()*4-2), vy:-1, life:0.4});
+      beep(140,70,.2,'square');
+    }
+  } else if (boss.phase === 'throw'){
+    boss.vx = 0;
+    if (boss.phaseT > 0.35 && !boss.thrown){
+      boss.thrown = true;
+      for (let i=0;i<3;i++)
+        bossShots.push({x:boss.x + boss.w/2 - 6, y:boss.y + 6, w:12, h:12, vx: boss.face * (2.1 + i*0.85), vy: -(4.2 + i*0.9), dead:false});
+      beep(500,900,.12,'square');
+    }
+    if (boss.phaseT > 0.9){ boss.phase = 'stalk'; boss.phaseT = 0; boss.thrown = false; }
+  } else if (boss.phase === 'stunned'){
+    boss.vx = 0;
+    if (boss.phaseT > 1.3){ boss.phase = 'stalk'; boss.phaseT = 0; }
+  }
+  boss.vy = Math.min(13, boss.vy + 0.62);
+  boss.hitWall = false;
+  collideMove(boss, dt);
+  if (boss.ground) boss.walkPh += Math.abs(boss.vx) * 0.05;
+  if (boss.x < 0) boss.x = 0;
+  if (boss.x > COLS*TILE - boss.w) boss.x = COLS*TILE - boss.w;
+  // projectiles
+  for (const s of bossShots){
+    s.vy = Math.min(11, s.vy + 0.45);
+    s.hitWall = false;
+    collideMove(s, dt);
+    if (s.hitWall || s.ground || s.y > ROWS*TILE + 30) s.dead = true;
+    if (!s.dead && overlap(player, s)){
+      s.dead = true;
+      if (player.star <= 0 && waveHurt()) return;
+    }
+  }
+  bossShots = bossShots.filter(s=>!s.dead);
+  // player vs boss
+  if (overlap(player, boss)){
+    if (player.vy > 0 && (player.y + player.h) - boss.y < 20) damageBoss(now, true);
+    else if (boss.phase !== 'stunned') waveHurt();
+  }
+}
+function waveStep(dt, now){
+  if (mode !== 'play' || !player) return;
+  // --- spawning (cap 12 on field) ---
+  if (waveToSpawn > 0){
+    waveSpawnT -= dt;
+    const aliveN = enemies.reduce((n,e)=>n + (e.dead?0:1), 0);
+    if (waveSpawnT <= 0 && aliveN < 12){ spawnWaveEnemy(); waveToSpawn--; waveSpawnT = 0.85; }
+  }
+  // --- player movement (adventure feel + upgrade multipliers) ---
+  const maxSpd = (keys.b ? 3.4 : 2.2) * (1 + 0.15 * waveUp.speed);
+  const dirIn = keys.left ? -1 : (keys.right ? 1 : 0);
+  if (dirIn !== 0){
+    player.face = dirIn;
+    if (player.ground){
+      if (player.vx * dirIn < -0.1) player.vx += dirIn * 0.22;
+      else if (Math.abs(player.vx) <= maxSpd) player.vx = dirIn * Math.min(maxSpd, Math.abs(player.vx) + 0.14);
+      else player.vx -= dirIn * 0.08;
+    } else {
+      const cap = Math.max(player.airCap || 0, 2.2) * (1 + 0.15 * waveUp.speed);
+      player.vx += dirIn * 0.10;
+      if (dirIn > 0 && player.vx > cap) player.vx = cap;
+      if (dirIn < 0 && player.vx < -cap) player.vx = -cap;
+    }
+  } else if (player.ground){
+    if (player.vx > 0) player.vx = Math.max(0, player.vx - 0.12);
+    else if (player.vx < 0) player.vx = Math.min(0, player.vx + 0.12);
+  }
+  if (player.ground) player.coyote = 0.09; else player.coyote -= dt;
+  const grav = player.vy < 0 ? (keys.a ? 0.355 : 0.95) : 0.75;
+  player.vy = Math.min(12.5, player.vy + grav);
+  if (player.star > 0) player.star -= dt;
+  player.hitWall = false;
+  const fallV = player.vy;
+  const prevBottom = player.y + player.h;
+  collideMove(player, dt);
+  if (!player.wasGround && player.ground && fallV > 6) player.squashT = now;
+  player.wasGround = player.ground;
+  if (player.ground && Math.abs(player.vx) > 0.25){
+    player.walkPh += Math.abs(player.vx) * 0.055;
+    player.dustT -= dt;
+    if (player.dustT <= 0){ player.dustT = 0.14; particles.push({type:'dust', x: player.x + player.w/2 - player.face*9, y: player.y + player.h - 1, vx: -player.face*0.6, vy: -0.5, life: 0.35}); }
+  }
+  if (player.ground) chain = 0;
+  // --- sword swing on B edge ---
+  if (keys.b && !prevB && player.sword && now - player.swingT > Math.max(120, 260 - 35*waveUp.rate)){
+    player.swingT = now;
+    beep(760,160,.1,'square');
+    const R = 36 + 8*waveUp.range;
+    const sx = player.face > 0 ? player.x + player.w - 4 : player.x + 4 - R;
+    for (const e of enemies){
+      if (e.dead) continue;
+      if (sx < e.x + e.w && sx + R > e.x && player.y - 8 < e.y + e.h && player.y + player.h + 6 > e.y){
+        e.dead = true; e.squash = now; waveKills++;
+        for (let i=0;i<5;i++) particles.push({type:'spark', x:e.x+e.w/2, y:e.y+e.h/2, vx:(Math.random()*5-2.5), vy:-(1+Math.random()*3.5), life:0.32});
+        catchChar(e);
+      }
+    }
+    if (boss && !boss.caught && boss.state === 'fight' &&
+        sx < boss.x + boss.w && sx + R > boss.x && player.y - 8 < boss.y + boss.h && player.y + player.h + 6 > boss.y){
+      damageBoss(now, false);
+    }
+  }
+  prevB = !!keys.b;
+  if (player.inv > 0) player.inv -= dt;
+  // --- enemies: steer toward the player, hop up after them ---
+  for (const e of enemies){
+    if (e.dead) continue;
+    const dir = (player.x + player.w/2) < (e.x + e.w/2) ? -1 : 1;
+    e.vx = dir * e.spd;
+    e.vy = Math.min(13, (e.vy||0) + 0.62);
+    e.hitWall = false;
+    collideMove(e, dt);
+    if (e.ground){
+      e.walkPh = (e.walkPh || 0) + Math.abs(e.vx) * 0.06;
+      if ((player.y + player.h) < e.y - 12 && Math.abs((player.x + player.w/2) - (e.x + e.w/2)) < 64) e.vy = -10.5;
+    }
+    if (e.y > ROWS*TILE + 60){ e.dead = true; e.squash = now; waveKills++; }
+  }
+  // --- player vs enemies (stomp from above, else take a hit) ---
+  let stomped = false;
+  const byTop = enemies.filter(e=>!e.dead).sort((a,b)=>a.y-b.y);
+  for (const e of byTop){
+    if (player.x < e.x + e.w && player.x + player.w > e.x && player.y < e.y + e.h && player.y + player.h > e.y){
+      if (player.star > 0){
+        e.dead = true; e.squash = now; waveKills++;
+        for (let i=0;i<4;i++) particles.push({type:'spark', x:e.x+e.w/2, y:e.y+e.h/2, vx:(Math.random()*4-2), vy:-(1+Math.random()*3), life:0.3});
+        catchChar(e);
+      } else if (player.vy > 0 && prevBottom <= e.y + 10){
+        e.dead = true; e.squash = now; waveKills++;
+        player.vy = keys.a ? -9.8 : -6.5;
+        stomped = true;
+        catchChar(e);
+      } else if (!stomped && player.inv <= 0){
+        if (waveHurt()) return;
+      }
+    }
+  }
+  updateFx(dt);
+  enemies = enemies.filter(e=>!e.dead || now - e.squash < 250);
+  // --- boss wave ---
+  if (boss){
+    updateWaveBoss(dt, now);
+    if (mode !== 'play') return; // boss caught -> cards, or player died
+  }
+  camX = 0;
+  // --- wave cleared? ---
+  if (!boss && waveToSpawn <= 0 && enemies.every(e=>e.dead)) waveClear();
+}
+
 /* ---------- physics ---------- */
 function collideMove(o, dt){
   // X axis
@@ -870,6 +1240,7 @@ function bumpBrick(tx, ty){
   }
 }
 function step(dt, now){
+  if (waveMode){ waveStep(dt, now); return; }
   if (mode !== 'play') return;
   timeLeft -= dt;
   if (timeLeft <= 0){ timeLeft = 0; endGame(false); return; }
@@ -1104,6 +1475,7 @@ function doJump(){
   if (mode === 'play' && player && (player.ground || player.coyote > 0)){
     const sp = Math.abs(player.vx);
     player.vy = sp > 2.6 ? -10.6 : (sp > 1.2 ? -9.4 : -8.6);
+    if (waveMode) player.vy *= 1 + 0.08 * waveUp.jump;
     player.airCap = Math.max(2.2, sp);
     player.ground = false; player.coyote = 0;
     beep(300,700,.12);
@@ -1132,6 +1504,7 @@ function dpadDirAt(x, y){
 function dpadPress(d){ // edge: direction d just became the active one
   if (mode==='dex'){ if (d==='right'||d==='left') dexPage=(dexPage+1)%2; return; }
   if (mode==='char'){ charMove(d==='right'?1:(d==='left'?-1:0), d==='down'?1:(d==='up'?-1:0)); return; }
+  if (mode==='cards'){ if (d==='right') cardMove(1); else if (d==='left') cardMove(-1); return; }
   if (mode==='title' && (d==='left'||d==='right')){ titlePick(d==='right' ? 1 : -1); return; }
   if (mode==='title' && d==='down'){ openCharSelect(); return; }
   if (d==='left'||d==='right'||d==='down') setSrc('touch', d, true);
@@ -1168,7 +1541,7 @@ dpadEl.addEventListener('pointermove', e=>{
 dpadEl.addEventListener('pointerup', dpadEnd);
 dpadEl.addEventListener('pointercancel', dpadEnd);
 const btnAEl = document.getElementById('btnA'), btnBEl = document.getElementById('btnB');
-btnAEl.addEventListener('pointerdown', e=>{ e.preventDefault(); setSrc('touch','a',true); if (mode==='dex'){ mode='title'; return; } if (mode==='char'){ charConfirm(); return; } doJump(); });
+btnAEl.addEventListener('pointerdown', e=>{ e.preventDefault(); setSrc('touch','a',true); if (mode==='dex'){ mode='title'; return; } if (mode==='char'){ charConfirm(); return; } if (mode==='cards'){ cardConfirm(); return; } doJump(); });
 RELEASE_EVENTS.forEach(ev=>btnAEl.addEventListener(ev, ()=>setSrc('touch','a',false)));
 btnBEl.addEventListener('pointerdown', e=>{ e.preventDefault(); setSrc('touch','b',true); if (mode==='dex') mode='title'; else if (mode==='char') charCancel(); });
 RELEASE_EVENTS.forEach(ev=>btnBEl.addEventListener(ev, ()=>setSrc('touch','b',false)));
@@ -1176,12 +1549,15 @@ document.getElementById('btnStart').addEventListener('pointerdown', e=>{ e.preve
 document.getElementById('btnSelect').addEventListener('pointerdown', e=>{ e.preventDefault(); pressSelect(); });
 function pressStart(){
   if (custOpen) return;
-  if (mode==='title' || mode==='over' || mode==='clear') startGame(titleLevel);
+  if (mode==='wover'){ waveMode = false; boss = null; bossShots = []; mode = 'title'; return; }
+  if (mode==='title'){ if (titleLevel >= LEVELS.length) startWaves(); else startGame(titleLevel); return; }
+  if (mode==='over' || mode==='clear') startGame(titleLevel);
   else if (mode==='dex') mode='title';
   else if (mode==='char') charConfirm();
+  else if (mode==='cards') cardConfirm();
 }
 function titlePick(d){
-  titleLevel = (titleLevel + d + LEVELS.length) % LEVELS.length;
+  titleLevel = (titleLevel + d + LEVELS.length + 1) % (LEVELS.length + 1);
   beep(d > 0 ? 880 : 660, d > 0 ? 880 : 660, .05);
 }
 function pressSelect(){
@@ -1257,6 +1633,8 @@ function drawChar(now){
 cv.addEventListener('pointerdown', e=>{
   if (custOpen) return;
   if (mode==='char'){ charTap(e); return; }
+  if (mode==='cards'){ cardTap(e); return; }
+  if (mode==='wover'){ pressStart(); return; }
   if (mode==='title'){
     const r = cv.getBoundingClientRect();
     const y = (e.clientY - r.top) * (H / r.height);
@@ -1280,6 +1658,16 @@ window.addEventListener('keydown', e=>{
     else if (D && !e.repeat) charMove(0, 1);
     else if (k==='Enter' || c==='Enter' || J) charConfirm();
     else if (B || k==='Escape') charCancel();
+    e.preventDefault(); return;
+  }
+  if (mode==='cards'){
+    if (L && !e.repeat) cardMove(-1);
+    else if (R && !e.repeat) cardMove(1);
+    else if (k==='Enter' || c==='Enter' || J) cardConfirm();
+    e.preventDefault(); return;
+  }
+  if (mode==='wover'){
+    if (k==='Enter' || c==='Enter' || J) pressStart();
     e.preventDefault(); return;
   }
   if (mode==='title' && D && !e.repeat){ openCharSelect(); e.preventDefault(); return; }
@@ -1515,7 +1903,7 @@ function drawWorld(now){
     ctx.beginPath(); ctx.arc(sx3, sy3, 2.6, 0, 7); ctx.fill();
   }
   // boss (level 4): drawn big for menace
-  if (boss && levelIdx === BOSS_LEVEL){
+  if (boss && (levelIdx === BOSS_LEVEL || waveMode)){
     const bx = boss.x - camX;
     if (bx > -140 && bx < W + 60){
       const blink = now - boss.flashT < 350 && ((now/60)|0) % 2 === 0;
@@ -1608,6 +1996,14 @@ function drawWorld(now){
   // HUD
   ctx.fillStyle = 'rgba(16,20,18,.55)'; ctx.fillRect(0, 0, W, 34);
   ctx.fillStyle = '#fff'; ctx.font = '900 16px "PingFang TC","Microsoft JhengHei",sans-serif';
+  if (waveMode){
+    ctx.textAlign = 'left'; ctx.fillStyle = '#ffe9a8';
+    ctx.fillText(boss ? '👑 第 ' + wave + ' 波・魔王' : '⚔ 第 ' + wave + ' 波', 10, 23);
+    ctx.fillStyle = '#fff'; ctx.fillText('擊破 ' + waveKills, 172, 23);
+    ctx.textAlign = 'center'; ctx.fillText('SCORE ' + score, W/2 + 58, 23);
+    ctx.textAlign = 'right'; ctx.fillStyle = '#ff8a8a';
+    ctx.fillText('❤ ' + Math.max(0, player.hp) + '/' + player.maxHp, W - 10, 23);
+  } else {
   ctx.textAlign = 'left'; ctx.fillText('SCORE ' + score, 10, 23);
   ctx.fillStyle = '#ffd94d'; ctx.fillText('🪙×' + coins, 150, 23);
   if (player && player.sword){ ctx.fillStyle = '#dfe6ee'; ctx.fillText('🗡️', 210, 23); }
@@ -1620,8 +2016,9 @@ function drawWorld(now){
   ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(255,255,255,.8)';
   ctx.font = '700 12px "PingFang TC","Microsoft JhengHei",sans-serif';
   ctx.fillText('第 ' + (levelIdx+1) + '/' + LEVELS.length + ' 關', 10, H - 8);
+  }
   // boss HP bar
-  if (boss && levelIdx === BOSS_LEVEL && boss.state !== 'dormant'){
+  if (boss && (levelIdx === BOSS_LEVEL || waveMode) && boss.state !== 'dormant'){
     const bw = 300, bx0 = (W - bw)/2, by0 = 42;
     ctx.fillStyle = 'rgba(10,8,16,.78)'; rr(bx0 - 6, by0 - 4, bw + 12, 30, 8); ctx.fill();
     ctx.strokeStyle = 'rgba(255,217,77,.7)'; ctx.lineWidth = 1.4; rr(bx0 - 6, by0 - 4, bw + 12, 30, 8); ctx.stroke();
@@ -1670,7 +2067,8 @@ function drawTitle(){
     ctx.fillText('PRESS START', W/2, 360);
   }
   ctx.fillStyle = '#20303c'; ctx.font = '900 15px sans-serif';
-  ctx.fillText('◀ ▶ 選關：第 ' + (titleLevel+1) + ' 關' + (titleLevel === BOSS_LEVEL ? '（魔王關 👑）' : ''), W/2, 384);
+  if (titleLevel >= LEVELS.length) ctx.fillText('◀ ▶ 選關：⚔ 波次守衛（最佳 第 ' + waveBest + ' 波）', W/2, 384);
+  else ctx.fillText('◀ ▶ 選關：第 ' + (titleLevel+1) + ' 關' + (titleLevel === BOSS_LEVEL ? '（魔王關 👑）' : ''), W/2, 384);
   ctx.fillStyle = '#eaf7ee'; ctx.font = '700 13px sans-serif';
   ctx.fillText('SELECT 看圖鑑・▼ 選角色', W/2, 404);
   ctx.font = '12.5px sans-serif';
@@ -1790,6 +2188,9 @@ function pollPad(){
     if (nd.down && !padDirs.down) charMove(0, 1);
   } else if (mode === 'dex'){
     if ((nd.left && !padDirs.left) || (nd.right && !padDirs.right)) dexPage = (dexPage+1)%2;
+  } else if (mode === 'cards'){
+    if (nd.left && !padDirs.left) cardMove(-1);
+    if (nd.right && !padDirs.right) cardMove(1);
   } else {
     if (nd.left  !== padDirs.left)  setSrc('pad','left',  nd.left);
     if (nd.right !== padDirs.right) setSrc('pad','right', nd.right);
@@ -1801,6 +2202,7 @@ function pollPad(){
   if (A.down || UP.down){
     setSrc('pad','a',true);
     if (mode === 'char'){ if (A.down) charConfirm(); }
+    else if (mode === 'cards'){ if (A.down) cardConfirm(); }
     else if (mode === 'dex'){ mode = 'title'; } else doJump();
   }
   if (A.up || UP.up) setSrc('pad','a', padBtn(gp,0) || padBtn(gp,12));
@@ -1832,6 +2234,8 @@ function frame(ts){
   else if (mode === 'clear') drawEnd(true);
   else if (mode === 'over') drawEnd(false);
   else if (mode === 'dex') drawDex();
+  else if (mode === 'cards'){ drawWorld(now); drawCards(now); }
+  else if (mode === 'wover'){ drawWorld(now); drawWaveOver(now); }
   else if (mode === 'char') drawChar(now);
   requestAnimationFrame(frame);
 }
