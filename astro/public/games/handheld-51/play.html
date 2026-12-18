@@ -263,7 +263,7 @@ const imgs = {};
 ALL.forEach(([id])=>{ const im = new Image(); im.src = '/games/handheld-51/avatars/'+id+'.webp'; imgs[id]=im; });
 { const bim = new Image(); bim.src = '/games/handheld-51/avatars/boy.webp'; imgs['boy'] = bim; }
 const sprites = {};
-['boy','arsonist','ashen','assassin','bartender','berserker','bodyguard','bomb','boss','butcher','chair','chef','chemist','climber','courier','detective','diver','exorcist','fatty','fatty2','gambler','geneFreak','gourmet','hacker','herbalist','hunter','janitor','leader','locker','lucky','medic','mediocre','merc','miner','paramedic','qing','quilt','runner','scavenger','sentinel','shade','sniper','sock','survivor','tamer'].forEach((id)=>{ const sm = new Image(); sm.src = '/games/handheld-51/sprites/'+id+'.png'; sprites[id] = sm; });
+['boy','arsonist','ashen','assassin','bartender','berserker','bodyguard','bomb','boss','butcher','chair','chef','chemist','climber','courier','detective','diver','exorcist','fatty','fatty2','gambler','geneFreak','gourmet','hacker','herbalist','hunter','janitor','leader','locker','lucky','medic','mediocre','merc','miner','paramedic','qing','quilt','runner','scavenger','sentinel','shade','sniper','sock','survivor','tamer','tin','torch','trucker','tycoon','vampire','veteran','witch'].forEach((id)=>{ const sm = new Image(); sm.src = '/games/handheld-51/sprites/'+id+'.png'; sprites[id] = sm; });
 function drawSpriteChar(id, cx, bottomY, S, face, moving, now){
   const im = sprites[id];
   if (!im || !im.complete || !im.naturalWidth) return false;
