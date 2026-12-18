@@ -357,7 +357,41 @@ const MAP = [
 "###############  ############  ###############  ##############  ##################  ##############################  ##########",
 "###############  ############  ###############  ##############  ##################  ##############################  ##########"
 ];
-const COLS = MAP[0].length;
+const MAP2 = [
+"                                                                                                                                    ",
+"                                                                                                                                    ",
+"                                                                                                                                    ",
+"                                                                           o o o o                                                  ",
+"                                        o o o                             ########                               o o o              ",
+"                     o o              ####WBQ####                  ?          C                    C            =====               ",
+"           o o o    =====                 C          o o o        ###                   C       ####BTBQ###              C     F    ",
+"          #####        C       ?                    =====                             =====                  ?          #####  #    ",
+"            C                 ###                       C         C                       o o               ###                #    ",
+"  S                           C              P                 C                P                     C                     P  #    ",
+"####################################################################################################################################",
+"####################################################################################################################################",
+"####################################################################################################################################",
+"####################################################################################################################################"
+];
+const MAP3 = [
+"                                                                                                                                                ",
+"                                                                                                                                                ",
+"                                                                                                                                                ",
+"                                   o o                                                           o o o                                          ",
+"                 o o o          ####WBUBQ##            o o o o           C                      ======                                          ",
+"         o o    ======              C                 ########          ###          C              C                     o o o                 ",
+"         C         C         ##              C            C          ?            ####BTBQ####               ##         ########     C     F    ",
+"        ####                                =====                   ###                 C                        ?          C       #####  #    ",
+"                          ##                                ?                                             ##    ##                         #    ",
+"  S                                   P         C            C              P             C                        C           P        C  #    ",
+"################################################################################################################################################",
+"################################################################################################################################################",
+"################################################################################################################################################",
+"################################################################################################################################################"
+];
+const LEVELS = [MAP, MAP2, MAP3];
+let levelIdx = 0;
+let COLS = MAP[0].length;
 let grid = [];
 let mode = 'title'; // title | play | flag | clear | over | dex
 let dexPage = 0;
@@ -387,7 +421,8 @@ function tileAt(tx, ty){
 function solid(ch){ return ch==='#' || ch==='=' || ch==='?' || ch==='x' || ch==='B' || ch==='U' || ch==='T' || ch==='Q' || ch==='W'; }
 
 function buildLevel(){
-  grid = MAP.map(r=>r.split(''));
+  COLS = LEVELS[levelIdx][0].length;
+  grid = LEVELS[levelIdx].map(r=>r.split(''));
   enemies = []; pickups = []; items = []; fireballs = []; particles = []; bumps = [];
   // assign characters to C slots: uncaught first
   const pool = CHARS.filter(([id])=>id!==PLAYER_ID);
@@ -416,12 +451,22 @@ function buildLevel(){
   camX = 0; chain = 0; roundCaught = {};
 }
 function startGame(){
+  levelIdx = 0;
   buildLevel();
   score = 0; lives = 3; timeLeft = 200; coins = 0; oneUp = false; prevB = false; isNewBest = false;
   mode = 'play';
   bgmStart();
-  flash('出發！把大家都抓回來！', 1100);
+  flash('第 1 關！出發，把大家都抓回來！', 1100);
   beep(523,523,.08); setTimeout(()=>beep(784,784,.08),90); setTimeout(()=>beep(1046,1046,.14),180);
+}
+function nextLevel(){
+  levelIdx++;
+  buildLevel();
+  timeLeft = 200;
+  mode = 'play';
+  bgmStart();
+  flash('第 ' + (levelIdx+1) + ' 關！', 1200);
+  beep(659,659,.09); setTimeout(()=>beep(880,880,.12), 95);
 }
 function endGame(clear){
   bgmStop();
@@ -745,7 +790,10 @@ function flagStep(dt, now){
       flash('🏁 時間獎勵 +' + bonus, 1100);
       beep(784,784,.09); setTimeout(()=>beep(1046,1046,.16), 90);
     }
-    if (flagTimer > 1.5){ endGame(true); }
+    if (flagTimer > 1.5){
+      if (levelIdx < LEVELS.length - 1) nextLevel();
+      else endGame(true);
+    }
   }
   const target = player.x + player.w/2 - W/2;
   camX += (target - camX) * Math.min(1, dt*7);
@@ -1046,6 +1094,9 @@ function drawWorld(now){
   ctx.fillStyle = '#ffd94d'; ctx.fillText('♥×' + lives, W/2 + 88, 23);
   ctx.textAlign = 'right'; ctx.fillStyle = '#ffe9a8';
   ctx.fillText('圖鑑 ' + dexCount() + '/51', W - 10, 23);
+  ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(255,255,255,.8)';
+  ctx.font = '700 12px "PingFang TC","Microsoft JhengHei",sans-serif';
+  ctx.fillText('第 ' + (levelIdx+1) + '/' + LEVELS.length + ' 關', 10, H - 8);
   // flash
   if (now < flashUntil && flashMsg){
     ctx.font = '900 20px "PingFang TC","Microsoft JhengHei",sans-serif';
