@@ -280,7 +280,8 @@ function drawSpriteChar(id, cx, bottomY, S, face, moving, now){
 
 let dex = {};
 try { dex = JSON.parse(localStorage.getItem('hh51-dex')||'{}'); } catch(e){ dex = {}; }
-let best = +(localStorage.getItem('hh51p-best')||0);
+let best = 0, isNewBest = false;
+try { const _b = Number(localStorage.getItem('hh51p-best')); if (Number.isFinite(_b) && _b > 0) best = _b; } catch(e){ best = 0; }
 function dexCount(){ return ALL.filter(([id])=>dex[id]).length; }
 function saveDex(){ try{ localStorage.setItem('hh51-dex', JSON.stringify(dex)); }catch(e){} }
 
@@ -416,7 +417,7 @@ function buildLevel(){
 }
 function startGame(){
   buildLevel();
-  score = 0; lives = 3; timeLeft = 200; coins = 0; oneUp = false; prevB = false;
+  score = 0; lives = 3; timeLeft = 200; coins = 0; oneUp = false; prevB = false; isNewBest = false;
   mode = 'play';
   bgmStart();
   flash('出發！把大家都抓回來！', 1100);
@@ -425,7 +426,8 @@ function startGame(){
 function endGame(clear){
   bgmStop();
   mode = clear ? 'clear' : 'over';
-  if (score > best){ best = score; try{ localStorage.setItem('hh51p-best', best); }catch(e){} }
+  isNewBest = score > best && score > 0;
+  if (isNewBest){ best = score; try{ localStorage.setItem('hh51p-best', best); }catch(e){} }
   if (clear){ beep(523,523,.09); setTimeout(()=>beep(659,659,.09),100); setTimeout(()=>beep(784,784,.09),200); setTimeout(()=>beep(1046,1046,.2),300); }
   else { beep(392,392,.1); setTimeout(()=>beep(330,330,.1),110); setTimeout(()=>beep(262,262,.22),220); }
 }
@@ -1092,7 +1094,7 @@ function drawEnd(clear){
   ctx.fillText('SCORE ' + score, W/2, 148);
   ctx.font = '700 17px "PingFang TC","Microsoft JhengHei",sans-serif'; ctx.fillStyle = '#cfe3d2';
   ctx.fillText('本局抓到 ' + Object.keys(roundCaught).length + ' 隻・圖鑑 ' + dexCount() + ' / 51', W/2, 186);
-  if (score >= best && score > 0){ ctx.fillStyle = '#ffd94d'; ctx.font='900 17px sans-serif'; ctx.fillText('★ 新紀錄！ ★', W/2, 216); }
+  if (isNewBest){ ctx.fillStyle = '#ffd94d'; ctx.font='900 17px sans-serif'; ctx.fillText('★ 新紀錄！ ★', W/2, 216); }
   const ids = Object.keys(roundCaught).slice(0, 12);
   ids.forEach((id,i)=>{
     const s = 52, per = 6;
