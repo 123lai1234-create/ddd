@@ -71,7 +71,7 @@
     position:fixed; right:60px; top:12px; z-index:9; width:40px; height:40px; border-radius:50%;
     border:1px solid rgba(255,255,255,.25); background:rgba(30,26,44,.75); color:#fff; font-size:17px; cursor:pointer;
   }
-  .console:fullscreen { width:100%; height:100%; max-width:none; border-radius:0; overflow-y:auto; display:flex; flex-direction:column; justify-content:center; }
+  body:not(.land) .console:fullscreen { width:100%; height:100%; max-width:none; border-radius:0; overflow-y:auto; display:flex; flex-direction:column; justify-content:center; }
   #sndBtn {
     position:fixed; right:12px; top:12px; z-index:9; width:40px; height:40px; border-radius:50%;
     border:1px solid rgba(255,255,255,.25); background:rgba(30,26,44,.75); color:#fff; font-size:17px; cursor:pointer;
@@ -147,13 +147,13 @@
   body.land:not(.pad-on) .pills .cap { color:#d8d2c2; }
   body.land:not(.pad-on) .grille { grid-area:grille; justify-self:center; align-self:center; margin:0; }
   body.land:not(.pad-on) .grille i { background:rgba(240,235,220,.4); }
-  body.land #fsBtn, body.land #sndBtn, body.land #rotBtn {
+  body.land #fsBtn { display:none; }
+  body.land #sndBtn, body.land #rotBtn {
     top:auto; bottom:calc(8px + env(safe-area-inset-bottom));
     width:30px; height:30px; font-size:13px; opacity:.5;
   }
-  body.land #rotBtn { left:calc(50% - 51px); right:auto; }
-  body.land #fsBtn { left:calc(50% - 15px); right:auto; }
-  body.land #sndBtn { left:calc(50% + 21px); right:auto; }
+  body.land #rotBtn { left:calc(50% - 33px); right:auto; }
+  body.land #sndBtn { left:calc(50% + 3px); right:auto; }
   body.land.pad-on .console { display:flex; align-items:center; justify-content:center; }
   #rotBtn {
     position:fixed; right:108px; top:12px; z-index:9; width:40px; height:40px; border-radius:50%;
@@ -181,7 +181,7 @@
     body.land:not(.land-rot) .grille { margin-top:12px; }
     body.land:not(.land-rot) .grille i { background:rgba(50,42,70,.55); }
     body.land:not(.land-rot) .hint { display:block; }
-    body.land:not(.land-rot) #fsBtn { left:auto; right:60px; top:12px; bottom:auto; width:40px; height:40px; opacity:1; }
+    body.land:not(.land-rot) #fsBtn { display:inline-block; left:auto; right:60px; top:12px; bottom:auto; width:40px; height:40px; opacity:1; }
     body.land:not(.land-rot) #sndBtn { left:auto; right:12px; top:12px; bottom:auto; width:40px; height:40px; opacity:1; }
     body.land:not(.land-rot) #rotBtn { left:auto; right:108px; top:12px; bottom:auto; width:40px; height:40px; opacity:1; }
   }
@@ -1228,6 +1228,8 @@ let landForced = false;
 function syncLand(){
   document.body.classList.toggle('land', landForced || landMq.matches);
   document.body.classList.toggle('land-rot', landForced && portMq.matches);
+  // element fullscreen and the landscape/rotate layouts must never combine
+  if (document.body.classList.contains('land') && document.fullscreenElement) document.exitFullscreen().catch(()=>{});
 }
 if (landMq.addEventListener) landMq.addEventListener('change', syncLand); else if (landMq.addListener) landMq.addListener(syncLand);
 if (portMq.addEventListener) portMq.addEventListener('change', syncLand); else if (portMq.addListener) portMq.addListener(syncLand);
