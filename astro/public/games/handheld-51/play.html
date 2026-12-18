@@ -263,7 +263,7 @@ const imgs = {};
 ALL.forEach(([id])=>{ const im = new Image(); im.src = '/games/handheld-51/avatars/'+id+'.webp'; imgs[id]=im; });
 { const bim = new Image(); bim.src = '/games/handheld-51/avatars/boy.webp'; imgs['boy'] = bim; }
 const sprites = {};
-['boy','arsonist','ashen','assassin','bartender','berserker','bodyguard','bomb','boss','butcher','chair','chef','chemist','climber','courier'].forEach((id)=>{ const sm = new Image(); sm.src = '/games/handheld-51/sprites/'+id+'.png'; sprites[id] = sm; });
+['boy','arsonist','ashen','assassin','bartender','berserker','bodyguard','bomb','boss','butcher','chair','chef','chemist','climber','courier','detective','diver','exorcist','fatty','fatty2','gambler'].forEach((id)=>{ const sm = new Image(); sm.src = '/games/handheld-51/sprites/'+id+'.png'; sprites[id] = sm; });
 function drawSpriteChar(id, cx, bottomY, S, face, moving, now){
   const im = sprites[id];
   if (!im || !im.complete || !im.naturalWidth) return false;
@@ -319,7 +319,13 @@ function bgmNote(midi, t, dur, type, vol){
 }
 function bgmTick(){
   if (!AC){ bgmStop(); return; }
-  while (bgmNext < AC.currentTime + 0.22){
+  // tab was throttled: skip the backlog instead of bursting expired notes
+  if (bgmNext < AC.currentTime - 0.25){
+    const skip = Math.ceil((AC.currentTime - 0.05 - bgmNext) / 0.227);
+    bgmStep += skip; bgmNext += skip * 0.227;
+  }
+  let guard = 0;
+  while (bgmNext < AC.currentTime + 0.22 && guard++ < 8){
     const s = bgmStep % 16;
     bgmNote(BGM_MEL[s], bgmNext, 0.2, 'square', 0.032);
     if (s % 2 === 0) bgmNote(BGM_BASS[s/2], bgmNext, 0.4, 'triangle', 0.05);
@@ -884,11 +890,17 @@ function drawToken(id, x, y, s, flip){
   ctx.restore();
   ctx.strokeStyle = 'rgba(255,233,168,.65)'; ctx.lineWidth = 1.6; rr(x, y, s, s, 7); ctx.stroke();
 }
+let skyGrad = null, titleGrad = null;
+function getSkyGrad(){
+  if (!skyGrad){
+    skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+    skyGrad.addColorStop(0, '#7ec8e3'); skyGrad.addColorStop(0.7, '#bfe6f2'); skyGrad.addColorStop(1, '#dff3e4');
+  }
+  return skyGrad;
+}
 function drawWorld(now){
   // sky
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#7ec8e3'); g.addColorStop(0.7, '#bfe6f2'); g.addColorStop(1, '#dff3e4');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = getSkyGrad(); ctx.fillRect(0, 0, W, H);
   // parallax hills & clouds
   ctx.fillStyle = 'rgba(255,255,255,.85)';
   for (let i=0;i<7;i++){
@@ -1106,9 +1118,11 @@ function drawWorld(now){
   }
 }
 function drawTitle(){
-  const g = ctx.createLinearGradient(0,0,0,H);
-  g.addColorStop(0,'#7ec8e3'); g.addColorStop(1,'#dff3e4');
-  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+  if (!titleGrad){
+    titleGrad = ctx.createLinearGradient(0,0,0,H);
+    titleGrad.addColorStop(0,'#7ec8e3'); titleGrad.addColorStop(1,'#dff3e4');
+  }
+  ctx.fillStyle = titleGrad; ctx.fillRect(0,0,W,H);
   ctx.fillStyle = '#58b368'; ctx.fillRect(0, H-56, W, 56);
   ctx.fillStyle = '#3f9950'; ctx.fillRect(0, H-56, W, 7);
   ctx.textAlign = 'center';
