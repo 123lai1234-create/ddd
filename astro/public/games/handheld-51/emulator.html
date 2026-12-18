@@ -62,6 +62,26 @@
     box-shadow:0 3px 0 rgba(0,0,0,.4);
   }
   .bar button:active { transform:translateY(2px); box-shadow:none; }
+  .bar.subbar { margin-top:8px; }
+  .bar.subbar button { background:#2c2839; font-size:12px; padding:8px 0; }
+  .bar-msg { min-height:15px; margin-top:6px; }
+  .load-status {
+    display:none; margin-top:10px; border:1px solid #47603f; background:rgba(20,32,27,.85);
+    border-radius:10px; padding:9px 10px;
+  }
+  .load-steps { display:flex; gap:6px; align-items:center; }
+  .load-steps .step {
+    flex:1; text-align:center; font-size:12px; font-weight:700; color:#7d9271;
+    border:1px solid #47603f; border-radius:7px; padding:6px 2px; background:#0f1713;
+  }
+  .load-steps .step.on { color:#14201b; background:#cfe8b8; border-color:#cfe8b8; }
+  .load-steps .step.done { color:#a8c496; border-color:#a8c496; }
+  .load-steps .arrow { color:#7d9271; font-size:11px; flex:none; }
+  .hints {
+    margin-top:10px; border:1px solid #47603f; background:rgba(20,32,27,.85);
+    color:#cfe8b8; border-radius:10px; padding:9px 12px; font-size:12px; line-height:1.8;
+  }
+  .hints b { color:#f0c75e; }
   .load-err {
     border:1px solid #a4443c; background:rgba(90,30,26,.35); color:#f3c1ba;
     border-radius:10px; padding:12px 14px; font-size:13px; line-height:1.6; margin-bottom:12px;
@@ -133,9 +153,23 @@
           </button>
           <input type="file" id="romFile" accept=".gb,.gbc,.gba,.nes,.smc,.sfc,.md,.gen,.bin,.zip,.n64,.z64,.v64" hidden>
           <p class="note" id="pickStatus" style="min-height:16px"></p>
-          <p class="note">操作：畫面下方有虛擬手把；電腦可用鍵盤（方向鍵＋Z/X/Enter/Shift）。模擬器工具列可存檔、全螢幕。ZIP 檔請先在上方選好主機再載入。</p>
+          <p class="note">操作：畫面下方有虛擬手把；電腦可用鍵盤（方向鍵＋Z/X/Enter/Shift）。開始遊戲後，下方工具列可隨時暫停、存檔、讀檔。ZIP 檔請先在上方選好主機再載入。</p>
         </div>
-        <div id="gameWrap"><div id="game"></div><p class="note" style="margin-top:8px">若畫面停住沒動，點一下遊戲畫面就會開始（瀏覽器的聲音啟動規則）。</p></div>
+        <div id="gameWrap">
+          <div id="game"></div>
+          <div class="load-status" id="loadStatus">
+            <div class="load-steps">
+              <span class="step" id="step1">1 載入模擬器</span><span class="arrow">➜</span>
+              <span class="step" id="step2">2 載入遊戲</span><span class="arrow">➜</span>
+              <span class="step" id="step3">3 可以操作</span>
+            </div>
+          </div>
+          <p class="note" style="margin-top:8px">若畫面停住沒動，點一下遊戲畫面就會開始（瀏覽器的聲音啟動規則）。</p>
+          <div class="hints">
+            🕹️ <b>操作</b>：畫面上有虛擬手把；用鍵盤玩：方向鍵移動、<b>X</b>＝A、<b>Z</b>＝B、<b>Enter</b>＝Start、<b>Shift</b>＝Select。<br>
+            ⏸️ <b>暫停</b>、💾 <b>存檔</b>、📂 <b>讀檔</b>就在下方工具列；⏩ 速度、⛶ 全螢幕在「☰ 更多」裡。
+          </div>
+        </div>
         <div id="emuError">
           <div>⚠️ 遊戲啟動失敗：模擬器核心或 ROM 載入出了問題（網路中斷、檔案遺失或被擋）。</div>
           <div class="row2">
@@ -144,10 +178,17 @@
           </div>
         </div>
         <div class="bar" id="bar">
-          <button id="btnFull" type="button">⛶ 全螢幕</button>
-          <button id="btnSpeed" type="button" title="模擬器功能：切換遊戲速度（1x → 快 2x → 慢 0.5x）">⏩ 速度 1x</button>
+          <button id="btnPause" type="button">⏸️ 暫停</button>
+          <button id="btnSave" type="button">💾 存檔</button>
+          <button id="btnLoad" type="button">📂 讀檔</button>
+          <button id="btnMore" type="button" aria-expanded="false">☰ 更多</button>
           <button id="btnChange" type="button">換遊戲</button>
         </div>
+        <div class="bar subbar" id="subBar" style="display:none">
+          <button id="btnFull" type="button">⛶ 全螢幕</button>
+          <button id="btnSpeed" type="button" title="模擬器功能：切換遊戲速度（1x → 快 2x → 慢 0.5x）">⏩ 速度 1x</button>
+        </div>
+        <p class="note bar-msg" id="barMsg"></p>
       </div>
     </div>
   </div>
@@ -249,9 +290,29 @@
       return os.apply(this, arguments);
     };
   })();
+  // Loading stages: text-only progress (1 載入模擬器 → 2 載入遊戲 → 3 可以操作),
+  // switched by real events — startEmu, EJS_emulator appearing, EJS_onGameStart.
+  var loadStageTimer = null;
+  function setLoadStage(n) {
+    var box = document.getElementById('loadStatus');
+    if (!box) return;
+    if (loadStageTimer) { clearTimeout(loadStageTimer); loadStageTimer = null; }
+    box.style.display = 'block';
+    for (var i = 1; i <= 3; i++) {
+      var el = document.getElementById('step' + i);
+      if (el) el.className = 'step' + (i < n ? ' done' : (i === n ? ' on' : ''));
+    }
+    if (n >= 3) loadStageTimer = setTimeout(function () { box.style.display = 'none'; }, 3000);
+  }
+  function hideLoadStatus() {
+    var box = document.getElementById('loadStatus');
+    if (box) box.style.display = 'none';
+    if (loadStageTimer) { clearTimeout(loadStageTimer); loadStageTimer = null; }
+  }
   function showEmuError() {
     if (bootWatch) { clearInterval(bootWatch); bootWatch = null; }
     coreWatchArmed = false;
+    hideLoadStatus();
     document.getElementById('emuError').style.display = 'block';
   }
   function startEmu(url, core, name) {
@@ -260,15 +321,17 @@
     document.getElementById('gameWrap').style.display = 'block';
     document.getElementById('bar').style.display = 'flex';
     document.getElementById('emuError').style.display = 'none';
+    setLoadStage(1);
+    window.EJS_onGameStart = function () { setLoadStage(3); };
     window.EJS_player = '#game';
     window.EJS_core = core;
     window.EJS_gameUrl = url;
     if (name) window.EJS_gameName = name;
     window.EJS_pathtodata = 'ejs/data/';
-    window.EJS_startOnLoaded = true;
-    // Save states must go to the browser (IndexedDB), not a .state file
-    // download: EmulatorJS defaults save-state-location to "download".
+    // Save State must persist in the browser (IndexedDB), not download a
+    // .state file: EmulatorJS defaults save-state-location to "download".
     window.EJS_defaultOptions = { 'save-state-location': 'browser' };
+    window.EJS_startOnLoaded = true;
     window.EJS_backgroundColor = '#000000';
     if (PAD_LAYOUTS[core]) window.EJS_VirtualGamepadSettings = PAD_LAYOUTS[core];
     else delete window.EJS_VirtualGamepadSettings;
@@ -295,7 +358,7 @@
       if (bootWatch) clearInterval(bootWatch);
       bootWatch = setInterval(function () {
         waited += 1;
-        if (window.EJS_emulator) { clearInterval(bootWatch); bootWatch = null; setTimeout(function () { coreWatchArmed = false; }, 45000); }
+        if (window.EJS_emulator) { clearInterval(bootWatch); bootWatch = null; setLoadStage(2); setTimeout(function () { coreWatchArmed = false; }, 45000); }
         else if (waited >= 25) { clearInterval(bootWatch); bootWatch = null; showEmuError(); }
       }, 1000);
     }).catch(function () { showEmuError(); });
@@ -353,7 +416,7 @@
       host.innerHTML = '';
       var div = document.createElement('div');
       div.className = 'load-err';
-      div.appendChild(document.createTextNode('⚠️ 遊戲清單載入失敗（網路或伺服器問題），內建 FC 遊戲暫時無法顯示。'));
+      div.appendChild(document.createTextNode('⚠️ 遊戲清單載入失敗（網路或伺服器問題），內建遊戲暫時無法顯示。'));
       div.appendChild(document.createElement('br'));
       var btn = document.createElement('button');
       btn.className = 'retry-btn'; btn.type = 'button'; btn.textContent = '🔄 重試';
@@ -377,6 +440,50 @@
     var sel = document.getElementById('sysSel').value;
     var core = (sel !== 'auto') ? sel : (CORE_BY_EXT[ext] || 'nes');
     startEmu(URL.createObjectURL(f), core, f.name.replace(/\.[^.]+$/, ''));
+  });
+  function barMsg(t) { var m = document.getElementById('barMsg'); if (m) m.textContent = t || ''; }
+  function emuReady() {
+    var emu = window.EJS_emulator;
+    if (!emu || !emu.gameManager) { barMsg('模擬器還在載入，等狀態顯示「可以操作」再按。'); return null; }
+    return emu;
+  }
+  document.getElementById('btnPause').addEventListener('click', function () {
+    var emu = emuReady(); if (!emu) return;
+    if (emu.paused) { emu.play(); this.textContent = '⏸️ 暫停'; barMsg('繼續遊戲。'); }
+    else { emu.pause(); this.textContent = '▶️ 繼續'; barMsg('已暫停，按「繼續」恢復。'); }
+  });
+  // Save/Load State: click EmulatorJS's own bottom-bar buttons (same path the
+  // built-in UI uses, incl. its on-screen confirmation); fall back to the
+  // storage API directly if those elements are unavailable.
+  function clickEjsBar(kind) {
+    var emu = window.EJS_emulator;
+    try {
+      var b = emu && emu.elements && emu.elements.bottomBar && emu.elements.bottomBar[kind] && emu.elements.bottomBar[kind][0];
+      if (b) { b.click(); return true; }
+    } catch (e) {}
+    return false;
+  }
+  document.getElementById('btnSave').addEventListener('click', function () {
+    if (clickEjsBar('saveState')) { barMsg(''); return; }
+    var emu = emuReady(); if (!emu) return;
+    try {
+      emu.storage.states.put(emu.getBaseFileName() + '.state', emu.gameManager.getState());
+      barMsg('💾 已存檔到瀏覽器。');
+    } catch (e) { barMsg('⚠️ 存檔失敗，請等遊戲開始後再試。'); }
+  });
+  document.getElementById('btnLoad').addEventListener('click', function () {
+    if (clickEjsBar('loadState')) { barMsg(''); return; }
+    var emu = emuReady(); if (!emu) return;
+    emu.storage.states.get(emu.getBaseFileName() + '.state').then(function (st) {
+      if (st) { emu.gameManager.loadState(st); barMsg('📂 已讀檔。'); }
+      else barMsg('⚠️ 還沒有存檔紀錄，先玩一下再按「💾 存檔」。');
+    }).catch(function () { barMsg('⚠️ 讀檔失敗。'); });
+  });
+  document.getElementById('btnMore').addEventListener('click', function () {
+    var sub = document.getElementById('subBar');
+    var open = sub.style.display === 'flex';
+    sub.style.display = open ? 'none' : 'flex';
+    this.setAttribute('aria-expanded', open ? 'false' : 'true');
   });
   document.getElementById('btnChange').addEventListener('click', function () { location.reload(); });
   document.getElementById('btnFull').addEventListener('click', function () {
