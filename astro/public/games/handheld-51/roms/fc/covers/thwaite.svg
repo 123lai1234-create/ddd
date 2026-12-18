@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="180" viewBox="0 0 240 180">
+<rect width="240" height="180" fill="#2a2438"/>
+<path d="M60 96 v-18 l8 -10 v-8 h6 v8 l8 10 v18 z" fill="#8a93a6"/><rect x="52" y="96" width="46" height="8" fill="#5c6474"/><path d="M196 14 q6 26 -8 44" stroke="#ff6b6b" stroke-width="4" fill="none"/><circle cx="186" cy="62" r="6" fill="#ffd94d"/><path d="M150 104 l14 -26 4 18 12 -8 -6 16 z" fill="#ff9d5c"/>
+<text x="120" y="146" font-family="sans-serif" font-size="21" font-weight="900" fill="#ffffff" text-anchor="middle">THWAITE</text>
+<text x="120" y="166" font-family="sans-serif" font-size="11" fill="#ff9d5c" text-anchor="middle">Damian Yerrick</text>
+</svg>

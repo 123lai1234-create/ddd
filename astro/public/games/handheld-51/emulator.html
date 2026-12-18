@@ -42,6 +42,8 @@
     box-shadow:0 4px 0 #8a7f5c; font-family:inherit;
   }
   .pick-btn:active { transform:translateY(3px); box-shadow:0 1px 0 #8a7f5c; }
+  .fc-btn { display:flex; gap:12px; align-items:center; }
+  .fc-btn .fc-cover { width:76px; height:57px; border-radius:7px; flex:none; box-shadow:0 1px 3px rgba(0,0,0,.35); }
   .pick-btn b { font-size:16px; display:block; }
   .pick-btn small { font-size:12px; color:#5c5648; line-height:1.5; display:block; margin-top:2px; }
   .row { display:flex; gap:10px; align-items:center; margin:4px 0 12px; }
@@ -95,6 +97,7 @@
             <b>▶ Tobu Tobu Girl（FC）</b>
             <small>同款遊戲的紅白機移植版。</small>
           </button>
+          <div id="fcGames"></div>
           <div class="row">
             <label for="sysSel">主機</label>
             <select id="sysSel">
@@ -121,7 +124,7 @@
       </div>
     </div>
   </div>
-  <p class="foot">模擬器：EmulatorJS 4.2.3（GPL-3.0，本站未修改；原始碼 <a href="https://github.com/EmulatorJS/EmulatorJS" target="_blank" rel="noopener" style="color:#f0c75e">github.com/EmulatorJS/EmulatorJS</a>）。本站不提供任何商業遊戲 ROM。內建遊戲授權：Tobu Tobu Girl Deluxe — Tangram Games（程式 MIT／美術 CC BY 4.0，來源 tangramgames.dk、itch.io）；Libbet and the Magic Floor — Damian Yerrick（Zlib，來源 GitHub）；2048-gb — Sanqui（Zlib，來源 GitHub）；Tobu Tobu Girl FC 移植 — Unlicense；Anguna — Nathan Tolbert（gauauu）作、Chris Hildenbrand 美術，作者於隨附說明明文允許免費散布遊戲本體（<a href="roms/anguna.txt" target="_blank" rel="noopener" style="color:#f0c75e">授權與說明全文</a>，官網 tolberts.net/anguna）。</p>
+  <p class="foot">模擬器：EmulatorJS 4.2.3（GPL-3.0，本站未修改；原始碼 <a href="https://github.com/EmulatorJS/EmulatorJS" target="_blank" rel="noopener" style="color:#f0c75e">github.com/EmulatorJS/EmulatorJS</a>）。本站不提供任何商業遊戲 ROM。內建遊戲授權：Tobu Tobu Girl Deluxe — Tangram Games（程式 MIT／美術 CC BY 4.0，來源 tangramgames.dk、itch.io）；Libbet and the Magic Floor — Damian Yerrick（Zlib，來源 GitHub）；2048-gb — Sanqui（Zlib，來源 GitHub）；Tobu Tobu Girl FC 移植 — Unlicense；Anguna — Nathan Tolbert（gauauu）作、Chris Hildenbrand 美術，作者於隨附說明明文允許免費散布遊戲本體（<a href="roms/anguna.txt" target="_blank" rel="noopener" style="color:#f0c75e">授權與說明全文</a>，官網 tolberts.net/anguna）。新增 FC 自製遊戲（五款授權全文彙整於 <a href="roms/fc/licenses.txt" target="_blank" rel="noopener" style="color:#f0c75e">licenses.txt</a>）：Falling — Jesse Williams (xram64)，MIT，來源 <a href="https://github.com/xram64/falling-nes" target="_blank" rel="noopener" style="color:#f0c75e">GitHub</a>；Stallar 0.1.0 — Wendel Scardua，MIT（音樂音效為公眾領域），來源 <a href="https://github.com/wendelscardua/stallar" target="_blank" rel="noopener" style="color:#f0c75e">GitHub</a>／<a href="https://wendelscardua.itch.io/stallar" target="_blank" rel="noopener" style="color:#f0c75e">itch.io</a>；Concentration Room 0.02a — Damian Yerrick，GPL-3.0 加作者明文豁免（其發行的原版 .nes 可再散布、不必附原始碼），來源 <a href="https://github.com/pinobatch/croom-nes" target="_blank" rel="noopener" style="color:#f0c75e">GitHub</a>；Thwaite 0.04 — Damian Yerrick，GPL-3.0，同版完整原始碼 <a href="roms/fc/thwaite-v0.04-source.zip" style="color:#f0c75e">在此下載</a>，來源 <a href="https://github.com/pinobatch/thwaite-nes" target="_blank" rel="noopener" style="color:#f0c75e">GitHub</a>；Minekart Madness v1.0（MMC1）— Matt Hughson、Tuï、Zolionline，MIT，來源 <a href="https://github.com/mhughson/mbh-cart/releases" target="_blank" rel="noopener" style="color:#f0c75e">GitHub</a>。想玩任天堂原版 FC 經典，請使用官方訂閱服務 Nintendo Switch Online 的 Family Computer Nintendo Classics；本站不提供任何商業遊戲 ROM。</p>
 <script>
   var CORE_BY_EXT = {
     gb: 'gb', gbc: 'gb', gba: 'gba', nes: 'nes', smc: 'snes', sfc: 'snes',
@@ -148,6 +151,27 @@
       startEmu(b.dataset.url, b.dataset.core, b.dataset.name);
     });
   });
+  fetch('systems.json').then(function (r) { return r.json(); }).then(function (systems) {
+    var host = document.getElementById('fcGames');
+    if (!host) return;
+    systems.forEach(function (sys) {
+      (sys.games || []).forEach(function (g) {
+        var b = document.createElement('button');
+        b.className = 'pick-btn game-btn fc-btn';
+        var img = document.createElement('img');
+        img.className = 'fc-cover'; img.src = g.cover; img.alt = g.name; img.loading = 'lazy';
+        var txt = document.createElement('span');
+        var title = document.createElement('b');
+        title.textContent = '▶ ' + g.name + '（FC）';
+        var small = document.createElement('small');
+        small.textContent = g.genre + ' — ' + g.author + '・' + g.version;
+        txt.appendChild(title); txt.appendChild(document.createElement('br')); txt.appendChild(small);
+        b.appendChild(img); b.appendChild(txt);
+        b.addEventListener('click', function () { startEmu(g.file, sys.core, g.name); });
+        host.appendChild(b);
+      });
+    });
+  }).catch(function () {});
   var fileInput = document.getElementById('romFile');
   document.getElementById('btnPick').addEventListener('click', function () { fileInput.click(); });
   fileInput.addEventListener('change', function () {
