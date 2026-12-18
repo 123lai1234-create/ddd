@@ -451,6 +451,7 @@ function step(dt, now){
   if (player.star > 0) player.star -= dt;
   player.hitWall = false;
   const fallV = player.vy;
+  const prevBottom = player.y + player.h;
   collideMove(player, dt);
   if (!player.wasGround && player.ground && fallV > 6) player.squashT = now;
   player.wasGround = player.ground;
@@ -502,17 +503,24 @@ function step(dt, now){
       if (!solid(tileAt(tx, ty))) e.vx = -e.vx;
     }
     if (e.y > ROWS*TILE + 60){ e.dead = true; continue; }
-    // player interaction
+  }
+  // player interaction: topmost enemy first; a stomp counts only if the
+  // player's feet were above the enemy's top last step (crossed from above).
+  // After a stomp this step, other enemies cannot hurt the player this step.
+  let stomped = false;
+  const byTop = enemies.filter(e=>!e.dead).sort((a,b)=>a.y-b.y);
+  for (const e of byTop){
     if (player.x < e.x + e.w && player.x + player.w > e.x && player.y < e.y + e.h && player.y + player.h > e.y){
       if (player.star > 0){
         e.dead = true; e.squash = now;
         for (let i=0;i<4;i++) particles.push({type:'spark', x:e.x+e.w/2, y:e.y+e.h/2, vx:(Math.random()*4-2), vy:-(1+Math.random()*3), life:0.3});
         catchChar(e);
-      } else if (player.vy > 0.8 && (player.y + player.h) - e.y < 15){
+      } else if (player.vy > 0 && prevBottom <= e.y + 10){
         e.dead = true; e.squash = now;
         player.vy = keys.a ? -9.8 : -6.5;
+        stomped = true;
         catchChar(e);
-      } else if (player.inv <= 0){
+      } else if (!stomped && player.inv <= 0){
         if (player.state === 'fire'){
           player.state = 'normal'; player.inv = 2.5;
           flash('🔥 火焰被打掉了！', 800); beep(500,150,.25,'sawtooth');
@@ -589,8 +597,9 @@ function step(dt, now){
   fireballs = fireballs.filter(f=>!f.dead);
   updateFx(dt);
   enemies = enemies.filter(e=>!e.dead || now - e.squash < 250);
-  // goal -> flag slide
-  if (player.x + player.w >= goalX && player.x <= goalX + 14){
+  // goal -> flag slide (must actually touch the pole: body must cross its
+  // vertical span — flying over the pole top does not count)
+  if (player.x + player.w >= goalX && player.x <= goalX + 14 && (player.y + player.h) > 66 && player.y < ROWS*TILE - 60){
     mode = 'flag';
     player.x = goalX - player.w - 4; player.vx = 0; player.vy = 0;
     flagTimer = 0; flagBonus = false;
@@ -1079,12 +1088,22 @@ function pollPad(){
 
 /* ---------- loop ---------- */
 let lastTs = 0;
+const STEP_DT = 1/60;
+let acc = 0, vnow = 0;
 function frame(ts){
   pollPad();
   const now = ts || performance.now();
-  const dt = Math.min(0.033, (now - (lastTs||now)) / 1000); lastTs = now;
-  if (mode === 'play'){ step(dt, now); if (mode==='play') drawWorld(now); else if (mode==='clear') drawEnd(true); else if (mode==='over') drawEnd(false); }
-  else if (mode === 'flag'){ flagStep(dt, now); if (mode==='flag') drawWorld(now); else drawEnd(true); }
+  if (!vnow) vnow = now;
+  acc += Math.min(0.1, (now - (lastTs||now)) / 1000); lastTs = now;
+  let n = 0;
+  while (acc >= STEP_DT && n < 4){
+    vnow += STEP_DT * 1000;
+    if (mode === 'play') step(STEP_DT, vnow);
+    else if (mode === 'flag') flagStep(STEP_DT, vnow);
+    acc -= STEP_DT; n++;
+  }
+  if (n === 4) acc = 0;
+  if (mode === 'play' || mode === 'flag') drawWorld(now);
   else if (mode === 'title') drawTitle();
   else if (mode === 'clear') drawEnd(true);
   else if (mode === 'over') drawEnd(false);
