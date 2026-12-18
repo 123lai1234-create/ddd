@@ -266,6 +266,9 @@
     if (name) window.EJS_gameName = name;
     window.EJS_pathtodata = 'ejs/data/';
     window.EJS_startOnLoaded = true;
+    // Save states must go to the browser (IndexedDB), not a .state file
+    // download: EmulatorJS defaults save-state-location to "download".
+    window.EJS_defaultOptions = { 'save-state-location': 'browser' };
     window.EJS_backgroundColor = '#000000';
     if (PAD_LAYOUTS[core]) window.EJS_VirtualGamepadSettings = PAD_LAYOUTS[core];
     else delete window.EJS_VirtualGamepadSettings;
