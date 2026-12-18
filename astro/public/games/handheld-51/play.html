@@ -362,7 +362,20 @@ let mode = 'title'; // title | play | flag | clear | over | dex
 let dexPage = 0;
 let player, enemies, pickups, camX, score, lives, timeLeft, chain, roundCaught, flashMsg, flashUntil, goalX, startPos;
 let coins = 0, oneUp = false, items = [], fireballs = [], particles = [], bumps = [], prevB = false, flagTimer = 0, flagBonus = false;
-const keys = {left:false, right:false, down:false};
+const keys = {left:false, right:false, down:false, a:false, b:false};
+/* input sources kept separate, OR-merged into keys (brief priority-2 #5):
+   releasing on one source must not clear a key held on another. */
+const srcKeys = {
+  touch:{left:false, right:false, down:false, a:false, b:false},
+  kb:{left:false, right:false, down:false, a:false, b:false},
+  pad:{left:false, right:false, down:false, a:false, b:false}
+};
+function syncKeys(){
+  for (const k of ['left','right','down','a','b'])
+    keys[k] = srcKeys.touch[k] || srcKeys.kb[k] || srcKeys.pad[k];
+}
+function setSrc(src, k, on){ srcKeys[src][k] = !!on; syncKeys(); }
+function clearSrc(src){ for (const k in srcKeys[src]) srcKeys[src][k] = false; syncKeys(); }
 
 function flash(msg, ms){ flashMsg = msg; flashUntil = performance.now()+ms; }
 function tileAt(tx, ty){
@@ -747,20 +760,17 @@ function doJump(){
 }
 
 /* ---------- input ---------- */
-function setDir(d, on){
-  if (d==='left') keys.left = on;
-  if (d==='right') keys.right = on;
-  if (d==='down') keys.down = on;
-}
+const RELEASE_EVENTS = ['pointerup','pointerleave','pointercancel','lostpointercapture'];
 document.querySelectorAll('.dpad button').forEach(b=>{
   const d = b.dataset.dir;
-  b.addEventListener('pointerdown', e=>{ e.preventDefault(); if (mode==='dex'){ if(d==='right'||d==='left') dexPage=(dexPage+1)%2; return; } setDir(d, true); });
-  ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev, ()=>setDir(d, false)));
+  b.addEventListener('pointerdown', e=>{ e.preventDefault(); if (mode==='dex'){ if(d==='right'||d==='left') dexPage=(dexPage+1)%2; return; } setSrc('touch', d, true); });
+  RELEASE_EVENTS.forEach(ev=>b.addEventListener(ev, ()=>setSrc('touch', d, false)));
 });
-document.getElementById('btnA').addEventListener('pointerdown', e=>{ e.preventDefault(); keys.a = true; if (mode==='dex'){ mode='title'; return; } doJump(); });
-document.getElementById('btnA').addEventListener('pointerup', ()=>{ keys.a = false; });
-document.getElementById('btnB').addEventListener('pointerdown', e=>{ e.preventDefault(); keys.b = true; if (mode==='dex') mode='title'; });
-document.getElementById('btnB').addEventListener('pointerup', ()=>{ keys.b = false; });
+const btnAEl = document.getElementById('btnA'), btnBEl = document.getElementById('btnB');
+btnAEl.addEventListener('pointerdown', e=>{ e.preventDefault(); setSrc('touch','a',true); if (mode==='dex'){ mode='title'; return; } doJump(); });
+RELEASE_EVENTS.forEach(ev=>btnAEl.addEventListener(ev, ()=>setSrc('touch','a',false)));
+btnBEl.addEventListener('pointerdown', e=>{ e.preventDefault(); setSrc('touch','b',true); if (mode==='dex') mode='title'; });
+RELEASE_EVENTS.forEach(ev=>btnBEl.addEventListener(ev, ()=>setSrc('touch','b',false)));
 document.getElementById('btnStart').addEventListener('pointerdown', e=>{ e.preventDefault(); pressStart(); });
 document.getElementById('btnSelect').addEventListener('pointerdown', e=>{ e.preventDefault(); pressSelect(); });
 function pressStart(){
@@ -782,22 +792,28 @@ window.addEventListener('keydown', e=>{
         J = k==='z'||k==='Z'||c==='KeyZ'||k==='j'||k==='J'||c==='KeyJ',
         B = k==='x'||k==='X'||c==='KeyX'||k==='k'||k==='K'||c==='KeyK';
   if ((mode==='title'||mode==='over'||mode==='clear') && (L||R||D||U||J||B)) pressStart();
-  if (L){ setDir('left', true); e.preventDefault(); }
-  else if (R){ setDir('right', true); e.preventDefault(); }
-  else if (D){ setDir('down', true); e.preventDefault(); }
-  else if (U){ keys.a = true; doJump(); e.preventDefault(); }
-  else if (J){ if(!e.repeat){ keys.a = true; if (mode==='dex'){ mode='title'; } else doJump(); } }
-  else if (B) keys.b = true;
+  if (L){ kbHold('left', c||k, true); e.preventDefault(); }
+  else if (R){ kbHold('right', c||k, true); e.preventDefault(); }
+  else if (D){ kbHold('down', c||k, true); e.preventDefault(); }
+  else if (U){ kbHold('a', c||k, true); doJump(); e.preventDefault(); }
+  else if (J){ if(!e.repeat){ kbHold('a', c||k, true); if (mode==='dex'){ mode='title'; } else doJump(); } }
+  else if (B) kbHold('b', c||k, true);
   else if (k==='Enter'||c==='Enter') pressStart();
   else if (k==='Shift'||c==='ShiftLeft'||c==='ShiftRight') pressSelect();
 });
+const kbHeld = {}; // action -> Set of physical codes currently held
+function kbHold(action, code, on){
+  if (!kbHeld[action]) kbHeld[action] = new Set();
+  if (on) kbHeld[action].add(code); else kbHeld[action].delete(code);
+  setSrc('kb', action, kbHeld[action].size > 0);
+}
 window.addEventListener('keyup', e=>{
   const k = e.key, c = e.code;
-  if (k==='ArrowLeft'||c==='ArrowLeft') setDir('left', false);
-  else if (k==='ArrowRight'||c==='ArrowRight') setDir('right', false);
-  else if (k==='ArrowDown'||c==='ArrowDown') setDir('down', false);
-  else if (k==='ArrowUp'||c==='ArrowUp'||k==='z'||k==='Z'||c==='KeyZ'||k==='j'||k==='J'||c==='KeyJ'){ keys.a = false; }
-  else if (k==='x'||k==='X'||c==='KeyX'||k==='k'||k==='K'||c==='KeyK') keys.b = false;
+  if (k==='ArrowLeft'||c==='ArrowLeft') kbHold('left', c||k, false);
+  else if (k==='ArrowRight'||c==='ArrowRight') kbHold('right', c||k, false);
+  else if (k==='ArrowDown'||c==='ArrowDown') kbHold('down', c||k, false);
+  else if (k==='ArrowUp'||c==='ArrowUp'||k==='z'||k==='Z'||c==='KeyZ'||k==='j'||k==='J'||c==='KeyJ') kbHold('a', c||k, false);
+  else if (k==='x'||k==='X'||c==='KeyX'||k==='k'||k==='K'||c==='KeyK') kbHold('b', c||k, false);
 });
 
 /* ---------- draw ---------- */
@@ -1133,13 +1149,18 @@ window.addEventListener('gamepadconnected', e=>{
 });
 window.addEventListener('gamepaddisconnected', ()=>{
   document.body.classList.remove('pad-on');
+  clearPad(); // clear this source now, don't wait for a poll that may skip it (#6)
   padToast('🎮 手把已斷開');
 });
-function padBtn(gp, i){ return !!(gp.buttons[i] && gp.buttons[i].pressed); }
-function releaseAllKeys(){
-  keys.left = keys.right = keys.down = keys.a = keys.b = false;
+function clearPad(){
+  clearSrc('pad');
   padDirs = {left:false, right:false, down:false};
   for (const k in padPrev) padPrev[k] = false;
+}
+function padBtn(gp, i){ return !!(gp.buttons[i] && gp.buttons[i].pressed); }
+function releaseAllKeys(){
+  clearSrc('touch'); clearSrc('kb'); clearPad();
+  for (const a in kbHeld) kbHeld[a].clear();
 }
 document.addEventListener('visibilitychange', ()=>{ if (document.hidden) releaseAllKeys(); });
 window.addEventListener('blur', releaseAllKeys);
@@ -1148,8 +1169,10 @@ function pollPad(){
   let gp = null;
   for (const g of navigator.getGamepads()){ if (g && g.connected){ gp = g; break; } }
   if (!gp){
-    if (padSeen && document.body.classList.contains('pad-on')){
-      document.body.classList.remove('pad-on'); releaseAllKeys();
+    if (padSeen){
+      document.body.classList.remove('pad-on');
+      clearPad(); // only the pad source; touch/kb holds survive (#5/#6)
+      padSeen = false;
     }
     return;
   }
@@ -1164,20 +1187,20 @@ function pollPad(){
   if (mode === 'dex'){
     if ((nd.left && !padDirs.left) || (nd.right && !padDirs.right)) dexPage = (dexPage+1)%2;
   } else {
-    if (nd.left  !== padDirs.left)  setDir('left',  nd.left);
-    if (nd.right !== padDirs.right) setDir('right', nd.right);
-    if (nd.down  !== padDirs.down)  setDir('down',  nd.down);
+    if (nd.left  !== padDirs.left)  setSrc('pad','left',  nd.left);
+    if (nd.right !== padDirs.right) setSrc('pad','right', nd.right);
+    if (nd.down  !== padDirs.down)  setSrc('pad','down',  nd.down);
   }
   padDirs = nd;
   const edge = i => { const v = padBtn(gp, i); const was = !!padPrev[i]; padPrev[i] = v; return {down: v && !was, up: !v && was}; };
   const A = edge(0), B = edge(1), SEL = edge(8), STA = edge(9), UP = edge(12);
   if (A.down || UP.down){
-    keys.a = true;
+    setSrc('pad','a',true);
     if (mode === 'dex'){ mode = 'title'; } else doJump();
   }
-  if (A.up || UP.up){ keys.a = false; }
-  if (B.down){ keys.b = true; if (mode === 'dex') mode = 'title'; }
-  if (B.up) keys.b = false;
+  if (A.up || UP.up) setSrc('pad','a', padBtn(gp,0) || padBtn(gp,12));
+  if (B.down){ setSrc('pad','b',true); if (mode === 'dex') mode = 'title'; }
+  if (B.up) setSrc('pad','b',false);
   if (STA.down) pressStart();
   if (SEL.down) pressSelect();
 }
