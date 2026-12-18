@@ -36,7 +36,7 @@
   }
   .bezel .stripe { text-align:center; color:#8f86ad; font-size:9px; letter-spacing:.34em; margin-top:7px; font-weight:700; }
   .controls { display:flex; justify-content:space-between; align-items:flex-start; margin-top:20px; padding:0 2px; }
-  .dpad { position:relative; width:118px; height:118px; flex:none; }
+  .dpad { position:relative; width:118px; height:118px; flex:none; touch-action:none; }
   .dpad .v,.dpad .h { position:absolute; background:#2e2a3a; border-radius:6px; box-shadow:0 3px 0 #17141f, inset 0 1px 2px rgba(255,255,255,.25); }
   .dpad .v { left:39px; top:0; width:40px; height:118px; }
   .dpad .h { left:0; top:39px; width:118px; height:40px; }
@@ -94,7 +94,17 @@
   .ab button::after { content:''; position:absolute; left:-5px; right:-5px; top:-5px; bottom:-5px; }
   .pills button { position:relative; }
   .pills button::after { content:''; position:absolute; left:-8px; right:-8px; top:-13px; bottom:-13px; }
-  .dpad button::after { content:''; position:absolute; left:-6px; right:-6px; top:-6px; bottom:-6px; }
+  .dpad button::after { content:''; position:absolute; left:-14px; right:-14px; top:-14px; bottom:-14px; }
+  /* knob/disc follows the active direction — deliberately NO transition,
+     so the visual tracks the finger with zero added lag */
+  .dpad.pad-stick.push-left::before { transform:translate(-7px,0); }
+  .dpad.pad-stick.push-right::before { transform:translate(7px,0); }
+  .dpad.pad-stick.push-up::before { transform:translate(0,-7px); }
+  .dpad.pad-stick.push-down::before { transform:translate(0,7px); }
+  .dpad.pad-disc.push-left::before { transform:translate(-3px,0); }
+  .dpad.pad-disc.push-right::before { transform:translate(3px,0); }
+  .dpad.pad-disc.push-up::before { transform:translate(0,-3px); }
+  .dpad.pad-disc.push-down::before { transform:translate(0,3px); }
   /* ---- landscape: Switch-style layout (screen center, grips both sides).
      body.land is toggled by JS: auto via matchMedia, or forced by the
      rotate button (for users whose phone auto-rotate is off). In a portrait
@@ -1102,11 +1112,61 @@ function doJump(){
 
 /* ---------- input ---------- */
 const RELEASE_EVENTS = ['pointerup','pointerleave','pointercancel','lostpointercapture'];
-document.querySelectorAll('.dpad button').forEach(b=>{
-  const d = b.dataset.dir;
-  b.addEventListener('pointerdown', e=>{ e.preventDefault(); if (mode==='dex'){ if(d==='right'||d==='left') dexPage=(dexPage+1)%2; return; } if (mode==='char'){ charMove(d==='right'?1:(d==='left'?-1:0), d==='down'?1:(d==='up'?-1:0)); return; } if (mode==='title' && (d==='left'||d==='right')){ titlePick(d==='right' ? 1 : -1); return; } if (mode==='title' && d==='down'){ openCharSelect(); return; } setSrc('touch', d, true); });
-  RELEASE_EVENTS.forEach(ev=>b.addEventListener(ev, ()=>setSrc('touch', d, false)));
+/* Touch d-pad: ONE pointer controller for the whole pad surface.
+   The old per-button handlers only fired on the initial press: a touch
+   pointer gets implicit capture on the first button it touches, so sliding
+   the thumb to another direction never fired that button's pointerdown and
+   the first direction stayed stuck until the finger fully lifted — the pad
+   felt dead/slow, and dragging the stick knob did nothing at all. Now the
+   direction is read from the finger position (elementFromPoint is hit-test
+   accurate even under the rotated landscape shell) and re-evaluated on every
+   pointermove, so sliding switches direction immediately; the dead centre
+   keeps the current direction (hysteresis) instead of dropping it. */
+const dpadEl = document.querySelector('.dpad');
+let dpadPtr = null, dpadDir = null;
+function dpadDirAt(x, y){
+  const el = document.elementFromPoint(x, y);
+  const b = el && el.closest ? el.closest('.dpad button') : null;
+  return b ? b.dataset.dir : null;
+}
+function dpadPress(d){ // edge: direction d just became the active one
+  if (mode==='dex'){ if (d==='right'||d==='left') dexPage=(dexPage+1)%2; return; }
+  if (mode==='char'){ charMove(d==='right'?1:(d==='left'?-1:0), d==='down'?1:(d==='up'?-1:0)); return; }
+  if (mode==='title' && (d==='left'||d==='right')){ titlePick(d==='right' ? 1 : -1); return; }
+  if (mode==='title' && d==='down'){ openCharSelect(); return; }
+  if (d==='left'||d==='right'||d==='down') setSrc('touch', d, true);
+}
+function dpadReleaseDir(d){
+  if (d==='left'||d==='right'||d==='down') setSrc('touch', d, false);
+}
+function dpadApply(d){ // d===null: finger in the dead centre -> keep current dir
+  if (d === null || d === dpadDir) return;
+  if (dpadDir) dpadReleaseDir(dpadDir);
+  dpadDir = d;
+  dpadPress(d);
+  dpadEl.classList.remove('push-left','push-right','push-up','push-down');
+  dpadEl.classList.add('push-' + d);
+}
+function dpadEnd(e){
+  if (e.pointerId !== dpadPtr) return;
+  dpadPtr = null;
+  if (dpadDir) dpadReleaseDir(dpadDir);
+  dpadDir = null;
+  dpadEl.classList.remove('push-left','push-right','push-up','push-down');
+}
+dpadEl.addEventListener('pointerdown', e=>{
+  e.preventDefault();
+  if (dpadPtr !== null) return;
+  dpadPtr = e.pointerId;
+  try{ dpadEl.setPointerCapture(e.pointerId); }catch(err){}
+  dpadApply(dpadDirAt(e.clientX, e.clientY));
 });
+dpadEl.addEventListener('pointermove', e=>{
+  if (e.pointerId !== dpadPtr) return;
+  dpadApply(dpadDirAt(e.clientX, e.clientY));
+});
+dpadEl.addEventListener('pointerup', dpadEnd);
+dpadEl.addEventListener('pointercancel', dpadEnd);
 const btnAEl = document.getElementById('btnA'), btnBEl = document.getElementById('btnB');
 btnAEl.addEventListener('pointerdown', e=>{ e.preventDefault(); setSrc('touch','a',true); if (mode==='dex'){ mode='title'; return; } if (mode==='char'){ charConfirm(); return; } doJump(); });
 RELEASE_EVENTS.forEach(ev=>btnAEl.addEventListener(ev, ()=>setSrc('touch','a',false)));
