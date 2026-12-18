@@ -172,12 +172,23 @@
         { id: 'crystal',     name: '水晶怪',   short: '水晶怪',   emoji: '💎', page: '/gene-ai',               topic: '🧬 基因 AI',        label: '基因 AI',     src: '/models/character-crystal.glb',     poster: null,                     radius: 5.2, targetY: 1.0, alt: '水晶怪 3D' },
         { id: 'pig',         name: '小豬',     short: '小豬',     emoji: '🐷', page: '/protein-mpnn',          topic: 'ProteinMPNN',       label: 'ProteinMPNN', src: '/models/character-pig.glb',         poster: null,                     radius: 5.2, targetY: 1.0, alt: '小豬 3D' },
         { id: 'boss',        name: '老大（重建測試）', short: '老大', emoji: '🎩', page: '/works', topic: '作品總覽', label: '作品總覽', src: '/models/character-boss-v1.glb',   poster: null,                     radius: 5.2, targetY: 1.0, alt: '老大 3D 重建測試版' },
+        // 元嬰不說小男孩：托腮坐姿、藍 polo（blender/chibi_boy_sit_build.py）。
+        // 沒有骨架，所以不播 Idle/Wave/Bow，會走 mascot-motions 的假動作。
+        { id: 'boy',         name: '元嬰不說小男孩', short: '小男孩', emoji: '🧒', page: '/3d-mascot?char=boy', topic: '🧒 十種風格', label: '小男孩', src: '/models/character-boy.glb',      poster: null,                     radius: 5.2, targetY: 1.0, alt: '元嬰不說小男孩 3D' },
     ];
     const CHAR_STORE_KEY = 'chatbot_character_v1';
     let charIndex = 0;
     try {
-        const saved = parseInt(localStorage.getItem(CHAR_STORE_KEY) || '0', 10);
-        if (saved >= 0 && saved < CHARACTERS.length) charIndex = saved;
+        // 新版存 id、舊版存 index，兩種都讀得到 —— 只存 index 的話，往清單中間
+        // 插入新角色會讓每個舊存檔都指到隔壁那隻。
+        const raw = localStorage.getItem(CHAR_STORE_KEY) || '';
+        const byId = CHARACTERS.findIndex((c) => c.id === raw);
+        if (byId >= 0) {
+            charIndex = byId;
+        } else {
+            const saved = parseInt(raw, 10);
+            if (Number.isFinite(saved) && saved >= 0 && saved < CHARACTERS.length) charIndex = saved;
+        }
     } catch (_) {}
     let camRadius = CHARACTERS[charIndex].radius;
     let camTargetY = CHARACTERS[charIndex].targetY;
@@ -257,7 +268,7 @@
             viewer.setAttribute('camera-target', `0m ${c.targetY}m 0m`);
         } catch (_) {}
         anchor.setAttribute('aria-label', `${c.name} 3D（可拖曳移動）`);
-        try { localStorage.setItem(CHAR_STORE_KEY, String(i)); } catch (_) {}
+        try { localStorage.setItem(CHAR_STORE_KEY, c.id); } catch (_) {}
         baseTheta = 0;
         basePhi = 82;
         setCameraOrbit(0, 82);
@@ -478,7 +489,14 @@
     }
     window.addEventListener('resize', () => { if (fanOpen) positionFan(); });
 
-    // 套用上次選的人偶設定；3D 未就緒前不寫 src，延遲載入器就緒後才抓目前這隻
+    // 套用上次選的人偶設定；3D 未就緒前不寫 src，延遲載入器就緒後才抓目前這隻。
+    // 網址帶 ?char=<id>（環形選單的泡泡會帶這個參數連過來）時直接換成那一隻：
+    // 沒有這條的話，泡泡只會換頁、人偶永遠停在 localStorage 裡舊的那隻。
+    try {
+        const wanted = new URLSearchParams(location.search).get('char');
+        const idx = CHARACTERS.findIndex((c) => c.id === wanted);
+        if (idx >= 0) charIndex = idx;
+    } catch (_) {}
     applyCharacter(charIndex);
 
     function animateCameraTo(theta, phi, duration, onDone) {

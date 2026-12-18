@@ -50,11 +50,18 @@ const STAT_BOSS_MATS = '21';
 const STAT_BOSS_SIZE = '0.3 MB';
 
 const STAT_PIG_SIZE = '0.3 MB';
+
+// 真實數據 —— 由 scripts/sync-mascot-stats.mjs 直接解析 public/models/character-boy.glb 得出，不要手填。
+// 解析結果：42,966 tris / 16 materials / 238,536 bytes
+// 大小用截尾（0.2 MB）；改用另一種請加 --round 後重跑。
+const STAT_BOY_TRIS = '43.0 K';
+const STAT_BOY_MATS = '16';
+const STAT_BOY_SIZE = '0.2 MB';
 ---
 
 <Base
     title="3D Mascot | 香菇柯基 真 3D 模型"
-    description="香菇柯基 mascot — 真 3D 模型，可用滑鼠旋轉縮放。八隻角色可切換：香菇柯基、綠機器人、哲學家、黑貓、水晶怪、小豬、老大（重建測試）、胖胖星人。"
+    description="香菇柯基 mascot — 真 3D 模型，可用滑鼠旋轉縮放。九隻角色可切換：香菇柯基、綠機器人、哲學家、黑貓、水晶怪、小豬、老大（重建測試）、胖胖星人、元嬰不說小男孩。"
     bodyPage="index"
     pageStyles={["/styles/index.css"]}
     pageScripts={["/scripts/app-config.js"]}
@@ -89,9 +96,13 @@ const STAT_PIG_SIZE = '0.3 MB';
             </p>
             <p class="subtitle char-subtitle" data-char="boss" hidden>老大 · 黑西裝、墨鏡與毛領大衣。此為重建測試版，可直接在右下角按 🔄 切換使用。</p>
             <p class="subtitle char-subtitle" data-char="pangpang" hidden>胖胖星人 · 扁圓身形、薄荷綠外皮與黃色觸角。</p>
+            <p class="subtitle char-subtitle" data-char="boy" hidden>
+                元嬰不說小男孩 · 托腮坐姿、藍 polo 與深藍短褲 ——
+                跟頁面下方「十種風格」是同一個角色。用 Blender 程序化建模（blender/chibi_boy_sit_build.py），沒有用到照片或 AI 生成。滑鼠拖曳可以旋轉、滾輪縮放。
+            </p>
         </header>
 
-        <!-- 人物切換：七隻角色共用同一個 model-viewer -->
+        <!-- 人物切換：九隻角色共用同一個 model-viewer -->
         <div class="char-switcher" role="group" aria-label="選擇角色">
             <button type="button" class="char-btn" data-id="corgi" data-src="/models/mascot-3d.glb" data-orbit="0deg 82deg 2.8m" data-target="0m 0m 0m" data-tris={STAT_TRIS} data-mats={STAT_MATS} data-size={STAT_SIZE} data-engine="TRELLIS.2" data-title="🍄 香菇柯基 · 真 3D 模型" aria-pressed="true">🍄 香菇柯基</button>
             <button type="button" class="char-btn" data-id="robot" data-src="/models/character-robot.glb" data-orbit="0deg 82deg 5.2m" data-target="0m 1.0m 0m" data-tris={STAT_ROBOT_TRIS} data-mats={STAT_ROBOT_MATS} data-size={STAT_ROBOT_SIZE} data-engine="Blender 程序化" data-title="🤖 綠機器人 · 真 3D 模型" aria-pressed="false">🤖 綠機器人</button>
@@ -101,6 +112,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             <button type="button" class="char-btn" data-id="pig" data-src="/models/character-pig.glb" data-orbit="0deg 82deg 5.2m" data-target="0m 1.0m 0m" data-tris={STAT_PIG_TRIS} data-mats={STAT_PIG_MATS} data-size={STAT_PIG_SIZE} data-engine="Blender 程序化" data-title="🐷 小豬 · 真 3D 模型" aria-pressed="false">🐷 小豬</button>
             <button type="button" class="char-btn" data-id="boss" data-src="/models/character-boss-v1.glb" data-orbit="0deg 82deg 5.2m" data-target="0m 1.0m 0m" data-tris={STAT_BOSS_TRIS} data-mats={STAT_BOSS_MATS} data-size={STAT_BOSS_SIZE} data-engine="重建測試版" data-title="🕶️ 老大 · 重建測試版" aria-pressed="false">🕶️ 老大（重建測試）</button>
             <button type="button" class="char-btn" data-id="pangpang" data-src="/models/character-pangpang.glb" data-orbit="20deg 82deg 5.2m" data-target="0m 1.05m 0m" data-tris="77.4 K" data-mats="6" data-size="0.3 MB" data-engine="Blender 程序化" data-title="胖胖星人 · 原創扁圓版" aria-pressed="false">胖胖星人</button>
+            <button type="button" class="char-btn" data-id="boy" data-src="/models/character-boy.glb" data-orbit="0deg 82deg 5.2m" data-target="0m 1.0m 0m" data-tris={STAT_BOY_TRIS} data-mats={STAT_BOY_MATS} data-size={STAT_BOY_SIZE} data-engine="Blender 程序化" data-title="🧒 元嬰不說小男孩 · 真 3D 模型" aria-pressed="false">🧒 小男孩</button>
         </div>
 
         <!-- 風格切換：十三種動畫風格即時套在同一隻角色上（濾鏡／取樣／舞台，不改模型本體） -->
@@ -297,6 +309,16 @@ const STAT_PIG_SIZE = '0.3 MB';
                 用 Blender 程序化建模：粉紅圓胖身體、橢圓豬鼻加兩個鼻孔、垂耳、捲尾、黑珠眼睛，
                 全部用參數化幾何拼出來，沒有用到照片或 AI 生成。
                 轉 GLB 時用 Draco 壓縮。
+            </p>
+        </div>
+
+        <div class="mascot-3d-info char-info" data-char="boy" hidden>
+            <h3>這隻小男孩是怎麼做的？</h3>
+            <p>
+                照頁面下方「十種風格」那張 2D 設定圖，用 Blender 程序化建模：托腮坐姿、藍 polo、
+                深藍短褲、交叉腿，全部用參數化曲面拼出來，沒有用到照片或 AI 生成。
+                尺寸是從參考圖量出來的（blender/measure_boy_sit.py）。
+                這隻沒有骨架，所以不播 Idle／Wave／Bow，只會走待機與點擊反應的假動作。
             </p>
         </div>
 

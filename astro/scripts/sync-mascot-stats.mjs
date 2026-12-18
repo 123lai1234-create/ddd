@@ -44,6 +44,7 @@ const MODELS = [
   { glb: 'public/models/character-crystal.glb', prefix: 'CRYSTAL' },
   { glb: 'public/models/character-pig.glb', prefix: 'PIG' },
   { glb: 'public/models/character-boss-v1.glb', prefix: 'BOSS' },
+  { glb: 'public/models/character-boy.glb', prefix: 'BOY' },
 ];
 
 const GLB_MAGIC = 0x46546c67; // 'glTF' little-endian
