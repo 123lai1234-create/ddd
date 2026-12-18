@@ -671,23 +671,28 @@ cv.addEventListener('pointerdown', e=>{
   else if (mode==='dex') pressSelect();
 });
 window.addEventListener('keydown', e=>{
-  const k = e.key;
-  if (k==='ArrowLeft'){ setDir('left', true); e.preventDefault(); }
-  else if (k==='ArrowRight'){ setDir('right', true); e.preventDefault(); }
-  else if (k==='ArrowDown'){ setDir('down', true); e.preventDefault(); }
-  else if (k==='ArrowUp'){ keys.a = true; doJump(); e.preventDefault(); }
-  else if (k==='z'||k==='Z'||k==='j'||k==='J'){ if(!e.repeat){ keys.a = true; if (mode==='dex'){ mode='title'; } else doJump(); } }
-  else if (k==='x'||k==='X'||k==='k'||k==='K') keys.b = true;
-  else if (k==='Enter') pressStart();
-  else if (k==='Shift') pressSelect();
+  const k = e.key, c = e.code;
+  const L = k==='ArrowLeft'||c==='ArrowLeft', R = k==='ArrowRight'||c==='ArrowRight',
+        D = k==='ArrowDown'||c==='ArrowDown', U = k==='ArrowUp'||c==='ArrowUp',
+        J = k==='z'||k==='Z'||c==='KeyZ'||k==='j'||k==='J'||c==='KeyJ',
+        B = k==='x'||k==='X'||c==='KeyX'||k==='k'||k==='K'||c==='KeyK';
+  if ((mode==='title'||mode==='over'||mode==='clear') && (L||R||D||U||J||B)) pressStart();
+  if (L){ setDir('left', true); e.preventDefault(); }
+  else if (R){ setDir('right', true); e.preventDefault(); }
+  else if (D){ setDir('down', true); e.preventDefault(); }
+  else if (U){ keys.a = true; doJump(); e.preventDefault(); }
+  else if (J){ if(!e.repeat){ keys.a = true; if (mode==='dex'){ mode='title'; } else doJump(); } }
+  else if (B) keys.b = true;
+  else if (k==='Enter'||c==='Enter') pressStart();
+  else if (k==='Shift'||c==='ShiftLeft'||c==='ShiftRight') pressSelect();
 });
 window.addEventListener('keyup', e=>{
-  const k = e.key;
-  if (k==='ArrowLeft') setDir('left', false);
-  else if (k==='ArrowRight') setDir('right', false);
-  else if (k==='ArrowDown') setDir('down', false);
-  else if (k==='ArrowUp' || k==='z' || k==='Z' || k==='j' || k==='J'){ keys.a = false; }
-  else if (k==='x'||k==='X'||k==='k'||k==='K') keys.b = false;
+  const k = e.key, c = e.code;
+  if (k==='ArrowLeft'||c==='ArrowLeft') setDir('left', false);
+  else if (k==='ArrowRight'||c==='ArrowRight') setDir('right', false);
+  else if (k==='ArrowDown'||c==='ArrowDown') setDir('down', false);
+  else if (k==='ArrowUp'||c==='ArrowUp'||k==='z'||k==='Z'||c==='KeyZ'||k==='j'||k==='J'||c==='KeyJ'){ keys.a = false; }
+  else if (k==='x'||k==='X'||c==='KeyX'||k==='k'||k==='K'||c==='KeyK') keys.b = false;
 });
 
 /* ---------- draw ---------- */
@@ -949,10 +954,12 @@ function drawTitle(){
   ctx.fillText(dexCount() >= 51 ? '★ 圖鑑已全制霸 ★' : '圖鑑進度 ' + dexCount() + ' / 51', W/2, 340);
   if ((performance.now()/600|0) % 2 === 0){
     ctx.fillStyle = '#c22e3d'; ctx.font = '900 22px sans-serif';
-    ctx.fillText('PRESS START', W/2, 384);
+    ctx.fillText('PRESS START', W/2, 366);
   }
-  ctx.fillStyle = '#5c7a68'; ctx.font = '13px sans-serif';
-  ctx.fillText('SELECT 看圖鑑', W/2, 410);
+  ctx.fillStyle = '#eaf7ee'; ctx.font = '700 13px sans-serif';
+  ctx.fillText('SELECT 看圖鑑', W/2, 398);
+  ctx.font = '12.5px sans-serif';
+  ctx.fillText('鍵盤：Enter 開始 · 方向鍵移動 · Z 跳 · X 疾跑（按任意方向鍵也能開始）', W/2, 418);
 }
 function drawEnd(clear){
   ctx.fillStyle = 'rgba(20,30,26,.92)'; ctx.fillRect(0,0,W,H);
