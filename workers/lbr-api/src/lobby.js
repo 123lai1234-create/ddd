@@ -52,6 +52,14 @@ export class LobbyDO {
         await this.saveRooms(rooms);
         return Response.json({ ok: true });
       }
+      if (url.pathname === "/feedback" && request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const list = (await this.ctx.storage.get("feedback")) || [];
+        list.push({ ts: Date.now(), body });
+        while (list.length > 200) list.shift();
+        await this.ctx.storage.put("feedback", list);
+        return Response.json({ ok: true });
+      }
       if (url.pathname === "/list" && request.method === "GET") {
         const rooms = await this.loadRooms();
         const now = Date.now();

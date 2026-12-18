@@ -79,7 +79,22 @@ export default {
         return json(request, data, { status: res.status });
       }
 
-      /* 建房：身分在邊緣先驗（jwt 模式驗 ?t= 或 Bearer；dev-open 用 body） */
+      /* 意見回饋（原版客戶端 POST /api/feedback）：落 LobbyDO 存檔 */
+      if (path === "/api/feedback" && request.method === "POST") {
+        let body = {};
+        try { body = await request.json(); } catch { /* 空 body 也收 */ }
+        try {
+          await lobbyStub(env).fetch("https://lobby/feedback", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          });
+        } catch { /* 回饋存檔失敗不擋流程 */ }
+        return json(request, { ok: true });
+      }
+
+      /* 建房：原版客戶端不帶身分（房主＝第一位 WS 加入者）；
+       * 本站舊流程有身分時先建房主座位（claim 時輪換 token）。 */
       if (path === "/api/rooms" && request.method === "POST") {
         let body = {};
         try { body = await request.json(); } catch { /* 空 body 走預設 */ }
@@ -99,12 +114,9 @@ export default {
             picture: String(body.host.picture || ""),
           };
         }
-        if (!identity) {
-          return json(request, { ok: false, error: "unauthorized" }, { status: 401 });
-        }
         const alloc = await lobbyStub(env).fetch("https://lobby/alloc", { method: "POST" });
         const allocData = await alloc.json();
-        if (!allocData.ok) return json(request, allocData, { status: 503 });
+        if (!allocData.ok) return json(request, { ...allocData, message: allocData.error }, { status: 503 });
         const code = allocData.code;
         const res = await roomStub(env, code).fetch("https://room/init", {
           method: "POST",
@@ -112,14 +124,15 @@ export default {
           body: JSON.stringify({
             code,
             name: body.name,
+            mode: body.mode,
             maxPlayers: body.maxPlayers,
             password: body.password,
             timings: body.timings,
-            host: identity,
+            host: identity || undefined,
           }),
         });
         const data = await res.json();
-        if (!data.ok) return json(request, data, { status: res.status });
+        if (!data.ok) return json(request, { ...data, message: data.error }, { status: res.status });
         return json(request, {
           ok: true,
           code,

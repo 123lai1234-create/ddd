@@ -10,6 +10,17 @@ compatibility_flags = ["nodejs_compat"]
 # workers.dev 子網域（免費方案可用）
 workers_dev = true
 
+# ── 自訂網域路由（階段二，2026-12-18）────────────────────────────
+# 原版客戶端把 /api/* 打在站台根網域（donttalk.pages.dev，Pages 託管），
+# 這兩條 route 把 API 流量（含 WS upgrade）轉進本 Worker；Pages 本身
+# 不會攔 /api/*（站台 API 在 donttalk.vercel.app）。zone 是使用者的
+# Cloudflare 帳號資產，部署時若 zone 不存在這兩行會讓 deploy 失敗——
+# 部署階段確認後再啟用（先註解保留，見 PROTOCOL-WORK 待做清單）。
+# routes = [
+#   { pattern = "donttalk.pages.dev/api/rooms*", zone_name = "donttalk.pages.dev" },
+#   { pattern = "donttalk.pages.dev/api/feedback", zone_name = "donttalk.pages.dev" },
+# ]
+
 # ── Durable Objects ──────────────────────────────────────────────
 # ROOM：每間房一個 instance（房間狀態唯一權威、WebSocket、階段 alarm）。
 # LOBBY：全域單一 instance，只存房間列表摘要（給 GET /api/rooms）。
