@@ -1,1 +1,217 @@
-[{"core":"nes","games":[{"author":"Jesse Williams (xram64)","cover":"roms/fc/covers/falling.svg","file":"roms/fc/falling.nes","genre":"下墜閃避動作","license":"MIT","licenseUrl":"https://github.com/xram64/falling-nes/blob/master/LICENSE","name":"Falling","notes":"下墜閃避動作","sourceUrl":"https://github.com/xram64/falling-nes","version":"GitHub 倉庫版"},{"author":"Wendel Scardua","cover":"roms/fc/covers/stallar.svg","file":"roms/fc/stallar.nes","genre":"平台動作・收集星星","license":"MIT（音樂音效為公眾領域）","licenseUrl":"https://github.com/wendelscardua/stallar/blob/main/LICENSE","name":"Stallar","notes":"平台動作，收集星星","sourceUrl":"https://wendelscardua.itch.io/stallar","version":"0.1.0（Ludum Dare 50）"},{"author":"Damian Yerrick (Pin Eight)","cover":"roms/fc/covers/croom.svg","file":"roms/fc/croom.nes","genre":"翻牌記憶配對","license":"GPL-3.0（作者明文允許原版 .nes 再散布，不必附原始碼）","licenseUrl":"https://github.com/pinobatch/croom-nes/blob/master/README.md","name":"Concentration Room","notes":"翻牌記憶配對","sourceUrl":"https://github.com/pinobatch/croom-nes","version":"0.02a"},{"author":"Damian Yerrick (Pin Eight)","cover":"roms/fc/covers/thwaite.svg","file":"roms/fc/thwaite.nes","genre":"飛彈攔截街機防禦","license":"GPL-3.0（同版完整原始碼：roms/fc/thwaite-v0.04-source.zip）","licenseUrl":"https://github.com/pinobatch/thwaite-nes","name":"Thwaite","notes":"飛彈攔截街機防禦；同版原始碼可於遊戲區下方授權連結下載","sourceUrl":"https://github.com/pinobatch/thwaite-nes","sourceZip":"roms/fc/thwaite-v0.04-source.zip","version":"0.04"},{"author":"Matt Hughson、Tuï、Zolionline","cover":"roms/fc/covers/minekart.svg","file":"roms/fc/minekart.nes","genre":"礦車街機動作","license":"MIT","licenseUrl":"https://github.com/mhughson/mbh-cart/blob/master/LICENSE","name":"Minekart Madness","notes":"礦車街機動作；三位創作者署名","sourceUrl":"https://github.com/mhughson/mbh-cart/releases","version":"v1.0（MMC1 版）"},{"author":"NovaSquirrel","cover":"roms/fc/covers/nova.svg","file":"roms/fc/nova.nes","genre":"平台動作・複製能力解謎","license":"GPL-3.0（同版完整原始碼：roms/fc/nova-v1.0.6a-source.zip）","licenseUrl":"https://github.com/NovaSquirrel/NovaTheSquirrel/blob/master/LICENSE.txt","name":"Nova the Squirrel","notes":"平台動作，複製敵人能力解謎闖關","sourceUrl":"https://github.com/NovaSquirrel/NovaTheSquirrel/releases","sourceZip":"roms/fc/nova-v1.0.6a-source.zip","version":"v1.0.6a"},{"author":"Shiru（原作 Denis Grachev）","cover":"roms/fc/covers/alterego.svg","file":"roms/fc/alterego.nes","genre":"益智平台・鏡像分身解謎","license":"Freeware（作者免費釋出，聲明全文見 licenses.txt）","licenseUrl":"https://shiru.untergrund.net/software.shtml","name":"Alter Ego","notes":"與鏡像分身同步移動、互換位置解謎，全 25 關","sourceUrl":"https://shiru.untergrund.net/software.shtml","version":"2011 免費版"},{"author":"sgadrat","cover":"roms/fc/covers/tilt.svg","file":"roms/fc/tilt.nes","genre":"平台格鬥・大亂鬥風","license":"WTFPL（程式碼）；ROM 由作者於 itch.io 免費釋出","licenseUrl":"https://github.com/sgadrat/super-tilt-bro/blob/master/LICENSE","name":"Super Tilt Bro","notes":"大亂鬥風格的 FC 平台格鬥，可雙人對戰","sourceUrl":"https://sgadrat.itch.io/super-tilt-bro","version":"2.6 (E)"},{"author":"Matt Hughson","cover":"roms/fc/covers/frombelow.svg","file":"roms/fc/frombelow.nes","genre":"益智動作・方塊守城","license":"作者於 itch.io 免費釋出","licenseUrl":"https://mhughson.itch.io/from-below","name":"From Below","notes":"掉落方塊堆疊守城，海怪會從下方來襲","sourceUrl":"https://mhughson.itch.io/from-below","version":"1.0 Final"},{"author":"Morphcat Games","cover":"roms/fc/covers/bobl.svg","file":"roms/fc/bobl.nes","genre":"水下平台冒險・泡泡闖關","license":"作者於 itch.io 免費釋出（Name your own price）","licenseUrl":"https://morphcatgames.itch.io/bobl","name":"Böbl","notes":"操控泡泡水下冒險：按住 A 下潛、放開上浮","sourceUrl":"https://morphcatgames.itch.io/bobl","version":"1.2"}],"system":"fc"}]
+[
+ {
+  "core": "nes",
+  "games": [
+   {
+    "author": "Jesse Williams (xram64)",
+    "cover": "roms/fc/covers/falling.svg",
+    "file": "roms/fc/falling.nes",
+    "genre": "下墜閃避動作",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/xram64/falling-nes/blob/master/LICENSE",
+    "name": "Falling",
+    "notes": "下墜閃避動作",
+    "sourceUrl": "https://github.com/xram64/falling-nes",
+    "version": "GitHub 倉庫版"
+   },
+   {
+    "author": "Wendel Scardua",
+    "cover": "roms/fc/covers/stallar.svg",
+    "file": "roms/fc/stallar.nes",
+    "genre": "平台動作・收集星星",
+    "license": "MIT（音樂音效為公眾領域）",
+    "licenseUrl": "https://github.com/wendelscardua/stallar/blob/main/LICENSE",
+    "name": "Stallar",
+    "notes": "平台動作，收集星星",
+    "sourceUrl": "https://wendelscardua.itch.io/stallar",
+    "version": "0.1.0（Ludum Dare 50）"
+   },
+   {
+    "author": "Damian Yerrick (Pin Eight)",
+    "cover": "roms/fc/covers/croom.svg",
+    "file": "roms/fc/croom.nes",
+    "genre": "翻牌記憶配對",
+    "license": "GPL-3.0（作者明文允許原版 .nes 再散布，不必附原始碼）",
+    "licenseUrl": "https://github.com/pinobatch/croom-nes/blob/master/README.md",
+    "name": "Concentration Room",
+    "notes": "翻牌記憶配對",
+    "sourceUrl": "https://github.com/pinobatch/croom-nes",
+    "version": "0.02a"
+   },
+   {
+    "author": "Damian Yerrick (Pin Eight)",
+    "cover": "roms/fc/covers/thwaite.svg",
+    "file": "roms/fc/thwaite.nes",
+    "genre": "飛彈攔截街機防禦",
+    "license": "GPL-3.0（同版完整原始碼：roms/fc/thwaite-v0.04-source.zip）",
+    "licenseUrl": "https://github.com/pinobatch/thwaite-nes",
+    "name": "Thwaite",
+    "notes": "飛彈攔截街機防禦；同版原始碼可於遊戲區下方授權連結下載",
+    "sourceUrl": "https://github.com/pinobatch/thwaite-nes",
+    "sourceZip": "roms/fc/thwaite-v0.04-source.zip",
+    "version": "0.04"
+   },
+   {
+    "author": "Matt Hughson、Tuï、Zolionline",
+    "cover": "roms/fc/covers/minekart.svg",
+    "file": "roms/fc/minekart.nes",
+    "genre": "礦車街機動作",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/mhughson/mbh-cart/blob/master/LICENSE",
+    "name": "Minekart Madness",
+    "notes": "礦車街機動作；三位創作者署名",
+    "sourceUrl": "https://github.com/mhughson/mbh-cart/releases",
+    "version": "v1.0（MMC1 版）"
+   },
+   {
+    "author": "NovaSquirrel",
+    "cover": "roms/fc/covers/nova.svg",
+    "file": "roms/fc/nova.nes",
+    "genre": "平台動作・複製能力解謎",
+    "license": "GPL-3.0（同版完整原始碼：roms/fc/nova-v1.0.6a-source.zip）",
+    "licenseUrl": "https://github.com/NovaSquirrel/NovaTheSquirrel/blob/master/LICENSE.txt",
+    "name": "Nova the Squirrel",
+    "notes": "平台動作，複製敵人能力解謎闖關",
+    "sourceUrl": "https://github.com/NovaSquirrel/NovaTheSquirrel/releases",
+    "sourceZip": "roms/fc/nova-v1.0.6a-source.zip",
+    "version": "v1.0.6a"
+   },
+   {
+    "author": "Shiru（原作 Denis Grachev）",
+    "cover": "roms/fc/covers/alterego.svg",
+    "file": "roms/fc/alterego.nes",
+    "genre": "益智平台・鏡像分身解謎",
+    "license": "Freeware（作者免費釋出，聲明全文見 licenses.txt）",
+    "licenseUrl": "https://shiru.untergrund.net/software.shtml",
+    "name": "Alter Ego",
+    "notes": "與鏡像分身同步移動、互換位置解謎，全 25 關",
+    "sourceUrl": "https://shiru.untergrund.net/software.shtml",
+    "version": "2011 免費版"
+   },
+   {
+    "author": "sgadrat",
+    "cover": "roms/fc/covers/tilt.svg",
+    "file": "roms/fc/tilt.nes",
+    "genre": "平台格鬥・大亂鬥風",
+    "license": "WTFPL（程式碼）；ROM 由作者於 itch.io 免費釋出",
+    "licenseUrl": "https://github.com/sgadrat/super-tilt-bro/blob/master/LICENSE",
+    "name": "Super Tilt Bro",
+    "notes": "大亂鬥風格的 FC 平台格鬥，可雙人對戰",
+    "sourceUrl": "https://sgadrat.itch.io/super-tilt-bro",
+    "version": "2.6 (E)"
+   },
+   {
+    "author": "Matt Hughson",
+    "cover": "roms/fc/covers/frombelow.svg",
+    "file": "roms/fc/frombelow.nes",
+    "genre": "益智動作・方塊守城",
+    "license": "作者於 itch.io 免費釋出",
+    "licenseUrl": "https://mhughson.itch.io/from-below",
+    "name": "From Below",
+    "notes": "掉落方塊堆疊守城，海怪會從下方來襲",
+    "sourceUrl": "https://mhughson.itch.io/from-below",
+    "version": "1.0 Final"
+   },
+   {
+    "author": "Morphcat Games",
+    "cover": "roms/fc/covers/bobl.svg",
+    "file": "roms/fc/bobl.nes",
+    "genre": "水下平台冒險・泡泡闖關",
+    "license": "作者於 itch.io 免費釋出（Name your own price）",
+    "licenseUrl": "https://morphcatgames.itch.io/bobl",
+    "name": "Böbl",
+    "notes": "操控泡泡水下冒險：按住 A 下潛、放開上浮",
+    "sourceUrl": "https://morphcatgames.itch.io/bobl",
+    "version": "1.2"
+   }
+  ],
+  "system": "fc",
+  "label": "FC"
+ },
+ {
+  "core": "snes",
+  "games": [
+   {
+    "author": "Dieter von Laser、ChronoMoogle",
+    "cover": "roms/snes/covers/superbossgaiden.svg",
+    "file": "roms/snes/superbossgaiden.sfc",
+    "genre": "喜劇動作平台・社長大暴走",
+    "license": "作者免費釋出（freeware）",
+    "licenseUrl": "https://superbossgaiden.superfamicom.org/",
+    "name": "Super Boss Gaiden",
+    "notes": "喜劇動作平台；為傳說中的 Nintendo PlayStation 原型機而作的標準 SNES ROM 版",
+    "sourceUrl": "https://github.com/snesdev0815/SNES-SuperBossGaiden",
+    "version": "v1.2"
+   },
+   {
+    "author": "Luciano C. Siqueira、Bruno R. N. Silva",
+    "cover": "roms/snes/covers/pinkwall.svg",
+    "file": "roms/snes/pinkwall.sfc",
+    "genre": "接磚塊街機",
+    "license": "GPL-3.0",
+    "licenseUrl": "https://github.com/LucianoCSiqueira/pinkwall/blob/main/LICENSE",
+    "name": "Pink Wall",
+    "notes": "接住天上掉下來的磚塊、漏接就推進關卡；向 Pink Floyd《The Wall》致敬的接物遊戲",
+    "sourceUrl": "https://github.com/LucianoCSiqueira/pinkwall",
+    "version": "GitHub 倉庫版"
+   },
+   {
+    "author": "waterys419",
+    "cover": "roms/snes/covers/botmanager.svg",
+    "file": "roms/snes/botmanager.sfc",
+    "genre": "程式人生章節小品集",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/waterys419/bot-manager/blob/main/LICENSE",
+    "name": "BOT MANAGER",
+    "notes": "從寫下第一行程式到管理 AI 機器人，11 個章節的程式人生小品集",
+    "sourceUrl": "https://github.com/waterys419/bot-manager",
+    "version": "v1.1"
+   }
+  ],
+  "label": "SFC",
+  "system": "snes"
+ },
+ {
+  "core": "segaMD",
+  "games": [
+   {
+    "author": "Javier Degirolmo (Sik)",
+    "cover": "roms/md/covers/miniplanets.svg",
+    "file": "roms/md/miniplanets.bin",
+    "genre": "小行星重力平台",
+    "license": "Zlib",
+    "licenseUrl": "https://github.com/sikthehedgehog/miniplanets/blob/master/LICENSE.txt",
+    "name": "Miniplanets REMIX",
+    "notes": "在球形小行星上奔跑跳躍、收集鑰匙，重力繞著星球轉",
+    "sourceUrl": "https://github.com/sikthehedgehog/miniplanets",
+    "version": "REMIX REV04"
+   },
+   {
+    "author": "Jack Nolddor（原作：Shiru）",
+    "cover": "roms/md/covers/chase.svg",
+    "file": "roms/md/chase.bin",
+    "genre": "迷宮追逐街機",
+    "license": "公有領域（作者明文釋出，限非商業使用）",
+    "licenseUrl": "https://github.com/moon-watcher/chase-md",
+    "name": "Chase",
+    "notes": "在迷宮裡追逐目標、閃避敵人的街機小品",
+    "sourceUrl": "https://github.com/moon-watcher/chase-md",
+    "version": "v2.00"
+   },
+   {
+    "author": "Javier Degirolmo (Sik)",
+    "cover": "roms/md/covers/5stars.svg",
+    "file": "roms/md/5stars.bin",
+    "genre": "極簡太空射擊",
+    "license": "GPL-3.0",
+    "licenseUrl": "https://github.com/sikthehedgehog/5stars/blob/master/LICENSE",
+    "name": "5stars",
+    "notes": "極簡風格的太空射擊小品",
+    "sourceUrl": "https://github.com/sikthehedgehog/5stars",
+    "version": "GitHub 倉庫版"
+   }
+  ],
+  "label": "MD",
+  "system": "md"
+ }
+]
