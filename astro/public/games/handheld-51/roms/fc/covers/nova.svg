@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="180" viewBox="0 0 240 180">
+<rect width="240" height="180" fill="#1d3b2a"/>
+<circle cx="52" cy="46" r="15" fill="#e08a3c"/><path d="M40 40 q12 -14 24 0 q-12 6 -24 0" fill="#7a4a21"/>
+<circle cx="188" cy="40" r="11" fill="#e08a3c"/><path d="M179 35 q9 -10 18 0 q-9 5 -18 0" fill="#7a4a21"/>
+<path d="M120 30 l7 14 15 2 -11 11 3 15 -14 -8 -14 8 3 -15 -11 -11 15 -2 z" fill="#ffd94d"/>
+<rect x="30" y="98" width="180" height="10" rx="5" fill="#3f7a4e"/>
+<text x="120" y="140" font-family="sans-serif" font-size="24" font-weight="900" fill="#ffffff" text-anchor="middle">NOVA</text>
+<text x="120" y="160" font-family="sans-serif" font-size="11" fill="#ffd94d" text-anchor="middle">THE SQUIRREL &#183; NovaSquirrel</text>
+</svg>

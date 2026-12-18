@@ -113,7 +113,8 @@ SOFTWARE.
 
 ----------------------------------------------------------------------
 GNU GENERAL PUBLIC LICENSE Version 3 (full text, applies to
-Concentration Room and Thwaite as noted above):
+Concentration Room, Thwaite and Nova the Squirrel as noted in
+their sections):
 
 GNU GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007
@@ -789,3 +790,78 @@ may consider it more useful to permit linking proprietary applications with
 the library.  If this is what you want to do, use the GNU Lesser General
 Public License instead of this License.  But first, please read
 <https://www.gnu.org/licenses/why-not-lgpl.html>.
+
+----------------------------------------------------------------------
+6. Nova the Squirrel — NovaSquirrel, version v1.0.6a
+   Source: https://github.com/NovaSquirrel/NovaTheSquirrel
+   License: GNU GPL v3 (LICENSE.txt in the author's repository).
+
+   The complete corresponding source code for this exact version
+   (v1.0.6a) is available next to the game file:
+   roms/fc/nova-v1.0.6a-source.zip
+   (official source archive of the v1.0.6a tag from the author's
+   GitHub repository). The full GPL-3.0 text is included in this
+   file (see the GNU GENERAL PUBLIC LICENSE section above).
+
+
+----------------------------------------------------------------------
+7. Alter Ego — Shiru (NES version), original game by Denis Grachev,
+   music by Kulor. Version 2011.
+   Source: https://shiru.untergrund.net/software.shtml
+   (official file: files/nes/alter_ego.zip)
+   License: Freeware.
+
+   The game is released as freeware: it is free of charge, and the
+   .nes file served here is the exact file from the author's
+   official distribution package (which also contains the manual
+   stating the freeware terms and the author's development notes).
+   In the author's notes he states the game is "released as
+   freeware, not Public Domain", and grants everyone the right to
+   do whatever they want with the components he created (code,
+   sound effects, graphics), while rights to the other components
+   (game concept, characters, title, music) stay with their
+   respective authors.
+
+
+----------------------------------------------------------------------
+8. Super Tilt Bro — sgadrat, version 2.6 (E)
+   Source: https://sgadrat.itch.io/super-tilt-bro
+   Source code: https://github.com/sgadrat/super-tilt-bro
+   License: WTFPL (source code); the ROM is distributed by the
+   author on itch.io as a free (name-your-own-price) download.
+   The .nes file served here is the exact official release file
+   (Super_Tilt_Bro_(E).nes) downloaded from the author's itch.io
+   page at $0.
+
+DO WHAT THE FUCK YOU WANT TO PUBLIC LICENSE
+                    Version 2, December 2004
+
+ Copyright (C) 2004 Sam Hocevar <sam@hocevar.net>
+
+ Everyone is permitted to copy and distribute verbatim or modified
+ copies of this license document, and changing it is allowed as long
+ as the name is changed.
+
+            DO WHAT THE FUCK YOU WANT TO PUBLIC LICENSE
+   TERMS AND CONDITIONS FOR COPYING, DISTRIBUTION AND MODIFICATION
+
+  0. You just DO WHAT THE FUCK YOU WANT TO.
+
+----------------------------------------------------------------------
+9. From Below — Matt Hughson, version 1.0 Final (2020-09-16)
+   Source: https://mhughson.itch.io/from-below
+   License: distributed by the author as a free download on
+   itch.io. The .nes file served here is the exact official NES
+   ROM file (from_below_2020_09_16_v_1_0_0.nes) downloaded from
+   the author's itch.io page.
+
+
+----------------------------------------------------------------------
+10. Böbl — Morphcat Games, version 1.2
+    Source: https://morphcatgames.itch.io/bobl
+    License: distributed by the author as a free
+    (name-your-own-price) download on itch.io. The .nes file
+    served here is the ROM from the author's official version
+    1.2 package (böbl-1.2.nes, with its README.txt), downloaded
+    from the author's itch.io page at $0.
+
