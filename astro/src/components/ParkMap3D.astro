@@ -23,5 +23,11 @@
 
 <script>
     // 動態載入：three.js 那一包約 130KB gzip，不擋首屏繪製；載入前頁面就是原本的 2D 卡片。
-    import('../lib/park3d.js').then((m) => m.initPark3D());
+    function showParkFallback() {
+        var el = document.getElementById('parkFallback');
+        if (el) el.hidden = false;
+    }
+    import('../lib/park3d.js')
+        .then((m) => { if (m.initPark3D() === false) showParkFallback(); })
+        .catch(showParkFallback);
 </script>

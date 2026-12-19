@@ -10,6 +10,7 @@
   const hudDist = document.getElementById('hudDist');
   const hudLeaves = document.getElementById('hudLeaves');
   const hudHearts = document.getElementById('hudHearts');
+  const hudHeartsNum = document.getElementById('hudHeartsNum');
   const hudBest = document.getElementById('hudBest');
   const progressFill = document.getElementById('progressFill');
   const progressWalker = document.getElementById('progressWalker');
@@ -32,6 +33,17 @@
   const jumpBtn = document.getElementById('jumpBtn');
   const soundBtn = document.getElementById('soundBtn');
   const restartBtn = document.getElementById('restartBtn');
+
+  // canvas 2D 拿不到時（極少數環境）：不要整支腳本死掉，至少留下 DOM 的
+  // HUD 數字與備援說明（結算與 HUD 本來就全是 DOM，這裡只是提早收尾）。
+  if (!ctx) {
+    const note = document.createElement('div');
+    note.className = 'tw-nocanvas';
+    note.textContent = '⚠️ 這個瀏覽器畫不出遊戲畫面（canvas 不可用），遊戲沒辦法開始。上面的距離、楓葉、體力數字就是目前狀態；換一個瀏覽器就能玩了。';
+    stage.appendChild(note);
+    Object.keys(screens).forEach(k => { screens[k].hidden = true; });
+    return;
+  }
 
   // ---------- 常數 ----------
   const GOAL_M = 1000;          // 到家距離（公尺）
@@ -132,6 +144,7 @@
     }
     hudHearts.innerHTML = html;
     hudHearts.setAttribute('aria-label', '體力 ' + hearts + ' 顆心');
+    if (hudHeartsNum) hudHeartsNum.textContent = hearts + ' / 3';
   }
   function renderBest() {
     hudBest.textContent = best.dist > 0 ? best.dist + ' m · 🍁 ' + best.leaves : '—';

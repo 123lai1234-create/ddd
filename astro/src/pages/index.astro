@@ -188,6 +188,16 @@ const pickIndex = dayOfYear % rides.length;
 
             <div class="park-stage-wrap">
                 <ParkMap3D />
+                <!-- 3D 備援：WebGL 不可用或 park3d 載入失敗時由 ParkMap3D 的啟動腳本顯示 -->
+                <div class="park-fallback" id="parkFallback" hidden>
+                    <p class="park-fallback-title">⚠️ 3D 載入失敗</p>
+                    <p class="park-fallback-sub">你的裝置或瀏覽器不支援 WebGL，3D 樂園開不起來。下面是文字版景點清單，點了照樣能到每個景點：</p>
+                    <ul class="park-fallback-list">
+                        {rides.map((ride) => (
+                            <li><a href={ride.url}>{ride.name}（{ride.tag}）</a><span>{ride.sub}</span></li>
+                        ))}
+                    </ul>
+                </div>
 
                 <div class="park-rides">
                     {rides.map((ride, i) => (
@@ -1797,6 +1807,18 @@ html {
     transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.22, 0.61, 0.36, 1);
     transition-delay: var(--rv-d, 0ms);
 }
+
+.park-fallback {
+    margin: 14px auto 4px; max-width: 560px; text-align: left;
+    background: #fffdf6; border: 2px dashed #c44536; border-radius: 14px;
+    padding: 14px 18px; color: #3a2f2a;
+}
+.park-fallback-title { margin: 0 0 4px; font-weight: 800; }
+.park-fallback-sub { margin: 0 0 8px; font-size: 14px; opacity: .85; }
+.park-fallback-list { margin: 0; padding-left: 20px; }
+.park-fallback-list li { margin: 3px 0; }
+.park-fallback-list a { color: #c44536; font-weight: 700; }
+.park-fallback-list span { margin-left: 6px; font-size: 13px; opacity: .75; }
 
 /* ════════ 3D 舞台（three.js 紙模型樂園） ════════
    .park-map--3d 由 park3d.js 在 WebGL 可用時才加上；沒加時這一整段都不生效，

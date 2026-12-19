@@ -822,7 +822,7 @@ export function initPark3D() {
     const section = document.querySelector('.park-map');
     const stage = section && section.querySelector('[data-park-stage]');
     const canvas = stage && stage.querySelector('[data-park-canvas]');
-    if (!section || !stage || !canvas) return;
+    if (!section || !stage || !canvas) return false;
 
     let renderer;
     try {
@@ -833,7 +833,7 @@ export function initPark3D() {
             powerPreference: 'high-performance',
         });
     } catch (err) {
-        return; // 沒有 WebGL → 維持 2D 卡片
+        return false; // 沒有 WebGL → 維持 2D 卡片，呼叫端顯示備援提示
     }
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -3013,4 +3013,5 @@ export function initPark3D() {
         window.removeEventListener('park-env', onParkEnv);
         renderer.dispose();
     });
+    return true;
 }
