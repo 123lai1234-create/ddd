@@ -156,7 +156,15 @@ function backupSave(pack,why){
   try{localStorage.setItem(BK_KEY,JSON.stringify([{t:Date.now(),why,pack},...readBackups()].slice(0,3)));}catch(e){}
   if(typeof ACCT!=="undefined"&&ACCT)cloudBackup(pack,why);else PENDING_CLOUD_BK={pack,why};
 }
-async function cloudBackup(pack,why){try{await (await fbDb()).ref("users/"+ACCT.uid+"/backup").set({t:Date.now(),why,pack});}catch(e){}}
+async function cloudBackup(pack,why){
+  try{
+    await fetch("/api/wenxueyu/backup",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({pack,why:why||""}),
+    });
+  }catch(e){}
+}
 function bkSummary(pack){try{const {s}=unpackSave(pack);return s?saveSummary(s):"（無法讀取）";}catch(e){return "（無法讀取）";}}
 function openRestore(){
   const l=readBackups();
@@ -177,8 +185,14 @@ function restorePack(pack){
 }
 function restoreBackup(i){const b=readBackups()[i];if(b)restorePack(b.pack);}
 async function restoreCloudBackup(){
-  try{const snap=await (await fbDb()).ref("users/"+ACCT.uid+"/backup").get();
-    if(!snap.exists()){toast("雲端沒有備份");return;}restorePack(snap.val().pack);}catch(e){toast("讀取雲端備份失敗");}
+  try{
+    const r=await fetch("/api/wenxueyu/backup");
+    if(r.status===401){toast("站台登入已過期，請重新登入網站");return;}
+    if(!r.ok){toast("讀取雲端備份失敗");return;}
+    const j=await r.json();
+    if(!j||!j.backup){toast("雲端沒有備份");return;}
+    restorePack(j.backup.pack);
+  }catch(e){toast("讀取雲端備份失敗");}
 }
 function exportBackup(i){
   const b=readBackups()[i];if(!b)return;

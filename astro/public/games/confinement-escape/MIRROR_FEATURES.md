@@ -106,3 +106,10 @@
 - `js/run.js`：進行中頁首難度標籤在普通／困難時加註「（敵人數值與掉落 ×N）」。
 - 以上四檔在 index.html 的 `?v=` 已 bump 為 202612171905。
 - 2026-12-17 階段 C：`js/ui-core.js` viewHome 在下一步提示下方加主線 CTA 按鈕（進行中顯示「繼續遠征」、否則「開始第 N 章」直接 openDiff）；故事模式卡片文案改 `${ABYSS}` 生成；`?v=` bump 202612171930。
+
+## 2026-12-19 網站會員登入（MIRROR FEATURE）
+- 帳號與雲端存檔改走站台本身：遊戲端向 /api/wenxueyu/{me,save,history,backup} 讀寫（Pages Functions 驗 dt_session、存檔存 Neon wenxueyu_saves 等三表），不再使用外部雲端帳號服務。舊雲端存檔自然淘汰、本機存檔不受影響。meta.js 帳號段與 save.js 雲端備份段為本站替換版，上游同步時勿覆蓋回原版。
+
+## 2026-12-19 首殺榜站台化＋網路對戰移除（MIRROR FEATURE）
+- 首殺榜改走 /api/wenxueyu/firstkill（Neon wenxueyu_firstkill），新榜從零開始。
+- 雙人對決的網路對戰整段移除（只剩同機對戰與競技場）：pvp.js、boot.js 為本站替換版，ui-core.js 導覽與 docs.js Q&A 已同步。上游同步時勿把網路對戰與外部雲端參照帶回來。

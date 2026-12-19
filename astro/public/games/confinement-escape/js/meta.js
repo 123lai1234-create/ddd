@@ -114,9 +114,15 @@ function checkAch(){
   }
   return got;
 }
-/* ===== 首殺榜：第 5、6 位魔王（深淵君王、永夜帝王）各取前 3 名擊敗的帳號，拿稱號和金色果實 =====
-   名額放在 Firebase 的 firstKill/{魔王代號}/{1,2,3}，用 transaction 搶，每格只能寫一次（規則見 database.rules.json）。
-   果實發進存檔（SAVE.gfruits）；稱號以資料庫的名單為準，連不上時才看存檔裡的 SAVE.fkr[魔王]（深淵君王舊存檔是 SAVE.fk）。 */
+/* ===== 首殺榜：第 5、6、7 位魔王（深淵君王、永夜帝王、天命霸主）各取前 3 名擊敗的帳號，拿稱號和金色果實 =====
+   MIRROR FEATURE（第二期，staging，未上線）：整段取代 meta.js 原本的首殺榜段
+   （原 meta.js 第 115 行的本段開頭註解起到 fkBoardHtml 結束、let ACH_TAB 之前）。
+   名額改放站台 Neon 的 wenxueyu_firstkill（透過 /api/wenxueyu/firstkill，
+   server 驗 dt_session 後以 Google sub 搶格，語義同原 transaction：先到
+   先得、每格只能寫一次）。新榜從零開始：舊榜名額綁的是舊帳號系統的 uid，跟網站
+   身分對不上，不搬。果實發進存檔（SAVE.gfruits）；稱號以 server 回的
+   mine（自己在各魔王的名次）為準，連不上時才看存檔裡的 SAVE.fkr[魔王]
+   （深淵君王舊存檔是 SAVE.fk）。 */
 const FK_SLOTS=3,FK_REWARD={1:2,2:1,3:1};
 const FK_CFG={
   abyssking:{stat:"atk",statName:"攻擊"},
@@ -130,18 +136,21 @@ const FK_STAT={atk:"攻擊",def:"防禦",spd:"速度"};
 function fkFruits(boss,rank){const C=FK_CFG[boss],o={};o[C.stat]=FK_REWARD[rank];for(const k in (C.extra||{}))o[k]=(o[k]||0)+C.extra[k];return o;}
 const fkFruitStr=(boss,rank)=>Object.entries(fkFruits(boss,rank)).map(([k,v])=>`金色${FK_STAT[k]}果實 ×${v}`).join("＋");
 const fkTitleOf=(boss,rank)=>MONSTERS[boss].name+FK_SUFFIX[rank];
-const FK={slots:{},tried:false,ok:false,err:false}; // slots[魔王代號]＝{1:{uid,name,t},…}；ok：榜單讀到過；err：最近一次讀取失敗（沒網路、測試版等），這時不能顯示成「虛位以待」
+const FK={slots:{},mine:{},tried:false,ok:false,err:false}; // slots[魔王代號]＝{1:{name,t},…}（server 不回別人的 uid）；mine[魔王代號]＝自己在該榜的名次；ok：榜單讀到過；err：最近一次讀取失敗（沒網路等），畫面只顯示載入中、不顯示錯誤字眼
 const fkEsc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function fkLoad(){
   try{
-    const db=await fbDb(),res=await Promise.all(FK_BOSSES.map(b=>db.ref("firstKill/"+b).get()));
-    FK.slots={};FK_BOSSES.forEach((b,i)=>{FK.slots[b]=res[i].val()||{};});FK.ok=true;FK.err=false;
+    const r=await fetch("/api/wenxueyu/firstkill");
+    if(!r.ok)throw {code:"http-"+r.status};
+    const j=await r.json();
+    if(!j||!j.ok)throw {code:(j&&j.error)||"bad"};
+    FK.slots=j.board||{};FK.mine=j.mine||{};FK.ok=true;FK.err=false;
   }catch(e){FK.err=true;glog("❌FK","讀取首殺榜失敗 "+(e&&e.code||e&&e.message||e));}
   if(VIEW==="boss"||VIEW==="ach")render();
 }
 // 自己在某隻魔王榜上的名次（0＝不在榜上）
 function fkRankOf(boss){
-  if(ACCT){const sl=FK.slots[boss]||{};for(let n=1;n<=FK_SLOTS;n++){const s=sl[n];if(s&&s.uid===ACCT.uid)return n;}}
+  if(FK.mine&&FK.mine[boss])return FK.mine[boss];
   return (SAVE.fkr&&SAVE.fkr[boss])||(boss===FK_BOSS&&SAVE.fk&&SAVE.fk.rank)||0;
 }
 const fkRank=()=>fkRankOf(FK_BOSS);
@@ -149,22 +158,20 @@ const fkRank=()=>fkRankOf(FK_BOSS);
 try{if(localStorage.getItem("jbts_nofkfx"))document.body.classList.add("nofkfx");}catch(e){}
 function toggleFkFx(){const off=document.body.classList.toggle("nofkfx");try{localStorage.setItem("jbts_nofkfx",off?"1":"");}catch(e){}SFX.click();openAccount();}
 const fkTitle=()=>FK_BOSSES.filter(b=>fkRankOf(b)).map(b=>`🏅<span class="fkt fkt${fkRankOf(b)}">${fkTitleOf(b,fkRankOf(b))}</span>`).join(" ");
-// 打贏第 5、6 位魔王後呼叫：回傳要顯示的訊息（空字串＝不用顯示）
+// 打贏第 5、6、7 位魔王後呼叫：回傳要顯示的訊息（空字串＝不用顯示）
 async function fkClaim(boss){
   const C=FK_CFG[boss],nm=MONSTERS[boss].name;
   SAVE.fkr=SAVE.fkr||{};
   if(SAVE.fkr[boss]||(boss===FK_BOSS&&SAVE.fk&&SAVE.fk.rank))return "";
-  if(!ACCT)return `🏅 ${nm}首殺榜：登入帳號後打贏，才能搶前 3 名的名額。`;
+  if(!ACCT)return `🏅 ${nm}首殺榜：登入網站帳號後打贏，才能搶前 3 名的名額。`;
   try{
-    const ref=(await fbDb()).ref("firstKill/"+boss),cur=(await ref.get()).val()||{};
-    let rank=0,fresh=false;
-    for(let n=1;n<=FK_SLOTS;n++)if(cur[n]&&cur[n].uid===ACCT.uid){rank=n;break;} // 已經在榜上（例如存檔重來過）：只補稱號，不重發果實
-    for(let n=1;n<=FK_SLOTS&&!rank;n++){
-      if(cur[n])continue;
-      const r=await ref.child(n).transaction(v=>v===null?{uid:ACCT.uid,name:ACCT.name,t:firebase.database.ServerValue.TIMESTAMP}:undefined);
-      if(r.committed){rank=n;fresh=true;}
-    }
-    FK.slots[boss]=(await ref.get()).val()||{};FK.ok=true;FK.err=false;
+    const r=await fetch("/api/wenxueyu/firstkill",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({boss})});
+    if(r.status===401){onSessionLost();throw {code:"unauthorized"};}
+    const j=await r.json().catch(()=>null);
+    if(!r.ok||!j||!j.ok)throw {code:(j&&j.error)||("http-"+r.status)};
+    if(j.board){FK.slots=j.board;FK.ok=true;FK.err=false;}
+    if(j.mine)FK.mine=j.mine;
+    const rank=j.rank||0,fresh=!!j.fresh; // fresh＝這次真的搶到新名額才發果實；已在榜上（存檔重來過）只補稱號
     if(!rank)return `🏅 ${nm}首殺榜的 3 個名額已經被搶走了。`;
     SAVE.fkr[boss]=rank;
     if(boss===FK_BOSS)SAVE.fk={rank,at:Date.now()};
@@ -177,7 +184,7 @@ function fkBoardHtml(){
   const medal=["🥇","🥈","🥉"];
   return FK_BOSSES.map(boss=>{
     const C=FK_CFG[boss],me=fkRankOf(boss),name=MONSTERS[boss].name,i=BOSS_LIST.indexOf(boss);
-    const rows=!FK.ok?`<div class="small dim" style="margin:6px 0">${FK.err?"⚠ 榜單讀取失敗（可能沒有網路，或是測試版不開放），請稍後按「重新整理榜單」再試。":"榜單載入中……"}</div>`
+    const rows=!FK.ok?`<div class="small dim" style="margin:6px 0">榜單載入中……</div>`
     :[1,2,3].map(n=>{const s=(FK.slots[boss]||{})[n];
       return `<div class="small" style="margin:3px 0">${medal[n-1]} 第 ${n} 名・${s?`<b>${fkEsc(Array.from(String(s.name)).slice(0,2).join(""))}</b> <span class="dim">${new Date(s.t).toLocaleDateString()}</span>`:`<span class="dim">虛位以待</span>`}　<span class="dim">🌟${fkFruitStr(boss,n)}</span></div>`;}).join("");
     return `<div class="panel" style="margin-top:12px"><b>🏅 全服首殺榜・第 ${i+1} 位 ${name}</b>
@@ -208,104 +215,73 @@ function viewAch(){
     </div></div>`;}).join("")}</div>`;
 }
 
-/* ===================== 帳號／雲端存檔 ===================== */
-// 用 Firebase 登入（自訂帳號＋密碼：帳號轉成「帳號@jbts.game」當作登入信箱，不會寄信）。
-// 登入後存檔自動上傳到 users/{uid}；換裝置登入同一個帳號就能接著玩。不登入也能照常玩，只存在本機。
-const ACCT_KEY="jbts_acct";
-let AUTH=null,ACCT=null,SYNC_T=null,SYNC_MSG="",AUTH_P=null;
-const acctEmail=n=>n.toLowerCase()+"@jbts.game";
-const validName=n=>/^[A-Za-z0-9_]{3,16}$/.test(n);
-function fbAuth(){
-  if(AUTH)return Promise.resolve(AUTH);
-  if(location.protocol==="file:")return Promise.reject({code:"file"});
-  return AUTH_P=AUTH_P||(async()=>{await fbDb();if(!firebase.auth)await loadScript(FB_SDK+"firebase-auth-compat.js");AUTH=firebase.auth();return AUTH;})();
-}
-function authErr(e){
+/* ===================== 帳號／雲端存檔（網站會員登入版） =====================
+   MIRROR FEATURE（staging，未上線）：整段取代 meta.js 原本的舊帳號段
+   （原 meta.js 第 211 行到檔尾）。本份是第二期包的版本，內容與第一期
+   相同，只更新了這段說明文字。改動原則：
+   - 身分改認站台的 Google 登入（dt_session cookie），遊戲不再有自己的
+     帳號／密碼／註冊。開機時問 /api/wenxueyu/me 拿身分，通過才建立 ACCT。
+   - 雲端存檔改存站台 Neon（透過 /api/wenxueyu/* Pages Functions，server
+     驗 session 後以 Google sub 為鍵），取代舊即時資料庫的 users/{uid}。
+   - 流程邏輯（新舊存檔比較、較短存檔防覆蓋、歷史存檔還原）與原版一致，
+     只換傳輸層；packSave/unpackSave 簽章包格式不變，舊本機存檔不受影響。
+   - 登出＝站台登出（/auth/logout），遊戲內不再有自己的登出/改密碼。
+   - 首殺榜（FK）不在本段，在 meta.js 前段；第二期已一併搬到站台 Neon
+     （見 meta-fk-section.js），舊榜名額綁的是舊帳號 uid、跟 Google sub
+     對不上，已裁決不搬、新榜從零開始。 */
+const ACCT_KEY="jbts_acct"; // 只剩顯示用快取（上次的站台顯示名），身分以 server 為準
+let ACCT=null,SYNC_T=null,SYNC_MSG="";
+const WY_API="/api/wenxueyu";
+function siteErr(e){
   const c=e&&e.code||"";
-  if(c==="file")return "帳號功能只能在網路版使用（直接打開檔案時沒辦法登入）";
-  if(/email-already-in-use/.test(c))return "這個帳號已經有人用了，換一個吧";
-  if(/wrong-password|user-not-found|invalid-credential|invalid-login/.test(c))return "帳號或密碼錯誤";
-  if(/weak-password/.test(c))return "密碼至少要 6 個字";
-  if(/requires-recent-login/.test(c))return "登入時間太久了，請先登出再重新登入後再改密碼";
-  if(/too-many-requests/.test(c))return "嘗試太多次了，請稍後再試";
-  if(/operation-not-allowed/.test(c))return "伺服器還沒開放帳號功能（開發者需要在 Firebase 開啟帳號密碼登入）";
-  if(/network/.test(c))return "連線失敗，請檢查網路";
-  if(/permission/i.test(c+(e&&e.message)))return "雲端存檔權限錯誤（開發者需要更新資料庫規則）";
+  if(c==="file")return "帳號功能只能在網路版使用（直接打開檔案時沒辦法連站台登入）";
+  if(c==="unauthorized")return "站台登入已過期，請重新登入網站";
+  if(/network|fetch/i.test(c+(e&&e.message||"")))return "連線失敗，請檢查網路";
   return "發生錯誤："+(c||e&&e.message||e);
 }
-function setAcct(u){ACCT={uid:u.uid,name:u.displayName||u.email.split("@")[0]};try{localStorage.setItem(ACCT_KEY,ACCT.name);}catch(e){}renderHeader();}
+function onSessionLost(){
+  ACCT=null;SYNC_MSG="站台登入已過期";
+  try{localStorage.removeItem(ACCT_KEY);}catch(e){}
+  renderHeader();
+}
+// 統一的 API 呼叫：401 先清掉本機身分再往外丟，讓各呼叫端用 siteErr 顯示。
+async function siteApi(path,opts){
+  let r;
+  try{ r=await fetch(WY_API+path,opts||{}); }
+  catch(e){ throw {code:"network"}; }
+  if(r.status===401){ onSessionLost(); throw {code:"unauthorized"}; }
+  let j=null; try{ j=await r.json(); }catch(e){}
+  if(!r.ok||!j||!j.ok) throw {code:(j&&j.error)||("http-"+r.status)};
+  return j;
+}
+function setAcct(uid,name,email){
+  ACCT={uid,name,email:email||""};
+  try{localStorage.setItem(ACCT_KEY,name);}catch(e){}
+  renderHeader();
+}
 function fmtPlay(sec){const m=Math.floor(sec/60);return m>=60?`${Math.floor(m/60)} 小時 ${m%60} 分`:`${m} 分鐘`;}
 function saveSummary(s){return `🪙${s.gold}・抽 ${s.pulls} 次・角色 ${Object.keys(s.owned).length} 名・${s.prog.cleared>=ABYSS?"主線全破":`主線第 ${s.prog.cleared+1} 章`}${typeof s.playSec==="number"?`・遊戲時間 ${fmtPlay(s.playSec)}`:""}${s.updatedAt?`<br><span class="dim">最後存檔 ${new Date(s.updatedAt).toLocaleString()}</span>`:""}`;}
 function openAccount(){
   if(ACCT)return openModal(`<h3>👤 ${ACCT.name}${fkTitle()?` <span class="small">${fkTitle()}</span>`:""}</h3>
-    ${fkTitle()?`<div style="margin:4px 0"><button class="mini" onclick="toggleFkFx()">${document.body.classList.contains("nofkfx")?"開啟":"關閉"}稱號特效</button></div>`:""}<p class="small">已登入。存檔會自動上傳雲端，換手機或電腦登入同一個帳號就能接著玩。</p>
+    ${fkTitle()?`<div style="margin:4px 0"><button class="mini" onclick="toggleFkFx()">${document.body.classList.contains("nofkfx")?"開啟":"關閉"}稱號特效</button></div>`:""}<p class="small">已用網站會員登入（${ACCT.email}）。存檔會自動上傳雲端，換手機或電腦登入同一個網站帳號就能接著玩。</p>
     <p class="small dim">${SYNC_MSG||"尚未同步"}</p>
     <div class="opts"><button class="pri" onclick="uploadSave(true)">☁ 立即上傳存檔</button>
       <button onclick="pullCloud(true)">⬇ 從雲端下載存檔</button>
       <button onclick="openCloudHistory()">🕘 雲端歷史存檔</button>
-      <button onclick="openChangePw()">🔑 修改密碼</button>
-      <button onclick="doLogout()">登出</button></div>
+      <button onclick="location.href='/auth/logout'">站台登出</button></div>
     <div class="row" style="margin-top:10px"><button onclick="closeModal()">關閉</button></div>`);
   openModal(`<h3>👤 帳號（雲端存檔）</h3>
-    <p class="small dim">註冊帳號後，存檔會存在雲端，換裝置登入就能接著玩。不註冊也可以照常玩，存檔只會在這台裝置上。</p>
-    <label class="small">帳號（3～16 個英文、數字或底線）</label>
-    <input id="acName" autocomplete="username" style="width:100%;padding:8px;margin:4px 0 8px;font:inherit;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px">
-    <label class="small">密碼（至少 6 個字）</label>
-    <input id="acPw" type="password" autocomplete="current-password" style="width:100%;padding:8px;margin:4px 0 8px;font:inherit;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px">
-    <p class="small" style="color:var(--red)">⚠ 沒有綁定信箱，<b>忘記密碼就找不回來</b>，請記好。</p>
-    <div class="row"><button class="pri" onclick="doLogin()">登入</button><button class="gold" onclick="doRegister()">註冊新帳號</button><button style="margin-left:auto" onclick="closeModal()">取消</button></div>`);
+    <p class="small dim">這款遊戲現在用<b>網站會員登入</b>（Google），不再有遊戲自己的帳號密碼。登入網站後，存檔會綁定你的網站帳號自動上傳雲端，換裝置登入就能接著玩。還沒登入也可以照常玩，存檔只會在這台裝置上。</p>
+    <div class="row"><button class="pri" onclick="location.href='/login'">前往登入網站</button><button style="margin-left:auto" onclick="closeModal()">取消</button></div>`);
 }
-function acctInput(){const n=($("#acName").value||"").trim(),p=$("#acPw").value||"";
-  if(!validName(n)){toast("帳號要 3～16 個英文、數字或底線");return null;}
-  if(p.length<6){toast("密碼至少要 6 個字");return null;}return {n,p};}
-async function doRegister(){
-  const v=acctInput();if(!v)return;toast("註冊中……");
-  try{const a=await fbAuth();const c=await a.createUserWithEmailAndPassword(acctEmail(v.n),v.p);
-    await c.user.updateProfile({displayName:v.n});setAcct(c.user);await uploadSave();
-    glog("👤ACCT","註冊 "+v.n);closeModal();toast("註冊成功！存檔已上傳雲端");}
-  catch(e){glog("❌ACCT",e&&e.code||e);toast(authErr(e));}
-}
-async function doLogin(){
-  const v=acctInput();if(!v)return;toast("登入中……");
-  try{const a=await fbAuth();const c=await a.signInWithEmailAndPassword(acctEmail(v.n),v.p);setAcct(c.user);glog("👤ACCT","登入 "+v.n);await pullCloud(true);}
-  catch(e){glog("❌ACCT",e&&e.code||e);toast(authErr(e));}
-}
-// 修改密碼：先用舊密碼重新驗證身分，再改成新密碼（沒有綁信箱，所以忘記舊密碼就無法修改）
-function openChangePw(){
-  if(!ACCT)return openAccount();
-  const css="width:100%;padding:8px;margin:4px 0 8px;font:inherit;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px";
-  openModal(`<h3>🔑 修改密碼</h3><p class="small dim">帳號：<b>${ACCT.name}</b></p>
-    <label class="small">舊密碼</label><input id="cpOld" type="password" autocomplete="current-password" style="${css}">
-    <label class="small">新密碼（至少 6 個字）</label><input id="cpNew" type="password" autocomplete="new-password" style="${css}">
-    <label class="small">再輸入一次新密碼</label><input id="cpNew2" type="password" autocomplete="new-password" style="${css}">
-    <p class="small" style="color:var(--red)">⚠ 沒有綁定信箱，改完請記好新密碼，忘記就找不回來。</p>
-    <div class="row"><button class="pri" onclick="doChangePw()">確認修改</button><button onclick="openAccount()">返回</button></div>`);
-}
-async function doChangePw(){
-  const o=$("#cpOld").value||"",n=$("#cpNew").value||"",n2=$("#cpNew2").value||"";
-  if(!o){toast("請輸入舊密碼");return;}
-  if(n.length<6){toast("新密碼至少要 6 個字");return;}
-  if(n!==n2){toast("兩次輸入的新密碼不一樣");return;}
-  if(n===o){toast("新密碼不能跟舊密碼一樣");return;}
-  toast("修改中……");
-  try{
-    const a=await fbAuth(),u=a.currentUser;if(!u){toast("登入狀態已失效，請重新登入");return;}
-    await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,o));
-    await u.updatePassword(n);
-    glog("👤ACCT","修改密碼 "+ACCT.name);closeModal();toast("✅ 密碼已修改，下次請用新密碼登入");
-  }catch(e){
-    glog("❌ACCT",e&&e.code||e);
-    toast(/wrong-password|invalid-credential|invalid-login/.test(e&&e.code||"")?"舊密碼不正確":authErr(e));
-  }
-}
-async function doLogout(){try{await (await fbAuth()).signOut();}catch(e){}ACCT=null;SYNC_MSG="";try{localStorage.removeItem(ACCT_KEY);}catch(e){}closeModal();renderHeader();toast("已登出（存檔仍保留在這台裝置）");}
 // 讀雲端存檔；ask=true 時兩邊不同會讓玩家選，false（開遊戲自動同步）時用比較新的那份
 async function pullCloud(ask){
   if(!ACCT)return;
   try{
-    const snap=await (await fbDb()).ref("users/"+ACCT.uid+"/save").get();
-    if(!snap.exists()){await uploadSave();if(ask){closeModal();toast("雲端還沒有存檔，已上傳這台裝置的存檔");}return;}
-    const {s,bad}=unpackSave(snap.val());
+    const j=await siteApi("/save");
+    CLOUD_PLAY=typeof j.playSec==="number"?j.playSec:null;
+    if(!j.pack){await uploadSave();if(ask){closeModal();toast("雲端還沒有存檔，已上傳這台裝置的存檔");}return;}
+    const {s,bad}=unpackSave(j.pack);
     if(!bad&&isNewerSave(s)){toast("雲端存檔來自較新的版本，請先重新整理頁面更新遊戲");glog("❌CLOUD","雲端存檔版本較新");return;}
     if(bad||!s||s.v!==1){toast("雲端存檔異常，沒有載入");glog("❌CLOUD","雲端存檔簽章不符");return;}
     const why=validSave(migrate(s));if(why){toast("雲端存檔數值異常（"+why+"），沒有載入");glog("❌CLOUD",why);return;}
@@ -318,7 +294,7 @@ async function pullCloud(ask){
       <div class="sk"><b>📱 這台裝置的存檔</b>${lt>ct?' <span style="color:var(--green)">（比較新）</span>':""}${isShorter(SAVE.playSec,s.playSec)?' <span style="color:var(--red)">⚠ 遊戲時間比較短</span>':""}<br>${saveSummary(SAVE)}</div>
       <p class="small dim">選了之後，另一份會被覆蓋。</p>
       <div class="opts"><button class="pri" onclick="useCloud()">☁ 使用雲端存檔</button><button onclick="closeModal();uploadSave(true)">📱 使用這台裝置的存檔（上傳覆蓋雲端）</button></div>`);
-  }catch(e){glog("❌CLOUD",e&&e.code||e);toast(authErr(e));}
+  }catch(e){glog("❌CLOUD",e&&e.code||e);toast(siteErr(e));}
 }
 let CLOUD_PENDING=null;
 function useCloud(){
@@ -329,32 +305,23 @@ function useCloud(){
   SYNC_MSG="已載入雲端存檔 "+new Date().toLocaleTimeString();closeModal();render();toast("已載入雲端存檔");glog("☁CLOUD","載入雲端存檔");
 }
 function scheduleUpload(){if(!ACCT)return;clearTimeout(SYNC_T);SYNC_T=setTimeout(()=>uploadSave(),3000);}
-/* ----- 雲端歷史存檔：覆蓋雲端前，把舊的雲端存檔另存一份在 users/{uid}/history，最多留 5 份、至少間隔 30 分鐘 ----- */
-const HIST_MAX=5,HIST_GAP=30*60*1000;
-let HIST_AT=0; // 這次開遊戲有沒有檢查過歷史存檔（0＝還沒）
-async function cloudHistory(){
-  const db=await fbDb(),base=db.ref("users/"+ACCT.uid);
-  const force=HIST_AT<0,cur=await base.child("save").get();
-  if(!cur.exists()){HIST_AT=Date.now();CLOUD_PLAY=null;return;}
-  CLOUD_PLAY=playOf(cur.val());
-  const hs=await base.child("history").get(),h=hs.exists()?hs.val():{},ks=Object.keys(h).sort();
-  if(force||!ks.length||Date.now()-h[ks[ks.length-1]].t>HIST_GAP){
-    const t=Date.now();await base.child("history/"+t).set({t,pack:cur.val()});ks.push(String(t));
-    for(const k of ks.slice(0,Math.max(0,ks.length-HIST_MAX)))await base.child("history/"+k).remove();
-  }
-  HIST_AT=Date.now();
-}
+/* ----- 雲端歷史存檔：清單改讀 /api/wenxueyu/history；「覆蓋前先留一份」改由
+   server 在 POST /save 時處理（間隔 30 分鐘、最多 5 份，與原 cloudHistory 相同）。
+   還原歷史/備份後把 FORCE_HIST 打開，下一次上傳請 server 無條件先留一份。 ----- */
+const HIST_MAX=5;
+let FORCE_HIST=false;
 async function openCloudHistory(){
   toast("讀取中……");
   try{
-    const snap=await (await fbDb()).ref("users/"+ACCT.uid+"/history").get();
-    const h=snap.exists()?snap.val():{},ks=Object.keys(h).sort().reverse();
+    const j=await siteApi("/history");
+    const h={};(j.items||[]).forEach(it=>{h[it.id]={t:Date.parse(it.createdAt)||Date.now(),pack:it.pack};});
     CLOUD_HIST=h;
+    const ks=Object.keys(h).sort((a,b)=>h[b].t-h[a].t);
     openModal(`<h3>🕘 雲端歷史存檔</h3><p class="dim small">每次開遊戲、或超過 30 分鐘後第一次上傳前，會把當時雲端的舊存檔留一份，最多 ${HIST_MAX} 份。還原會覆蓋目前這台裝置和雲端的存檔，而且會重新做一次數值檢查。</p>
       ${ks.length?ks.map(k=>`<div class="sk"><b>${new Date(h[k].t).toLocaleString()}</b>・遊戲時間 <b style="color:var(--gold)">${playTxt(playOf(h[k].pack))}</b>${isShorter(playOf(h[k].pack),SAVE.playSec)?' <span style="color:var(--red)">⚠ 比目前短</span>':""}<br>${bkSummary(h[k].pack)}
         <div class="row" style="margin-top:6px"><button class="mini pri" onclick="restoreCloudHist('${k}')">還原這份</button></div></div>`).join(""):'<p class="dim">雲端還沒有歷史存檔。</p>'}
       <div class="row"><button onclick="openAccount()">返回</button></div>`);
-  }catch(e){toast(authErr(e));}
+  }catch(e){toast(siteErr(e));}
 }
 let CLOUD_HIST={};
 function restoreCloudHist(k,ok){
@@ -365,7 +332,7 @@ function restoreCloudHist(k,ok){
     <div class="sk">目前這台裝置的存檔：遊戲時間 <b>${playTxt(SAVE.playSec)}</b></div>
     <p class="small">還原後，目前這台和雲端的存檔都會被換成這份比較短的，確定嗎？</p>
     <div class="opts"><button onclick="openCloudHistory()">取消</button><button class="gold" onclick="restoreCloudHist('${k}',true)">仍然還原</button></div>`);
-  HIST_AT=-1;const old=SAVE;restorePack(e.pack);if(SAVE!==old)FORCE_UP=true; // HIST_AT=-1：還原後上傳前，先把現在的雲端存檔也留一份；FORCE_UP：這是玩家自己選的，不擋
+  FORCE_HIST=true;const old=SAVE;restorePack(e.pack);if(SAVE!==old)FORCE_UP=true; // FORCE_HIST：上傳前請 server 先把現在的雲端存檔留進歷史；FORCE_UP：這是玩家自己選的，不擋
 }
 let FORCE_UP=false;
 /* ----- 防止用遊戲時間比較短的存檔覆蓋雲端：CLOUD_PLAY＝已知的雲端遊戲秒數（null＝不知道／舊存檔沒記錄） ----- */
@@ -381,25 +348,38 @@ function warnShort(cp){
     <div class="sk"><b>📱 這台裝置的存檔</b>：遊戲時間 <b style="color:var(--red)">${playTxt(SAVE.playSec)}</b></div>
     <p class="small">這台的存檔玩得比雲端少，很可能是舊的存檔。為了安全，<b>已先暫停自動上傳</b>。覆蓋後，雲端那份只會留在「🕘 雲端歷史存檔」裡。</p>
     <div class="opts"><button class="pri" onclick="SHORT_WARNED=false;pullCloud(true)">☁ 看看雲端存檔，選要用哪一份</button>
-      <button onclick="SHORT_WARNED=false;HIST_AT=-1;closeModal();uploadSave(true,true)">仍然用這台的存檔覆蓋雲端</button>
+      <button onclick="SHORT_WARNED=false;FORCE_HIST=true;closeModal();uploadSave(true,true)">仍然用這台的存檔覆蓋雲端</button>
       <button onclick="closeModal()">先不上傳</button></div>`);
 }
 async function uploadSave(manual,force){
   if(!ACCT||STALE)return;
   if(FORCE_UP){force=true;FORCE_UP=false;}
   try{
-    if(HIST_AT<=0){try{await cloudHistory();}catch(e){glog("❌CLOUD","歷史存檔失敗 "+(e&&e.code||e));}}
+    if(!force&&CLOUD_PLAY===null){ // 還不知道雲端遊戲時間：先問一次 server（對應原 cloudHistory 的查雲端）
+      try{const j=await siteApi("/save");CLOUD_PLAY=typeof j.playSec==="number"?j.playSec:null;}catch(e){}
+    }
     if(!force&&isShorter(SAVE.playSec,CLOUD_PLAY)){glog("⚠CLOUD","擋下上傳：本機遊戲時間 "+playTxt(SAVE.playSec)+" < 雲端 "+playTxt(CLOUD_PLAY));warnShort(CLOUD_PLAY);return;}
     if(PENDING_CLOUD_BK){const b=PENDING_CLOUD_BK;PENDING_CLOUD_BK=null;await cloudBackup(b.pack,b.why);} // 清空後第一次上傳前，先把清空前的存檔備份到雲端
-    await (await fbDb()).ref("users/"+ACCT.uid).update({name:ACCT.name,save:packSave(SAVE),t:Date.now()}); // update 才不會洗掉 backup
+    const body={pack:packSave(SAVE),playSec:typeof SAVE.playSec==="number"?Math.floor(SAVE.playSec):null};
+    if(FORCE_HIST){body.forceHistory=true;FORCE_HIST=false;}
+    await siteApi("/save",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
     CLOUD_PLAY=typeof SAVE.playSec==="number"?SAVE.playSec:null;SHORT_WARNED=false;
     SYNC_MSG="已同步 "+new Date().toLocaleTimeString();if(manual){toast("☁ 存檔已上傳");closeModal();}}
-  catch(e){SYNC_MSG="上傳失敗："+authErr(e);glog("❌CLOUD",e&&e.code||e);if(manual)toast(authErr(e));}
+  catch(e){SYNC_MSG="上傳失敗："+siteErr(e);glog("❌CLOUD",e&&e.code||e);if(manual)toast(siteErr(e));}
 }
-// 開遊戲時：之前登入過就自動恢復登入並同步
-function bootAcct(){
-  let had=null;try{had=localStorage.getItem(ACCT_KEY);}catch(e){}
-  if(!had||location.protocol==="file:")return;
-  fbAuth().then(a=>a.onAuthStateChanged(u=>{if(u){setAcct(u);pullCloud(false);}else{ACCT=null;renderHeader();}})).catch(e=>glog("❌ACCT",e&&e.code||e));
+// 開遊戲時：向站台確認登入狀態，有登入就建立身分並自動同步（不再恢復舊帳號登入）
+async function bootAcct(){
+  if(location.protocol==="file:")return;
+  try{
+    const j=await siteApi("/me");
+    const name=j.user.name||(j.user.email||"").split("@")[0]||"玩家";
+    setAcct(j.uid,name,j.user.email);
+    if(j.cloud&&typeof j.cloud.playSec==="number")CLOUD_PLAY=j.cloud.playSec;
+    glog("👤ACCT","站台登入 "+name);
+    pullCloud(false);
+  }catch(e){
+    // 401（未登入/過期）站台 middleware 本來就會處理；這裡安靜降級成本機遊玩
+    ACCT=null;renderHeader();
+    if(e&&e.code&&e.code!=="unauthorized")glog("❌ACCT",e.code);
+  }
 }
-

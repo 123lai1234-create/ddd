@@ -19,9 +19,9 @@ setInterval(checkUpdate,300000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdate();});
 
 /* ===================== BOOT ===================== */
-// 邀請連結 ?room=XXXXX：直接進網路對戰並加入房間
-(()=>{const q=new URLSearchParams(location.search).get("room");
-  if(q&&/^[A-Za-z0-9]{5}$/.test(q)){JOIN_CODE=q.toUpperCase();DUEL_MODE="online";VIEW="duel";history.replaceState(null,"",location.pathname);}})();
+// MIRROR FEATURE（第二期）：原本開頭有段「邀請連結 ?room=XXXXX 自動加入
+// 網路對戰房間」的處理，網路對戰隨舊雲端服務拔除後一併移除，?room 連結
+// 現在不會有任何作用。
 // 開機時檢查存檔：簽章不符或數值異常就清空；之後每 5 秒檢查一次記憶體裡的數值
 const BOOT_BAD=STALE?"":TAMPER||validSave(SAVE);
 if(BOOT_BAD){try{backupSave(JSON.parse(localStorage.getItem(SAVE_KEY)),BOOT_BAD);}catch(e){}SAVE=newSave();RUN=null;}
@@ -50,7 +50,6 @@ bootAcct();
 loadBgm();
 document.addEventListener("pointerdown",startBgm,{once:true});
 document.addEventListener("keydown",kbKeydown);
-if(JOIN_CODE)joinRoom(JOIN_CODE);
-else if(SAVE.run){try{resumeRun();}catch(e){glog("❌RESUME",e&&e.stack||e);RUN=null;VIEW="run";render();toast("接續遠征時發生錯誤，已記錄。可以在遠征頁重新繼續或放棄");}}
+if(SAVE.run){try{resumeRun();}catch(e){glog("❌RESUME",e&&e.stack||e);RUN=null;VIEW="run";render();toast("接續遠征時發生錯誤，已記錄。可以在遠征頁重新繼續或放棄");}}
 else if(!SAVE.guided)openGuide(0);
 if(IS_TEST){document.title="【測試版】"+document.title;const d=document.createElement("div");d.textContent="🧪 測試版：存檔只在這個網址有效，不連雲端；數值確認後才會更新正式版";d.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#a33;color:#fff;font-size:12px;text-align:center;padding:2px;pointer-events:none";document.body.appendChild(d);}
