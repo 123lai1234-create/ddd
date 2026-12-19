@@ -56,9 +56,119 @@
   }
   canvas{ display:block; width:100%; height:100%; touch-action:none; cursor:pointer; }
   footer{
-    padding:8px 14px 12px; font-size:13px; line-height:1.7; opacity:.9;
+    padding:8px 14px calc(12px + env(safe-area-inset-bottom)); font-size:13px; line-height:1.7; opacity:.9;
   }
   footer .rule b{ color:var(--accent); }
+
+  /* ---------- 模式切換（建造小鎮 / AI 居民） ---------- */
+  .modebar{
+    padding:2px 14px 8px;
+    display:flex; gap:8px; flex-wrap:wrap; align-items:center;
+  }
+  .modebtn{
+    min-height:44px; padding:8px 18px;
+    font-size:15px; font-weight:700;
+  }
+  .modebtn.on{ background:#ffd9a8; }
+  #buildMode{ flex:1; min-height:0; display:flex; flex-direction:column; }
+  #buildMode[hidden], #aiMode[hidden]{ display:none !important; }
+  body.ai-on{ overflow-y:auto; }
+
+  /* ---------- AI 居民模式 ---------- */
+  #aiMode{
+    flex:0 0 auto;
+    padding:0 14px calc(16px + env(safe-area-inset-bottom));
+  }
+  .aiExplain{
+    margin:0 0 10px; padding:10px 12px;
+    background:#fffaf0; color:var(--ink);
+    border:2px solid var(--ink);
+    border-radius:14px 4px 16px 6px/6px 16px 4px 14px;
+    box-shadow:1px 2px 0 rgba(74,52,35,.25);
+    font-size:14px; line-height:1.75;
+  }
+  .aiBar{
+    display:flex; gap:8px; align-items:center; flex-wrap:wrap;
+    margin-bottom:10px;
+  }
+  .aiClock{ font-size:17px; font-weight:700; }
+  .aiBrain{ font-size:12.5px; opacity:.75; }
+  .aiBar button{ min-height:44px; margin-left:auto; }
+  .aiStatus{
+    display:flex; gap:8px; align-items:center; flex-wrap:wrap;
+    background:#fffaf0; border:2px solid var(--ink); border-radius:12px;
+    padding:10px 12px; font-size:14px; line-height:1.6;
+    box-shadow:1px 2px 0 rgba(74,52,35,.25);
+  }
+  .aiStatus[hidden]{ display:none !important; }
+  .aiStatus button{ min-height:44px; }
+  .aiLayout{ display:flex; gap:12px; align-items:flex-start; flex-wrap:wrap; }
+  #aiMapWrap{ flex:1 1 520px; min-width:300px; }
+  #aiMap{
+    position:relative; width:100%; aspect-ratio:4/3;
+    background:#b7dc9c;
+    border:2.5px solid var(--ink); border-radius:14px; overflow:hidden;
+  }
+  .aiRiver{
+    position:absolute; right:-4%; bottom:-6%; width:46%; height:34%;
+    background:#a9d4e8; border:2.5px solid var(--ink); border-radius:46% 0 0 0;
+  }
+  .aiPlace{
+    position:absolute; transform:translate(-50%,-50%);
+    background:#fffaf0; border:2px solid var(--ink); border-radius:10px;
+    padding:4px 8px; font-size:13px; font-weight:700; white-space:nowrap;
+    box-shadow:1px 2px 0 rgba(74,52,35,.25);
+    pointer-events:none; /* 地名牌不吃點擊,免得蓋住居民點按不到 */
+  }
+  .aiPlace small{ display:block; font-weight:400; font-size:11px; opacity:.7; text-align:center; }
+  .aiDot{
+    position:absolute; transform:translate(-50%,-50%);
+    width:44px; height:44px; min-width:44px; min-height:44px;
+    border-radius:50%; border:2.5px solid var(--ink); cursor:pointer; z-index:3;
+    display:flex; align-items:center; justify-content:center;
+    font-size:12px; font-weight:700; color:#fff;
+    text-shadow:0 1px 2px rgba(0,0,0,.45);
+    transition:left 1.2s ease, top 1.2s ease;
+    font-family:inherit; padding:0;
+  }
+  .aiDot.sel{ outline:3px solid var(--accent); outline-offset:2px; }
+  /* 全域 button:active 的 transform 會蓋掉 .aiDot 的置中位移(transform:translate(-50%,-50%)),
+     按下瞬間點會跳位、mouseup 落到地圖上 → click 永遠不觸發。這裡用更高權重把位移釘住,
+     改用 scale 做按壓反饋(中心不動,指標還在點的範圍內)。 */
+  .aiDot:active{ transform:translate(-50%,-50%) scale(.92); }
+  .aiDot .aiAct{
+    position:absolute; top:-15px; left:50%; transform:translateX(-50%);
+    font-size:10px; color:var(--ink); text-shadow:none; white-space:nowrap;
+  }
+  #aiSide{ flex:0 1 360px; min-width:280px; display:flex; flex-direction:column; gap:12px; }
+  .aiCard{
+    background:#fffaf0; border:2px solid var(--ink); border-radius:12px;
+    padding:10px 12px; box-shadow:1px 2px 0 rgba(74,52,35,.25);
+  }
+  .aiCard h3{ margin:0 0 6px; font-size:15px; }
+  .aiMuted{ font-size:12.5px; opacity:.75; line-height:1.6; }
+  .aiMem{ font-size:12.5px; line-height:1.65; margin:2px 0; }
+  .aiBoardItem{ font-size:13px; line-height:1.6; margin:3px 0; }
+  .aiBoardItem .aiBoardTxt{ font-size:14px; font-weight:700; }
+  .aiDlg{
+    font-size:13px; line-height:1.7;
+    border-top:1.5px dashed rgba(74,52,35,.35); padding-top:6px; margin-top:6px;
+  }
+  .aiDlg:first-child{ border-top:none; padding-top:0; margin-top:0; }
+  .aiEv{ font-size:12.5px; line-height:1.6; }
+  .aiAnnLabel{ display:block; font-size:12.5px; font-weight:700; margin-top:10px; }
+  .aiAnnRow{ display:flex; gap:8px; flex-wrap:wrap; margin-top:6px; }
+  #aiAnnInput{
+    font:inherit; font-size:14px; color:var(--ink); background:#fff;
+    border:2px solid var(--ink); border-radius:12px;
+    padding:0 12px; min-height:44px; flex:1; min-width:180px;
+  }
+  #aiAnnBtn{ min-height:44px; font-weight:700; }
+  #aiAnnBtn:disabled{ opacity:.55; cursor:wait; }
+  .aiAnnMsg{ font-size:13px; line-height:1.6; margin-top:6px; min-height:1.2em; }
+  .aiAnnMsg.ok{ color:#3f7a34; font-weight:700; }
+  .aiAnnMsg.err{ color:var(--accent); font-weight:700; }
+  @media (max-width:760px){ #aiSide{ flex:1 1 100%; } }
   @media (max-aspect-ratio: 1/1){
     /* 直式螢幕：舞台高度貼合地圖比例，不要留大片空白 */
     #stageWrap{ flex:none; height: calc((100vw - 20px) * 10 / 14 + 10px); }
@@ -77,9 +187,14 @@
   <span class="sub">放一塊積木，它自己長成一座小鎮</span>
   <span class="stats" id="statsLine"></span>
 </header>
+<div class="modebar" role="group" aria-label="模式切換">
+  <button id="modeBuildBtn" class="modebtn on" type="button" aria-pressed="true">🏗️ 建造小鎮</button>
+  <button id="modeAiBtn" class="modebtn" type="button" aria-pressed="false">🏠 AI 居民</button>
+</div>
+<div id="buildMode">
 <div class="controls">
   <button id="btnAuto" type="button">🏘️ 自動生成小鎮</button>
-  <button id="btnClear" type="button" title="把所有建築清掉重蓋；居民住在建築裡，建築清空居民也會離開，蓋回來就回來">🧹 清除建築</button>
+  <button id="btnClear" type="button">🧹 清除</button>
   <button id="btnSeason" type="button">🌸 季節：春</button>
   <button id="btnTime" type="button">🕐 時間：自動流動</button>
 </div>
@@ -87,6 +202,50 @@
 <footer>
   <div class="rule">玩法：點草地<b>放積木</b>，再點同格<b>疊高</b>；疊 3 塊變<b>高塔</b>、靠海疊 4 塊變<b>燈塔</b>；房子緊鄰高塔會變<b>教堂</b>；靠水邊的積木變<b>碼頭</b>。右鍵（或長按）可拆掉一層。</div>
 </footer>
+</div>
+<main id="aiMode" hidden>
+  <p class="aiExplain">🏠 <b>AI 居民模式</b>：這座小鎮住著 12 位有自己生活的居民——他們會自己工作、散步、聊天，還會記住發生過的事。你可以看他們現在在哪裡、在做什麼、剛聊了什麼；也可以在廣場公告板貼一句話，他們過幾分鐘就會看到並做出反應。</p>
+  <div class="aiBar">
+    <span class="aiClock" id="aiClock">—</span>
+    <span class="aiBrain" id="aiBrain"></span>
+    <button id="aiRefresh" type="button">🔄 重新整理</button>
+  </div>
+  <div class="aiStatus" id="aiStatus" hidden>
+    <span id="aiStatusText">正在連線到小鎮…</span>
+    <button id="aiRetry" type="button" hidden>🔁 重試</button>
+  </div>
+  <div id="aiContent" hidden>
+    <div class="aiLayout">
+      <div id="aiMapWrap"><div id="aiMap"><div class="aiRiver"></div></div></div>
+      <div id="aiSide">
+        <section class="aiCard">
+          <h3>📌 廣場公告板</h3>
+          <div id="aiBoard"></div>
+          <form id="aiAnnForm">
+            <label class="aiAnnLabel" for="aiAnnInput">貼一張新公告（居民在下一個小鎮時間，約 4 分鐘內，就會看到並反應）</label>
+            <div class="aiAnnRow">
+              <input type="text" id="aiAnnInput" maxlength="200" placeholder="例：明晚七點在廣場辦星空電影夜，免費爆米花！">
+              <button id="aiAnnBtn" type="submit">📢 貼公告</button>
+            </div>
+            <div class="aiAnnMsg" id="aiAnnMsg" aria-live="polite"></div>
+          </form>
+        </section>
+        <section class="aiCard" id="aiDetail">
+          <h3>👤 居民小卡</h3>
+          <div class="aiMuted">點地圖上的一位居民，看他的存款、心情和記得的事。</div>
+        </section>
+        <section class="aiCard">
+          <h3>💬 最近對話</h3>
+          <div id="aiDlg"></div>
+        </section>
+        <section class="aiCard">
+          <h3>📜 小鎮動態</h3>
+          <div id="aiEvents" class="aiEv"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+</main>
 
 <script>
 'use strict';
@@ -211,10 +370,9 @@ function buildingCount(){
   for (const row of grid) for (const cell of row) if (cell.btype) n++;
   return n;
 }
-function activeVillagerCount(){ return Math.min(villagers.length, buildingCount()); }
 function updateStats(){
   const el = document.getElementById('statsLine');
-  if (el) el.textContent = '建築 ' + buildingCount() + ' 棟 · 居民 ' + activeVillagerCount() + ' 人（居民住在建築裡，一棟住一位）';
+  if (el) el.textContent = '建築 ' + buildingCount() + ' 棟 · 居民 ' + villagers.length + ' 人';
 }
 
 /* ---------- 放置 / 拆除 ---------- */
@@ -559,7 +717,7 @@ function spawnAmbient(){
   updateStats();
 }
 function updateAmbient(dt){
-  for (const v of villagers.slice(0, activeVillagerCount())){
+  for (const v of villagers){
     const dx = v.tx - v.x, dy = v.ty - v.y, dist = Math.hypot(dx, dy);
     if (dist < 3){
       if (v.wait > 0){ v.wait -= dt; }
@@ -633,31 +791,7 @@ function draw(now){
     if (cell.btype) drawBuilding(c, r, now, dark);
     else if (cell.tree && cell.terrain === 'grass') drawTree(c, r, now);
   }
-  // 放置預覽：游標所在格顯示「再點一下會變成的樣子」（半透明）
-  if (hoverCell){
-    const [hc, hr] = hoverCell;
-    if (hc >= 0 && hr >= 0 && hc < COLS && hr < ROWS){
-      const cell = grid[hr][hc];
-      if (cell.terrain === 'grass'){
-        ctx.save();
-        ctx.strokeStyle = cell.stack >= MAX_STACK ? 'rgba(200,60,40,.9)' : 'rgba(255,255,255,.95)';
-        ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
-        ctx.strokeRect(OX + hc * TILE + 1, OY + hr * TILE + 1, TILE - 2, TILE - 2);
-        ctx.restore();
-        if (cell.stack < MAX_STACK){
-          const snap = { stack: cell.stack, btype: cell.btype, tree: cell.tree };
-          cell.stack += 1; cell.tree = false;
-          recompute();
-          ctx.save(); ctx.globalAlpha = 0.45;
-          drawBuilding(hc, hr, now, dark);
-          ctx.restore();
-          cell.stack = snap.stack; cell.btype = snap.btype; cell.tree = snap.tree;
-          recompute();
-        }
-      }
-    }
-  }
-  for (const v of villagers.slice(0, activeVillagerCount())) drawVillager(v, now);
+  for (const v of villagers) drawVillager(v, now);
 
   // 日夜罩色
   if (dark > 0.01){
@@ -727,8 +861,6 @@ function eventCell(e){
   return [c, r];
 }
 let longPressTimer = null;
-let hoverCell = null;
-canvas.addEventListener('pointermove', (e) => { hoverCell = eventCell(e); });
 canvas.addEventListener('pointerdown', (e) => {
   const [c, r] = eventCell(e);
   if (e.button === 2){ place(c, r, -1); return; }
@@ -736,7 +868,7 @@ canvas.addEventListener('pointerdown', (e) => {
   place(c, r, +1);
 });
 canvas.addEventListener('pointerup', () => { if (longPressTimer){ clearTimeout(longPressTimer); longPressTimer = null; } });
-canvas.addEventListener('pointerleave', () => { hoverCell = null; if (longPressTimer){ clearTimeout(longPressTimer); longPressTimer = null; } });
+canvas.addEventListener('pointerleave', () => { if (longPressTimer){ clearTimeout(longPressTimer); longPressTimer = null; } });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
 /* ---------- UI ---------- */
@@ -757,10 +889,7 @@ btnTime.addEventListener('click', () => {
   refreshButtons();
 });
 document.getElementById('btnAuto').addEventListener('click', () => autoTown(true));
-document.getElementById('btnClear').addEventListener('click', () => {
-  if (buildingCount() === 0) return;
-  if (confirm('清除所有建築？居民住在建築裡，會跟著一起離開（之後蓋回房子就會回來）。')) clearAll();
-});
+document.getElementById('btnClear').addEventListener('click', () => clearAll());
 setInterval(refreshButtons, 1500);
 
 /* ---------- 啟動 ---------- */
@@ -784,6 +913,258 @@ window.TOWN = {
   layout: () => ({ TILE, OX, OY, VW, VH }),
   setSeason: (i) => { seasonIdx = i; refreshButtons(); }
 };
+</script>
+
+<script>
+'use strict';
+/* ============================================================
+   AI 居民模式 — 資料打 LINE 機器人後端代理:
+     GET  https://line-bot-api-sxhz.onrender.com/api/town/state
+     POST https://line-bot-api-sxhz.onrender.com/api/town/announce
+   桌機小鎮服務的密鑰只留在後端,前端永遠拿不到。
+   Render 免費層會冷啟動(最久約 1 分鐘):抓取逾時設 60 秒,
+   6 秒沒回就提示「伺服器喚醒中」,失敗給重試鈕,不白屏。
+   資料每 60 秒自動刷新一次(只在 AI 模式開啟時)。
+   ============================================================ */
+(function(){
+  const AI_API = 'https://line-bot-api-sxhz.onrender.com/api/town';
+  const FETCH_TIMEOUT_MS = 60000;
+  const SLOW_HINT_MS = 6000;
+  const REFRESH_MS = 60000;
+
+  const COLORS = {
+    boss:'#37474f', chef:'#c8553d', gambler:'#7d5ba6', vampire:'#5d2a42',
+    hacker:'#2e6f6a', witch:'#6a8caf', bartender:'#b26a00', courier:'#558b2f',
+    detective:'#3949ab', tycoon:'#b8860b', fatty:'#7e57c2', runner:'#00838f'
+  };
+  const ACT_ICON = { '工作':'💼', '閒晃':'🚶', '午休':'🍱', '睡覺':'😴', '在家':'🏠' };
+
+  const els = {
+    buildMode: document.getElementById('buildMode'),
+    aiMode: document.getElementById('aiMode'),
+    btnBuild: document.getElementById('modeBuildBtn'),
+    btnAi: document.getElementById('modeAiBtn'),
+    clock: document.getElementById('aiClock'),
+    brain: document.getElementById('aiBrain'),
+    refresh: document.getElementById('aiRefresh'),
+    status: document.getElementById('aiStatus'),
+    statusText: document.getElementById('aiStatusText'),
+    retry: document.getElementById('aiRetry'),
+    content: document.getElementById('aiContent'),
+    map: document.getElementById('aiMap'),
+    board: document.getElementById('aiBoard'),
+    detail: document.getElementById('aiDetail'),
+    dlg: document.getElementById('aiDlg'),
+    events: document.getElementById('aiEvents'),
+    annForm: document.getElementById('aiAnnForm'),
+    annInput: document.getElementById('aiAnnInput'),
+    annBtn: document.getElementById('aiAnnBtn'),
+    annMsg: document.getElementById('aiAnnMsg'),
+  };
+  if (!els.aiMode || !els.btnAi) return;
+
+  let aiActive = false;
+  let aiDisabled = false;   // 後端回 enabled:false 後不再自動重試
+  let aiState = null;
+  let aiSelected = null;
+  let refreshTimer = null;
+
+  function esc(s){
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function fetchTimeout(url, init){
+    const ctrl = ('AbortController' in window) ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS) : null;
+    const opts = Object.assign({}, init || {});
+    if (ctrl) opts.signal = ctrl.signal;
+    return fetch(url, opts).finally(() => { if (timer) clearTimeout(timer); });
+  }
+
+  function setStatus(text, showRetry){
+    els.status.hidden = false;
+    els.statusText.textContent = text;
+    els.retry.hidden = !showRetry;
+  }
+  function hideStatus(){ els.status.hidden = true; }
+
+  function renderDetail(){
+    const box = els.detail;
+    const r = aiState && aiState.residents.find((x) => x.id === aiSelected);
+    if (!r){
+      box.innerHTML = '<h3>👤 居民小卡</h3><div class="aiMuted">點地圖上的一位居民，看他的存款、心情和記得的事。</div>';
+      return;
+    }
+    box.innerHTML = '<h3>👤 ' + esc(r.name) + '（' + esc(r.job) + '）</h3>' +
+      '<div class="aiMem">📍 在「' + esc(r.place) + '」' + esc(r.activity) + '中 · 🏠 住在' + esc(r.home) + '</div>' +
+      '<div class="aiMem">💰 存款 ' + esc(r.money) + ' 元 · 🙂 心情 ' + esc(r.mood) + '/100</div>' +
+      '<div class="aiMem">人設：' + esc(r.intro) + '</div>' +
+      '<div class="aiMem">性格：' + esc(r.trait) + '</div>' +
+      '<h3 style="margin-top:8px">🧠 他記得的事</h3>' +
+      (r.memory && r.memory.length
+        ? r.memory.map((m) => '<div class="aiMem">· ' + esc(m) + '</div>').join('')
+        : '<div class="aiMuted">還沒記下什麼。</div>');
+  }
+
+  function render(){
+    if (!aiState) return;
+    els.clock.textContent = '🕐 ' + aiState.time;
+    els.brain.textContent = aiState.brain_mode === 'mock'
+      ? '居民大腦：規則模式（本地腦未連上）'
+      : '居民大腦：桌機本地腦・每 4 分鐘過 1 小時';
+    // 地圖:地點牌 + 居民點(先清掉舊的,保留河流)
+    els.map.querySelectorAll('.aiPlace,.aiDot').forEach((el) => el.remove());
+    for (const [name, p] of Object.entries(aiState.places || {})){
+      const d = document.createElement('div');
+      d.className = 'aiPlace';
+      d.style.left = p.x + '%'; d.style.top = p.y + '%';
+      const here = aiState.residents.filter((r) => r.place === name).map((r) => r.name).join('、');
+      d.innerHTML = esc(name) + (here ? '<small>' + esc(here) + '</small>' : '');
+      els.map.appendChild(d);
+    }
+    for (const r of aiState.residents){
+      const d = document.createElement('button');
+      d.type = 'button';
+      d.className = 'aiDot' + (aiSelected === r.id ? ' sel' : '');
+      d.style.left = r.x + '%'; d.style.top = r.y + '%';
+      d.style.background = COLORS[r.id] || '#888888';
+      d.title = r.name;
+      d.innerHTML = '<span class="aiAct">' + esc((ACT_ICON[r.activity] || '') + r.activity) + '</span>' + esc(r.name.slice(0, 3));
+      d.addEventListener('click', () => { aiSelected = r.id; render(); });
+      els.map.appendChild(d);
+    }
+    // 公告板:最新在最上面
+    const anns = aiState.announcements || [];
+    els.board.innerHTML = anns.length
+      ? anns.slice().reverse().map((a) =>
+          '<div class="aiBoardItem">[' + esc(a.time) + '] <span class="aiBoardTxt">' + esc(a.text) + '</span></div>').join('')
+      : '<div class="aiMuted">（還沒有公告）</div>';
+    // 最近對話:最新 5 場
+    const dlgs = aiState.dialogues || [];
+    els.dlg.innerHTML = dlgs.length
+      ? dlgs.slice(-5).reverse().map((d) =>
+          '<div class="aiDlg"><b>' + esc(d.a) + ' × ' + esc(d.b) + '</b> @' + esc(d.place) +
+          '（' + esc(d.topic) + '）<br>' + (d.lines || []).map(esc).join('<br>') + '</div>').join('')
+      : '<div class="aiMuted">居民相遇就會聊起來…</div>';
+    // 小鎮動態:濾掉單句台詞(對話區已有),最新 10 筆
+    const evs = (aiState.events_tail || []).filter((e) => e.kind !== 'line');
+    els.events.innerHTML = evs.length
+      ? evs.slice(-10).reverse().map((e) => '<div>[' + esc(e.time) + '] ' + esc(e.text) + '</div>').join('')
+      : '<div class="aiMuted">小鎮還很安靜。</div>';
+    renderDetail();
+  }
+
+  function loadTown(){
+    if (aiDisabled) return;
+    const hadState = Boolean(aiState);
+    if (!hadState) setStatus('正在連線到小鎮…', false);
+    const slowTimer = setTimeout(() => {
+      if (!aiState) setStatus('伺服器可能正在喚醒（免費方案休眠中），請稍候…', false);
+    }, SLOW_HINT_MS);
+    fetchTimeout(AI_API + '/state')
+      .then((res) => {
+        if (!res.ok) throw new Error('http ' + res.status);
+        return res.json();
+      })
+      .then((data) => {
+        if (data && data.enabled === false){
+          aiDisabled = true;
+          stopAutoRefresh();
+          els.content.hidden = true;
+          setStatus('AI 居民功能尚未啟用，請稍後再來看看。', false);
+          return;
+        }
+        if (!data || !data.state) throw new Error('no state');
+        aiState = data.state;
+        hideStatus();
+        els.content.hidden = false;
+        render();
+      })
+      .catch(() => {
+        if (hadState){
+          // 已有資料時自動刷新失敗不打擾:保留畫面,下個週期再試
+          if (!aiActive) return;
+          setStatus('小鎮資料暫時更新失敗，顯示的是上次的狀態。', true);
+          els.content.hidden = false;
+        } else {
+          els.content.hidden = true;
+          setStatus('小鎮資料抓取失敗，可能是伺服器正在喚醒，請按重試。', true);
+        }
+      })
+      .finally(() => clearTimeout(slowTimer));
+  }
+
+  function startAutoRefresh(){
+    stopAutoRefresh();
+    refreshTimer = setInterval(() => { if (aiActive) loadTown(); }, REFRESH_MS);
+  }
+  function stopAutoRefresh(){
+    if (refreshTimer){ clearInterval(refreshTimer); refreshTimer = null; }
+  }
+
+  function setMode(ai){
+    aiActive = ai;
+    els.buildMode.hidden = ai;
+    els.aiMode.hidden = !ai;
+    document.body.classList.toggle('ai-on', ai);
+    els.btnBuild.classList.toggle('on', !ai);
+    els.btnAi.classList.toggle('on', ai);
+    els.btnBuild.setAttribute('aria-pressed', String(!ai));
+    els.btnAi.setAttribute('aria-pressed', String(ai));
+    if (ai){
+      if (!aiState && !aiDisabled) loadTown();
+      startAutoRefresh();
+    } else {
+      stopAutoRefresh();
+    }
+  }
+
+  function setAnnMsg(text, cls){
+    els.annMsg.textContent = text;
+    els.annMsg.className = 'aiAnnMsg' + (cls ? ' ' + cls : '');
+  }
+
+  els.annForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = els.annInput.value.trim();
+    if (!text){ setAnnMsg('先打幾個字，再貼公告吧。', 'err'); return; }
+    els.annBtn.disabled = true;
+    setAnnMsg('正在把公告送去小鎮…', '');
+    fetchTimeout(AI_API + '/announce', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text }),
+    })
+      .then((res) => res.json().catch(() => ({})).then((body) => ({ res, body })))
+      .then(({ res, body }) => {
+        if (res.ok && body && body.ok){
+          els.annInput.value = '';
+          setAnnMsg('📢 公告貼好了！居民在下一個小鎮時間（約 4 分鐘內）就會看到並反應。', 'ok');
+          setTimeout(() => { if (aiActive) loadTown(); }, 2000);
+        } else {
+          setAnnMsg((body && body.message) || '公告沒送出去，請稍後再試。', 'err');
+        }
+      })
+      .catch(() => setAnnMsg('公告沒送出去，可能是伺服器正在喚醒，請稍後再試。', 'err'))
+      .finally(() => { els.annBtn.disabled = false; });
+  });
+
+  els.refresh.addEventListener('click', loadTown);
+  els.retry.addEventListener('click', loadTown);
+  els.btnBuild.addEventListener('click', () => setMode(false));
+  els.btnAi.addEventListener('click', () => setMode(true));
+
+  /* 測試掛鉤（供自動化驗證切模式與讀狀態） */
+  window.TOWN_AI = {
+    setMode, loadTown,
+    getState: () => aiState,
+    isActive: () => aiActive,
+  };
+})();
 </script>
 </body>
 </html>
