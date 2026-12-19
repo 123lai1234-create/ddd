@@ -73,6 +73,20 @@
   .sec{margin-top:48px;border-top:1px solid var(--line);padding-top:22px}
   .sec h2{margin:0 0 6px;font-size:21px}
   .sec .sdesc{color:var(--dim);font-size:13.5px;line-height:1.7;margin:0 0 18px}
+  .dollgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}
+  .dollcard{position:relative;padding:0;cursor:pointer;background:#121826;border:2px solid var(--dc,#26314a);border-radius:12px;overflow:hidden;text-align:left;transition:transform .18s ease;font:inherit}
+  .dollcard:hover{transform:translateY(-4px)}
+  .dollcard img{width:100%;height:auto;display:block}
+  .dollcard .dname{display:block;padding:7px 10px;font-weight:700;font-size:14px;color:#e8ecf4;background:#0d1220;border-top:2px solid var(--dc,#26314a)}
+  .dollcard .d3d{position:absolute;top:8px;right:8px;background:rgba(5,8,14,.78);color:#fff;font-size:11px;padding:3px 8px;border-radius:999px}
+  .dollhero{display:flex;width:100%;padding:0;cursor:pointer;background:#121826;border:2px solid #C44536;border-radius:14px;overflow:hidden;text-align:left;margin:0 0 16px;transition:transform .18s ease;font:inherit}
+  .dollhero:hover{transform:translateY(-3px)}
+  .dollhero img{width:200px;max-width:38%;height:auto;display:block;object-fit:cover;background:#fff}
+  .dollhero .hbody{padding:16px 18px;color:#e8ecf4}
+  .dollhero .heyebrow{display:block;font-size:11px;letter-spacing:.14em;color:#8e9bb0;margin:0 0 6px}
+  .dollhero .hname{display:block;font-size:24px;font-weight:800;margin:0 0 6px}
+  .dollhero .hsub{display:block;color:var(--dim);font-size:13.5px}
+  .dollhero .d3d{align-self:flex-start;margin:12px 12px 0 auto;background:rgba(5,8,14,.78);color:#fff;font-size:11px;padding:3px 8px;border-radius:999px;white-space:nowrap}
   .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
   .pcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
   .pcard video{width:100%;aspect-ratio:470/560;object-fit:cover;display:block;background:#0b0d11}
@@ -629,6 +643,21 @@
     </p>
   </header>
 
+  <section class="sec" aria-label="卡片人偶展示" style="margin-top:28px">
+    <h2>卡片人偶・16 隻＋香菇柯基（點一隻看 3D）</h2>
+    <p class="sdesc">卡片遊戲的人偶收藏（2026-12-19 由首頁搬來）：主角香菇柯基在最上面，下面 16 隻是卡片角色，每一隻都有 3D 模型，點一隻就能轉著看。</p>
+    <button type="button" class="dollhero" data-doll="corgi">
+      <img src="/images/corgi-hero.webp" alt="香菇柯基" decoding="async">
+      <span class="hbody">
+        <span class="heyebrow">MASCOT · 網站吉祥物</span>
+        <span class="hname">🍄 香菇柯基</span>
+        <span class="hsub">不說樂園的主角 · 點開看 3D，轉著瞧</span>
+      </span>
+      <span class="d3d">▶ 3D</span>
+    </button>
+    <div class="dollgrid" id="dollgrid"></div>
+  </section>
+
   <section class="sec" aria-label="遊戲角色新立繪">
     <h2>遊戲角色・新立繪（陸續更新中）</h2>
     <p class="sdesc">《禁閉逃殺》51 位角色用桌機 ComfyUI＋Animagine XL 3.1 逐隻重畫的正常比例新版立繪與三視圖設定表，做好一隻就放上一隻。<b>點任何一張卡片</b>，可以在「全身立繪」和「三視圖設定表」之間切換看。目前上架 <span id="c51count">…</span> 位，其餘製作中。</p>
@@ -1138,6 +1167,81 @@ render();
 </script>
 <script>
 (function(){ var el=document.getElementById('c51count'); if(el){ el.textContent = document.querySelectorAll('.c51card').length; } })();
+</script>
+<script>
+// 卡片人偶展示（2026-12-19 由首頁搬來）：16 隻卡片角色＋柯基，點開共用本頁 modal 看 3D。
+const DOLLS16 = [
+  { id:'courier', name:'外送員', color:'#E53935', glb:'courier', target:'0.00m 0.79m 0.02m', orbit:3.89 },
+  { id:'poison', name:'毒師', color:'#76B900', glb:'poison', target:'0.00m 0.85m 0.00m', orbit:4.21 },
+  { id:'hypnotist', name:'催眠師', color:'#7E35C1', glb:'hypnotist', target:'0.00m 0.81m 0.00m', orbit:4.00 },
+  { id:'highworker', name:'高空作業員', color:'#2196F3', glb:'climber', target:'0.00m 0.84m -0.02m', orbit:4.18 },
+  { id:'genefreak', name:'基因怪人', color:'#00BFA5', glb:'geneFreak', target:'0.00m 0.90m -0.03m', orbit:4.44 },
+  { id:'werewolf', name:'狼人', color:'#D32F2F', glb:'werewolf', target:'0.00m 0.81m 0.00m', orbit:4.01 },
+  { id:'doctor', name:'醫生', color:'#00ACC1', glb:'medic', target:'0.00m 0.76m 0.00m', orbit:3.74 },
+  { id:'lucky', name:'幸運兒', color:'#8BC34A', glb:'lucky', target:'0.00m 0.87m 0.03m', orbit:4.32 },
+  { id:'magician', name:'魔術師', color:'#9C27B0', glb:'magician', target:'0.00m 0.86m 0.00m', orbit:4.24 },
+  { id:'matchmaker', name:'月老', color:'#EC407A', glb:'matchmaker', target:'0.00m 0.86m 0.00m', orbit:4.27 },
+  { id:'cheerleader', name:'啦啦隊員', color:'#FF9800', glb:'cheerleader', target:'0.00m 0.80m 0.00m', orbit:3.98 },
+  { id:'alchemist', name:'煉金術士', color:'#C58B19', glb:'alchemist', target:'0.00m 0.77m 0.00m', orbit:3.81 },
+  { id:'princess', name:'長髮公主', color:'#E879C5', glb:'princess', target:'0.00m 0.78m 0.00m', orbit:3.87 },
+  { id:'philanthropist', name:'慈善家', color:'#4CAF50', glb:'philanthropist', target:'0.00m 0.77m 0.00m', orbit:3.80 },
+  { id:'tycoon', name:'富豪', color:'#D4A017', glb:'tycoon', target:'0.00m 0.76m -0.02m', orbit:3.75 },
+  { id:'inventor', name:'發明家', color:'#03A9F4', glb:'inventor', target:'0.00m 0.81m 0.00m', orbit:4.04 }
+];
+const DOLL_GLB = 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v25/models/';
+function openDoll(d){
+  CUR = { id: 'doll-' + d.id };
+  document.getElementById('mname').textContent = d.name;
+  document.getElementById('tabv').style.display = 'none';
+  document.getElementById('gamelink').style.display = 'none';
+  document.getElementById('modal').classList.add('on');
+  const st0 = document.getElementById('mvstat'); if(st0) st0.textContent = '模型載入中…';
+  const rb0 = document.getElementById('rotbtn'); if(rb0) rb0.textContent = '⏸ 停止旋轉';
+  showTab('3d');
+  mvLoad().then(()=>{
+    if(!CUR || CUR.id !== 'doll-' + d.id) return;
+    const wrap = document.querySelector('#pane3d .mvwrap'); if(!wrap) return;
+    const src = d.glb.charAt(0) === '/' ? d.glb : DOLL_GLB + d.glb + '.glb';
+    let orbit = d.orbit || 4; if(window.innerWidth < 640) orbit = +(orbit*1.15).toFixed(2);
+    wrap.innerHTML = '<model-viewer src="' + src + '" poster="' + d.img + '" alt="' + d.name + ' 3D"'
+      + ' camera-controls camera-orbit="0deg 82deg ' + orbit + 'm" camera-target="' + (d.target || '0m 0.85m 0m') + '"'
+      + ' max-camera-orbit="auto auto 12m" auto-rotate auto-rotate-delay="2000" rotation-per-second="20deg"'
+      + ' environment-image="/3d-gallery/env/studio_small_09_1k.hdr" field-of-view="30deg" exposure="0.85"'
+      + ' shadow-intensity="0.7" interaction-prompt="none" ar-modes="none">'
+      + '<div class="mvprog" slot="progress-bar"><span class="pct">載入 3D 模型中… 0%</span><div class="track"><div class="fill"></div></div></div>'
+      + '</model-viewer>';
+    const mvEl = wrap.querySelector('model-viewer');
+    const progEl = mvEl.querySelector('[slot="progress-bar"]');
+    const fillEl = progEl ? progEl.querySelector('.fill') : null;
+    const pctEl = progEl ? progEl.querySelector('.pct') : null;
+    mvEl.addEventListener('progress', e=>{
+      if(e.detail && typeof e.detail.totalProgress === 'number'){
+        const pct = Math.round(e.detail.totalProgress*100);
+        if(fillEl) fillEl.style.width = pct + '%';
+        if(pctEl) pctEl.textContent = '載入 3D 模型中… ' + pct + '%';
+      }
+    });
+    mvEl.addEventListener('load', ()=>{
+      if(progEl) progEl.style.display = 'none';
+      const st = document.getElementById('mvstat'); if(st) st.textContent = '';
+      try{ frameModel(mvEl); }catch(e){}
+    });
+    mvEl.addEventListener('error', ()=>{
+      if(progEl) progEl.style.display = 'none';
+      const st = document.getElementById('mvstat'); if(st) st.textContent = '3D 模型載入失敗，關掉重開一次試試。';
+    });
+  }).catch(()=>{ const st = document.getElementById('mvstat'); if(st) st.textContent = '3D 檢視器載入失敗。'; });
+}
+(function(){
+  const grid = document.getElementById('dollgrid'); if(!grid) return;
+  grid.innerHTML = DOLLS16.map(d=>'<button type="button" class="dollcard" style="--dc:' + d.color + '" data-doll="' + d.id + '"><img loading="lazy" decoding="async" src="/images/dolls16/' + d.id + '.webp" alt="' + d.name + '"><span class="dname">' + d.name + '</span><span class="d3d">▶ 3D</span></button>').join('');
+  const byId = {};
+  DOLLS16.forEach(d=>{ byId[d.id] = Object.assign({}, d, { img: '/images/dolls16/' + d.id + '.webp' }); });
+  byId['corgi'] = { id:'corgi', name:'香菇柯基', glb:'/models/mascot-3d.glb', img:'/images/corgi-hero.webp', target:'0m 0.8m 0m', orbit:4 };
+  document.querySelectorAll('[data-doll]').forEach(el=>{
+    el.addEventListener('click', ()=>{ const d = byId[el.dataset.doll]; if(d) openDoll(d); });
+  });
+})();
 </script>
 </body>
 </html>
