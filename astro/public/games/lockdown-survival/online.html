@@ -844,9 +844,26 @@ body.lbrMobile .gToast{bottom:calc(84px + env(safe-area-inset-bottom))!important
     connect();
   }
 
-  function connect() {
+  // WS 身分 token（加固，2026-12-19）：連線前先向 /auth/ws-token 用站台登入
+  // （dt_session cookie）換一顆 5 分鐘短效 token，連線時帶 ?t= 給 Worker 驗。
+  // 端點未啟用（503）或未登入時回 null → 不帶 t：Worker 還沒設 WS_AUTH_SECRET
+  // （dev-open）時照舊可連；兩邊都設好後，沒 token 的連線會被 Worker 擋下。
+  let wsTok = null, wsTokExp = 0;
+  async function getWsToken() {
+    if (wsTok && Date.now() < wsTokExp - 30000) return wsTok;
+    try {
+      const r = await fetch('/auth/ws-token', { cache: 'no-store' }).then((x) => x.json());
+      if (r && r.ok && r.token) { wsTok = r.token; wsTokExp = (r.exp || 0) * 1000; return wsTok; }
+    } catch (e) { /* 拿不到就回 null，走 dev-open 相容路徑 */ }
+    wsTok = null; wsTokExp = 0; return null;
+  }
+
+  async function connect() {
     const saved = watching ? null : JSON.parse(localStorage.getItem(KEY(code)) || 'null');
-    const qs = new URLSearchParams(watching ? { watch: '1', pw: joinPw } : saved ? { pid: saved.pid, token: saved.token } : { name: $('iName').value.trim(), pw: joinPw });
+    const params = watching ? { watch: '1', pw: joinPw } : saved ? { pid: saved.pid, token: saved.token } : { name: $('iName').value.trim(), pw: joinPw };
+    const t = await getWsToken();
+    if (t) params.t = t;
+    const qs = new URLSearchParams(params);
     const sock = ws = new WebSocket(location.origin.replace(/^http/, 'ws') + '/api/rooms/' + code + '/ws?' + qs);
     let ping;
     sock.onopen = () => { if (retry) checkFresh(); retry = 0; ping = setInterval(() => sock.readyState === 1 && sock.send('ping'), 15000); };
