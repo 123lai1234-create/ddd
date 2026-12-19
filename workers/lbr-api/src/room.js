@@ -307,6 +307,9 @@ export class RoomDO {
    * 連線 query：
    *   原版：?watch=1&pw= ／ ?pid=&token=（resume）／ ?name=&pw=（加入）
    *   相容：?mode=join|resume|watch&t=&seat=&rt=&devSub=&devName=
+   *   加固（staging 2026-12-19）：jwt 模式下 join 與 watch 都必須帶
+   *   ?t=（Pages /auth/ws-token 簽發的短效 token）；resume 仍走
+   *   pid+resumeToken 座位憑證（join 時已驗身分才發），不受影響。
    * welcome：{t:'welcome', pid, token}（觀戰 {t:'welcome', watch:1}）
    * 快照：{t:'room', ...原版欄位, snapshot:舊快照, private:舊private}
    * ═══════════════════════════════════════════════════════════════ */
@@ -317,8 +320,14 @@ export class RoomDO {
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
     const isWatch = q.get("watch") === "1" || q.get("mode") === "watch";
+    /* 加固（staging 2026-12-19）：jwt 模式（有設 WS_AUTH_SECRET）下，
+     * 觀戰也要先驗 ?t= 身分 token；dev-open 維持原本免身分觀戰。 */
+    const jwtMode = authMode(this.env) === "jwt";
 
     if (isWatch) {
+      if (jwtMode && !(await identityFromRequest(request, this.env))) {
+        return this.rejectWs(pair, "請先登入網站再觀戰");
+      }
       if (this.room.hasPassword) {
         const pw = q.get("pw") || "";
         if (C.sha256Hex(`${this.room.code}:${pw}`) !== this.room.passwordHash) {
@@ -350,10 +359,12 @@ export class RoomDO {
       return new Response(null, { status: 101, webSocket: client });
     }
 
-    /* join：name（原版）或身分（jwt/dev，舊流程） */
+    /* join：name（原版）或身分（jwt/dev，舊流程）
+     * 加固（staging 2026-12-19）：name-only 匿名加入只在 dev-open 保留；
+     * jwt 模式必須帶有效 ?t= token，否則下面 identity 為 null → 401。 */
     let identity = await identityFromRequest(request, this.env);
     const nameParam = q.get("name");
-    if (!identity && nameParam) {
+    if (!identity && nameParam && !jwtMode) {
       identity = { sub: null, name: cleanName(nameParam), picture: "" };
     }
     if (!identity) return new Response("unauthorized", { status: 401 });
