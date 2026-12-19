@@ -721,3 +721,37 @@ may consider it more useful to permit linking proprietary applications with
 the library.  If this is what you want to do, use the GNU Lesser General
 Public License instead of this License.  But first, please read
 <https://www.gnu.org/licenses/why-not-lgpl.html>.
+
+
+----------------------------------------------------------------------
+
+18. Cave Story MD — andwn (Andrew DeRosier); original game by
+    Studio Pixel (version v0.8.8, English ROM doukutsu-en.gen)
+   Source: https://github.com/andwn/cave-story-md/releases
+   License summary from the repository (doc/LICENSE.md), quoted
+   verbatim:
+
+   "### CS Engine, XGM Driver - MIT
+    All the source code not explicitly mentioned to be another
+    license below are MIT. The XGM driver (in src/xgm/) is from
+    SGDK, which also uses the MIT license.
+
+    ### NXEngine-based AI routines - GPLv3
+    Consider all the code under src/ai/ to be GPLv3.
+
+    ### Graphics, Story, and Characters - Property of Studio Pixel
+    All created by Pixel, unless specified otherwise. I used them
+    without permission. You absolutely can't use these in anything
+    commercial.
+
+    ### Music Covers - CC-BY-NC
+    All files in res/bgm/ were created by me using Deflemask and
+    are CC-BY-NC (give me credit, and don't use it in a commercial
+    product)."
+
+   README tl;dr: "Use the code however you like, but the assets
+   and game itself can not be sold or used in commercial works."
+
+   本站為非商業個人網站，於此範圍內收錄並標示出處。
+   The original Cave Story (洞窟物語) is freeware by Studio Pixel,
+   freely distributed by its author since 2004.

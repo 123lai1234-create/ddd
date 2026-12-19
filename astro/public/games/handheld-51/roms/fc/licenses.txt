@@ -865,3 +865,15 @@ DO WHAT THE FUCK YOU WANT TO PUBLIC LICENSE
     1.2 package (böbl-1.2.nes, with its README.txt), downloaded
     from the author's itch.io page at $0.
 
+
+
+----------------------------------------------------------------------
+17. Nomolos: Storming the CATsle — Gradual Games
+    Source: https://gradualgames.itch.io/nomolos-storming-the-catsle
+    License: distributed by the author as a free download on
+    itch.io (freeware). The .nes file served here is the exact
+    official ROM file (nomolos.nes, 524,304 bytes) downloaded
+    from the author's itch.io page at $0. Gradual Games' official
+    website (gradualgames.com) links to the same itch.io page;
+    the authors offer this ROM free of charge and sell physical
+    cartridges separately.

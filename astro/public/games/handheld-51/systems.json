@@ -123,6 +123,18 @@
     "notes": "操控泡泡水下冒險：按住 A 下潛、放開上浮",
     "sourceUrl": "https://morphcatgames.itch.io/bobl",
     "version": "1.2"
+   },
+   {
+    "author": "Gradual Games",
+    "cover": "roms/fc/covers/nomolos.svg",
+    "file": "roms/fc/nomolos.nes",
+    "genre": "動作平台・貓騎士闖關",
+    "license": "作者於 itch.io 免費釋出（freeware）",
+    "licenseUrl": "https://gradualgames.itch.io/nomolos-storming-the-catsle",
+    "name": "Nomolos: Storming the CATsle",
+    "notes": "操控貓騎士 Nomolos 穿越 12 個關卡、打倒沿路頭目，救回被河馬女王擄走的女友 Snow",
+    "sourceUrl": "https://gradualgames.itch.io/nomolos-storming-the-catsle",
+    "version": "itch.io 免費釋出版"
    }
   ],
   "system": "fc",
@@ -209,6 +221,18 @@
     "notes": "極簡風格的太空射擊小品",
     "sourceUrl": "https://github.com/sikthehedgehog/5stars",
     "version": "GitHub 倉庫版"
+   },
+   {
+    "author": "andwn（原作：Studio Pixel）",
+    "cover": "roms/md/covers/cavestory.svg",
+    "file": "roms/md/cavestory.bin",
+    "genre": "動作冒險・探索平台",
+    "license": "程式 MIT（一部 AI 程式 GPL-3.0）；圖像、故事、角色 © Studio Pixel（原作免費軟體，嚴禁商業使用）；音樂翻作 CC-BY-NC",
+    "licenseUrl": "https://github.com/andwn/cave-story-md/blob/master/doc/LICENSE.md",
+    "name": "Cave Story MD",
+    "notes": "傳奇免費遊戲《洞窟物語》的 Mega Drive 原生移植：探索浮島洞窟、升級武器，完整主線劇情（英文版）",
+    "sourceUrl": "https://github.com/andwn/cave-story-md/releases",
+    "version": "v0.8.8"
    }
   ],
   "label": "MD",
