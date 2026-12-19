@@ -61,12 +61,33 @@
         return { host, iframeId, ytId };
     }
 
+    // Google Drive 自架播放（主綁）：Drive 播放器無 JS API，僅嵌入播放、不與站上 audio 同步控制
+    function renderDriveIframe(container, driveId) {
+        if (player && player.destroy) { try { player.destroy(); } catch (_) {} }
+        player = null;
+        container.hidden = false;
+        const cover = $("now-playing-cover");
+        if (cover) cover.style.opacity = "0";
+        container.innerHTML = "";
+        const iframe = el("iframe", {
+            src: "https://drive.google.com/file/d/" + driveId + "/preview",
+            style: "width:100%;height:100%;border:0;display:block;",
+            allow: "autoplay; fullscreen; encrypted-media",
+            allowfullscreen: "allowfullscreen",
+            title: "MV（Google Drive）",
+        });
+        container.appendChild(iframe);
+    }
+
     function tryRenderIframe() {
         const container = $("mv-container");
         if (!container) return;
         const trackKey = activeTrackKey;
         if (!trackKey) { clearContainer(); return; }
-        // 優先序：localStorage override > tracks.json 的 mvVideoId
+        // 主綁：tracks.json 的 mvDriveId（Google Drive 自架）優先
+        const driveId = window.__currentTrackMvDriveId || null;
+        if (driveId) { renderDriveIframe(container, driveId); return; }
+        // 備援：localStorage override > tracks.json 的 mvVideoId（YouTube）
         const overrides = JSON.parse(localStorage.getItem(LS_OVERRIDES_KEY) || "{}");
         const ytId = overrides[trackKey] || window.__currentTrackMvVideoId || null;
         if (!ytId) { clearContainer(); return; }
@@ -181,7 +202,7 @@
             // 有綁定才寫開／關；沒綁定就明講點按是去設定，避免看起來像按鈕壞了
             const key = getCurrentTrackKey();
             const overrides = JSON.parse(localStorage.getItem(LS_OVERRIDES_KEY) || "{}");
-            const bound = !!(key && (overrides[key] || window.__currentTrackMvVideoId));
+            const bound = !!(key && (overrides[key] || window.__currentTrackMvVideoId || window.__currentTrackMvDriveId));
             btn.title = mvMode ? "MV 模式（開）" : (bound ? "MV 模式（關）" : "MV 模式（這首未綁定，點按設定）");
         };
         // 切歌時也要更新標題（綁定狀態跟著歌走）
@@ -195,7 +216,7 @@
             }
             const overrides = JSON.parse(localStorage.getItem(LS_OVERRIDES_KEY) || "{}");
             // 已綁定的 MV 優先序跟 tryRenderIframe 一致：手動設定 > tracks.json 欄位
-            const haveMv = !!(overrides[key] || window.__currentTrackMvVideoId);
+            const haveMv = !!(overrides[key] || window.__currentTrackMvVideoId || window.__currentTrackMvDriveId);
 
             if (mvMode) {
                 // 關閉

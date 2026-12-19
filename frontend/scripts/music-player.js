@@ -1443,6 +1443,8 @@
         elements.trackArtist.textContent = (track.artist || "") + " · " + (track.album || "");
         // 供 music-mv.js 判斷該曲有沒有綁定 MV（tracks.json 的 mvVideoId 欄位）
         window.__currentTrackMvVideoId = track.mvVideoId || null;
+        // Google Drive 自架 MV（主綁）；有 mvDriveId 時 music-mv.js 優先用 Drive 播放
+        window.__currentTrackMvDriveId = track.mvDriveId || null;
         elements.timeTotal.textContent = formatTime(track.duration);
         elements.progressFill.style.width = "0%";
         elements.progressHandle.style.left = "0%";
