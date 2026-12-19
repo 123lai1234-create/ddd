@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>世界大廳｜51隻大冒險</title>
+<meta name="description" content="不說的世界大廳：看看其他玩家、發布與收藏《51隻大冒險》波次守衛挑戰碼，用分享碼挑戰同一組關卡設定。">
+<style>
+  :root{
+    --bg:#0d1512; --panel:#16241d; --panel2:#1d2f26; --line:#2c4638;
+    --text:#e8f0e4; --dim:#9db8a6; --gold:#ffd94d; --red:#ff9d8a; --green:#7dd87d;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;}
+  a{color:var(--gold)}
+  .wrap{max-width:880px;margin:0 auto;padding:20px 14px 60px}
+  header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  header h1{font-size:26px;margin:0}
+  header .sub{color:var(--dim);font-size:14px}
+  header nav{margin-left:auto;display:flex;gap:10px}
+  .btn{display:inline-block;background:var(--panel2);color:var(--text);border:1px solid var(--line);
+    border-radius:10px;padding:8px 14px;font-size:14px;cursor:pointer;text-decoration:none}
+  .btn:hover{border-color:var(--gold)}
+  .btn.gold{background:var(--gold);color:#20303c;font-weight:700;border-color:var(--gold)}
+  .btn.small{padding:4px 10px;font-size:13px}
+  .btn:disabled{opacity:.5;cursor:default}
+  section{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:16px;margin-top:16px}
+  section h2{margin:0 0 12px;font-size:18px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+  .card{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px}
+  .card .name{font-weight:700;font-size:16px}
+  .card .meta{color:var(--dim);font-size:13px;margin-top:4px;line-height:1.6}
+  .card .row{display:flex;align-items:center;gap:10px}
+  .card img.av{width:44px;height:44px;border-radius:8px;object-fit:cover;background:#0a0f0c}
+  .me-badge{background:var(--gold);color:#20303c;font-size:11px;font-weight:700;
+    border-radius:6px;padding:1px 6px;margin-left:6px}
+  .code-text{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:17px;
+    letter-spacing:1px;color:var(--gold);word-break:break-all}
+  .fav.on{color:var(--red);border-color:var(--red)}
+  ul.activity{list-style:none;margin:0;padding:0}
+  ul.activity li{padding:7px 2px;border-bottom:1px solid var(--line);font-size:14px}
+  ul.activity li:last-child{border-bottom:0}
+  ul.activity .when{color:var(--dim);font-size:12px;margin-left:8px}
+  label{font-size:14px;color:var(--dim);display:block;margin:10px 0 4px}
+  input[type=text],input[type=number],select{
+    width:100%;background:#0a0f0c;border:1px solid var(--line);border-radius:8px;
+    color:var(--text);padding:9px 10px;font-size:15px}
+  .form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+  .chk{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text);margin:6px 0}
+  .chk input{width:auto}
+  .msg{font-size:14px;margin-top:10px;min-height:20px}
+  .msg.err{color:var(--red)} .msg.ok{color:var(--green)}
+  .hidden{display:none}
+  .center{text-align:center;padding:40px 0;color:var(--dim)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>🌐 世界大廳</h1>
+      <div class="sub">《51隻大冒險》玩家相遇的地方——發布你的波次守衛挑戰碼，挑戰別人設計的同一組關卡。</div>
+    </div>
+    <nav>
+      <a class="btn" href="/games/handheld-51/play.html">🎮 回遊戲</a>
+      <a class="btn" href="/">🏠 網站首頁</a>
+    </nav>
+  </header>
+
+  <div id="loading" class="center">連線大廳中…</div>
+
+  <div id="need-login" class="center hidden">
+    <p>世界大廳是會員區，請先登入網站。</p>
+    <a class="btn gold" href="/login?next=/games/handheld-51/lobby.html">前往登入</a>
+  </div>
+
+  <div id="main" class="hidden">
+    <section id="my-card-sec">
+      <h2>我的卡片</h2>
+      <div class="card">
+        <div class="row">
+          <img class="av" id="my-avatar" alt="">
+          <div>
+            <div class="name"><span id="my-name"></span><span class="me-badge">我</span></div>
+            <div class="meta" id="my-stats"></div>
+          </div>
+        </div>
+        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn small" id="btn-sync">🔄 同步這台裝置的成績</button>
+          <span class="meta" id="sync-note" style="align-self:center"></span>
+        </div>
+      </div>
+      <form id="profile-form">
+        <label for="f-name">大廳暱稱（留空 = 用帳號名稱）</label>
+        <input type="text" id="f-name" maxlength="24" placeholder="暱稱">
+        <label>別人看我的卡片時顯示：</label>
+        <label class="chk"><input type="checkbox" id="f-dex"> 圖鑑進度</label>
+        <label class="chk"><input type="checkbox" id="f-wave"> 最佳波次</label>
+        <label class="chk"><input type="checkbox" id="f-score"> 最佳分數</label>
+        <button class="btn gold" type="submit" style="margin-top:8px">儲存卡片設定</button>
+        <div class="msg" id="profile-msg"></div>
+      </form>
+    </section>
+
+    <section>
+      <h2>⚔ 產生我的挑戰碼</h2>
+      <div class="form-row">
+        <div><label for="c-char">出戰角色</label><select id="c-char"></select></div>
+        <div><label for="c-wave">起始波次（1–31）</label><input type="number" id="c-wave" min="1" max="31" value="1"></div>
+        <div><label for="c-hp">HP（1–7）</label><input type="number" id="c-hp" min="1" max="7" value="3"></div>
+        <div><label for="c-spd">敵人速度</label><select id="c-spd"></select></div>
+        <div><label for="c-seed">種子（0–65535）</label><input type="number" id="c-seed" min="0" max="65535"></div>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" id="btn-newseed" type="button">🎲 換一個種子</button>
+        <button class="btn" id="btn-make" type="button">產生分享碼</button>
+      </div>
+      <div id="made" class="hidden" style="margin-top:12px">
+        <div class="code-text" id="made-code"></div>
+        <div class="meta" id="made-desc" style="color:var(--dim);font-size:13px;margin:6px 0"></div>
+        <label for="made-title">給這組挑戰取個名字（選填）</label>
+        <input type="text" id="made-title" maxlength="40" placeholder="例：女巫疾風場，新手勿入">
+        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn gold" id="btn-publish" type="button">📣 發布到大廳</button>
+          <button class="btn" id="btn-play-made" type="button">▶ 自己先挑戰</button>
+          <button class="btn" id="btn-copy" type="button">📋 複製碼</button>
+        </div>
+        <div class="msg" id="publish-msg"></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>🔑 輸入挑戰碼</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input type="text" id="in-code" placeholder="例：W3K7Q-9XD2-M" style="flex:1;min-width:200px">
+        <button class="btn" id="btn-decode" type="button">解析</button>
+      </div>
+      <div id="decoded" class="hidden" style="margin-top:10px">
+        <div class="meta" id="decoded-desc" style="font-size:15px"></div>
+        <button class="btn gold" id="btn-play-in" type="button" style="margin-top:8px">▶ 套用這組挑戰開打</button>
+      </div>
+      <div class="msg" id="decode-msg"></div>
+    </section>
+
+    <section>
+      <h2>🧑‍🤝‍🧑 玩家們</h2>
+      <div class="grid" id="players"></div>
+    </section>
+
+    <section>
+      <h2>🗂 最新挑戰碼</h2>
+      <div class="grid" id="codes"></div>
+    </section>
+
+    <section>
+      <h2>📜 最近動態</h2>
+      <ul class="activity" id="activity"></ul>
+    </section>
+  </div>
+</div>
+
+<script src="/games/handheld-51/share-code.js"></script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const C = window.HH51Code;
+let me = null;       // /api/lobby/me 回應
+let madeCode = null; // 剛產生的碼（正規化字串）
+let inputSettings = null;
+
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function relTime(iso){
+  if (!iso) return "";
+  const t = Date.parse(iso); if (!t) return "";
+  const m = Math.max(0, Math.round((Date.now() - t) / 60000));
+  if (m < 1) return "剛剛";
+  if (m < 60) return m + " 分鐘前";
+  const h = Math.floor(m / 60);
+  if (h < 24) return h + " 小時前";
+  return Math.floor(h / 24) + " 天前";
+}
+async function api(path, opts){
+  const res = await fetch(path, opts);
+  let json = null;
+  try { json = await res.json(); } catch {}
+  return { status: res.status, json };
+}
+function localStats(){
+  let dex = {};
+  try { dex = JSON.parse(localStorage.getItem("hh51-dex") || "{}"); } catch {}
+  const num = (k) => { const v = Number(localStorage.getItem(k)); return Number.isFinite(v) && v > 0 ? v : 0; };
+  return {
+    dexCount: Object.keys(dex).filter((k) => dex[k]).length,
+    waveBest: num("hh51p-wavebest"),
+    bestScore: num("hh51p-best"),
+    charId: localStorage.getItem("hh51p-char") || "boy",
+  };
+}
+async function syncStats(note){
+  const s = localStats();
+  const r = await api("/api/lobby/heartbeat", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ dexCount: s.dexCount, waveBest: s.waveBest, bestScore: s.bestScore }),
+  });
+  if (note) $("sync-note").textContent = r.json && r.json.ok ? "已同步 ✔" : "同步失敗，稍後再試";
+  return r.json && r.json.ok;
+}
+
+function renderMyCard(){
+  const p = me.profile || {};
+  const s = localStats();
+  $("my-avatar").src = "/games/handheld-51/avatars/" + encodeURIComponent(s.charId) + ".webp";
+  $("my-name").textContent = p.name || me.user.name || "";
+  const bits = [];
+  if (p.dexCount != null) bits.push("圖鑑 " + p.dexCount + " / 52");
+  if (p.waveBest != null) bits.push("最佳波次 第 " + p.waveBest + " 波");
+  if (p.bestScore != null) bits.push("最佳分數 " + p.bestScore);
+  $("my-stats").textContent = bits.length ? bits.join("・") : "還沒有成績，先去打一場波次守衛吧！";
+  $("f-name").value = p.name && p.name !== me.user.name ? p.name : "";
+  $("f-dex").checked = p.showDex !== false;
+  $("f-wave").checked = p.showWave !== false;
+  $("f-score").checked = p.showScore !== false;
+}
+
+function renderFeed(feed){
+  const players = $("players");
+  players.innerHTML = "";
+  if (!feed.players.length) players.innerHTML = '<div class="meta">還沒有玩家進大廳。</div>';
+  for (const p of feed.players){
+    const bits = [];
+    if (p.dexCount != null) bits.push("圖鑑 " + p.dexCount + " / 52");
+    if (p.waveBest != null) bits.push("最佳 第 " + p.waveBest + " 波");
+    if (p.bestScore != null) bits.push("分數 " + p.bestScore);
+    const div = document.createElement("div");
+    div.className = "card";
+    div.innerHTML = '<div class="name">' + esc(p.name) + (p.isMe ? '<span class="me-badge">我</span>' : "") +
+      '</div><div class="meta">' + (bits.length ? esc(bits.join("・")) : "（未公開成績）") +
+      "<br>最後出現：" + esc(relTime(p.lastSeenAt)) + "</div>";
+    players.appendChild(div);
+  }
+
+  const codes = $("codes");
+  codes.innerHTML = "";
+  if (!feed.codes.length) codes.innerHTML = '<div class="meta">還沒有人發布挑戰碼，來當第一個！</div>';
+  for (const c of feed.codes){
+    const s = { charName: c.charName, wave: c.wave, hp: c.hp, spdName: (C.SPD_TIERS[c.spd] || {}).name || "" };
+    const div = document.createElement("div");
+    div.className = "card";
+    div.innerHTML =
+      '<div class="row"><img class="av" src="/games/handheld-51/avatars/' + encodeURIComponent(c.charId) + '.webp" alt="">' +
+      '<div><div class="name">' + esc(c.title || "無名挑戰") + "</div>" +
+      '<div class="meta">by ' + esc(c.author) + "・" + esc(relTime(c.createdAt)) + "</div></div></div>" +
+      '<div class="code-text" style="margin-top:8px">' + esc(c.code) + "</div>" +
+      '<div class="meta">' + esc(C.describe({ charName: s.charName, wave: s.wave, hp: s.hp, spdName: s.spdName })) + "</div>" +
+      '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">' +
+      '<button class="btn small gold" data-act="play">▶ 挑戰</button>' +
+      '<button class="btn small fav' + (c.isFav ? " on" : "") + '" data-act="fav">' + (c.isFav ? "♥" : "♡") + " " + c.favCount + "</button>" +
+      (c.isMine ? '<button class="btn small" data-act="del">刪除</button>' : "") +
+      "</div>";
+    div.querySelector('[data-act="play"]').addEventListener("click", () => {
+      location.href = "/games/handheld-51/play.html?challenge=" + encodeURIComponent(c.code);
+    });
+    div.querySelector('[data-act="fav"]').addEventListener("click", async (ev) => {
+      const r = await api("/api/lobby/favorite", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ codeId: c.id }),
+      });
+      if (r.json && r.json.ok){
+        c.isFav = r.json.isFav; c.favCount = r.json.favCount;
+        ev.currentTarget.className = "btn small fav" + (c.isFav ? " on" : "");
+        ev.currentTarget.textContent = (c.isFav ? "♥" : "♡") + " " + c.favCount;
+      }
+    });
+    const del = div.querySelector('[data-act="del"]');
+    if (del) del.addEventListener("click", async () => {
+      if (!confirm("刪掉這組挑戰碼？")) return;
+      const r = await api("/api/lobby/code", {
+        method: "DELETE", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ codeId: c.id }),
+      });
+      if (r.json && r.json.ok) loadFeed();
+    });
+    codes.appendChild(div);
+  }
+
+  const act = $("activity");
+  act.innerHTML = "";
+  if (!feed.activity.length) act.innerHTML = '<li class="meta">還沒有動態。</li>';
+  for (const a of feed.activity){
+    const li = document.createElement("li");
+    li.innerHTML = "<b>" + esc(a.name) + "</b> " + esc(a.detail || a.kind) +
+      '<span class="when">' + esc(relTime(a.createdAt)) + "</span>";
+    act.appendChild(li);
+  }
+}
+
+async function loadFeed(){
+  const r = await api("/api/lobby/feed");
+  if (r.json && r.json.ok) renderFeed(r.json);
+}
+
+function fillMakeForm(){
+  const sel = $("c-char");
+  sel.innerHTML = "";
+  for (const [id, name] of C.ROSTER){
+    const o = document.createElement("option");
+    o.value = id; o.textContent = name;
+    sel.appendChild(o);
+  }
+  sel.value = localStats().charId;
+  const spd = $("c-spd");
+  spd.innerHTML = "";
+  for (const t of C.SPD_TIERS){
+    const o = document.createElement("option");
+    o.value = t.id; o.textContent = t.name + "（×" + t.mul + "）";
+    spd.appendChild(o);
+  }
+  spd.value = "1";
+  $("c-seed").value = C.randomSeed();
+}
+
+async function init(){
+  const r = await api("/api/lobby/me");
+  if (r.status === 401){
+    $("loading").classList.add("hidden");
+    $("need-login").classList.remove("hidden");
+    return;
+  }
+  if (!r.json || !r.json.ok){
+    $("loading").textContent = "大廳暫時連不上，稍後重新整理再試。";
+    return;
+  }
+  me = r.json;
+  $("loading").classList.add("hidden");
+  $("main").classList.remove("hidden");
+  fillMakeForm();
+  renderMyCard();
+  await syncStats(false);           // 進大廳先把這台裝置的成績同步上去
+  const m2 = await api("/api/lobby/me");
+  if (m2.json && m2.json.ok){ me = m2.json; renderMyCard(); }
+  await loadFeed();
+}
+
+$("btn-sync").addEventListener("click", async () => { await syncStats(true); const m2 = await api("/api/lobby/me"); if (m2.json && m2.json.ok){ me = m2.json; renderMyCard(); } loadFeed(); });
+$("profile-form").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const r = await api("/api/lobby/profile", {
+    method: "PUT", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      displayName: $("f-name").value,
+      showDex: $("f-dex").checked, showWave: $("f-wave").checked, showScore: $("f-score").checked,
+    }),
+  });
+  const msg = $("profile-msg");
+  if (r.json && r.json.ok){ msg.className = "msg ok"; msg.textContent = "已儲存 ✔"; me.profile = r.json.profile; renderMyCard(); loadFeed(); }
+  else { msg.className = "msg err"; msg.textContent = "儲存失敗，稍後再試。"; }
+});
+$("btn-newseed").addEventListener("click", () => { $("c-seed").value = C.randomSeed(); });
+$("btn-make").addEventListener("click", () => {
+  try {
+    madeCode = C.encode({
+      char: $("c-char").value,
+      seed: Number($("c-seed").value),
+      wave: Number($("c-wave").value),
+      hp: Number($("c-hp").value),
+      spd: Number($("c-spd").value),
+    });
+    const d = C.decode(madeCode);
+    $("made-code").textContent = madeCode;
+    $("made-desc").textContent = C.describe(d) + "・種子 " + d.seed;
+    $("made").classList.remove("hidden");
+    $("publish-msg").textContent = "";
+  } catch (e) {
+    alert("設定有誤：" + e.message);
+  }
+});
+$("btn-copy").addEventListener("click", async () => {
+  if (madeCode) { try { await navigator.clipboard.writeText(madeCode); } catch {} }
+});
+$("btn-play-made").addEventListener("click", () => {
+  if (madeCode) location.href = "/games/handheld-51/play.html?challenge=" + encodeURIComponent(madeCode);
+});
+$("btn-publish").addEventListener("click", async () => {
+  if (!madeCode) return;
+  const r = await api("/api/lobby/publish", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ code: madeCode, title: $("made-title").value }),
+  });
+  const msg = $("publish-msg");
+  if (r.json && r.json.ok){
+    msg.className = "msg ok";
+    msg.textContent = r.json.already ? "這組碼你已經發布過了。" : "已發布到大廳 ✔";
+    loadFeed();
+  } else {
+    msg.className = "msg err";
+    msg.textContent = "發布失敗：" + ((r.json && r.json.error) || r.status);
+  }
+});
+$("btn-decode").addEventListener("click", () => {
+  const msg = $("decode-msg");
+  try {
+    inputSettings = C.decode($("in-code").value);
+    $("decoded-desc").textContent = inputSettings.code + "：" + C.describe(inputSettings) + "・種子 " + inputSettings.seed;
+    $("decoded").classList.remove("hidden");
+    msg.textContent = "";
+  } catch (e) {
+    inputSettings = null;
+    $("decoded").classList.add("hidden");
+    msg.className = "msg err";
+    msg.textContent = "這組碼解不開（" + e.message + "），檢查一下有沒有打錯。";
+  }
+});
+$("btn-play-in").addEventListener("click", () => {
+  if (inputSettings) location.href = "/games/handheld-51/play.html?challenge=" + encodeURIComponent(inputSettings.code);
+});
+
+init();
+</script>
+</body>
+</html>

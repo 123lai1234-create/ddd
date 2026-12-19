@@ -338,6 +338,7 @@
 鍵盤：方向鍵移動、上/Z＝跳、X＝疾跑、Enter＝START、Shift＝SELECT；標題畫面按 ←→ 可選關、按 ↓ 可選角色。<br>
 實體手把：插上 USB-C 手把、按任意鍵即連接（十字鍵／左搖桿移動、A＝跳、B＝疾跑、START＝開始、SELECT＝圖鑑），橫放時自動隱藏虛擬按鍵。<br>
 手機橫放會自動切橫式版面；若你的<b>自動旋轉是關的</b>，按右上角 <b>🔃</b> 也能手動轉成橫式，再按一次轉回來。</p>
+<script src="/games/handheld-51/share-code.js"></script>
 <script>
 "use strict";
 const CHARS = [
@@ -542,6 +543,32 @@ let waveCards = null, cardSel = 0, waveNewBest = false;
 let waveUp = { range:0, speed:0, jump:0, rate:0 };
 let waveBest = 0;
 try { const _wb = Number(localStorage.getItem('hh51p-wavebest')); if (Number.isFinite(_wb) && _wb > 0) waveBest = _wb; } catch(e){ waveBest = 0; }
+/* ---------- 世界大廳：挑戰分享碼（?challenge=） ---------- */
+let CHALLENGE = null, waveRng = null;
+function waveRand(){ return waveRng ? waveRng() : Math.random(); }
+try {
+  const _cc = new URLSearchParams(location.search).get('challenge');
+  if (_cc && window.HH51Code){
+    CHALLENGE = HH51Code.decode(_cc);
+    titleLevel = LEVELS.length; // 帶碼進場直接停在波次守衛入口
+  }
+} catch(e){ CHALLENGE = null; }
+function applyChallenge(){
+  if (!CHALLENGE){ waveRng = null; return; }
+  PLAYER_ID = CHALLENGE.charId;
+  charSel = Math.max(0, ROSTER.indexOf(PLAYER_ID));
+  saveCharPick();
+  waveRng = HH51Code.mulberry32(CHALLENGE.seed);
+  wave = CHALLENGE.wave - 1; // startWaves 的 nextWave() 會 +1 到起始波次
+  if (player){ player.hp = CHALLENGE.hp; player.maxHp = CHALLENGE.hp; }
+}
+function lobbySync(){
+  try {
+    fetch('/api/lobby/heartbeat', { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ dexCount: dexCount(), waveBest: waveBest, bestScore: best }) }).catch(()=>{});
+  } catch(e){}
+}
+
 const CARD_POOL = [
   { id:'range', icon:'🗡️', name:'攻擊範圍 +', desc:'寶劍揮砍範圍變大', stack:()=>waveUp.range },
   { id:'speed', icon:'👟', name:'移動速度 +', desc:'走路與奔跑都更快', stack:()=>waveUp.speed },
@@ -829,6 +856,7 @@ function startWaves(){
   wave = 0; waveKills = 0; waveCards = null; waveNewBest = false;
   score = 0; coins = 0; oneUp = false; prevB = false; bossClear = false;
   buildWaveArena();
+  applyChallenge();
   timeLeft = 9999;
   mode = 'play';
   bgmStart();
@@ -856,10 +884,10 @@ function nextWave(){
 }
 function spawnWaveEnemy(){
   const pool = ROSTER.filter(id=>id!==PLAYER_ID && id!=='boss');
-  const id = pool[(Math.random()*pool.length)|0];
+  const id = pool[(waveRand()*pool.length)|0];
   waveSpawnSide = -waveSpawnSide;
   const fromLeft = waveSpawnSide > 0;
-  const spd = Math.min(1.55, 0.55 * (1 + 0.06*(wave-1)));
+  const spd = Math.min(1.55, 0.55 * (1 + 0.06*(wave-1))) * (CHALLENGE ? CHALLENGE.spdMul : 1);
   enemies.push({x: fromLeft ? -30 : COLS*TILE + 4, y: 9*TILE + 2, w:26, h:26, vx:0, vy:0, id, dead:false, squash:0, spd, ground:false, walkPh:0});
 }
 function spawnWaveBoss(){
@@ -884,12 +912,14 @@ function waveHurt(){
 function waveGameOver(){
   bgmStop();
   mode = 'wover';
+  if (CHALLENGE){ try{ localStorage.setItem('hh51p-lastchallenge', JSON.stringify({code: CHALLENGE.code, wave: wave, kills: waveKills, at: Date.now()})); }catch(e){} }
+  lobbySync();
   beep(392,392,.1); setTimeout(()=>beep(330,330,.1),110); setTimeout(()=>beep(262,262,.22),220);
 }
 function waveClear(){
   const pool = CARD_POOL.slice();
   waveCards = [];
-  for (let i=0;i<3;i++) waveCards.push(pool.splice((Math.random()*pool.length)|0, 1)[0]);
+  for (let i=0;i<3;i++) waveCards.push(pool.splice((waveRand()*pool.length)|0, 1)[0]);
   cardSel = 0;
   mode = 'cards';
   beep(659,659,.08); setTimeout(()=>beep(880,880,.08),90); setTimeout(()=>beep(1174,1174,.14),180);
@@ -957,6 +987,7 @@ function drawWaveOver(now){
   ctx.fillText('💀 守衛失敗', W/2, 108);
   ctx.fillStyle = '#fff'; ctx.font = '900 26px sans-serif';
   ctx.fillText('存活到第 ' + wave + ' 波', W/2, 162);
+  if (CHALLENGE){ ctx.fillStyle = '#ffd94d'; ctx.font = '700 15px sans-serif'; ctx.fillText('挑戰碼 ' + CHALLENGE.code + '・世界大廳可發布/收藏', W/2, 268); }
   ctx.font = '700 18px "PingFang TC","Microsoft JhengHei",sans-serif'; ctx.fillStyle = '#cfe3d2';
   ctx.fillText('擊破 ' + waveKills + ' 隻・SCORE ' + score, W/2, 200);
   if (waveNewBest){ ctx.fillStyle = '#ffd94d'; ctx.font = '900 18px sans-serif'; ctx.fillText('★ 新紀錄！最佳第 ' + waveBest + ' 波 ★', W/2, 236); }
@@ -2067,7 +2098,7 @@ function drawTitle(){
     ctx.fillText('PRESS START', W/2, 360);
   }
   ctx.fillStyle = '#20303c'; ctx.font = '900 15px sans-serif';
-  if (titleLevel >= LEVELS.length) ctx.fillText('◀ ▶ 選關：⚔ 波次守衛（最佳 第 ' + waveBest + ' 波）', W/2, 384);
+  if (titleLevel >= LEVELS.length) ctx.fillText(CHALLENGE ? '◀ ▶ 選關：⚔ 挑戰 ' + HH51Code.describe(CHALLENGE) : '◀ ▶ 選關：⚔ 波次守衛（最佳 第 ' + waveBest + ' 波）', W/2, 384);
   else ctx.fillText('◀ ▶ 選關：第 ' + (titleLevel+1) + ' 關' + (titleLevel === BOSS_LEVEL ? '（魔王關 👑）' : ''), W/2, 384);
   ctx.fillStyle = '#eaf7ee'; ctx.font = '700 13px sans-serif';
   ctx.fillText('SELECT 看圖鑑・▼ 選角色', W/2, 404);
