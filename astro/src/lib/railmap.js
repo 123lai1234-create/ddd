@@ -7,6 +7,12 @@
  *   /api/rail/trains   依當日時刻表推算的列車位置（每 20 秒更新）
  *   /api/rail/station  點車站看接下來的班次
  *
+ * 台北模式（2026-12-20 加）：同一張地圖切換圖層組，台鐵邏輯零改動。
+ *   /api/rail/metro/network  北捷路網（官方線色）
+ *   /api/rail/metro/board    北捷即時看板彙總（狀態列站數）
+ *   /api/rail/metro/station  點捷運站看班次（無即時資料退首末班）
+ *   /api/rail/bus/positions  雙北公車即時位置（每 25 秒更新）
+ *
  * 趣味點（使用者點子）：每班車「載著」一樣遊樂設施，標記是帶設施 emoji 的
  * 圓徽章；哪班車載哪樣用車次編號雜湊穩定決定，同一班車永遠同一樣。
  *
@@ -174,6 +180,142 @@ export async function initRailMap(els) {
         }
     }
 
+    /* ── 台北模式（捷運＋公車）：跟台鐵共用同一張地圖與同一個刷新計時器，
+       靠 layout visibility 切換圖層組，台鐵圖層邏輯完全不動。 ── */
+    let mode = 'tra';
+    const tpe = {
+        networkLoaded: false,
+        networkLoading: false,
+        liveCount: 0,
+        busTotal: 0,
+        busShown: 0,
+        lastBuses: [],
+    };
+    const TRA_LAYERS = ['rail-lines-casing', 'rail-lines-core', 'rail-stations-dot', 'rail-stations-label', 'trains-badge'];
+    const TPE_LAYERS = ['tpe-lines-casing', 'tpe-lines-core', 'tpe-stations-dot', 'tpe-stations-label', 'tpe-buses-dot'];
+
+    function setLayerVis(ids, v) {
+        for (const id of ids) {
+            if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', v);
+        }
+    }
+
+    function applyModeVisibility() {
+        setLayerVis(TRA_LAYERS, mode === 'tra' ? 'visible' : 'none');
+        setLayerVis(TPE_LAYERS, mode === 'tpe' ? 'visible' : 'none');
+    }
+
+    function updateTpeStatus() {
+        if (!status || mode !== 'tpe') return;
+        const zoom = map.getZoom();
+        const n = zoom < 12 ? tpe.busTotal : tpe.busShown;
+        let txt = '目前 ' + n + ' 台公車在路上 · 捷運 ' + tpe.liveCount + ' 站有車進站中 · 每 25 秒更新';
+        if (zoom < 12) txt += '（放大地圖看公車）';
+        status.textContent = txt;
+    }
+
+    function renderBuses() {
+        const src = map.getSource('tpe-buses');
+        if (!src) return;
+        let list = [];
+        if (map.getZoom() >= 12) {
+            const b = map.getBounds();
+            list = tpe.lastBuses.filter((x) =>
+                x.lng >= b.getWest() && x.lng <= b.getEast() &&
+                x.lat >= b.getSouth() && x.lat <= b.getNorth());
+            if (list.length > 300) list = list.slice(0, 300);
+        }
+        tpe.busShown = list.length;
+        src.setData({
+            type: 'FeatureCollection',
+            features: list.map((x) => ({
+                type: 'Feature',
+                geometry: { type: 'Point', coordinates: [x.lng, x.lat] },
+                properties: {
+                    plate: x.plate, route: x.route || '',
+                    dir: x.dir == null ? -1 : x.dir, nextStop: x.nextStop || '',
+                },
+            })),
+        });
+    }
+
+    async function loadTpeNetwork() {
+        if (tpe.networkLoaded || tpe.networkLoading) return;
+        if (!map.getSource('tpe-lines')) return; // 地圖還沒 load：load 完會再呼叫
+        tpe.networkLoading = true;
+        try {
+            const net = await fetchJson('/api/rail/metro/network');
+            map.getSource('tpe-lines').setData({
+                type: 'FeatureCollection',
+                features: (net.lines || []).map((l) => ({
+                    type: 'Feature',
+                    geometry: { type: 'LineString', coordinates: l.path },
+                    properties: { id: l.id, name: l.name, color: l.color },
+                })),
+            });
+            map.getSource('tpe-stations').setData({
+                type: 'FeatureCollection',
+                features: (net.stations || []).map((s) => ({
+                    type: 'Feature',
+                    geometry: { type: 'Point', coordinates: [s.lng, s.lat] },
+                    properties: { id: s.id, name: s.name, lines: (s.lines || []).join('、') },
+                })),
+            });
+            tpe.networkLoaded = true;
+        } catch (e) {
+            if (status && mode === 'tpe') status.textContent = '捷運路網載入失敗，稍後自動重試';
+        } finally {
+            tpe.networkLoading = false;
+        }
+    }
+
+    async function refreshTpe() {
+        if (!tpe.networkLoaded) loadTpeNetwork();
+        const [board, bus] = await Promise.all([
+            fetchJson('/api/rail/metro/board').catch(() => null),
+            fetchJson('/api/rail/bus/positions'),
+        ]);
+        if (board) tpe.liveCount = board.liveStationCount || 0;
+        tpe.lastBuses = bus.buses || [];
+        tpe.busTotal = tpe.lastBuses.length;
+        renderBuses();
+        updateTpeStatus();
+    }
+
+    function startRefreshLoop() {
+        if (refreshTimer) clearInterval(refreshTimer);
+        const period = mode === 'tpe' ? 25000 : 20000;
+        refreshTimer = setInterval(() => {
+            if (document.hidden) return; // 分頁隱藏時跳過，不浪費 TDX 額度
+            const fn = mode === 'tpe' ? refreshTpe : refreshTrains;
+            fn().catch(() => {
+                if (status) {
+                    status.textContent = mode === 'tpe'
+                        ? '捷運／公車資料暫時更新失敗，稍後自動重試'
+                        : '列車資料暫時更新失敗，稍後自動重試';
+                }
+            });
+        }, period);
+    }
+
+    function setMode(next) {
+        if (next !== 'tra' && next !== 'tpe') return;
+        const changed = next !== mode;
+        mode = next;
+        if (!map) return;
+        applyModeVisibility();
+        if (!changed) return;
+        if (mode === 'tpe') {
+            map.flyTo({ center: [121.53, 25.05], zoom: 12, duration: 900 });
+            loadTpeNetwork();
+            refreshTpe().catch(() => {});
+        } else {
+            map.fitBounds([[118.05, 21.85], [122.35, 25.45]], { padding: 12, duration: 900 });
+            refreshTrains().catch(() => {});
+        }
+        startRefreshLoop();
+    }
+
     map.on('load', async () => {
         try {
             const net = await fetchJson('/api/rail/network');
@@ -257,12 +399,74 @@ export async function initRailMap(els) {
                 },
             });
 
-            await refreshTrains();
-            refreshTimer = setInterval(() => {
-                refreshTrains().catch(() => {
-                    if (status) status.textContent = '列車資料暫時更新失敗，稍後自動重試';
-                });
-            }, 20000);
+            /* 台北模式圖層組：先建空 source、visibility 關著，
+               切到 tpe 才 setData + 打開（台鐵圖層維持原本行為）。 */
+            map.addSource('tpe-lines', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+            map.addLayer({
+                id: 'tpe-lines-casing', type: 'line', source: 'tpe-lines',
+                layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'none' },
+                paint: {
+                    'line-color': '#fffdf6',
+                    'line-width': ['interpolate', ['linear'], ['zoom'], 10, 3.4, 14, 5.4],
+                    'line-opacity': 0.95,
+                },
+            });
+            map.addLayer({
+                id: 'tpe-lines-core', type: 'line', source: 'tpe-lines',
+                layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'none' },
+                paint: {
+                    'line-color': ['get', 'color'],
+                    'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1.9, 14, 3.4],
+                },
+            });
+            map.addSource('tpe-stations', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+            map.addLayer({
+                id: 'tpe-stations-dot', type: 'circle', source: 'tpe-stations',
+                layout: { visibility: 'none' },
+                paint: {
+                    'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 3.2, 14, 6],
+                    'circle-color': '#fffdf6',
+                    'circle-stroke-color': '#3a2f2a',
+                    'circle-stroke-width': 1.4,
+                },
+            });
+            map.addLayer({
+                id: 'tpe-stations-label', type: 'symbol', source: 'tpe-stations',
+                minzoom: 11,
+                layout: {
+                    visibility: 'none',
+                    'text-field': ['get', 'name'],
+                    'text-size': 11.5,
+                    'text-offset': [0, 1.05],
+                    'text-anchor': 'top',
+                    'text-font': ['Noto Sans Regular'],
+                },
+                paint: {
+                    'text-color': '#3a2f2a',
+                    'text-halo-color': '#faf6ec',
+                    'text-halo-width': 1.4,
+                },
+            });
+            map.addSource('tpe-buses', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+            map.addLayer({
+                id: 'tpe-buses-dot', type: 'circle', source: 'tpe-buses',
+                layout: { visibility: 'none' },
+                paint: {
+                    'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 2.4, 13, 3.4, 15, 4.6],
+                    'circle-color': '#e07b24',
+                    'circle-stroke-color': '#3a2f2a',
+                    'circle-stroke-width': 1,
+                },
+            });
+
+            applyModeVisibility();
+            if (mode === 'tpe') {
+                await loadTpeNetwork();
+                await refreshTpe().catch(() => {});
+            } else {
+                await refreshTrains();
+            }
+            startRefreshLoop();
         } catch (e) {
             onFail((e && e.message) || '鐵道資料載入失敗。');
             return;
@@ -320,7 +524,68 @@ export async function initRailMap(els) {
             }
         });
 
-        for (const layer of ['trains-badge', 'rail-stations-dot']) {
+        map.on('click', 'tpe-buses-dot', (ev) => {
+            const f = ev.features && ev.features[0];
+            if (!f) return;
+            const p = f.properties;
+            const dirTxt = Number(p.dir) === 0 ? '去程' : Number(p.dir) === 1 ? '返程' : '';
+            new maplibregl.Popup({ offset: 12, closeOnClick: true })
+                .setLngLat(f.geometry.coordinates)
+                .setHTML(
+                    '<div class="rail-pop">' +
+                    '<p class="rail-pop-title">🚌 ' + esc(p.route) + (dirTxt ? '（' + dirTxt + '）' : '') + '</p>' +
+                    '<p>車牌：' + esc(p.plate) + '</p>' +
+                    '<p>最近站牌：' + (p.nextStop ? esc(p.nextStop) : '資料未提供') + '</p>' +
+                    '</div>',
+                )
+                .addTo(map);
+        });
+
+        map.on('click', 'tpe-stations-dot', async (ev) => {
+            // 公車正壓在車站上時，公車優先（它在視覺最上層）
+            const busHit = map.queryRenderedFeatures(ev.point, { layers: ['tpe-buses-dot'] });
+            if (busHit.length) return;
+            const f = ev.features && ev.features[0];
+            if (!f) return;
+            const { id, name, lines } = f.properties;
+            const popup = new maplibregl.Popup({ offset: 14, closeOnClick: true })
+                .setLngLat(f.geometry.coordinates)
+                .setHTML('<div class="rail-pop"><p class="rail-pop-title">' + esc(name) + '站</p><p>班次載入中…</p></div>')
+                .addTo(map);
+            try {
+                const data = await fetchJson('/api/rail/metro/station?id=' + encodeURIComponent(id));
+                let body;
+                if (data.fallback === 'firstlast') {
+                    const rows = (data.firstLast || []).map((d) =>
+                        '<li><b>' + esc(d.headSign || ('往' + d.destName)) + '</b> 首班 ' + esc(d.first) + '、末班 ' + esc(d.last) + '</li>',
+                    ).join('');
+                    body = '<p>目前沒有即時班次，先看首末班車：</p>' +
+                        (rows ? '<ul class="rail-pop-list">' + rows + '</ul>' : '<p>首末班資料未提供</p>');
+                } else {
+                    const rows = (data.next || []).map((d) => {
+                        const when = d.estimateMin == null ? '時間未提供'
+                            : d.estimateMin <= 0 ? '即將進站' : '約 ' + d.estimateMin + ' 分';
+                        return '<li><b>' + esc(d.headSign || ('往' + d.destName)) + '</b> ' + when + '</li>';
+                    }).join('');
+                    body = rows ? '<ul class="rail-pop-list">' + rows + '</ul>' : '<p>目前沒有即時班次資料</p>';
+                }
+                popup.setHTML(
+                    '<div class="rail-pop"><p class="rail-pop-title">' + esc(name) + '站 · 接下來的班次</p>' +
+                    (lines ? '<p>' + esc(lines) + '</p>' : '') + body +
+                    '</div>',
+                );
+            } catch (e) {
+                popup.setHTML('<div class="rail-pop"><p class="rail-pop-title">' + esc(name) + '站</p><p>班次暫時載入失敗</p></div>');
+            }
+        });
+
+        map.on('moveend', () => {
+            if (mode !== 'tpe') return;
+            renderBuses(); // 視窗變了：重算範圍內的公車
+            updateTpeStatus();
+        });
+
+        for (const layer of ['trains-badge', 'rail-stations-dot', 'tpe-stations-dot', 'tpe-buses-dot']) {
             map.on('mouseenter', layer, () => { map.getCanvas().style.cursor = 'pointer'; });
             map.on('mouseleave', layer, () => { map.getCanvas().style.cursor = ''; });
         }
@@ -332,6 +597,8 @@ export async function initRailMap(els) {
 
     return {
         map,
+        setMode,
+        getMode() { return mode; },
         resize() { if (map) map.resize(); },
         destroy() {
             if (refreshTimer) clearInterval(refreshTimer);
