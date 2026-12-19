@@ -14,6 +14,7 @@
     touch-action:manipulation;
   }
   .console {
+    position:relative;
     width:min(94vw, 430px);
     background:linear-gradient(160deg,var(--sh1,#c9c2d6),var(--sh2,#a89ec0) 55%,var(--sh3,#968bb0));
     border-radius:18px 18px 60px 18px;
@@ -68,12 +69,14 @@
   .hint { margin-top:14px; font-size:12.5px; line-height:1.75; color:#bdb4d4; text-align:center; max-width:430px; }
   .hint b { color:#f0c75e; }
   #fsBtn {
-    position:fixed; right:60px; top:12px; z-index:9; width:40px; height:40px; border-radius:50%;
+    position:absolute; right:60px; top:12px; z-index:9; width:40px; height:40px; border-radius:50%;
     border:1px solid rgba(255,255,255,.25); background:rgba(30,26,44,.75); color:#fff; font-size:17px; cursor:pointer;
   }
   body:not(.land) .console:fullscreen { width:100%; height:100%; max-width:none; border-radius:0; overflow-y:auto; display:flex; flex-direction:column; justify-content:center; }
+  body.land .console:fullscreen { width:100%; height:100%; max-width:none; border-radius:0; }
+  #custBtn::after, #rotBtn::after, #fsBtn::after, #sndBtn::after { content:''; position:absolute; left:-7px; right:-7px; top:-7px; bottom:-7px; }
   #sndBtn {
-    position:fixed; right:12px; top:12px; z-index:9; width:40px; height:40px; border-radius:50%;
+    position:absolute; right:12px; top:12px; z-index:9; width:40px; height:40px; border-radius:50%;
     border:1px solid rgba(255,255,255,.25); background:rgba(30,26,44,.75); color:#fff; font-size:17px; cursor:pointer;
   }
   #padToast {
@@ -157,16 +160,16 @@
   body.land:not(.pad-on) .pills .cap { color:#d8d2c2; }
   body.land:not(.pad-on) .grille { grid-area:grille; justify-self:center; align-self:center; margin:0; }
   body.land:not(.pad-on) .grille i { background:rgba(240,235,220,.4); }
-  body.land #fsBtn { display:none; }
+  body.land #fsBtn { left:auto; right:60px; top:12px; bottom:auto; width:40px; height:40px; opacity:.9; }
   body.land #sndBtn, body.land #rotBtn {
-    top:auto; bottom:calc(8px + env(safe-area-inset-bottom));
-    width:30px; height:30px; font-size:13px; opacity:.5;
+    top:12px; bottom:auto;
+    width:40px; height:40px; font-size:16px; opacity:.9;
   }
-  body.land #rotBtn { left:calc(50% - 33px); right:auto; }
-  body.land #sndBtn { left:calc(50% + 3px); right:auto; }
+  body.land #rotBtn { left:auto; right:108px; }
+  body.land #sndBtn { left:auto; right:12px; }
   body.land.pad-on .console { display:flex; align-items:center; justify-content:center; }
   #rotBtn {
-    position:fixed; right:108px; top:12px; z-index:9; width:40px; height:40px; border-radius:50%;
+    position:absolute; right:108px; top:12px; z-index:9; width:40px; height:40px; border-radius:50%;
     border:1px solid rgba(255,255,255,.25); background:rgba(30,26,44,.75); color:#fff; font-size:16px; cursor:pointer;
   }
   body.land-rot #rotBtn { border-color:#f0c75e; color:#f0c75e; }
@@ -201,12 +204,12 @@
   }
   /* ---- shells & customization (own CSS shapes, inspired by classic handhelds) ---- */
   #custBtn {
-    position:fixed; right:156px; top:12px; z-index:9; width:40px; height:40px; border-radius:50%;
+    position:absolute; right:156px; top:12px; z-index:9; width:40px; height:40px; border-radius:50%;
     border:1px solid rgba(255,255,255,.25); background:rgba(30,26,44,.75); color:#fff; font-size:16px; cursor:pointer;
   }
   body.land #custBtn {
-    top:auto; bottom:calc(8px + env(safe-area-inset-bottom)); left:calc(50% - 69px); right:auto;
-    width:30px; height:30px; font-size:13px; opacity:.5;
+    top:12px; bottom:auto; left:auto; right:156px;
+    width:40px; height:40px; font-size:16px; opacity:.9;
   }
   @media (orientation: portrait){
     body.land:not(.land-rot) #custBtn { left:auto; right:156px; top:12px; bottom:auto; width:40px; height:40px; opacity:1; }
@@ -287,11 +290,11 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 </head>
 <body>
+<div class="console">
 <button id="custBtn" title="客製化外殼">🎨</button>
 <button id="rotBtn" title="橫式切換（自動旋轉關閉時用）">🔃</button>
 <button id="fsBtn" title="全螢幕">⛶</button>
 <button id="sndBtn" title="聲音開關">🔊</button>
-<div class="console">
   <div class="brand"><div class="logo">DONT<span>TALK</span> BOY</div><div class="model">HANDHELD-51</div></div>
   <div class="bezel">
     <div class="power"><i></i>POWER</div>
@@ -2400,8 +2403,8 @@ function syncLand(){
   const wide = wideShell();
   document.body.classList.toggle('land', landForced || wide || landMq.matches);
   document.body.classList.toggle('land-rot', (landForced || wide) && portMq.matches);
-  // element fullscreen and the landscape/rotate layouts must never combine
-  if (document.body.classList.contains('land') && document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+  // landscape and element fullscreen may coexist: the system buttons live
+  // inside .console, so they stay visible and tappable in fullscreen too
 }
 if (landMq.addEventListener) landMq.addEventListener('change', syncLand); else if (landMq.addListener) landMq.addListener(syncLand);
 if (portMq.addEventListener) portMq.addEventListener('change', syncLand); else if (portMq.addListener) portMq.addListener(syncLand);
@@ -2409,7 +2412,10 @@ window.addEventListener('resize', syncLand);
 window.addEventListener('orientationchange', syncLand);
 document.addEventListener('fullscreenchange', syncLand);
 document.addEventListener('visibilitychange', ()=>{ if (!document.hidden) syncLand(); });
-document.getElementById('rotBtn').addEventListener('click', ()=>{ landForced = !landForced; syncLand(); });
+document.getElementById('rotBtn').addEventListener('click', ()=>{
+  landForced = !landForced; syncLand();
+  if (!landForced && document.body.classList.contains('land')) padToast('已是橫式（自動偵測／寬殼），畫面維持橫式');
+});
 buildCustPanel();
 applyShell();
 
