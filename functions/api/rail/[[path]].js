@@ -68,11 +68,11 @@ async function tdxGet(env, path) {
   return res.json();
 }
 
-/* 當日時刻表抓回來後用 Cache API 在 isolate/邊緣留 120 秒，避免每 20 秒
-   就把整包 DailyTimetable 從 TDX 重抓一次。沒有 Cache API 的環境（本機
-   node 測試）就直接抓。 */
-async function getTimetable(env) {
-  const cacheKey = new Request("https://rail.internal/tdx/daily-timetable");
+/* 用 Cache API 把 TDX 回應在邊緣留一段時間。TDX 免費額度很緊
+   （連打幾次就 429），車站/路線這種幾乎不變的資料絕對不能每次請求
+   都重打；時刻表留 120 秒、誤點留 45 秒、車站與路線留 1 天。 */
+async function cachedJson(key, ttlSeconds, loader) {
+  const cacheKey = new Request("https://rail.internal/" + key);
   let cache = null;
   try {
     cache = typeof caches !== "undefined" ? caches.default : null;
@@ -83,12 +83,12 @@ async function getTimetable(env) {
     const hit = await cache.match(cacheKey);
     if (hit) return hit.json();
   }
-  const data = await tdxGet(env, "/v2/Rail/TRA/DailyTimetable/Today?$format=JSON");
+  const data = await loader();
   if (cache) {
     const stored = new Response(JSON.stringify(data), {
       headers: {
         "Content-Type": "application/json",
-        "Cache-Control": "max-age=120",
+        "Cache-Control": "max-age=" + ttlSeconds,
       },
     });
     await cache.put(cacheKey, stored.clone()).catch(() => {});
@@ -96,8 +96,16 @@ async function getTimetable(env) {
   return data;
 }
 
+async function getTimetable(env) {
+  return cachedJson("tdx/daily-timetable", 120, () =>
+    tdxGet(env, "/v2/Rail/TRA/DailyTimetable/Today?$format=JSON"),
+  );
+}
+
 async function getStations(env) {
-  const rows = await tdxGet(env, "/v2/Rail/TRA/Station?$format=JSON");
+  const rows = await cachedJson("tdx/stations", 86400, () =>
+    tdxGet(env, "/v2/Rail/TRA/Station?$format=JSON"),
+  );
   const map = new Map();
   for (const s of rows || []) {
     const pos = s.StationPosition || {};
@@ -119,7 +127,9 @@ function nameZh(obj, fallback) {
 async function handleNetwork(env) {
   const [stationMap, lineRows] = await Promise.all([
     getStations(env),
-    tdxGet(env, "/v2/Rail/TRA/StationOfLine?$format=JSON"),
+    cachedJson("tdx/station-of-line", 86400, () =>
+      tdxGet(env, "/v2/Rail/TRA/StationOfLine?$format=JSON"),
+    ),
   ]);
   const linesById = new Map();
   for (const row of lineRows || []) {
@@ -227,7 +237,9 @@ function trainPosition(train, stationMap, t) {
 async function getLiveBoard(env) {
   // 誤點接不上不擋主功能：失敗就回空表。
   try {
-    const rows = await tdxGet(env, "/v2/Rail/TRA/TrainLiveBoard?$format=JSON");
+    const rows = await cachedJson("tdx/train-live-board", 45, () =>
+      tdxGet(env, "/v2/Rail/TRA/TrainLiveBoard?$format=JSON"),
+    );
     const map = new Map();
     for (const r of rows || []) {
       map.set(String(r.TrainNo), {
