@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import ParkMap3D from '../components/ParkMap3D.astro';
+import RailMap from '../components/RailMap.astro';
 
 /**
  * 不說樂園 — App 入口網站
@@ -185,6 +186,8 @@ const pickIndex = dayOfYear % rides.length;
                           fill="#6a8c4f" stroke="#3a2f2a" stroke-width="1.4" stroke-linejoin="round" />
                 </svg>
             </div>
+
+            <RailMap />
 
             <div class="park-stage-wrap">
                 <ParkMap3D />
@@ -1894,6 +1897,115 @@ html {
 
 .park-map--3d .park-stage-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .park-map--3d .park-stage-btn[aria-pressed="true"] { background: #ebd18d; }
+
+/* ════════ 台灣鐵道地圖（軌島式 v1，與 3D 樂園同區切換） ════════
+   切換鈕沿用 .park-stage-btn 的紙感樣式（這裡補上不在 .park-map--3d 底下
+   也生效的基礎樣式，讓 WebGL 3D 沒起來時切換鈕照樣好看）。 */
+.park-view-switch {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin: 2px 0 12px;
+    position: relative;
+    z-index: 4;
+}
+
+.park-view-btn {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.78rem;
+    letter-spacing: 0.06em;
+    color: var(--ink);
+    background: var(--paper-card);
+    border: 1.4px solid var(--rule);
+    border-radius: 999px;
+    padding: 7px 16px;
+    cursor: pointer;
+    box-shadow: 2px 2px 0 var(--rule);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.park-view-btn:hover { background: #fffcf3; transform: translate(-1px, -2px); box-shadow: 3px 4px 0 var(--rule); }
+.park-view-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.park-view-btn[aria-pressed="true"] { background: #ebd18d; }
+
+.rail-panel {
+    position: relative;
+    height: clamp(420px, 60vh, 640px);
+    margin: 4px 0 12px;
+    border: 1.6px solid var(--rule);
+    border-radius: 18px;
+    background: #e8efe4;
+    box-shadow: 4px 6px 0 var(--rule);
+    overflow: hidden;
+}
+
+/* 權重要高於 MapLibre CSS 的 .maplibregl-map（同名容器會被加上該 class，
+   它 position:relative 後載入會蓋掉單 class 的 absolute → 容器高度變 0） */
+.rail-panel .rail-map { position: absolute; inset: 0; height: 100%; }
+.rail-map .maplibregl-canvas { outline: none; }
+
+.rail-bar {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 10px;
+    z-index: 2;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    pointer-events: none;
+}
+
+.rail-status, .rail-note {
+    margin: 0;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    color: var(--ink-soft);
+    background: rgba(250, 246, 236, 0.88);
+    border: 1px dashed var(--rule);
+    border-radius: 999px;
+    padding: 4px 10px;
+}
+
+.rail-note { text-align: right; }
+@media (max-width: 640px) {
+    .rail-note { display: none; }
+    .rail-panel { height: clamp(380px, 58vh, 560px); }
+}
+
+/* MapLibre 彈出資訊卡：紙色 + 墨線，跟樂園同一套視覺 */
+.maplibregl-popup-content {
+    background: #fffdf6;
+    border: 1.6px solid #3a2f2a;
+    border-radius: 14px;
+    box-shadow: 3px 4px 0 rgba(58, 47, 42, 0.55);
+    padding: 12px 14px;
+    color: #3a2f2a;
+    font-size: 13px;
+    line-height: 1.55;
+    max-width: min(78vw, 300px);
+}
+
+.maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: #3a2f2a; }
+.maplibregl-popup-anchor-top .maplibregl-popup-tip { border-bottom-color: #3a2f2a; }
+.maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: #3a2f2a; }
+.maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: #3a2f2a; }
+.maplibregl-popup-close-button { font-size: 16px; padding: 2px 7px; color: #3a2f2a; }
+
+.rail-pop p { margin: 0 0 3px; }
+.rail-pop-title { font-weight: 800; font-size: 14px; }
+.rail-pop-ride {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px dashed rgba(58, 47, 42, 0.4);
+    font-weight: 700;
+}
+.rail-pop-list { margin: 2px 0 0; padding-left: 18px; }
+.rail-pop-list li { margin: 2px 0; }
+.rail-pop-delay { color: #c44536; font-weight: 700; }
 
 /* 3D 模式下 .park-rides 變成疊在舞台上的標籤層：同一批 <a> 節點，連結、SEO、
    Pagefind、鍵盤操作都不變，只是從卡片變成貼在設施頂端的小標籤。 */

@@ -1,0 +1,96 @@
+---
+/**
+ * 台灣鐵道地圖（首頁 .park-map 專用，軌島式 v1）
+ *
+ * 跟 ParkMap3D 同區共存：上方一排檢視切換（3D 樂園／台灣鐵道地圖），
+ * 切到鐵道時才懶載入 MapLibre + /api/rail 資料，不拖慢首屏。
+ * 樣式寫在 index.astro 的 global style（同 ParkMap3D 的理由：跨檔選不到）。
+ * 地圖或資料載入失敗 → 顯示 #railFallback 文字備援。
+ */
+---
+
+<div class="park-view-switch" role="group" aria-label="檢視切換">
+    <button type="button" class="park-stage-btn park-view-btn" data-park-view="park" aria-pressed="true">🎡 3D 樂園</button>
+    <button type="button" class="park-stage-btn park-view-btn" data-park-view="rail" aria-pressed="false">🚆 台灣鐵道地圖</button>
+</div>
+
+<div class="rail-panel" data-rail-panel hidden>
+    <div class="rail-map" data-rail-map role="application" aria-label="台灣鐵道即時地圖"></div>
+    <div class="rail-bar">
+        <p class="rail-status" data-rail-status>地圖載入中…</p>
+        <p class="rail-note">火車位置依台鐵時刻表推算 · 每班車都載著一樣遊樂設施，點火車看看</p>
+    </div>
+</div>
+
+<!-- 鐵道備援：地圖元件或 /api/rail 資料失敗時由下方啟動腳本顯示 -->
+<div class="park-fallback rail-fallback" id="railFallback" hidden>
+    <p class="park-fallback-title">⚠️ 鐵道地圖載入失敗</p>
+    <p class="park-fallback-sub" data-rail-fallback-msg>地圖暫時開不起來。下面是台鐵主要幹線一覽：</p>
+    <ul class="park-fallback-list">
+        <li><b>西部幹線</b><span>基隆 — 臺北 — 桃園 — 新竹 — 臺中 — 彰化 — 嘉義 — 臺南 — 高雄 — 屏東</span></li>
+        <li><b>東部幹線</b><span>八堵 — 宜蘭 — 羅東 — 花蓮 — 玉里 — 臺東</span></li>
+        <li><b>南迴線</b><span>枋寮 — 大武 — 臺東</span></li>
+        <li><b>支線</b><span>平溪／深澳、內灣／六家、集集、沙崙</span></li>
+    </ul>
+</div>
+
+<script>
+    var railHandle = null;
+    var railStarted = false;
+    var railFailed = false;
+
+    function showRailFallback(msg) {
+        railFailed = true;
+        var panel = document.querySelector('[data-rail-panel]');
+        if (panel) panel.hidden = true;
+        var fb = document.getElementById('railFallback');
+        if (fb) {
+            if (msg) {
+                var m = fb.querySelector('[data-rail-fallback-msg]');
+                if (m) m.textContent = msg + ' 下面是台鐵主要幹線一覽：';
+            }
+            fb.hidden = false;
+        }
+    }
+
+    function setParkView(view) {
+        var btns = document.querySelectorAll('[data-park-view]');
+        btns.forEach(function (b) {
+            b.setAttribute('aria-pressed', b.getAttribute('data-park-view') === view ? 'true' : 'false');
+        });
+        var wrap = document.querySelector('.park-stage-wrap');
+        var panel = document.querySelector('[data-rail-panel]');
+        var fb = document.getElementById('railFallback');
+        if (view === 'rail') {
+            if (wrap) wrap.style.display = 'none';
+            if (railFailed && fb) {
+                fb.hidden = false; // 之前已失敗：直接留備援
+            } else if (panel) {
+                panel.hidden = false;
+            }
+            if (!railStarted) {
+                railStarted = true;
+                import('../lib/railmap.js')
+                    .then(function (m) {
+                        return m.initRailMap({
+                            container: panel.querySelector('[data-rail-map]'),
+                            status: panel.querySelector('[data-rail-status]'),
+                            onFail: showRailFallback,
+                        });
+                    })
+                    .then(function (h) { railHandle = h; window.__railHandle = h; })
+                    .catch(function () { showRailFallback('地圖元件載入失敗。'); });
+            } else if (railHandle) {
+                railHandle.resize();
+            }
+        } else {
+            if (wrap) wrap.style.display = '';
+            if (panel) panel.hidden = true;
+            if (fb) fb.hidden = true;
+        }
+    }
+
+    document.querySelectorAll('[data-park-view]').forEach(function (b) {
+        b.addEventListener('click', function () { setParkView(b.getAttribute('data-park-view')); });
+    });
+</script>
