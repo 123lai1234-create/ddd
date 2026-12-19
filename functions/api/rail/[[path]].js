@@ -250,7 +250,7 @@ async function handleTrains(env) {
   const nowMin = taipeiNowMin();
   const trains = [];
   for (const train of timetable || []) {
-    const info = train.TrainInfo || {};
+    const info = train.DailyTrainInfo || train.TrainInfo || {};
     // 凌晨時段會有前一服務日跨夜車：先用今天分鐘數找，找不到再 +1440 試。
     let pos = trainPosition(train, stationMap, nowMin);
     if (!pos && nowMin < 300) pos = trainPosition(train, stationMap, nowMin + 1440);
@@ -289,7 +289,7 @@ async function handleStation(env, url) {
   const nowMin = taipeiNowMin();
   const deps = [];
   for (const train of timetable || []) {
-    const info = train.TrainInfo || {};
+    const info = train.DailyTrainInfo || train.TrainInfo || {};
     for (const st of train.StopTimes || []) {
       if (String(st.StationID) !== String(id)) continue;
       const dep = timeToMin(st.DepartureTime);
