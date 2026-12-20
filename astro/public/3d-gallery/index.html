@@ -69,6 +69,9 @@
     border-radius:10px;font-size:14px;cursor:pointer;font-family:inherit}
   button.btn:hover{border-color:var(--acc)}
   button.btn.pri{background:var(--acc);color:#0b0d11;border-color:var(--acc);font-weight:600}
+  /* 遊戲 UI 鐵律 2：按壓回饋＋頁尾控制鈕熱區 ≥40px */
+  button.btn:active{transform:scale(.97)}
+  .mfoot button.btn{min-height:44px}
 
   .sec{margin-top:48px;border-top:1px solid var(--line);padding-top:22px}
   .sec h2{margin:0 0 6px;font-size:21px}
@@ -894,6 +897,7 @@ document.querySelectorAll('.c51card').forEach(function(card){
     <div class="mfoot">
       <button class="btn" onclick="closeM()">關閉</button>
       <button class="btn" id="rotbtn" onclick="toggleRotate()">⏸ 停止旋轉</button>
+      <button class="btn" id="animbtn" onclick="toggleAnim()" style="display:none">⏸ 暫停動畫</button>
       <span id="mvstat" style="font-size:12px;color:#8e9bb0;margin-left:8px"></span>
       <a class="btn" id="gamelink" href="/games/confinement-escape">前往遊戲</a>
     </div>
@@ -1007,6 +1011,9 @@ function openM(id, isRetry){
   // 每次開 modal 都是新 viewer，auto-rotate 預設開：按鈕文字回到「停止旋轉」。
   const rb0 = document.getElementById("rotbtn");
   if(rb0) rb0.textContent = "⏸ 停止旋轉";
+  // 動畫鈕先藏起來，load 確認這隻有動畫且已在播才亮出來（updateAnimUI）。
+  const ab0 = document.getElementById("animbtn");
+  if(ab0){ ab0.style.display = "none"; ab0.textContent = "⏸ 暫停動畫"; }
   showTab("3d");
   mvLoad().then(()=>{
     const wrap = document.querySelector("#pane3d .mvwrap");
@@ -1055,26 +1062,21 @@ function openM(id, isRetry){
       if(e.detail && typeof e.detail.totalProgress === "number") setProg(e.detail.totalProgress);
     });
     mvEl.addEventListener("load", ()=>{
+      if(document.querySelector("#pane3d model-viewer")!==mvEl) return; // 已被新 viewer 取代
       setProg(1);
       if(progEl) progEl.style.display="none";
       frameModel(mvEl);
-      // 狀態行：顯示實際載入的模型檔與動畫狀態，讓使用者一眼驗證載到哪一版、
-      // 動畫有沒有在播（備援版無動畫／減少動態設定時明說原因，不再靜默不跳）。
-      const statEl = document.getElementById("mvstat");
-      if(statEl){
-        const base = (mvEl.src || src).split("/").pop().split("?")[0];
-        let at;
-        if(c.animation && mvEl.availableAnimations.includes(c.animation)){
-          at = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "動畫未播放（裝置減少動態設定）" : "動畫播放中";
-        } else if(c.animation){ at = "此版本無動畫"; }
-        else { at = "靜態模型"; }
-        statEl.textContent = "模型：" + base + (triedFb ? "（備援）" : "") + " · " + at;
-      }
-      if(c.animation && mvEl.availableAnimations.includes(c.animation)
-          && !window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+      // 檢視器是使用者主動點開來看的，角色動畫一律直接播，不再被裝置的
+      // prefers-reduced-motion 靜默擋掉（2026-12-20 線上實測：吸血鬼因此靜止不動）；
+      // 想停的人用頁尾「⏸ 暫停動畫」自己停。列表頁的裝飾動態不走這條，不受影響。
+      // 狀態行與動畫鈕統一由 updateAnimUI() 依 viewer 現況同步。
+      mvEl.dataset.base = (mvEl.src || src).split("/").pop().split("?")[0];
+      mvEl.dataset.fb = triedFb ? "1" : "";
+      if(c.animation && mvEl.availableAnimations.includes(c.animation)){
         mvEl.animationName = c.animation;
         mvEl.play();
       }
+      updateAnimUI();
     });
     mvEl.addEventListener("error",()=>{
       if(document.querySelector("#pane3d .mvwrap")!==wrap) return;
@@ -1111,6 +1113,35 @@ function toggleRotate(){
   mv.autoRotate = !mv.autoRotate;
   const b = document.getElementById("rotbtn");
   if(b) b.textContent = mv.autoRotate ? "⏸ 停止旋轉" : "▶ 開始旋轉";
+}
+// 動畫 UI 同步：狀態行文字＋播放/暫停鈕的顯示與文字，一律以 viewer 現況（mv.paused）為準。
+// 這隻沒有可用動畫時（靜態模型／備援版無動畫／人偶展示）把鈕藏起來，不給假按鈕。
+function updateAnimUI(){
+  const mv = document.querySelector("#pane3d model-viewer");
+  const b = document.getElementById("animbtn");
+  const statEl = document.getElementById("mvstat");
+  const has = !!(mv && CUR && CUR.animation && mv.availableAnimations
+    && mv.availableAnimations.includes(CUR.animation));
+  if(b){
+    b.style.display = has ? "" : "none";
+    if(has) b.textContent = mv.paused ? "▶ 播放動畫" : "⏸ 暫停動畫";
+  }
+  if(statEl && mv && mv.dataset.base){
+    let at;
+    if(has) at = mv.paused ? "動畫已暫停" : "動畫播放中";
+    else if(CUR && CUR.animation) at = "此版本無動畫";
+    else at = "靜態模型";
+    statEl.textContent = "模型：" + mv.dataset.base + (mv.dataset.fb ? "（備援）" : "") + " · " + at;
+  }
+}
+// 播放/暫停切換：只動角色動畫，不碰轉盤（那是 rotbtn 的事）。
+function toggleAnim(){
+  const mv = document.querySelector("#pane3d model-viewer");
+  if(!mv || !CUR || !CUR.animation) return;
+  if(!(mv.availableAnimations||[]).includes(CUR.animation)) return;
+  if(mv.paused){ mv.animationName = CUR.animation; mv.play(); }
+  else if(mv.pause){ mv.pause(); }
+  updateAnimUI();
 }
 function showTab(t){
   const p3 = document.getElementById("pane3d"), pv = document.getElementById("panev");
@@ -1197,6 +1228,7 @@ function openDoll(d){
   document.getElementById('modal').classList.add('on');
   const st0 = document.getElementById('mvstat'); if(st0) st0.textContent = '模型載入中…';
   const rb0 = document.getElementById('rotbtn'); if(rb0) rb0.textContent = '⏸ 停止旋轉';
+  const ab0 = document.getElementById('animbtn'); if(ab0){ ab0.style.display = 'none'; ab0.textContent = '⏸ 暫停動畫'; }
   showTab('3d');
   mvLoad().then(()=>{
     if(!CUR || CUR.id !== 'doll-' + d.id) return;
