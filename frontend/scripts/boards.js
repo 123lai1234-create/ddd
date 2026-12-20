@@ -3,7 +3,8 @@
    資料打 LINE 機器人後端彙整的公開唯讀 API:
      小鎮  GET https://line-bot-api-sxhz.onrender.com/api/town/state
      生活  GET https://line-bot-api-sxhz.onrender.com/api/life
-     行程  GET https://line-bot-api-sxhz.onrender.com/api/boards/today
+     行程  GET /api/boards/today(同源 Pages Function:先驗站台登入,
+           再帶 X-Boards-Secret 轉打後端——行程是隱私資料不直打)
    Render 免費層會冷啟動(最久約 1 分鐘):抓取逾時設 60 秒,
    6 秒沒回就提示「伺服器喚醒中」,失敗給重試鈕,不白屏。
    ?only=town|life|today → 只顯示該看板並換 document.title,
@@ -20,7 +21,7 @@
   var BOARDS = {
     town: { title: '小鎮現況 | 不說', url: API + '/api/town/state', refreshMs: 60000 },
     life: { title: '生活資訊 | 不說', url: API + '/api/life', refreshMs: 300000 },
-    today: { title: '今日行程 | 不說', url: API + '/api/boards/today', refreshMs: 60000 },
+    today: { title: '今日行程 | 不說', url: '/api/boards/today', refreshMs: 60000 },
   };
 
   var params = new URLSearchParams(location.search);
