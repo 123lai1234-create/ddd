@@ -1,0 +1,66 @@
+---
+import Base from '../layouts/Base.astro';
+
+const headInline = [
+    '<meta name="theme-color" content="#f7f3ea">',
+    '<meta name="mobile-web-app-capable" content="yes">',
+    '<meta name="apple-mobile-web-app-capable" content="yes">',
+    '<meta name="apple-mobile-web-app-status-bar-style" content="default">',
+    '<meta name="apple-mobile-web-app-title" content="不說看板">',
+].join('\n');
+---
+<Base
+    title="我的看板 | 小鎮現況・生活資訊・今日行程"
+    description="出門前看一眼：AI 小鎮現況、天氣與空氣品質與匯率發票、今天的行程，一頁三看板，也可各自加到手機主畫面。"
+    bodyPage="boards"
+    pageStyles={["/styles/boards.css"]}
+    pageScripts={["/scripts/boards.js"]}
+    headInline={headInline}
+>
+    <div data-site-nav></div>
+
+    <main class="boards" id="boardsMain">
+        <header class="boards-head" id="boardsHead">
+            <div class="boards-eyebrow"><span class="live-dot"></span>My Boards · 每日看板</div>
+            <h1>我的看板</h1>
+            <p class="boards-sub">小鎮現況、生活資訊、今日行程，一頁看完。每張卡右上角可「單獨開啟」，再從瀏覽器選單加到主畫面，就是一顆獨立小工具。</p>
+        </header>
+
+        <section class="boards-grid" id="boardsGrid">
+            <article class="board-card board-town" id="cardTown" data-board="town">
+                <header class="board-card-head">
+                    <h2>🏡 小鎮現況</h2>
+                    <a class="board-solo" href="/boards?only=town" data-role="solo">單獨開啟</a>
+                </header>
+                <div class="board-status" data-role="status" role="status" aria-live="polite">載入中…</div>
+                <div class="board-body" data-role="body"></div>
+                <button type="button" class="board-retry" data-role="retry" hidden>重試</button>
+                <footer>資料來源：桌機 AI 小鎮（本地腦）</footer>
+            </article>
+
+            <article class="board-card board-life" id="cardLife" data-board="life">
+                <header class="board-card-head">
+                    <h2>🌦️ 生活資訊</h2>
+                    <a class="board-solo" href="/boards?only=life" data-role="solo">單獨開啟</a>
+                </header>
+                <div class="board-status" data-role="status" role="status" aria-live="polite">載入中…</div>
+                <div class="board-body" data-role="body"></div>
+                <button type="button" class="board-retry" data-role="retry" hidden>重試</button>
+                <footer>資料來源：中央氣象署、環境部、財政部</footer>
+            </article>
+
+            <article class="board-card board-today" id="cardToday" data-board="today">
+                <header class="board-card-head">
+                    <h2>📅 今日行程</h2>
+                    <a class="board-solo" href="/boards?only=today" data-role="solo">單獨開啟</a>
+                </header>
+                <div class="board-status" data-role="status" role="status" aria-live="polite">載入中…</div>
+                <div class="board-body" data-role="body"></div>
+                <button type="button" class="board-retry" data-role="retry" hidden>重試</button>
+                <footer>資料來源：Google 日曆</footer>
+            </article>
+        </section>
+    </main>
+
+    <div data-site-footer></div>
+</Base>
