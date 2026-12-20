@@ -144,7 +144,7 @@ const fmt = new Intl.NumberFormat("zh-TW");
 const COS = Math.cos(23.6 * Math.PI / 180);
 let DATA = null, HEXES = [], layer = "terrain", selected = null;
 const wxByCounty = {};   // county -> {wx,pop,minT,maxT,label} | "loading" | "error"
-let wxStarted = false;
+
 
 /* 每層：取值函式 + 分級色階（實色、單一色系深淺）+ 圖例標籤 */
 const LAYERS = {
@@ -198,7 +198,8 @@ function renderLegend(){
     const total = Object.keys(countyList()).length;
     const done = Object.values(wxByCounty).filter(w => typeof w === "object").length;
     const err = Object.values(wxByCounty).filter(w => w === "error").length;
-    html += `<span class="wxstat" id="wxstat">${wxStarted ? `天氣載入 ${done}/${total}${err ? `（${err} 個縣市抓不到）` : ""}` : ""}</span>`;
+    const tried = Object.keys(wxByCounty).length > 0;
+    html += `<span class="wxstat" id="wxstat">${tried ? `天氣載入 ${done}/${total}${err ? `（${err} 個縣市抓不到）` : ""}` : ""}</span>`;
   }
   document.getElementById("legend").innerHTML = html;
 }
@@ -245,15 +246,18 @@ function showDetail(h){
     </dl>`;
 }
 
+let wxRunning = false;
 async function loadWeather(){
-  if (wxStarted) return;
-  wxStarted = true;
-  const counties = countyList();
+  if (wxRunning) return;
+  // 只載入尚未成功（未載/失敗）的縣市；切走再切回天氣層會自動重試失敗項
+  const counties = countyList().filter(c => !(wxByCounty[c] && typeof wxByCounty[c] === "object"));
+  if (!counties.length) return;
+  wxRunning = true;
   counties.forEach(c => { wxByCounty[c] = "loading"; });
   renderLegend();
   const one = async (county) => {
     const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), 60000);
+    const timer = setTimeout(() => ctl.abort(), 90000);
     try {
       const r = await fetch(`https://line-bot-api-sxhz.onrender.com/api/life?county=${encodeURIComponent(county)}`, { signal: ctl.signal });
       const j = await r.json();
@@ -267,7 +271,11 @@ async function loadWeather(){
       if (selected) showDetail(selected);
     }
   };
-  await Promise.allSettled(counties.map(one));
+  // 後端是免費層會休眠：一次全打會互相擠爆，改 3 個一組依序打，第一組順便喚醒它
+  for (let i = 0; i < counties.length; i += 3) {
+    await Promise.allSettled(counties.slice(i, i + 3).map(one));
+  }
+  wxRunning = false;
 }
 
 function buildMap(){
