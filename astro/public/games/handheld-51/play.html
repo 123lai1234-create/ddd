@@ -2387,7 +2387,19 @@ document.getElementById('custPanel').addEventListener('pointerdown', e=>{
 const fsBtn = document.getElementById('fsBtn');
 function toggleFS(){
   if (document.fullscreenElement){ document.exitFullscreen().catch(()=>{}); return; }
-  const el = document.querySelector('.console');
+  // In the forced-rotation state (land-rot) the console is rotated by a CSS
+  // transform and sized in JS pixels by fitRot(). Making the console ITSELF
+  // the fullscreen element breaks both: the UA :fullscreen stylesheet forces
+  // transform:none and width/height:100% on the fullscreen element (UA
+  // !important beats author and inline styles), so the console un-rotates
+  // inside the portrait viewport and the fixed 172px side grid columns
+  // squeeze the centre screen column to ~24px — the screen collapses into a
+  // black strip. Fullscreen the whole document instead in that state: the
+  // console keeps its rotation and measured size, and the system buttons
+  // inside it stay visible and tappable.
+  const el = document.body.classList.contains('land-rot')
+    ? document.documentElement
+    : document.querySelector('.console');
   if (el && el.requestFullscreen) el.requestFullscreen().catch(()=>{});
 }
 if (fsBtn) fsBtn.addEventListener('click', toggleFS);
@@ -2405,7 +2417,17 @@ function syncLand(){
   document.body.classList.toggle('land-rot', (landForced || wide) && portMq.matches);
   fitRot();
   // landscape and element fullscreen may coexist: the system buttons live
-  // inside .console, so they stay visible and tappable in fullscreen too
+  // inside .console, so they stay visible and tappable in fullscreen too.
+  // Exception: if the console itself ended up as the fullscreen element
+  // while land-rot is on (fullscreen was entered in another layout, then
+  // the phone rotated or the shell was switched), the UA :fullscreen rules
+  // above wreck the layout and it cannot be repaired from CSS — leave
+  // fullscreen so the game stays usable; the player can tap ⛶ again and
+  // toggleFS() will pick the document-level path.
+  const fsEl = document.fullscreenElement;
+  if (fsEl && fsEl.classList && fsEl.classList.contains('console') && document.body.classList.contains('land-rot')){
+    document.exitFullscreen().catch(()=>{});
+  }
 }
 /* In the forced-rotation state the console is sized with 100dvh/100vw in CSS,
    but some in-app WebViews resolve dvh against a different area than the
