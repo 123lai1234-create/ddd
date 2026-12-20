@@ -65,7 +65,7 @@ const STAT_BOY_SIZE = '0.2 MB';
     bodyPage="index"
     pageStyles={["/styles/index.css"]}
     pageScripts={["/scripts/app-config.js"]}
-    headInline={`<script type="module" src="/scripts/model-viewer.min.js"></script><link rel="preload" as="fetch" type="model/gltf-binary" href="/models/mascot-3d.glb" crossorigin>`}
+    headInline={`<script>self.ModelViewerElement=self.ModelViewerElement||{};self.ModelViewerElement.meshoptDecoderLocation="/scripts/meshopt_decoder.js";</script><script type="module" src="/scripts/model-viewer.min.js"></script><link rel="preload" as="fetch" type="model/gltf-binary" href="/models/mascot-3d.glb" crossorigin>`}
 >
     <div class="mascot-3d-page">
         <header class="mascot-3d-head">
@@ -173,7 +173,6 @@ const STAT_BOY_SIZE = '0.2 MB';
         <div class="mascot-3d-stage" id="stage">
             <model-viewer
                 id="chibiViewer"
-                meshopt-decoder-location="/scripts/meshopt_decoder.js"
                 src={MODEL_URL}
                 poster="/img/mascot-3d-poster.webp"
                 alt="🍄 香菇柯基 · 真 3D 模型"
