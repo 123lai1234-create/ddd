@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>不說文明・台灣｜六角格資料地圖</title>
+<style>
+  :root{
+    --ink:#3d2c1c;
+    --ink2:#5a4630;
+    --paper:#f4ead3;
+    --paper2:#eee0bf;
+    --card:#faf3df;
+    --line:#3d2c1c;
+    --accent:#b5502e;
+    --nodata:#c9c0a6;
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background:var(--paper2);
+    color:var(--ink);
+    font-family:"PingFang TC","PingFang SC","Microsoft JhengHei","Noto Sans TC",sans-serif;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    min-height:100dvh;
+    display:flex; flex-direction:column;
+  }
+  a{ color:var(--accent); }
+  header{
+    padding:12px 16px 4px;
+    max-width:1180px; width:100%; margin:0 auto;
+  }
+  header .back{ font-size:13px; text-decoration:none; color:var(--ink2); }
+  header h1{
+    margin:2px 0 2px; font-size:27px; letter-spacing:3px; font-weight:900;
+  }
+  header p{ margin:0 0 6px; font-size:14px; color:var(--ink2); line-height:1.55; }
+  .toolbar{
+    max-width:1180px; width:100%; margin:0 auto;
+    padding:6px 16px 10px;
+  }
+  .layers{ display:flex; flex-wrap:wrap; gap:8px; }
+  .lbtn{
+    appearance:none; border:2px solid var(--line); background:var(--card);
+    color:var(--ink); font:inherit; font-size:16px; font-weight:700;
+    min-height:48px; padding:8px 18px; cursor:pointer;
+    box-shadow:3px 3px 0 var(--line);
+    transition:transform .05s, box-shadow .05s, background .1s;
+    flex:1 1 auto; text-align:center;
+  }
+  .lbtn:active{ transform:translate(2px,2px); box-shadow:1px 1px 0 var(--line); }
+  .lbtn[aria-pressed="true"]{ background:var(--ink); color:var(--paper); }
+  .legend{
+    margin-top:10px; display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px;
+    font-size:13px; color:var(--ink2);
+  }
+  .legend .lt{ font-weight:800; color:var(--ink); }
+  .legend .sw{
+    display:inline-block; width:16px; height:16px; border:2px solid var(--line);
+    vertical-align:-3px; margin-right:4px;
+  }
+  .legend .wxstat{ font-weight:700; color:var(--accent); }
+  main{
+    flex:1; width:100%; max-width:1180px; margin:0 auto;
+    padding:0 16px 12px;
+    display:grid; grid-template-columns:1fr; gap:12px; align-items:start;
+  }
+  .mapcard{
+    background:var(--card); border:2px solid var(--line);
+    box-shadow:5px 5px 0 var(--line);
+    padding:8px;
+  }
+  .mapcard svg{ display:block; width:100%; height:auto; max-height:64dvh; margin:0 auto; }
+  .mapcard svg polygon.hex{ stroke:#f7efdb; stroke-width:.008; cursor:pointer; }
+  .mapcard svg polygon.hex:hover{ stroke:var(--ink); stroke-width:.016; }
+  .mapcard svg polygon.hex.sel{ stroke:var(--ink); stroke-width:.032; }
+  .detail{
+    background:var(--card); border:2px solid var(--line);
+    box-shadow:5px 5px 0 var(--line);
+    padding:14px 16px; min-height:180px;
+  }
+  .detail h2{ margin:0 0 2px; font-size:21px; letter-spacing:1px; }
+  .detail .sub{ font-size:13px; color:var(--ink2); margin-bottom:10px; }
+  .detail dl{ margin:0; display:grid; grid-template-columns:auto 1fr; gap:7px 12px; font-size:15px; }
+  .detail dt{ font-weight:800; white-space:nowrap; }
+  .detail dd{ margin:0; }
+  .detail .hint{ font-size:15px; line-height:1.7; color:var(--ink2); }
+  .chips{ display:flex; flex-wrap:wrap; gap:5px; margin-top:4px; }
+  .chip{
+    font-size:12.5px; border:1.6px solid var(--line); background:var(--paper);
+    padding:2px 8px; font-weight:700;
+  }
+  footer{
+    max-width:1180px; width:100%; margin:0 auto;
+    padding:4px 16px 20px; font-size:12.5px; color:var(--ink2); line-height:1.75;
+  }
+  footer b{ color:var(--ink); }
+  @media (min-width:820px){
+    main{ grid-template-columns:minmax(0,1fr) 336px; }
+    .mapcard svg{ max-height:calc(100dvh - 250px); }
+    .detail{ position:sticky; top:10px; }
+  }
+  @media (max-height:500px){
+    header{ padding-top:6px; }
+    header h1{ font-size:20px; }
+    header p{ display:none; }
+    .mapcard svg{ max-height:calc(100dvh - 168px); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="/games/">← 回遊戲館</a>
+  <h1>不說文明・台灣</h1>
+  <p>把台灣本島切成約三百多個六角格，用《文明》遊戲的眼光看這塊土地：地形、人口、所得、鐵道與天氣，全部來自政府公開資料。點任一格，看它的數據。</p>
+</header>
+
+<div class="toolbar">
+  <div class="layers" role="group" aria-label="資料圖層">
+    <button class="lbtn" data-layer="terrain" aria-pressed="true">⛰️ 地形</button>
+    <button class="lbtn" data-layer="pop" aria-pressed="false">👥 人口</button>
+    <button class="lbtn" data-layer="income" aria-pressed="false">🪙 所得</button>
+    <button class="lbtn" data-layer="weather" aria-pressed="false">🌦️ 天氣</button>
+    <button class="lbtn" data-layer="rail" aria-pressed="false">🚆 鐵道</button>
+  </div>
+  <div class="legend" id="legend"></div>
+</div>
+
+<main>
+  <div class="mapcard">
+    <svg id="map" role="img" aria-label="台灣六角格地圖"></svg>
+  </div>
+  <aside class="detail" id="detail">
+    <p class="hint">👆 點地圖上任一格，這裡會顯示該格的地形、人口、所得、車站與天氣。<br><br>預設是「地形」圖層：綠色是平原、土黃是丘陵、灰白是三千公尺級的高山。</p>
+  </aside>
+</main>
+
+<footer id="srcfoot"></footer>
+
+<script>
+"use strict";
+const SVGNS = "http://www.w3.org/2000/svg";
+const fmt = new Intl.NumberFormat("zh-TW");
+const COS = Math.cos(23.6 * Math.PI / 180);
+let DATA = null, HEXES = [], layer = "terrain", selected = null;
+const wxByCounty = {};   // county -> {wx,pop,minT,maxT,label} | "loading" | "error"
+let wxStarted = false;
+
+/* 每層：取值函式 + 分級色階（實色、單一色系深淺）+ 圖例標籤 */
+const LAYERS = {
+  terrain: {
+    title: "平均海拔（公尺）",
+    get: h => h.elevAvg,
+    bins: [[50,"#6f9f4e"],[200,"#87a94f"],[500,"#a3a352"],[1000,"#bf9a58"],[1800,"#ab8759"],[2600,"#97836d"],[1e9,"#ddd8cc"]],
+    labels: ["< 50","50–200","200–500","500–1,000","1,000–1,800","1,800–2,600","> 2,600"]
+  },
+  pop: {
+    title: "人口密度（人／平方公里）",
+    get: h => h.density,
+    bins: [[50,"#eee2c0"],[200,"#e6c98c"],[600,"#dda95e"],[1500,"#d0863c"],[3500,"#bd6227"],[8000,"#9c451e"],[1e9,"#78331a"]],
+    labels: ["< 50","50–200","200–600","600–1,500","1,500–3,500","3,500–8,000","> 8,000"]
+  },
+  income: {
+    title: "綜合所得中位數（萬元／納稅單位）",
+    get: h => h.income,
+    bins: [[40,"#f0e3ba"],[45,"#ecd18a"],[50,"#e4bc5e"],[55,"#d9a53c"],[62,"#c78d27"],[72,"#a96f1c"],[1e9,"#875815"]],
+    labels: ["< 40","40–45","45–50","50–55","55–62","62–72","> 72"]
+  },
+  weather: {
+    title: "降雨機率（目前時段，％）",
+    get: h => { const w = wxByCounty[h.county]; return (w && typeof w === "object") ? w.pop : null; },
+    bins: [[10,"#ece4c9"],[30,"#d3ddc0"],[50,"#aec7b0"],[70,"#83ab9c"],[90,"#5b8c86"],[1e9,"#3c6d6d"]],
+    labels: ["< 10","10–30","30–50","50–70","70–90","> 90"]
+  },
+  rail: {
+    title: "車站數（台鐵＋北捷）",
+    get: h => h.rail.total,
+    bins: [[0,"#ddd6c2"],[1,"#c9b98f"],[2,"#b39d6d"],[4,"#96754c"],[7,"#77572f"],[1e9,"#573f1e"]],
+    labels: ["0","1","2","3–4","5–7","8 以上"]
+  }
+};
+function colorFor(lkey, h){
+  const L = LAYERS[lkey], v = L.get(h);
+  if (v === null || v === undefined || Number.isNaN(v)) return "#c9c0a6";
+  for (const [max, c] of L.bins) if (v <= max || (lkey === "rail" && v === max)) return c;
+  return L.bins[L.bins.length - 1][1];
+}
+function railColor(v){
+  if (v === 0) return "#ddd6c2"; if (v === 1) return "#c9b98f"; if (v === 2) return "#b39d6d";
+  if (v <= 4) return "#96754c"; if (v <= 7) return "#77572f"; return "#573f1e";
+}
+
+function renderLegend(){
+  const L = LAYERS[layer];
+  let html = `<span class="lt">${L.title}</span>`;
+  L.bins.forEach((b, i) => { html += `<span><span class="sw" style="background:${b[1]}"></span>${L.labels[i]}</span>`; });
+  if (layer === "weather"){
+    const total = Object.keys(countyList()).length;
+    const done = Object.values(wxByCounty).filter(w => typeof w === "object").length;
+    const err = Object.values(wxByCounty).filter(w => w === "error").length;
+    html += `<span class="wxstat" id="wxstat">${wxStarted ? `天氣載入 ${done}/${total}${err ? `（${err} 個縣市抓不到）` : ""}` : ""}</span>`;
+  }
+  document.getElementById("legend").innerHTML = html;
+}
+function countyList(){
+  const s = {};
+  HEXES.forEach(h => { s[h.county] = 1; });
+  return Object.keys(s);
+}
+
+function paint(){
+  document.querySelectorAll("polygon.hex").forEach(p => {
+    const h = HEXES[+p.dataset.id];
+    p.setAttribute("fill", layer === "rail" ? railColor(h.rail.total) : colorFor(layer, h));
+  });
+  renderLegend();
+}
+
+function wxText(county){
+  const w = wxByCounty[county];
+  if (!w) return "切到「天氣」圖層後載入";
+  if (w === "loading") return "載入中…（後端冷啟動可能要等一下）";
+  if (w === "error") return "—（暫時抓不到）";
+  return `${w.wx}・${w.minT}–${w.maxT}°C・降雨 ${w.pop}%（${w.label}）`;
+}
+
+function showDetail(h){
+  selected = h;
+  document.querySelectorAll("polygon.hex.sel").forEach(p => p.classList.remove("sel"));
+  const el = document.querySelector(`polygon.hex[data-id="${h.id}"]`);
+  if (el) el.classList.add("sel");
+  const inc = h.income === null ? "—" : `約 ${h.income} 萬元`;
+  const elev = h.elevAvg === null ? "—" : `平均 ${fmt.format(h.elevAvg)} 公尺・最高約 ${fmt.format(h.elevMax)} 公尺`;
+  const railNames = h.rail.names.length
+    ? `<div class="chips">${h.rail.names.map(n => `<span class="chip">${n}</span>`).join("")}</div>` : "";
+  document.getElementById("detail").innerHTML = `
+    <h2>${h.county} ${h.town}</h2>
+    <div class="sub">${h.town2 ? `本格主要在${h.town}，也含${h.town2}的一部分・` : ""}陸地面積約 ${h.landKm2} 平方公里</div>
+    <dl>
+      <dt>⛰️ 地形</dt><dd>${elev}</dd>
+      <dt>👥 人口</dt><dd>約 ${fmt.format(h.pop)} 人・密度 ${fmt.format(h.density)} 人／平方公里</dd>
+      <dt>🪙 所得</dt><dd>中位數 ${inc}（112 年度）</dd>
+      <dt>🚆 鐵道</dt><dd>共 ${h.rail.total} 站（台鐵 ${h.rail.tra}・北捷 ${h.rail.mrt}）${railNames}</dd>
+      <dt>🌦️ 天氣</dt><dd>${wxText(h.county)}</dd>
+    </dl>`;
+}
+
+async function loadWeather(){
+  if (wxStarted) return;
+  wxStarted = true;
+  const counties = countyList();
+  counties.forEach(c => { wxByCounty[c] = "loading"; });
+  renderLegend();
+  const one = async (county) => {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 60000);
+    try {
+      const r = await fetch(`https://line-bot-api-sxhz.onrender.com/api/life?county=${encodeURIComponent(county)}`, { signal: ctl.signal });
+      const j = await r.json();
+      const s = j && j.weather && j.weather.slots && j.weather.slots[0];
+      wxByCounty[county] = s ? { wx: s.wx, pop: s.pop, minT: s.minT, maxT: s.maxT, label: s.label } : "error";
+    } catch (e) {
+      wxByCounty[county] = "error";
+    } finally {
+      clearTimeout(timer);
+      if (layer === "weather") paint(); else renderLegend();
+      if (selected) showDetail(selected);
+    }
+  };
+  await Promise.allSettled(counties.map(one));
+}
+
+function buildMap(){
+  const svg = document.getElementById("map");
+  let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+  const P = (lon, lat) => [lon * COS, -lat];
+  HEXES.forEach(h => h.v.forEach(([lon, lat]) => {
+    const [x, y] = P(lon, lat);
+    minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+  }));
+  const pad = 0.25;
+  svg.setAttribute("viewBox", `${minX - pad} ${minY - pad} ${maxX - minX + pad * 2} ${maxY - minY + pad * 2}`);
+  // 本島輪廓（底）
+  const path = document.createElementNS(SVGNS, "path");
+  path.setAttribute("d", DATA.outline.map(ring => ring.map(([lon, lat], i) => {
+    const [x, y] = P(lon, lat); return `${i ? "L" : "M"}${x.toFixed(3)},${y.toFixed(3)}`;
+  }).join(" ") + " Z").join(" "));
+  path.setAttribute("fill", "#e7dcc0");
+  path.setAttribute("fill-rule", "evenodd");
+  path.setAttribute("stroke", "#8a764f");
+  path.setAttribute("stroke-width", "0.012");
+  svg.appendChild(path);
+  // 六角格
+  HEXES.forEach(h => {
+    const p = document.createElementNS(SVGNS, "polygon");
+    p.setAttribute("points", h.v.map(([lon, lat]) => { const [x, y] = P(lon, lat); return `${x.toFixed(3)},${y.toFixed(3)}`; }).join(" "));
+    p.setAttribute("class", "hex");
+    p.dataset.id = h.id;
+    p.addEventListener("pointerdown", () => showDetail(h));
+    svg.appendChild(p);
+  });
+}
+
+function buildFooter(){
+  const m = DATA.meta, s = m.sources;
+  document.getElementById("srcfoot").innerHTML =
+    `<b>資料來源</b>（${m.generated} 建置，共 ${m.hexCount} 格）<br>` +
+    `・地形：${s.elevation}<br>・人口：${s.population}<br>・所得：${s.income}<br>` +
+    `・鐵道：${s.rail}<br>・界線：${s.boundary}<br>・天氣：${s.weather}<br>` +
+    m.notes.map(n => `・${n}`).join("<br>");
+}
+
+document.querySelectorAll(".lbtn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    layer = btn.dataset.layer;
+    document.querySelectorAll(".lbtn").forEach(b => b.setAttribute("aria-pressed", b === btn ? "true" : "false"));
+    if (layer === "weather") loadWeather();
+    paint();
+  });
+});
+
+fetch("hexes.json")
+  .then(r => r.json())
+  .then(j => {
+    DATA = j; HEXES = j.hexes;
+    buildMap(); buildFooter(); paint();
+  })
+  .catch(() => {
+    document.getElementById("detail").innerHTML = "<p class='hint'>資料載入失敗，請重新整理頁面。</p>";
+  });
+</script>
+</body>
+</html>
