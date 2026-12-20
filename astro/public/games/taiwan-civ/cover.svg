@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180">
+  <rect width="320" height="180" fill="#efe6cc"/>
+  <rect x="4" y="4" width="312" height="172" fill="none" stroke="#3d2c1c" stroke-width="3"/>
+  <g stroke="#3d2c1c" stroke-width="1.4">
+    <!-- hex grid forming a rough Taiwan silhouette: west plain green, central ranges brown, high peaks pale -->
+    <polygon points="150,18 162,25 162,39 150,46 138,39 138,25" fill="#8fae5d"/>
+    <polygon points="174,18 186,25 186,39 174,46 162,39 162,25" fill="#c9b98f"/>
+    <polygon points="138,46 150,53 150,67 138,74 126,67 126,53" fill="#7ba24f"/>
+    <polygon points="162,46 174,53 174,67 162,74 150,67 150,53" fill="#a8bf74"/>
+    <polygon points="186,46 198,53 198,67 186,74 174,67 174,53" fill="#e8e2d2"/>
+    <polygon points="126,74 138,81 138,95 126,102 114,95 114,81" fill="#8fae5d"/>
+    <polygon points="150,74 162,81 162,95 150,102 138,95 138,81" fill="#b39d6d"/>
+    <polygon points="174,74 186,81 186,95 174,102 162,95 162,81" fill="#96754c"/>
+    <polygon points="114,102 126,109 126,123 114,130 102,123 102,109" fill="#7ba24f"/>
+    <polygon points="138,102 150,109 150,123 138,130 126,123 126,109" fill="#a8bf74"/>
+    <polygon points="162,102 174,109 174,123 162,130 150,123 150,109" fill="#c9b98f"/>
+    <polygon points="126,130 138,137 138,151 126,158 114,151 114,137" fill="#8fae5d"/>
+    <polygon points="150,130 162,137 162,151 150,158 138,151 138,137" fill="#b39d6d"/>
+  </g>
+  <text x="160" y="98" text-anchor="middle" font-family="serif" font-size="30" font-weight="bold" fill="#3d2c1c" stroke="#efe6cc" stroke-width="4" paint-order="stroke">不說文明・台灣</text>
+  <text x="160" y="122" text-anchor="middle" font-family="serif" font-size="13" fill="#573f1e" stroke="#efe6cc" stroke-width="3" paint-order="stroke">六角格資料地圖</text>
+</svg>
