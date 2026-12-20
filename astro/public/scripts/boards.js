@@ -116,7 +116,7 @@
       var picks = data.fx.rates.filter(function (r) { return r.code === 'USD' || r.code === 'JPY'; });
       picks.forEach(function (r) {
         rows += '<div class="board-row"><span class="board-row-label">匯率</span><span class="board-row-main">' +
-          esc(r.name) + ' ' + (r.unit > 1 ? esc(r.unit) + ' = ' : '= ') + esc(r.twd) + ' 台幣</span>' +
+          esc(r.name) + ' ' + (r.unit > 1 ? esc(r.unit) + ' = ' : '= ') + esc(Number(r.twd).toFixed(r.unit > 1 ? 2 : 3)) + ' 台幣</span>' +
           '<span class="board-row-sub">' + esc(r.code) + '</span></div>';
       });
     }
