@@ -38,6 +38,7 @@ import {
   sessionCookieHeader,
   SESSION_MAX_AGE_SEC,
 } from "./_lib/session.js";
+import { isAdminUser } from "./_lib/stats-db.js";
 
 const WHITELIST_EXACT = new Set(["/login", "/favicon.svg", "/favicon.ico", "/robots.txt", "/manifest.json"]);
 
@@ -174,6 +175,20 @@ export async function onRequest(context) {
 
   const user = await getSessionUser(request, env);
   if (user) {
+    // /boards 看板頁（2026-12-20 站主本人要求）：整頁只給站主。
+    // 本站是會員制、任何 Google 帳號都能登入，故在此再驗站主身分，
+    // 非站主一律 403、頁面本體不給（比照 /api/boards/today 的檢查）。
+    if (
+      (pathname === "/boards" || pathname.startsWith("/boards/")) &&
+      !isAdminUser(user, env)
+    ) {
+      return withSecurityHeaders(
+        new Response("此頁面僅站主本人可使用。", {
+          status: 403,
+          headers: { "Content-Type": "text/plain; charset=utf-8" },
+        }),
+      );
+    }
     context.data.user = user;
     const response = withSecurityHeaders(await next());
     await maybeRenewSession(user, env, response);
