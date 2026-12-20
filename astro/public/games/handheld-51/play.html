@@ -122,7 +122,7 @@
   body.land:not(.pad-on) .console {
     width:min(99vw, 1080px); height:calc(var(--land-h) - 12px);
     display:grid;
-    grid-template-columns:172px 1fr 172px;
+    grid-template-columns:172px minmax(0,1fr) 172px;
     grid-template-rows:1fr auto;
     grid-template-areas:"dpad bezel ab" "pills bezel grille";
     align-items:center; column-gap:6px;
@@ -2403,9 +2403,30 @@ function syncLand(){
   const wide = wideShell();
   document.body.classList.toggle('land', landForced || wide || landMq.matches);
   document.body.classList.toggle('land-rot', (landForced || wide) && portMq.matches);
+  fitRot();
   // landscape and element fullscreen may coexist: the system buttons live
   // inside .console, so they stay visible and tappable in fullscreen too
 }
+/* In the forced-rotation state the console is sized with 100dvh/100vw in CSS,
+   but some in-app WebViews resolve dvh against a different area than the
+   visible viewport, which pushes one end of the rotated console off-screen
+   (the A button gets cut). Size it in JS pixels from the visual viewport
+   instead — that matches what the user actually sees on every browser. */
+function fitRot(){
+  const c = document.querySelector('.console');
+  if (!c) return;
+  if (document.body.classList.contains('land-rot')){
+    const vv = window.visualViewport;
+    const w = Math.round(vv ? vv.width : window.innerWidth);
+    const h = Math.round(vv ? vv.height : window.innerHeight);
+    c.style.width = h + 'px';
+    c.style.height = w + 'px';
+  } else {
+    c.style.width = '';
+    c.style.height = '';
+  }
+}
+if (window.visualViewport) window.visualViewport.addEventListener('resize', syncLand);
 if (landMq.addEventListener) landMq.addEventListener('change', syncLand); else if (landMq.addListener) landMq.addListener(syncLand);
 if (portMq.addEventListener) portMq.addEventListener('change', syncLand); else if (portMq.addListener) portMq.addListener(syncLand);
 window.addEventListener('resize', syncLand);
