@@ -1,0 +1,67 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base
+    title="生活看板 | 天氣・地震・空氣品質・匯率・發票"
+    description="每天出門前看一眼：臺北天氣預報、最新地震、空氣品質、匯率與統一發票開獎號碼，資料來自中央氣象署、環境部與財政部。"
+    bodyPage="life"
+    pageStyles={["/styles/life.css"]}
+    pageScripts={["/scripts/life.js"]}
+>
+    <div data-site-nav></div>
+
+    <main class="life">
+        <header class="life-head">
+            <div class="life-eyebrow"><span class="live-dot"></span>Life Board · 每日生活資訊</div>
+            <h1>生活看板</h1>
+            <p class="life-sub">天氣、地震、空氣品質、匯率、發票開獎，一頁看完。資料由 LINE 機器人後端彙整政府公開資料，即時更新。</p>
+            <div class="life-controls">
+                <div class="life-counties" id="lifeCounties" role="group" aria-label="選擇縣市"></div>
+                <button type="button" class="life-refresh" id="lifeRefresh">重新整理</button>
+            </div>
+            <div class="life-updated" id="lifeUpdated" role="status" aria-live="polite">載入中…</div>
+        </header>
+
+        <div class="life-alert" id="lifeAlert" hidden></div>
+
+        <div class="life-status" id="lifeStatus">
+            <div class="life-spinner" aria-hidden="true"></div>
+            <p id="lifeStatusText">正在抓取最新資料…</p>
+            <button type="button" class="life-retry" id="lifeRetry" hidden>重試</button>
+        </div>
+
+        <section class="life-grid" id="lifeGrid" hidden>
+            <article class="life-card" id="cardWeather">
+                <h2>🌦️ 天氣 <span class="life-card-sub" data-role="county-name"></span></h2>
+                <div class="life-card-body" data-role="body"></div>
+                <footer>資料來源：中央氣象署</footer>
+            </article>
+
+            <article class="life-card" id="cardQuake">
+                <h2>😱 最新地震</h2>
+                <div class="life-card-body" data-role="body"></div>
+                <footer>資料來源：中央氣象署（緊急狀況以國家級警報為準）</footer>
+            </article>
+
+            <article class="life-card" id="cardAqi">
+                <h2>🌫️ 空氣品質 <span class="life-card-sub" data-role="county-name"></span></h2>
+                <div class="life-card-body" data-role="body"></div>
+                <footer>資料來源：環境部</footer>
+            </article>
+
+            <article class="life-card" id="cardFx">
+                <h2>💱 匯率（對台幣）</h2>
+                <div class="life-card-body" data-role="body"></div>
+                <footer>市場匯率、每日更新；實際換匯以銀行牌告為準</footer>
+            </article>
+
+            <article class="life-card life-card-wide" id="cardInvoice">
+                <h2>🧾 統一發票開獎</h2>
+                <div class="life-card-body" data-role="body"></div>
+                <footer>資料來源：財政部電子發票整合服務平台</footer>
+            </article>
+        </section>
+    </main>
+
+    <div data-site-footer></div>
+</Base>

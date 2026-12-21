@@ -1,0 +1,154 @@
+/* ═══════════════════════════════════════════════
+   life.css — 生活看板(深色、實體邊框、高對比)
+   依 GAME-UI-RULES:不用紫藍漸變/毛玻璃;按鈕熱區
+   ≥40px、內邊距一致、:active 有回彈回饋;響應式
+   錨點佈局 + safe-area。
+   ═══════════════════════════════════════════════ */
+
+:root {
+  --life-panel: rgba(10, 14, 26, 0.88);
+  --life-panel-2: rgba(6, 9, 18, 0.92);
+  --life-border: rgba(255, 255, 255, 0.14);
+  --life-ink: #eef2fb;
+  --life-ink-2: #b7c1d8;
+  --life-ink-3: #77839e;
+  --life-accent: #22ffa7;
+  --life-amber: #fbbf24;
+  --life-red: #ff5d73;
+  --life-blue: #58d7ff;
+}
+
+.life { max-width: 1060px; margin: 0 auto; padding: 0 20px calc(40px + env(safe-area-inset-bottom)); }
+body[data-page="life"] > * { position: relative; z-index: 1; }
+
+/* ── Header ──────────────────────────────────── */
+.life-head { padding: 72px 0 26px; text-align: center; }
+.life-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 5px 14px; border-radius: 999px;
+  background: rgba(34, 255, 167, 0.08); border: 1px solid rgba(34, 255, 167, 0.35);
+  color: var(--life-accent); font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase;
+  margin-bottom: 20px;
+}
+.life-head h1 {
+  font-size: clamp(2rem, 5vw, 3.2rem); font-weight: 800;
+  letter-spacing: -0.02em; line-height: 1.12; margin-bottom: 14px; color: var(--life-ink);
+}
+.life-sub { color: var(--life-ink-2); max-width: 640px; margin: 0 auto 24px; line-height: 1.8; font-size: 0.98rem; }
+
+.life-controls {
+  display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center;
+}
+.life-counties { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.life-county-btn,
+.life-refresh,
+.life-retry {
+  min-height: 40px; padding: 8px 16px;
+  border-radius: 10px; border: 1px solid var(--life-border);
+  background: var(--life-panel); color: var(--life-ink-2);
+  font-size: 0.92rem; font-family: inherit; cursor: pointer;
+  transition: transform 0.08s ease, background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.life-county-btn:active,
+.life-refresh:active,
+.life-retry:active { transform: scale(0.96); }
+.life-county-btn[aria-pressed="true"] {
+  background: rgba(34, 255, 167, 0.14); color: var(--life-accent); border-color: rgba(34, 255, 167, 0.55);
+}
+.life-refresh { color: var(--life-ink); }
+.life-updated { margin-top: 14px; color: var(--life-ink-3); font-size: 0.82rem; min-height: 1.2em; }
+
+/* ── 警特報橫幅 ──────────────────────────────── */
+.life-alert {
+  margin: 4px 0 18px; padding: 12px 16px;
+  border: 1px solid rgba(251, 191, 36, 0.6); border-radius: 12px;
+  background: rgba(251, 191, 36, 0.12); color: #fde9b8;
+  font-size: 0.95rem; line-height: 1.6; text-align: center;
+}
+
+/* ── 載入 / 錯誤狀態 ─────────────────────────── */
+.life-status { text-align: center; padding: 56px 16px; color: var(--life-ink-2); }
+.life-spinner {
+  width: 34px; height: 34px; margin: 0 auto 16px;
+  border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.15); border-top-color: var(--life-accent);
+  animation: life-spin 0.9s linear infinite;
+}
+@keyframes life-spin { to { transform: rotate(360deg); } }
+.life-retry { margin-top: 14px; color: var(--life-ink); }
+
+/* ── 卡片格 ──────────────────────────────────── */
+.life-grid {
+  display: grid; gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.life-card {
+  background: var(--life-panel); border: 1px solid var(--life-border);
+  border-radius: 14px; padding: 20px;
+  display: flex; flex-direction: column;
+}
+.life-card-wide { grid-column: 1 / -1; }
+.life-card h2 {
+  font-size: 1.08rem; font-weight: 700; color: var(--life-ink);
+  margin-bottom: 14px; letter-spacing: 0.01em;
+}
+.life-card-sub { color: var(--life-ink-3); font-size: 0.85rem; font-weight: 500; }
+.life-card-body { flex: 1; color: var(--life-ink-2); line-height: 1.7; font-size: 0.95rem; }
+.life-card footer {
+  margin-top: 16px; padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  color: var(--life-ink-3); font-size: 0.76rem;
+}
+.life-empty { color: var(--life-ink-3); }
+
+/* 天氣 */
+.life-wx-now { font-size: 1.25rem; font-weight: 700; color: var(--life-ink); margin-bottom: 4px; }
+.life-wx-meta { font-size: 1rem; color: var(--life-ink); }
+.life-wx-next { margin-top: 12px; padding-top: 10px; border-top: 1px dashed rgba(255, 255, 255, 0.12); color: var(--life-ink-2); }
+.life-wx-next b { color: var(--life-ink); font-weight: 600; }
+
+/* 地震 */
+.life-quake-mag { font-size: 1.9rem; font-weight: 800; color: var(--life-amber); line-height: 1.1; }
+.life-quake-loc { color: var(--life-ink); font-weight: 600; margin: 6px 0 2px; }
+.life-quake-row { font-size: 0.9rem; }
+
+/* AQI */
+.life-aqi-main { display: flex; align-items: baseline; gap: 12px; }
+.life-aqi-num { font-size: 2rem; font-weight: 800; line-height: 1.1; }
+.life-aqi-good { color: var(--life-accent); }
+.life-aqi-mid { color: var(--life-amber); }
+.life-aqi-bad { color: var(--life-red); }
+.life-aqi-list { margin-top: 10px; font-size: 0.88rem; }
+.life-aqi-list div { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
+.life-aqi-advice { margin-top: 10px; color: var(--life-ink); }
+
+/* 匯率 */
+.life-fx-row {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+  padding: 7px 0; border-bottom: 1px dashed rgba(255, 255, 255, 0.09);
+}
+.life-fx-row:last-child { border-bottom: none; }
+.life-fx-name { color: var(--life-ink); }
+.life-fx-val { font-family: 'JetBrains Mono', monospace; color: var(--life-ink); white-space: nowrap; }
+
+/* 發票 */
+.life-inv-grid { display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.life-inv-box {
+  border: 1px solid var(--life-border); border-radius: 10px;
+  background: var(--life-panel-2); padding: 12px; text-align: center;
+}
+.life-inv-box .k { color: var(--life-ink-3); font-size: 0.8rem; margin-bottom: 6px; }
+.life-inv-box .v { font-family: 'JetBrains Mono', monospace; font-size: 1.25rem; font-weight: 700; color: var(--life-ink); letter-spacing: 0.06em; }
+.life-inv-box .v.gold { color: var(--life-amber); }
+.life-inv-first { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; }
+
+/* ── RWD / 無障礙 ────────────────────────────── */
+@media (max-width: 720px) {
+  .life-grid { grid-template-columns: minmax(0, 1fr); }
+  .life-inv-grid { grid-template-columns: minmax(0, 1fr); }
+  .life-head { padding-top: 52px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .life-spinner { animation: none; }
+  .life-county-btn, .life-refresh, .life-retry { transition: none; }
+}
