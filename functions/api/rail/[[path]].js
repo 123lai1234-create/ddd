@@ -205,6 +205,111 @@ async function loadTraNetwork(env) {
 
 /* tra:timetable payload：{ trains: [{no,type,from,to,stops:[{id,arr,dep,depText}]}]}
 arr/dep 是分鐘數（可 >=1440，跨夜車），depText 是原始 HH:MM 供車站班次顯示。 */
+
+/* ── 台鐵 ODS 備援（免金鑰、無額度）：data.gov.tw 上台鐵官方每日時刻表 JSON ──
+   TDX 兩個時刻表資料集都被限流時用它組今天的班表。ODS 檔案結構：
+   { TrainInfos: [{ Train, CarClass, LineDir, TimeInfos: [{Station, Order,
+   ARRTime, DEPTime}] }] }，清單頁列出各日期檔案（提前約 60 天放檔）。
+   車種名照台鐵 ODS 開發手冊的 CarClass 碼表；不載客碼（12xx 等）整班略過；
+   跨午夜照停靠順序、時刻倒退就 +1440。站碼與 TDX 同一套 4 碼（1001 併 1000）。 */
+const ODS_LIST_URL =
+  "https://ods.railway.gov.tw/tra-ods-web/ods/download/dataResource/railway_schedule/JSON/list";
+
+function odsTypeName(code) {
+  switch (code) {
+    case "1101": return "太魯閣";
+    case "1107": return "普悠瑪";
+    case "110G": case "110H": case "110K": return "新自強";
+    case "1131": case "1135": return "區間";
+    case "1132": return "區間快";
+    case "1130": return "電車";
+    case "1140": return "普快";
+    case "1141": return "柴快";
+  }
+  if (/^110[A-Z0-9]$/.test(code)) return "自強";
+  if (/^111\d$/.test(code)) return "莒光";
+  if (/^112\d$/.test(code)) return "復興";
+  if (/^115\d$/.test(code)) return "普通車";
+  if (/^11[35]\d$/.test(code)) return "區間";
+  return "列車";
+}
+
+async function loadTraTimetableOds(env) {
+  const listHtml = await cachedJson("ods/schedule-list", 3600, async () => {
+    const res = await fetch(ODS_LIST_URL);
+    if (!res.ok) throw new Error("ods list " + res.status);
+    return res.text();
+  });
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Taipei",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const pv = {};
+  for (const part of parts) pv[part.type] = part.value;
+  const ymd = pv.year + pv.month + pv.day;
+  let fileUrl = null;
+  for (const m of String(listHtml).matchAll(
+    /<a\b[^>]*\bhref\s*=\s*["']([^"']+)["'][^>]*>\s*(\d{8})\.json\s*<\/a>/gi,
+  )) {
+    if (m[2] === ymd) {
+      fileUrl = new URL(m[1], ODS_LIST_URL).href;
+      break;
+    }
+  }
+  if (!fileUrl) throw new Error("ods: no schedule file for " + ymd);
+  const raw = await cachedJson("ods/schedule-" + ymd, 21600, async () => {
+    const res = await fetch(fileUrl);
+    if (!res.ok) throw new Error("ods file " + res.status);
+    return res.json();
+  });
+  const net = await loadTraNetwork(env).catch(() => null);
+  const nameById = new Map(
+    ((net && net.stations) || []).map((st) => [st.id, st.name]),
+  );
+  const trains = [];
+  for (const row of (raw && raw.TrainInfos) || []) {
+    const carClass = String(row.CarClass || "");
+    if (/^12\d\d$/.test(carClass) || carClass === "4200" || carClass === "5230")
+      continue; // 不載客（貨車/迴送等），不畫上地圖
+    const sorted = [...(row.TimeInfos || [])].sort(
+      (a, b) => Number(a.Order) - Number(b.Order),
+    );
+    let dayOffset = 0;
+    let previous = 0;
+    const minute = (t) => {
+      const v = timeToMin(String(t || "").slice(0, 5));
+      if (v == null) return null;
+      if (v < previous) dayOffset += 1440;
+      previous = v;
+      return v + dayOffset;
+    };
+    const stops = [];
+    for (const st of sorted) {
+      let id = String(st.Station);
+      if (id === "1001") id = "1000"; // 臺北-環島併入臺北
+      if (id === "1998" || id === "5998" || id === "5999") continue; // 調車場/基地
+      stops.push({
+        id,
+        arr: minute(st.ARRTime),
+        dep: minute(st.DEPTime),
+        depText: st.DEPTime ? String(st.DEPTime).slice(0, 5) : "",
+      });
+    }
+    if (stops.length < 2) continue;
+    trains.push({
+      no: String(row.Train || ""),
+      type: odsTypeName(carClass),
+      from: nameById.get(stops[0].id) || "",
+      to: nameById.get(stops[stops.length - 1].id) || "",
+      stops,
+    });
+  }
+  if (trains.length < 100) throw new Error("ods: timetable too small");
+  return { trains };
+}
+
 async function loadTraTimetable(env) {
   let rows = null;
   try {
@@ -215,7 +320,13 @@ async function loadTraTimetable(env) {
     rows = null;
   }
   if (!Array.isArray(rows)) {
-    // 備援：DailyTimetable 被 TDX 限流（429）時改用 GeneralTimetable（固定週班表，
+    // 備援一：台鐵 ODS 官方每日時刻表（免金鑰、無 TDX 額度問題）。
+    try {
+      return await loadTraTimetableOds(env);
+    } catch {
+      /* ODS 也失敗才往下用固定班表 */
+    }
+    // 備援二：DailyTimetable 被 TDX 限流（429）時改用 GeneralTimetable（固定週班表，
     // 另一個資料集、額度獨立）組今天的車：照今天星期幾過濾 ServiceDays。
     // 代價：臨時加班車/假日調整不會出現；DailyTimetable 抓得到時永遠優先用它。
     const gt = await cachedJson("tdx/general-timetable", 21600, () =>
