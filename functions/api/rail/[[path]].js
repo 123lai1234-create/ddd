@@ -612,6 +612,19 @@ async function handleStation(env, ctx, url) {
    LiveBoard 的 EstimateTime 單位是「分鐘」（≤0＝即將進站），而且只列
    即將進站的車、查無筆數是常態 → 一律退 FirstLastTimetable 首末班備援。 */
 
+const METRO_LINE_NAMES = {
+  BR: "文湖線",
+  R: "淡水信義線",
+  G: "松山新店線",
+  O: "中和新蘆線",
+  BL: "板南線",
+  Y: "環狀線",
+  A: "機場線",
+  LB: "三鶯線",
+  V: "淡海輕軌",
+  K: "安坑輕軌",
+};
+
 const METRO_FALLBACK_COLORS = {
   BR: "#C48C31", // 文湖
   R: "#E3002C", // 淡水信義
@@ -837,7 +850,7 @@ function buildMetroNetwork(stPer, solPer, linePer) {
     const meta = lineMeta.get(lineId) || {};
     lines.push({
       id: lineId,
-      name: meta.name || nameZh(row.LineName, lineId),
+      name: meta.name || nameZh(row.LineName, "") || METRO_LINE_NAMES[lineId] || lineId,
       color: metroColor(lineId, meta.color),
       stations: names,
       path,
