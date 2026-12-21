@@ -1,23 +1,39 @@
-// 台鐵即時地圖 API（首頁不說樂園・台灣鐵道地圖 v1）
+// 台鐵／北捷／公車即時地圖 API（首頁不說樂園・台灣鐵道地圖）
 //
-// GET /api/rail/network        車站清單 + 路線折線（Station + StationOfLine）
-// GET /api/rail/trains         依當日時刻表推算的列車目前位置（＋TrainLiveBoard 誤點）
+// GET /api/rail/network 車站清單 + 路線折線（Station + StationOfLine）
+// GET /api/rail/trains 依當日時刻表推算的列車目前位置（＋TrainLiveBoard 誤點）
 // GET /api/rail/station?id=xxx 某站接下來的班次
-//
-// 金鑰只放 server 端環境變數 TDX_CLIENT_ID / TDX_CLIENT_SECRET（Pages secret），
-// 前端只打本站 API。缺金鑰 → 503，前端顯示文字備援。
-// 回應都帶 Cache-Control，讓 Cloudflare 邊緣幫忙擋 TDX 額度：
-// network 1 天、station 60 秒、trains 20 秒。
-//
-// 台北模式（2026-12-20 加，同一個 handler 加 sub 路由，台鐵三條不動）：
-// GET /api/rail/metro/network  北捷路網（Station + StationOfLine + Line）
-// GET /api/rail/metro/board    北捷即時看板彙總（各站最近班次 + 有車站數）
+// GET /api/rail/metro/network 北捷路網（Station + StationOfLine + Line）
+// GET /api/rail/metro/board 北捷即時看板彙總（各站最近班次 + 推估行駛列車）
 // GET /api/rail/metro/station?id=<站名或站碼> 某站班次（無即時資料退首末班）
-// GET /api/rail/bus/positions  雙北公車即時位置（A1 + A2 最近站牌 join）
+// GET /api/rail/bus/positions 雙北公車即時位置（A1 + A2 最近站牌 join）
+//
+//
+// 使用者下令：所有 API 資料先進後端資料庫，前端再從資料庫取，不再每次
+// 即時轉打上游。本檔的端點一律只讀 Neon 的 rail_snapshots（見
+// functions/_lib/rail-db.js）；TDX 同步由 getRailSnapshot 的
+// stale-while-revalidate 觸發：過期先供舊資料、背景刷新寫回 DB，
+// 同步失敗有退避（TDX 429 窗口期只會讓資料舊一點，不會缺線缺班次）。
+// 金鑰只放 server 端環境變數 TDX_CLIENT_ID / TDX_CLIENT_SECRET。
+// 缺金鑰 → 503，前端顯示文字備援。DATABASE_URL 未設定時
+// getRailSnapshot 會降級直打（緊急路徑），正常情況一律走 DB。
+
+import { getRailSnapshot } from "../../_lib/rail-db.js";
 
 const TDX_BASE = "https://tdx.transportdata.tw/api/basic";
 const TOKEN_URL =
   "https://tdx.transportdata.tw/auth/realms/TDXConnect/protocol/openid-connect/token";
+
+/* 各資料集的新鮮期（秒）：靜態長、即時短。 */
+const SNAPSHOT_TTL = {
+  "tra:network": 86400,
+  "tra:timetable": 120,
+  "tra:liveboard": 45,
+  "metro:network": 86400,
+  "metro:board": 30,
+  "metro:firstlast": 86400,
+  "bus:positions": 25,
+};
 
 let tokenCache = { token: null, exp: 0 };
 
@@ -74,9 +90,8 @@ async function tdxGet(env, path) {
   return res.json();
 }
 
-/* 用 Cache API 把 TDX 回應在邊緣留一段時間。TDX 免費額度很緊
-   （連打幾次就 429），車站/路線這種幾乎不變的資料絕對不能每次請求
-   都重打；時刻表留 120 秒、誤點留 45 秒、車站與路線留 1 天。 */
+/* 同步 loader 內層再墊一層 Cache API：同一 isolate 短時間內的重複同步
+（冷啟動並發、退避重試）先吃邊緣快取，少打 TDX 額度。 */
 async function cachedJson(key, ttlSeconds, loader) {
   const cacheKey = new Request("https://rail.internal/" + key);
   let cache = null;
@@ -102,41 +117,63 @@ async function cachedJson(key, ttlSeconds, loader) {
   return data;
 }
 
-async function getTimetable(env) {
-  return cachedJson("tdx/daily-timetable", 120, () =>
-    tdxGet(env, "/v2/Rail/TRA/DailyTimetable/Today?$format=JSON"),
-  );
-}
-
-async function getStations(env) {
-  const rows = await cachedJson("tdx/stations", 86400, () =>
-    tdxGet(env, "/v2/Rail/TRA/Station?$format=JSON"),
-  );
-  const map = new Map();
-  for (const s of rows || []) {
-    const pos = s.StationPosition || {};
-    if (pos.PositionLon == null || pos.PositionLat == null) continue;
-    map.set(String(s.StationID), {
-      id: String(s.StationID),
-      name: (s.StationName && s.StationName.Zh_tw) || String(s.StationID),
-      lng: pos.PositionLon,
-      lat: pos.PositionLat,
-    });
-  }
-  return map;
-}
-
 function nameZh(obj, fallback) {
   return (obj && (obj.Zh_tw || obj.En)) || fallback || "";
 }
 
-async function handleNetwork(env) {
-  const [stationMap, lineRows] = await Promise.all([
-    getStations(env),
+function timeToMin(t) {
+  if (!t) return null;
+  const [h, m] = String(t)
+    .split(":")
+    .map((x) => parseInt(x, 10));
+  if (Number.isNaN(h) || Number.isNaN(m)) return null;
+  return h * 60 + m;
+}
+
+function taipeiNowMin() {
+  const now = new Date();
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Taipei",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(now);
+  let h = 0;
+  let m = 0;
+  for (const p of parts) {
+    if (p.type === "hour") h = parseInt(p.value, 10) % 24;
+    if (p.type === "minute") m = parseInt(p.value, 10);
+  }
+  return h * 60 + m;
+}
+
+/* ════════════════ 台鐵：同步 loaders ════════════════ */
+
+async function getTraStationsRaw(env) {
+  return cachedJson("tdx/stations", 86400, () =>
+    tdxGet(env, "/v2/Rail/TRA/Station?$format=JSON"),
+  );
+}
+
+/* tra:network payload：{ stations: [{id,name,lng,lat}], lines: [{id,name,stations,path}]} */
+async function loadTraNetwork(env) {
+  const [stationRows, lineRows] = await Promise.all([
+    getTraStationsRaw(env),
     cachedJson("tdx/station-of-line", 86400, () =>
       tdxGet(env, "/v2/Rail/TRA/StationOfLine?$format=JSON"),
     ),
   ]);
+  const stationMap = new Map();
+  for (const s of stationRows || []) {
+    const pos = s.StationPosition || {};
+    if (pos.PositionLon == null || pos.PositionLat == null) continue;
+    stationMap.set(String(s.StationID), {
+      id: String(s.StationID),
+      name: nameZh(s.StationName, String(s.StationID)),
+      lng: pos.PositionLon,
+      lat: pos.PositionLat,
+    });
+  }
   const linesById = new Map();
   for (const row of lineRows || []) {
     const lineId = String(row.LineID || "");
@@ -163,53 +200,63 @@ async function handleNetwork(env) {
       });
     }
   }
-  return json(
-    {
-      ok: true,
-      stations: [...stationMap.values()],
-      lines: [...linesById.values()],
-    },
-    200,
-    "public, max-age=86400, s-maxage=86400",
+  return { stations: [...stationMap.values()], lines: [...linesById.values()] };
+}
+
+/* tra:timetable payload：{ trains: [{no,type,from,to,stops:[{id,arr,dep,depText}]}]}
+arr/dep 是分鐘數（可 >=1440，跨夜車），depText 是原始 HH:MM 供車站班次顯示。 */
+async function loadTraTimetable(env) {
+  const rows = await cachedJson("tdx/daily-timetable", 120, () =>
+    tdxGet(env, "/v2/Rail/TRA/DailyTimetable/Today?$format=JSON"),
   );
-}
-
-function timeToMin(t) {
-  if (!t) return null;
-  const [h, m] = String(t).split(":").map((x) => parseInt(x, 10));
-  if (Number.isNaN(h) || Number.isNaN(m)) return null;
-  return h * 60 + m;
-}
-
-function taipeiNowMin() {
-  const now = new Date();
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Taipei",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).formatToParts(now);
-  let h = 0;
-  let m = 0;
-  for (const p of parts) {
-    if (p.type === "hour") h = parseInt(p.value, 10) % 24;
-    if (p.type === "minute") m = parseInt(p.value, 10);
+  const trains = [];
+  for (const train of rows || []) {
+    const info = train.DailyTrainInfo || train.TrainInfo || {};
+    const stops = [];
+    for (const st of train.StopTimes || []) {
+      stops.push({
+        id: String(st.StationID),
+        arr: timeToMin(st.ArrivalTime),
+        dep: timeToMin(st.DepartureTime),
+        depText: st.DepartureTime ? String(st.DepartureTime).slice(0, 5) : "",
+      });
+    }
+    trains.push({
+      no: String(info.TrainNo || ""),
+      type: nameZh(info.TrainTypeName, ""),
+      from: nameZh(info.StartingStationName, ""),
+      to: nameZh(info.EndingStationName, ""),
+      stops,
+    });
   }
-  return h * 60 + m;
+  return { trains };
+}
+
+/* tra:liveboard payload：{ delays: { 車次: {delay, stationName} } }
+   注意：上游失敗要讓它 throw（同步失敗→退避、供舊快照），不能吞成空表
+   當成功同步——那會把上一份好的誤點資料洗掉。 */
+async function loadTraLiveboard(env) {
+  const rows = await cachedJson("tdx/train-live-board", 45, () =>
+    tdxGet(env, "/v2/Rail/TRA/TrainLiveBoard?$format=JSON"),
+  );
+  const delays = {};
+  for (const r of rows || []) {
+    delays[String(r.TrainNo)] = {
+      delay: Number(r.DelayTime) || 0,
+      stationName: nameZh(r.StationName, ""),
+    };
+  }
+  return { delays };
 }
 
 /* 一列車在時刻 t（分鐘）的位置：找它停靠站序中包住 t 的區間，
-   在兩站座標間用時間比例線性插值（軌島式班表推算）。 */
+在兩站座標間用時間比例線性插值（軌島式班表推算）。 */
 function trainPosition(train, stationMap, t) {
   const stops = [];
-  for (const st of train.StopTimes || []) {
-    const s = stationMap.get(String(st.StationID));
+  for (const st of train.stops || []) {
+    const s = stationMap.get(st.id);
     if (!s) continue;
-    stops.push({
-      station: s,
-      arr: timeToMin(st.ArrivalTime),
-      dep: timeToMin(st.DepartureTime),
-    });
+    stops.push({ station: s, arr: st.arr, dep: st.dep });
   }
   if (stops.length < 2) return null;
   for (let i = 0; i < stops.length; i++) {
@@ -240,46 +287,57 @@ function trainPosition(train, stationMap, t) {
   return null;
 }
 
-async function getLiveBoard(env) {
-  // 誤點接不上不擋主功能：失敗就回空表。
-  try {
-    const rows = await cachedJson("tdx/train-live-board", 45, () =>
-      tdxGet(env, "/v2/Rail/TRA/TrainLiveBoard?$format=JSON"),
-    );
-    const map = new Map();
-    for (const r of rows || []) {
-      map.set(String(r.TrainNo), {
-        delay: Number(r.DelayTime) || 0,
-        stationName: nameZh(r.StationName, ""),
-      });
-    }
-    return map;
-  } catch {
-    return new Map();
-  }
+async function handleNetwork(env, ctx) {
+  const snap = await getRailSnapshot(
+    env,
+    ctx,
+    "tra:network",
+    SNAPSHOT_TTL["tra:network"],
+    () => loadTraNetwork(env),
+  );
+  return json(
+    { ok: true, stations: snap.data.stations, lines: snap.data.lines },
+    200,
+    "public, max-age=300, s-maxage=86400",
+  );
 }
 
-async function handleTrains(env) {
-  const [stationMap, timetable, live] = await Promise.all([
-    getStations(env),
-    getTimetable(env),
-    getLiveBoard(env),
+async function handleTrains(env, ctx) {
+  const [net, tt, live] = await Promise.all([
+    getRailSnapshot(env, ctx, "tra:network", SNAPSHOT_TTL["tra:network"], () =>
+      loadTraNetwork(env),
+    ),
+    getRailSnapshot(
+      env,
+      ctx,
+      "tra:timetable",
+      SNAPSHOT_TTL["tra:timetable"],
+      () => loadTraTimetable(env),
+    ),
+    getRailSnapshot(
+      env,
+      ctx,
+      "tra:liveboard",
+      SNAPSHOT_TTL["tra:liveboard"],
+      () => loadTraLiveboard(env),
+    ),
   ]);
+  const stationMap = new Map((net.data.stations || []).map((s) => [s.id, s]));
+  const delays = (live.data && live.data.delays) || {};
   const nowMin = taipeiNowMin();
   const trains = [];
-  for (const train of timetable || []) {
-    const info = train.DailyTrainInfo || train.TrainInfo || {};
+  for (const train of (tt.data && tt.data.trains) || []) {
     // 凌晨時段會有前一服務日跨夜車：先用今天分鐘數找，找不到再 +1440 試。
     let pos = trainPosition(train, stationMap, nowMin);
-    if (!pos && nowMin < 300) pos = trainPosition(train, stationMap, nowMin + 1440);
+    if (!pos && nowMin < 300)
+      pos = trainPosition(train, stationMap, nowMin + 1440);
     if (!pos) continue;
-    const no = String(info.TrainNo || "");
-    const liveInfo = live.get(no);
+    const liveInfo = delays[train.no];
     trains.push({
-      no,
-      type: nameZh(info.TrainTypeName, ""),
-      from: nameZh(info.StartingStationName, ""),
-      to: nameZh(info.EndingStationName, ""),
+      no: train.no,
+      type: train.type,
+      from: train.from,
+      to: train.to,
       lng: Math.round(pos.lng * 1e5) / 1e5,
       lat: Math.round(pos.lat * 1e5) / 1e5,
       status: pos.status,
@@ -289,41 +347,57 @@ async function handleTrains(env) {
     });
   }
   return json(
-    { ok: true, at: new Date().toISOString(), count: trains.length, trains },
+    {
+      ok: true,
+      at: new Date(tt.updatedMs || Date.now()).toISOString(),
+      count: trains.length,
+      trains,
+    },
     200,
     "public, max-age=20, s-maxage=20",
   );
 }
 
-async function handleStation(env, url) {
+async function handleStation(env, ctx, url) {
   const id = url.searchParams.get("id");
   if (!id) {
     return json({ ok: false, error: "missing_id" }, 400, "no-store");
   }
-  const [timetable, live] = await Promise.all([
-    getTimetable(env),
-    getLiveBoard(env),
+  const [tt, live] = await Promise.all([
+    getRailSnapshot(
+      env,
+      ctx,
+      "tra:timetable",
+      SNAPSHOT_TTL["tra:timetable"],
+      () => loadTraTimetable(env),
+    ),
+    getRailSnapshot(
+      env,
+      ctx,
+      "tra:liveboard",
+      SNAPSHOT_TTL["tra:liveboard"],
+      () => loadTraLiveboard(env),
+    ),
   ]);
+  const delays = (live.data && live.data.delays) || {};
   const nowMin = taipeiNowMin();
   const deps = [];
-  for (const train of timetable || []) {
-    const info = train.DailyTrainInfo || train.TrainInfo || {};
-    for (const st of train.StopTimes || []) {
-      if (String(st.StationID) !== String(id)) continue;
-      const dep = timeToMin(st.DepartureTime);
+  for (const train of (tt.data && tt.data.trains) || []) {
+    for (const st of train.stops || []) {
+      if (st.id !== String(id)) continue;
+      const dep = st.dep;
       if (dep == null) continue;
       // 跨夜車的時間可能 >= 1440；跟 nowMin 比較時一起正規化。
       let rel = dep;
       if (rel - nowMin > 720) rel -= 1440;
       if (rel - nowMin < -720 && nowMin < 300) rel += 1440;
       if (rel < nowMin - 5) continue;
-      const no = String(info.TrainNo || "");
-      const liveInfo = live.get(no);
+      const liveInfo = delays[train.no];
       deps.push({
-        no,
-        type: nameZh(info.TrainTypeName, ""),
-        to: nameZh(info.EndingStationName, ""),
-        dep: st.DepartureTime ? String(st.DepartureTime).slice(0, 5) : "",
+        no: train.no,
+        type: train.type,
+        to: train.to,
+        dep: st.depText,
         depMin: rel,
         delay: liveInfo ? liveInfo.delay : null,
       });
@@ -387,7 +461,8 @@ function buildMetroStations(rows) {
   const byId = new Map();
   for (const s of rows || []) {
     const pos = s.StationPosition || {};
-    if (!s.StationID || pos.PositionLon == null || pos.PositionLat == null) continue;
+    if (!s.StationID || pos.PositionLon == null || pos.PositionLat == null)
+      continue;
     byId.set(String(s.StationID), {
       id: String(s.StationID),
       name: nameZh(s.StationName, String(s.StationID)),
@@ -399,7 +474,14 @@ function buildMetroStations(rows) {
   for (const s of byId.values()) {
     let g = byName.get(s.name);
     if (!g) {
-      g = { id: s.name, name: s.name, lng: s.lng, lat: s.lat, ids: [], lines: [] };
+      g = {
+        id: s.name,
+        name: s.name,
+        lng: s.lng,
+        lat: s.lat,
+        ids: [],
+        lines: [],
+      };
       byName.set(s.name, g);
     }
     g.ids.push(s.id);
@@ -407,7 +489,9 @@ function buildMetroStations(rows) {
   return { byId, byName };
 }
 
-async function handleMetroNetwork(env) {
+/* metro:network payload：{ stations: [{id,name,lng,lat,lines,ids}], lines: [{id,name,color,stations,path}] }
+   ids 是該合併站的原始站碼群（metro/station 查首末班要用，前端不顯示）。 */
+async function loadMetroNetwork(env) {
   const [stationRows, solRows, lineRows] = await Promise.all([
     getMetroStationsRaw(env),
     getMetroStationOfLineRaw(env),
@@ -468,36 +552,29 @@ async function handleMetroNetwork(env) {
     lng: g.lng,
     lat: g.lat,
     lines: g.lines.map((id) => lineNameById.get(id) || id),
+    ids: g.ids,
   }));
 
-  return json(
-    { ok: true, stations, lines },
-    200,
-    "public, max-age=86400, s-maxage=86400",
-  );
+  return { stations, lines };
 }
 
-async function getMetroLiveBoard(env) {
-  // 看板接不上不擋主功能：失敗就回空表，前端退首末班。
+async function getMetroLiveBoardRaw(env) {
+  // 回 null 代表「上游失敗」，跟「成功但沒班次（深夜）」的空陣列分開：
+  // 同步層要靠這個區別決定覆寫還是退避（見 loadMetroBoard）。
   try {
     const rows = await cachedJson("tdx/metro/live-board", 30, () =>
       tdxGet(env, "/v2/Rail/Metro/LiveBoard/TRTC?$format=JSON"),
     );
-    return Array.isArray(rows) ? rows : [];
+    return Array.isArray(rows) ? rows : null;
   } catch {
-    return [];
+    return null;
   }
 }
 
 /* LiveBoard 全表依「站名」分組：每站每個方向（終點）只留最近一班。 */
-async function buildMetroBoard(env) {
-  const [stationRows, board] = await Promise.all([
-    getMetroStationsRaw(env),
-    getMetroLiveBoard(env),
-  ]);
-  const { byId } = buildMetroStations(stationRows);
+function groupMetroBoard(boardRows, byId) {
   const byStation = new Map(); // name -> Map(destKey -> entry)
-  for (const r of board) {
+  for (const r of boardRows) {
     const st = byId.get(String(r.StationID || ""));
     if (!st) continue;
     const destName = nameZh(r.DestinationStationName, "");
@@ -510,7 +587,10 @@ async function buildMetroBoard(env) {
     }
     const est = typeof r.EstimateTime === "number" ? r.EstimateTime : null;
     const prev = dirs.get(key);
-    if (!prev || (est != null && (prev.estimateMin == null || est < prev.estimateMin))) {
+    if (
+      !prev ||
+      (est != null && (prev.estimateMin == null || est < prev.estimateMin))
+    ) {
       dirs.set(key, {
         lineId: String(r.LineID || ""),
         headSign,
@@ -519,7 +599,11 @@ async function buildMetroBoard(env) {
       });
     }
   }
-  const stations = [...byStation.entries()].map(([name, dirs]) => ({
+  return byStation;
+}
+
+function boardStationsList(byStation) {
+  return [...byStation.entries()].map(([name, dirs]) => ({
     name,
     next: [...dirs.values()].sort((a, b) => {
       const x = a.estimateMin == null ? 9999 : a.estimateMin;
@@ -527,20 +611,241 @@ async function buildMetroBoard(env) {
       return x - y;
     }),
   }));
-  return { stations, liveStationCount: stations.length };
 }
 
-async function handleMetroBoard(env) {
-  const { stations, liveStationCount } = await buildMetroBoard(env);
+/* ── 行駛中列車推估 ──
+   LiveBoard 沒有列車位置，只有「下一班往 X 的車約 N 分鐘後到 S 站」。
+   同一班車會在它即將停靠的連續幾站都出現（越接近終點、分鐘數越大），
+   所以把同線同方向的看板條目依「到終點的站距」串成鏈：分鐘數隨站距
+   遞減、每站增加約 0.5–4.5 分的，就是同一班車。鏈頭（最先抵達的那站）
+   就是這班車現在正要進的站，前一站用鄰接圖找（支援中和新蘆線分岔）。
+   這是看板推估、不是真 GPS，精度就是「在哪兩站之間」。 */
+
+/* 每線的站名鄰接圖：所有 StationOfLine 列（含兩方向與分岔支線）相鄰站連邊。 */
+function buildMetroAdjacency(solRows, byId) {
+  const byLine = new Map(); // lineId -> Map(name -> Set(name))
+  for (const row of solRows || []) {
+    const lineId = String(row.LineID || "");
+    if (!lineId) continue;
+    const stops = (row.Stations || [])
+      .slice()
+      .sort((a, b) => (a.Sequence || 0) - (b.Sequence || 0));
+    const names = [];
+    for (const st of stops) {
+      const s = byId.get(String(st.StationID));
+      if (s) names.push(s.name);
+    }
+    let g = byLine.get(lineId);
+    if (!g) {
+      g = new Map();
+      byLine.set(lineId, g);
+    }
+    for (let i = 0; i < names.length; i++) {
+      if (!g.has(names[i])) g.set(names[i], new Set());
+      if (i > 0) g.get(names[i]).add(names[i - 1]);
+      if (i < names.length - 1) g.get(names[i]).add(names[i + 1]);
+    }
+  }
+  return byLine;
+}
+
+function bfsDist(graph, from, to) {
+  if (from === to) return 0;
+  if (!graph.has(from) || !graph.has(to)) return null;
+  const dist = new Map([[from, 0]]);
+  const queue = [from];
+  while (queue.length) {
+    const cur = queue.shift();
+    const d = dist.get(cur);
+    for (const nb of graph.get(cur) || []) {
+      if (dist.has(nb)) continue;
+      if (nb === to) return d + 1;
+      dist.set(nb, d + 1);
+      queue.push(nb);
+    }
+  }
+  return null;
+}
+
+function buildMetroTrains(byStation, adjacencyByLine, colorByLine) {
+  // 依 (lineId, destName) 重新分組看板條目。
+  const groups = new Map();
+  for (const [stationName, dirs] of byStation) {
+    for (const e of dirs.values()) {
+      if (e.estimateMin == null || !e.destName) continue;
+      const key = e.lineId + "|" + e.destName;
+      let g = groups.get(key);
+      if (!g) {
+        g = {
+          lineId: e.lineId,
+          destName: e.destName,
+          headSign: e.headSign,
+          entries: [],
+        };
+        groups.set(key, g);
+      }
+      g.entries.push({ station: stationName, est: e.estimateMin });
+    }
+  }
+
+  const trains = [];
+  for (const g of groups.values()) {
+    const graph = adjacencyByLine.get(g.lineId);
+    if (!graph || !graph.has(g.destName)) continue;
+    const entries = [];
+    for (const e of g.entries) {
+      const d = bfsDist(graph, e.station, g.destName);
+      if (d == null) continue;
+      entries.push({ station: e.station, est: e.est, dist: d });
+    }
+    // 離終點最遠的先處理（列車最先抵達它），同站距取分鐘小者。
+    entries.sort((a, b) => b.dist - a.dist || a.est - b.est);
+
+    const chains = []; // 每鏈 stops 依 dist 遞減（行進順序）
+    for (const e of entries) {
+      let best = null;
+      let bestScore = Infinity;
+      for (const ch of chains) {
+        const last = ch.stops[ch.stops.length - 1];
+        const steps = last.dist - e.dist;
+        if (steps <= 0) continue;
+        const lo = last.est + steps * 0.5 - 0.5;
+        const hi = last.est + steps * 4.5 + 0.5;
+        if (e.est < lo || e.est > hi) continue;
+        const score = Math.abs(e.est - (last.est + steps * 2));
+        if (score < bestScore) {
+          bestScore = score;
+          best = ch;
+        }
+      }
+      if (best) best.stops.push(e);
+      else chains.push({ stops: [e] });
+    }
+
+    for (const ch of chains.slice(0, 8)) {
+      const head = ch.stops[0]; // 最先抵達的站＝列車正在接近的站
+      // 前一站：鄰居中「到終點站距 = head.dist + 1」者（分岔匯流也唯一）。
+      let prevStation = null;
+      for (const nb of graph.get(head.station) || []) {
+        if (bfsDist(graph, nb, g.destName) === head.dist + 1) {
+          prevStation = nb;
+          break;
+        }
+      }
+      trains.push({
+        lineId: g.lineId,
+        color:
+          colorByLine.get(g.lineId) ||
+          METRO_FALLBACK_COLORS[g.lineId] ||
+          "#3a2f2a",
+        destName: g.destName,
+        headSign: g.headSign || "往" + g.destName,
+        station: head.station,
+        estimateMin: head.est,
+        prevStation,
+      });
+      if (trains.length >= 80) break;
+    }
+    if (trains.length >= 80) break;
+  }
+  return trains;
+}
+
+/* metro:board payload：{ liveStationCount, stations: [{name, next}], trains: [...] } */
+async function loadMetroBoard(env) {
+  const [stationRows, solRows, lineRows, boardRows] = await Promise.all([
+    getMetroStationsRaw(env),
+    getMetroStationOfLineRaw(env),
+    getMetroLinesRaw(env),
+    getMetroLiveBoardRaw(env),
+  ]);
+  // 上游看板失敗 → 整份同步失敗（退避＋供舊快照），絕不把好資料洗成 0 站。
+  // 這正是舊架構「捷運 0 站有車進站中」的成因：429 被吞成空看板還照樣回給前端。
+  if (boardRows === null) throw new Error("tdx metro liveboard unavailable");
+  const { byId } = buildMetroStations(stationRows);
+  const byStation = groupMetroBoard(boardRows, byId);
+  const stations = boardStationsList(byStation);
+
+  const colorByLine = new Map();
+  for (const l of lineRows || []) {
+    if (!l.LineID) continue;
+    colorByLine.set(
+      String(l.LineID),
+      metroColor(String(l.LineID), l.LineColor),
+    );
+  }
+  const adjacency = buildMetroAdjacency(solRows, byId);
+  const trains = buildMetroTrains(byStation, adjacency, colorByLine);
+
+  return { liveStationCount: stations.length, stations, trains };
+}
+
+/* metro:firstlast payload：{ rows: [{stationId, lineId, destName, headSign, first, last, serviceDay}] } */
+async function loadMetroFirstLast(env) {
+  const rows = await cachedJson("tdx/metro/first-last", 86400, () =>
+    tdxGet(env, "/v2/Rail/Metro/FirstLastTimetable/TRTC?$format=JSON"),
+  );
+  const out = [];
+  for (const r of rows || []) {
+    if (!r.StationID || !r.FirstTrainTime || !r.LastTrainTime) continue;
+    const destName = nameZh(r.DestinationStationName, "");
+    out.push({
+      stationId: String(r.StationID),
+      lineId: String(r.LineID || ""),
+      destName,
+      headSign: r.TripHeadSign || (destName ? "往" + destName : ""),
+      first: String(r.FirstTrainTime).slice(0, 5),
+      last: String(r.LastTrainTime).slice(0, 5),
+      serviceDay: r.ServiceDay || {},
+    });
+  }
+  return { rows: out };
+}
+
+async function handleMetroNetwork(env, ctx) {
+  const snap = await getRailSnapshot(
+    env,
+    ctx,
+    "metro:network",
+    SNAPSHOT_TTL["metro:network"],
+    () => loadMetroNetwork(env),
+  );
   return json(
-    { ok: true, at: new Date().toISOString(), liveStationCount, stations },
+    { ok: true, stations: snap.data.stations, lines: snap.data.lines },
+    200,
+    "public, max-age=300, s-maxage=86400",
+  );
+}
+
+async function handleMetroBoard(env, ctx) {
+  const snap = await getRailSnapshot(
+    env,
+    ctx,
+    "metro:board",
+    SNAPSHOT_TTL["metro:board"],
+    () => loadMetroBoard(env),
+  );
+  return json(
+    {
+      ok: true,
+      at: new Date(snap.updatedMs || Date.now()).toISOString(),
+      liveStationCount: snap.data.liveStationCount,
+      stations: snap.data.stations,
+      trains: snap.data.trains || [],
+    },
     200,
     "public, max-age=30, s-maxage=30",
   );
 }
 
 const WEEKDAY_KEYS = [
-  "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday",
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
 ];
 
 function taipeiWeekdayIdx() {
@@ -551,25 +856,33 @@ function taipeiWeekdayIdx() {
   return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(wd);
 }
 
-async function handleMetroStation(env, url) {
+async function handleMetroStation(env, ctx, url) {
   const q = url.searchParams.get("id");
   if (!q) {
     return json({ ok: false, error: "missing_id" }, 400, "no-store");
   }
-  const stationRows = await getMetroStationsRaw(env);
-  const { byId, byName } = buildMetroStations(stationRows);
-  // id 可以是合併站名，也可以是單一站碼。
-  let group = byName.get(q);
-  if (!group && byId.has(q)) {
-    const s = byId.get(q);
-    group = byName.get(s.name);
-  }
+  const net = await getRailSnapshot(
+    env,
+    ctx,
+    "metro:network",
+    SNAPSHOT_TTL["metro:network"],
+    () => loadMetroNetwork(env),
+  );
+  const group = (net.data.stations || []).find(
+    (s) => s.id === q || (s.ids || []).includes(q),
+  );
   if (!group) {
     return json({ ok: false, error: "unknown_station" }, 404, "no-store");
   }
 
-  const { stations } = await buildMetroBoard(env);
-  const mine = stations.find((s) => s.name === group.name);
+  const board = await getRailSnapshot(
+    env,
+    ctx,
+    "metro:board",
+    SNAPSHOT_TTL["metro:board"],
+    () => loadMetroBoard(env),
+  );
+  const mine = (board.data.stations || []).find((s) => s.name === group.name);
   if (mine && mine.next.length) {
     return json(
       { ok: true, station: group.name, next: mine.next },
@@ -579,38 +892,41 @@ async function handleMetroStation(env, url) {
   }
 
   // 查無即時班次是常態 → 退首末班車，不讓使用者撲空。
-  let firstLast = [];
-  try {
-    const rows = await cachedJson("tdx/metro/first-last", 86400, () =>
-      tdxGet(env, "/v2/Rail/Metro/FirstLastTimetable/TRTC?$format=JSON"),
-    );
-    const wdKey = WEEKDAY_KEYS[taipeiWeekdayIdx()];
-    const idSet = new Set(group.ids);
-    const seen = new Set();
-    for (const r of rows || []) {
-      if (!idSet.has(String(r.StationID || ""))) continue;
-      if (!r.FirstTrainTime || !r.LastTrainTime) continue;
-      const sd = r.ServiceDay || {};
-      // 有給 ServiceDay 且今天不服務的跳過；沒給就照收。
-      if (Object.keys(sd).length && wdKey && sd[wdKey] === false) continue;
-      const destName = nameZh(r.DestinationStationName, "");
-      const headSign = r.TripHeadSign || (destName ? "往" + destName : "");
-      const key = String(r.LineID || "") + "|" + headSign + "|" + r.FirstTrainTime;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      firstLast.push({
-        lineId: String(r.LineID || ""),
-        headSign,
-        destName,
-        first: String(r.FirstTrainTime).slice(0, 5),
-        last: String(r.LastTrainTime).slice(0, 5),
-      });
-    }
-  } catch {
-    firstLast = [];
+  const fl = await getRailSnapshot(
+    env,
+    ctx,
+    "metro:firstlast",
+    SNAPSHOT_TTL["metro:firstlast"],
+    () => loadMetroFirstLast(env),
+  );
+  const wdKey = WEEKDAY_KEYS[taipeiWeekdayIdx()];
+  const idSet = new Set(group.ids || []);
+  const seen = new Set();
+  const firstLast = [];
+  for (const r of (fl.data && fl.data.rows) || []) {
+    if (!idSet.has(r.stationId)) continue;
+    const sd = r.serviceDay || {};
+    // 有給 ServiceDay 且今天不服務的跳過；沒給就照收。
+    if (Object.keys(sd).length && wdKey && sd[wdKey] === false) continue;
+    const key = r.lineId + "|" + r.headSign + "|" + r.first;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    firstLast.push({
+      lineId: r.lineId,
+      headSign: r.headSign,
+      destName: r.destName,
+      first: r.first,
+      last: r.last,
+    });
   }
   return json(
-    { ok: true, station: group.name, next: [], fallback: "firstlast", firstLast },
+    {
+      ok: true,
+      station: group.name,
+      next: [],
+      fallback: "firstlast",
+      firstLast,
+    },
     200,
     "public, max-age=30, s-maxage=30",
   );
@@ -623,7 +939,9 @@ async function handleMetroStation(env, url) {
 
 const BUS_CITIES = ["Taipei", "NewTaipei"];
 
-async function handleBusPositions(env) {
+/* bus:positions payload：{ count, buses: [{plate, route, dir, lng, lat, nextStop}] } */
+async function loadBusPositions(env) {
+  let cityFailed = false;
   const perCity = await Promise.all(
     BUS_CITIES.map(async (city) => {
       try {
@@ -645,13 +963,18 @@ async function handleBusPositions(env) {
             ),
           ),
         ]);
-        return { a1: Array.isArray(a1) ? a1 : [], a2: Array.isArray(a2) ? a2 : [] };
+        return {
+          a1: Array.isArray(a1) ? a1 : [],
+          a2: Array.isArray(a2) ? a2 : [],
+        };
       } catch {
+        cityFailed = true;
         return { a1: [], a2: [] };
       }
     }),
   );
 
+  if (cityFailed) throw new Error("tdx bus upstream unavailable");
   const buses = [];
   for (const { a1, a2 } of perCity) {
     const stopByPlate = new Map();
@@ -662,7 +985,8 @@ async function handleBusPositions(env) {
     }
     for (const r of a1) {
       const pos = r.BusPosition || {};
-      if (!r.PlateNumb || pos.PositionLon == null || pos.PositionLat == null) continue;
+      if (!r.PlateNumb || pos.PositionLon == null || pos.PositionLat == null)
+        continue;
       buses.push({
         plate: String(r.PlateNumb),
         route: nameZh(r.RouteName, ""),
@@ -673,8 +997,24 @@ async function handleBusPositions(env) {
       });
     }
   }
+  return { count: buses.length, buses };
+}
+
+async function handleBusPositions(env, ctx) {
+  const snap = await getRailSnapshot(
+    env,
+    ctx,
+    "bus:positions",
+    SNAPSHOT_TTL["bus:positions"],
+    () => loadBusPositions(env),
+  );
   return json(
-    { ok: true, at: new Date().toISOString(), count: buses.length, buses },
+    {
+      ok: true,
+      at: new Date(snap.updatedMs || Date.now()).toISOString(),
+      count: snap.data.count,
+      buses: snap.data.buses,
+    },
     200,
     "public, max-age=20, s-maxage=20",
   );
@@ -686,17 +1026,22 @@ export async function onRequestGet(context) {
   if (!env.TDX_CLIENT_ID || !env.TDX_CLIENT_SECRET) return notConfigured();
   const sub = url.pathname.replace(/^\/api\/rail\/?/, "");
   try {
-    if (sub === "network") return await handleNetwork(env);
-    if (sub === "trains") return await handleTrains(env);
-    if (sub === "station") return await handleStation(env, url);
-    if (sub === "metro/network") return await handleMetroNetwork(env);
-    if (sub === "metro/board") return await handleMetroBoard(env);
-    if (sub === "metro/station") return await handleMetroStation(env, url);
-    if (sub === "bus/positions") return await handleBusPositions(env);
+    if (sub === "network") return await handleNetwork(env, context);
+    if (sub === "trains") return await handleTrains(env, context);
+    if (sub === "station") return await handleStation(env, context, url);
+    if (sub === "metro/network") return await handleMetroNetwork(env, context);
+    if (sub === "metro/board") return await handleMetroBoard(env, context);
+    if (sub === "metro/station")
+      return await handleMetroStation(env, context, url);
+    if (sub === "bus/positions") return await handleBusPositions(env, context);
     return json({ ok: false, error: "not_found" }, 404, "no-store");
   } catch (e) {
     return json(
-      { ok: false, error: "tdx_upstream", message: String((e && e.message) || e) },
+      {
+        ok: false,
+        error: "tdx_upstream",
+        message: String((e && e.message) || e),
+      },
       502,
       "no-store",
     );
