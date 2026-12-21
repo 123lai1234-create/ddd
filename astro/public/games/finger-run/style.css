@@ -1,0 +1,205 @@
+/* 指尖跑酷 — 商場暖色調、實色、硬邊框（遊戲 UI 三鐵律）
+   禁紫藍漸變、禁毛玻璃；熱區 ≥44px；按壓有反饋；安全區 + 直/橫適配。 */
+:root {
+  --fr-bg: #241408;
+  --fr-panel: #33200f;
+  --fr-ink: #ffe9bd;
+  --fr-ink-dim: #d8b98c;
+  --fr-line: #8a5a33;
+  --fr-accent: #e8572a;
+  --fr-accent-dark: #b3402a;
+  --fr-gold: #f5c542;
+  --fr-btn: #5d3a22;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--fr-bg);
+  color: var(--fr-ink);
+  font-family: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+  padding: calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right))
+           calc(14px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+}
+.fr-app { max-width: 460px; margin: 0 auto; }
+
+/* ---------- 頁首 ---------- */
+.fr-head { text-align: center; margin-bottom: 10px; }
+.fr-back {
+  display: inline-flex; align-items: center; min-height: 44px;
+  color: var(--fr-ink-dim); text-decoration: none; font-size: 14px;
+  padding: 6px 10px;
+}
+.fr-back:active { color: var(--fr-gold); }
+.fr-head h1 { margin: 2px 0 4px; font-size: 30px; letter-spacing: 3px; }
+.fr-sub { margin: 0; color: var(--fr-ink-dim); font-size: 14px; }
+
+/* ---------- HUD ---------- */
+.fr-hud {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+  margin: 12px 0 8px;
+}
+.fr-stat {
+  background: var(--fr-panel);
+  border: 2px solid var(--fr-line);
+  border-radius: 10px;
+  padding: 7px 4px 8px;
+  text-align: center;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.35);
+}
+.fr-label { display: block; font-size: 11px; color: var(--fr-ink-dim); letter-spacing: 2px; }
+.fr-stat strong { font-size: 19px; line-height: 1.25; }
+.fr-stat small { font-size: 12px; color: var(--fr-ink-dim); }
+.fr-hearts { font-size: 15px !important; letter-spacing: 1px; }
+
+/* ---------- Fever 量條 ---------- */
+.fr-fever {
+  display: flex; align-items: center; gap: 8px;
+  margin: 0 0 10px;
+}
+.fr-fever-label {
+  font-weight: 900; font-size: 13px; letter-spacing: 1px;
+  color: var(--fr-ink-dim);
+}
+.fr-fever-track {
+  flex: 1; height: 16px;
+  background: #1c0f04;
+  border: 2px solid var(--fr-line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.fr-fever-fill {
+  height: 100%; width: 0%;
+  background: var(--fr-gold);
+  transition: width 0.18s ease;
+}
+.fr-fever-hint { font-size: 11px; color: var(--fr-ink-dim); white-space: nowrap; }
+.fr-fever.is-fever .fr-fever-label { color: var(--fr-gold); }
+.fr-fever.is-fever .fr-fever-track { border-color: var(--fr-gold); }
+.fr-fever.is-fever .fr-fever-fill { background: var(--fr-accent); }
+.fr-fever.is-fever .fr-fever-hint { color: var(--fr-gold); }
+
+/* ---------- 舞台 ---------- */
+.fr-stage {
+  position: relative;
+  width: min(100%, calc((100dvh - 330px) * 0.6364));
+  min-width: min(100%, 260px);
+  margin: 0 auto;
+}
+@media (max-height: 560px) {
+  .fr-stage { width: min(100%, calc((100dvh - 250px) * 0.6364)); }
+}
+.fr-stage canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 420 / 660;
+  background: #c99a63;
+  border: 3px solid var(--fr-line);
+  border-radius: 14px;
+  box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.4);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- 覆蓋畫面（開始/結束） ---------- */
+.fr-overlay {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(28, 14, 4, 0.78);
+  border-radius: 14px;
+  padding: 16px;
+  z-index: 3;
+}
+.fr-overlay.hidden { display: none; }
+.fr-panel {
+  background: var(--fr-panel);
+  border: 3px solid var(--fr-line);
+  border-radius: 12px;
+  box-shadow: 7px 7px 0 rgba(0, 0, 0, 0.45);
+  padding: 20px 18px 18px;
+  text-align: center;
+  max-width: 340px;
+  width: 100%;
+  max-height: 100%;
+  overflow-y: auto;
+}
+.fr-panel-emoji { font-size: 44px; line-height: 1; }
+.fr-panel h2 { margin: 8px 0 10px; font-size: 26px; letter-spacing: 3px; }
+.fr-how { margin: 0 0 16px; font-size: 13.5px; line-height: 1.75; color: var(--fr-ink-dim); text-align: left; }
+.fr-how b { color: var(--fr-gold); }
+.fr-final { margin: 4px 0; font-size: 17px; }
+.fr-final strong { font-size: 30px; color: var(--fr-gold); }
+.fr-record { margin: 2px 0; color: var(--fr-gold); font-weight: 700; }
+.fr-best-line { margin: 10px 0 0; font-size: 12.5px; color: var(--fr-ink-dim); }
+
+/* ---------- 按鈕（熱區 ≥48px、按壓反饋） ---------- */
+.fr-btn {
+  appearance: none;
+  min-height: 52px;
+  padding: 12px 26px;
+  font: inherit; font-size: 17px; font-weight: 800; letter-spacing: 2px;
+  color: var(--fr-ink);
+  background: var(--fr-btn);
+  border: 3px solid var(--fr-line);
+  border-radius: 12px;
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+  transition: transform 0.06s ease, background 0.12s ease, box-shadow 0.06s ease;
+}
+.fr-btn:active {
+  transform: translate(2px, 2px) scale(0.97);
+  box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.4);
+  background: var(--fr-accent-dark);
+}
+.fr-btn.primary {
+  background: var(--fr-accent-dark);
+  border-color: var(--fr-gold);
+  color: #fff5e0;
+  width: 100%;
+}
+.fr-btn.primary:active { background: var(--fr-accent); }
+.fr-btn.small {
+  min-height: 48px;
+  padding: 10px 20px;
+  font-size: 15px;
+  flex: 1;
+}
+.fr-controls {
+  display: flex; gap: 10px;
+  margin: 14px auto 0;
+  width: min(100%, 460px);
+}
+.fr-foot {
+  margin: 14px auto 0;
+  max-width: 420px;
+  text-align: center;
+  font-size: 12.5px; line-height: 1.7;
+  color: var(--fr-ink-dim);
+}
+
+/* 橫向矮螢幕（手機橫拿）：左遊戲、右資訊欄，整頁不捲動 */
+@media (orientation: landscape) and (max-height: 560px) {
+  .fr-app {
+    display: grid;
+    grid-template-areas:
+      "stage hud"
+      "stage fever"
+      "stage controls";
+    grid-template-columns: auto 168px;
+    gap: 6px 14px;
+    max-width: 880px;
+    align-items: start;
+  }
+  .fr-head, .fr-foot { display: none; }
+  .fr-stage {
+    grid-area: stage;
+    width: calc((100dvh - 26px) * 0.6364);
+    min-width: 0;
+  }
+  .fr-hud { grid-area: hud; grid-template-columns: 1fr 1fr; margin: 0; }
+  .fr-stat { padding: 5px 2px 6px; }
+  .fr-stat strong { font-size: 16px; }
+  .fr-fever { grid-area: fever; margin: 0; flex-wrap: wrap; }
+  .fr-controls { grid-area: controls; margin: 0; width: auto; flex-direction: column; }
+}

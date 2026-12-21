@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>指尖跑酷｜線上遊戲</title>
+<meta name="description" content="指尖跑酷：食指和中指就是你的雙腳，在商場手扶梯上狂奔閃避交通錐、行李箱與地滑牌；貼得越近擦身分數越高，集滿能量進 Fever 直接撞碎障礙。純前端、免登入，紀錄存在你的瀏覽器裡。" />
+<meta name="theme-color" content="#7a2d12" />
+<!-- 跟鳥居同一招：base 釘死在遊戲資料夾，無尾斜線網址也不會 404。 -->
+<base href="/games/finger-run/" />
+<link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+<div class="fr-app" id="app">
+  <header class="fr-head">
+    <a class="fr-back" href="/games">← 回遊戲列表</a>
+    <h1>🏃 指尖跑酷</h1>
+    <p class="fr-sub">食指＋中指當雙腳，在商場手扶梯上狂奔。</p>
+  </header>
+
+  <div class="fr-hud" role="status" aria-live="polite">
+    <div class="fr-stat">
+      <span class="fr-label">分數</span>
+      <strong id="hudScore">0</strong>
+    </div>
+    <div class="fr-stat">
+      <span class="fr-label">距離</span>
+      <strong><span id="hudDist">0</span> <small>m</small></strong>
+    </div>
+    <div class="fr-stat">
+      <span class="fr-label">體力</span>
+      <strong class="fr-hearts" id="hudHearts" aria-label="體力">❤️❤️❤️</strong>
+    </div>
+    <div class="fr-stat">
+      <span class="fr-label">最佳</span>
+      <strong id="hudBest">—</strong>
+    </div>
+  </div>
+
+  <div class="fr-fever" id="feverWrap" aria-hidden="true">
+    <span class="fr-fever-label">FEVER</span>
+    <div class="fr-fever-track"><div class="fr-fever-fill" id="feverFill"></div></div>
+    <span class="fr-fever-hint">擦身集能量</span>
+  </div>
+
+  <div class="fr-stage" id="stage">
+    <canvas id="game" width="420" height="660" aria-label="指尖跑酷遊戲畫面"></canvas>
+
+    <div class="fr-overlay" id="startScreen">
+      <div class="fr-panel">
+        <div class="fr-panel-emoji" aria-hidden="true">🖐️</div>
+        <h2>指尖跑酷</h2>
+        <p class="fr-how">
+          移動滑鼠／手指拖曳：<b>左右</b>換位、<b>上下</b>調速度（越上面越快），
+          也可以用方向鍵或 WASD。<br />
+          貼著障礙<b>擦身而過</b>分數更高、還能集 Fever 能量；
+          能量全滿進 <b>FEVER</b>，6 秒內直接撞碎障礙！
+          正面撞上會少一顆心，3 顆心用完就結束。
+        </p>
+        <button class="fr-btn primary" id="startBtn" type="button">▶ 開始奔跑</button>
+        <p class="fr-best-line">最佳紀錄會存在這台裝置的瀏覽器裡。</p>
+      </div>
+    </div>
+
+    <div class="fr-overlay hidden" id="overScreen">
+      <div class="fr-panel">
+        <div class="fr-panel-emoji" aria-hidden="true">🏁</div>
+        <h2>跑不動了！</h2>
+        <p class="fr-final">本局分數 <strong id="finalScore">0</strong></p>
+        <p class="fr-record" id="newRecord" style="display:none">🎉 新紀錄！</p>
+        <p class="fr-best-line">最佳紀錄：<span id="finalBest">0</span></p>
+        <button class="fr-btn primary" id="againBtn" type="button">↻ 再跑一次</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="fr-controls">
+    <button class="fr-btn small" id="pauseBtn" type="button">⏸ 暫停</button>
+    <button class="fr-btn small" id="soundBtn" type="button">🔊 音效</button>
+  </div>
+
+  <p class="fr-foot">
+    障礙有交通錐、行李箱、地滑牌和紙箱——擦身距離越近分數越高，但別貪心撞上去。
+  </p>
+</div>
+<script src="./game.js"></script>
+</body>
+</html>
