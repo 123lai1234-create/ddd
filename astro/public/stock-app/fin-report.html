@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>📑 財報整理</title>
+<link rel="icon" type="image/svg+xml" href="/stock-app/favicon.svg">
+<script>
+  // 與股票版 index.html 相同的 /api/* 路由：news/financial/stock/watchlist_quotes 走 Vercel，其餘走 Render
+  (function(){
+    var originalFetch = window.fetch;
+    var vercel = 'https://donttalk.vercel.app';
+    var render = 'https://donttalk-catchall.onrender.com';
+    var vercelRoutes = /^\/api\/(?:market_gaps|macro_news|watchlist_quotes|stock_industry|markers\/record|news\/(?:market|[a-z0-9]+)|stock\/[a-z0-9]+(?:\/(?:events|etf_membership|intro))?|(?:strategy_signals|margin_burst|institutional|conference|financial)\/[a-z0-9]+)\/?$/i;
+    window.fetch = function(resource, init){
+      if (typeof resource === 'string' && resource.startsWith('/api/')) {
+        var url = new URL(resource, location.origin);
+        var useVercel = vercelRoutes.test(url.pathname);
+        if (/^\/api\/stock\/[a-z0-9]+\/?$/i.test(url.pathname)) {
+          url.searchParams.set('_', Date.now());
+        }
+        resource = (useVercel ? vercel : render) + url.pathname + url.search;
+      }
+      return originalFetch.call(this, resource, init);
+    };
+  })();
+</script>
+<style>
+  :root{--bg:#0f0f23;--bg2:#1a1a3e;--bg3:#1e1e42;--txt:#e0e0ff;--txt2:#8888aa;
+        --green:#00c853;--red:#ff1744;--orange:#ff9100;--purple:#d500f9;
+        --blue:#448aff;--cyan:#00bcd4;--bdr:#2a2a5a}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--bg);color:var(--txt);padding:20px}
+  .wrap{max-width:960px;margin:0 auto}
+  .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:12px}
+  h1{font-size:20px;background:linear-gradient(90deg,var(--blue),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .meta{color:var(--txt2);font-size:12px;margin-bottom:16px;line-height:1.7}
+  .filter-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+  .filter-bar select,.filter-bar input,.filter-bar button{
+    background:var(--bg2);border:1px solid var(--bdr);color:var(--txt);
+    padding:8px 12px;border-radius:6px;font-size:14px}
+  .filter-bar input{width:170px}
+  .filter-bar select{min-width:210px;max-width:100%}
+  .filter-bar button{cursor:pointer;background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+  .filter-bar button:hover{opacity:.85}
+  .filter-bar a{color:var(--cyan);text-decoration:none;padding:8px 12px;border:1px solid var(--bdr);border-radius:6px;font-size:13px}
+  .filter-bar a:hover{background:var(--bg2)}
+  .card{background:var(--bg2);border:1px solid var(--bdr);border-radius:10px;padding:16px 18px;margin-bottom:16px}
+  .card h2{font-size:15px;color:var(--txt);margin-bottom:10px;letter-spacing:.5px}
+  .src{color:var(--txt2);font-size:11px;margin-top:10px;line-height:1.6;border-top:1px dashed var(--bdr);padding-top:8px}
+  .big-name{font-size:24px;font-weight:700}
+  .big-code{color:var(--txt2);font-size:15px;margin-left:8px}
+  .big-price{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:6px}
+  .chg{font-size:15px;font-weight:600;margin-left:10px}
+  .up{color:var(--red)} .down{color:var(--green)} .flat{color:var(--txt2)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .chip{background:var(--bg3);border:1px solid var(--bdr);border-radius:8px;padding:8px 12px;font-size:13px}
+  .chip b{display:block;font-size:16px;margin-top:2px;font-variant-numeric:tabular-nums}
+  .chip span{color:var(--txt2);font-size:11px}
+  .summary-list{list-style:none}
+  .summary-list li{padding:7px 0;border-bottom:1px solid rgba(42,42,90,.5);font-size:14px;line-height:1.75}
+  .summary-list li:last-child{border-bottom:none}
+  .summary-list .tag{display:inline-block;background:var(--bg3);border:1px solid var(--bdr);color:var(--cyan);
+    font-size:10px;border-radius:4px;padding:0 6px;margin-left:8px;vertical-align:2px;white-space:nowrap}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--bdr);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  th{background:var(--bg3);color:var(--txt2);font-weight:600;font-size:12px}
+  th:first-child,td:first-child{text-align:left}
+  tr:hover{background:rgba(68,138,255,.08)}
+  .tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .news-item{padding:9px 0;border-bottom:1px solid rgba(42,42,90,.5)}
+  .news-item:last-child{border-bottom:none}
+  .news-item a{color:var(--txt);text-decoration:none;font-size:14px;line-height:1.6}
+  .news-item a:hover{color:var(--cyan);text-decoration:underline}
+  .news-date{color:var(--txt2);font-size:11px;margin-top:2px}
+  .loading{padding:28px;text-align:center;color:var(--txt2)}
+  .empty{padding:18px;text-align:center;color:var(--txt2);font-size:13px;line-height:1.8}
+  .err{padding:18px;text-align:center;color:var(--red);font-size:13px;line-height:1.8}
+  .kpi-row{display:flex;gap:8px;flex-wrap:wrap}
+  .footer{color:var(--txt2);font-size:11px;line-height:1.8;margin-top:4px}
+  @media(max-width:640px){
+    body{padding:12px}
+    .big-price{font-size:25px}
+    .filter-bar input{width:130px}
+    th,td{padding:7px 8px;font-size:12px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <h1>📑 財報整理</h1>
+    <div class="filter-bar" style="margin:0">
+      <a href="index.html">← 回股票版</a>
+      <a href="revenue.html">📈 月營收</a>
+    </div>
+  </div>
+  <div class="meta">選一檔自選股，把最近幾季財報、最新月營收、股價走勢與相關新聞整理成一頁白話摘要。<b>每個數字都標出處</b>，方便查證。</div>
+
+  <div class="filter-bar">
+    <input type="search" id="q" placeholder="🔍 搜尋代號或名稱" autocomplete="off" spellcheck="false">
+    <select id="sel"></select>
+    <button id="btnGo" type="button">產生整理</button>
+  </div>
+
+  <div id="headCard" class="card"><div class="loading">載入自選股清單中…</div></div>
+  <div id="summaryCard" class="card" style="display:none"></div>
+  <div id="finCard" class="card" style="display:none"></div>
+  <div id="revCard" class="card" style="display:none"></div>
+  <div id="trendCard" class="card" style="display:none"></div>
+  <div id="newsCard" class="card" style="display:none"></div>
+
+  <div class="footer">
+    資料來源彙總：財報與估值＝公開資訊觀測站（MOPS）財報，經 FinMind 彙整至本站資料庫；月營收＝MOPS 每月營收公告；股價＝臺灣證券交易所每日收盤資料（本站行情資料庫）；新聞＝Google News RSS 彙整（本站新聞資料庫）。<br>
+    本頁僅為公開資料之整理與計算呈現，不構成任何投資建議；數字若與原始公告不符，以公開資訊觀測站公告為準。
+  </div>
+</div>
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var stocks = [];        // {code,name}
+  var cur = null;         // 目前代號
+  var D = { fin:null, candles:null, revRow:null, revMeta:null, news:null };
+
+  // ---------- 格式化 ----------
+  function fmtYi(v){ // 元 → 億
+    if (v == null || isNaN(v)) return '—';
+    return (v/1e8).toLocaleString('zh-TW',{maximumFractionDigits:0});
+  }
+  function fmtYi1(v){
+    if (v == null || isNaN(v)) return '—';
+    return (v/1e8).toLocaleString('zh-TW',{minimumFractionDigits:1, maximumFractionDigits:1});
+  }
+  function fmtPct(v, digits){
+    if (v == null || isNaN(v)) return '—';
+    var s = (v >= 0 ? '+' : '') + v.toFixed(digits == null ? 1 : digits) + '%';
+    return s;
+  }
+  function cls(v){ return v > 0 ? 'up' : (v < 0 ? 'down' : 'flat'); }
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+  function pctChange(now, before){
+    if (now == null || before == null || !before) return null;
+    return (now - before) / Math.abs(before) * 100;
+  }
+  function margin(part, total){
+    if (part == null || !total) return null;
+    return part / total * 100;
+  }
+
+  // ---------- 自選股清單 ----------
+  function loadStocks(){
+    fetch('https://donttalk.vercel.app/api/stocks')
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        var arr = Array.isArray(d) ? d : (d && d.stocks);
+        if (!Array.isArray(arr)) throw new Error('清單格式錯誤');
+        stocks = arr.filter(function(s){ return s && s.code; });
+        renderOptions('');
+        var q = new URLSearchParams(location.search).get('code');
+        var first = stocks.filter(function(s){ return String(s.code) === '2330'; })[0] || stocks[0];
+        var target = q ? String(q).toUpperCase() : (first && String(first.code));
+        if (target) { $('sel').value = target; loadReport(target); }
+      })
+      .catch(function(e){
+        $('headCard').innerHTML = '<div class="err">自選股清單載入失敗：' + esc(e.message) + '</div>';
+      });
+  }
+  function renderOptions(keyword){
+    var kw = (keyword || '').trim().toLowerCase();
+    var list = stocks.filter(function(s){
+      return !kw || String(s.code).toLowerCase().indexOf(kw) >= 0 || String(s.name || '').toLowerCase().indexOf(kw) >= 0;
+    });
+    $('sel').innerHTML = list.map(function(s){
+      return '<option value="' + esc(s.code) + '">' + esc(s.code) + ' ' + esc(s.name || '') + '</option>';
+    }).join('') || '<option value="">（無符合）</option>';
+  }
+  function nameOf(code){
+    var s = stocks.filter(function(x){ return String(x.code) === String(code); })[0];
+    return s ? (s.name || '') : '';
+  }
+
+  // ---------- 主流程 ----------
+  function loadReport(code){
+    if (!code) return;
+    cur = String(code);
+    try { history.replaceState(null, '', '?code=' + encodeURIComponent(cur)); } catch(_){}
+    D = { fin:null, candles:null, revRow:null, revMeta:null, news:null };
+    $('headCard').innerHTML = '<div class="loading">載入 ' + esc(cur) + ' 資料中…（後端冷啟動時第一筆約需 10–50 秒）</div>';
+    ['summaryCard','finCard','revCard','trendCard','newsCard'].forEach(function(id){
+      $(id).style.display = 'none'; $(id).innerHTML = '';
+    });
+
+    // 行情（走勢 + 最新價）
+    fetch('/api/stock/' + encodeURIComponent(cur))
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if (d && d.code && String(d.code) !== cur) throw new Error('後端回傳代號不符');
+        D.candles = (d && Array.isArray(d.candles)) ? d.candles : [];
+        renderHead(); renderTrend(); renderSummary();
+      })
+      .catch(function(){
+        D.candles = [];
+        renderHead(); renderTrend(); renderSummary();
+      });
+
+    // 財報 + 估值
+    fetch('/api/financial/' + encodeURIComponent(cur))
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if (d && d.code && String(d.code) !== cur) d = null;
+        D.fin = d;
+        renderHead(); renderFin(); renderSummary();
+      })
+      .catch(function(){ D.fin = null; renderFin(); renderSummary(); });
+
+    // 月營收（整批抓回來再挑這一檔最新月份）
+    fetch('/api/revenue')
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        var rows = (d && (d.data || d.items)) || [];
+        var mine = rows.filter(function(r){ return String(r.code) === cur; });
+        mine.sort(function(a,b){ return String(b.year_month).localeCompare(String(a.year_month)); });
+        D.revRow = mine[0] || null;
+        D.revMeta = d ? d.last_update : null;
+        renderRev(); renderSummary();
+      })
+      .catch(function(){ D.revRow = null; renderRev(); renderSummary(); });
+
+    // 新聞
+    fetch('/api/news/' + encodeURIComponent(cur))
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        D.news = (d && Array.isArray(d.news)) ? d.news : [];
+        renderNews();
+      })
+      .catch(function(){ D.news = []; renderNews(); });
+  }
+
+  // ---------- 頁首卡（名稱 / 最新價 / 估值） ----------
+  function renderHead(){
+    var name = nameOf(cur);
+    var html = '<div><span class="big-name">' + esc(name || cur) + '</span>' +
+               '<span class="big-code">' + esc(cur) + '.TW</span></div>';
+    var cs = D.candles || [];
+    if (cs.length) {
+      var last = cs[cs.length - 1];
+      var prev = cs.length > 1 ? cs[cs.length - 2] : null;
+      var chg = prev ? last.close - prev.close : null;
+      var chgPct = (prev && prev.close) ? chg / prev.close * 100 : null;
+      html += '<div class="big-price">' + last.close.toLocaleString('zh-TW') +
+        (chg != null ? '<span class="chg ' + cls(chg) + '">' + (chg >= 0 ? '▲' : '▼') + ' ' +
+          Math.abs(chg).toLocaleString('zh-TW') + '（' + fmtPct(chgPct, 2) + '）</span>' : '') + '</div>';
+      html += '<div class="meta" style="margin:4px 0 0">收盤日期：' + esc(last.time_iso || last.date) + '</div>';
+    } else if (D.candles) {
+      html += '<div class="empty">行情資料暫時無法取得</div>';
+    } else {
+      html += '<div class="loading">載入行情中…</div>';
+    }
+    var v = D.fin && D.fin.valuation;
+    if (v && v.available) {
+      html += '<div class="chips">' +
+        chip('本益比（P/E）', v.per != null ? Number(v.per).toFixed(1) : '—') +
+        chip('股價淨值比（P/B）', v.pbr != null ? Number(v.pbr).toFixed(2) : '—') +
+        chip('EPS（近四季合計）', v.eps_ttm != null ? Number(v.eps_ttm).toFixed(2) + ' 元' : '—') +
+        chip('合理價區間（模型估算）', (v.fair_low != null && v.fair_high != null) ? esc(v.fair_low) + '–' + esc(v.fair_high) + ' 元' : '—') +
+        '</div>';
+    }
+    html += '<div class="src">來源：股價＝本站行情資料庫（臺灣證券交易所每日收盤）；估值＝本站財報資料庫（' +
+      (v && v.date ? '基準季 ' + esc(v.date) + '，' : '') + '原始財報為公開資訊觀測站公告，經 FinMind 彙整）。合理價區間為本站模型估算，非目標價。</div>';
+    $('headCard').innerHTML = html;
+  }
+  function chip(label, val){
+    return '<div class="chip"><span>' + esc(label) + '</span><b>' + esc(val) + '</b></div>';
+  }
+
+  // ---------- 財報卡（近 8 季） ----------
+  function periods(){
+    var p = D.fin && D.fin.periods;
+    return (Array.isArray(p) && p.length) ? p : null;
+  }
+  function renderFin(){
+    var card = $('finCard');
+    var p = periods();
+    if (D.fin === null) { // 尚未回來或失敗：等 summary 一起判斷，先不顯示
+      if (D.candles !== null) { card.style.display = 'block'; card.innerHTML = '<h2>📊 近八季財報</h2><div class="empty">財報資料載入失敗或後端忙碌中，請稍後重新整理。</div>'; }
+      return;
+    }
+    card.style.display = 'block';
+    if (!p) {
+      card.innerHTML = '<h2>📊 近八季財報</h2><div class="empty">此檔尚無財報資料（ETF、或資料庫尚未收錄此公司財報）。</div>' +
+        '<div class="src">來源：公開資訊觀測站（MOPS）財報，經 FinMind 彙整至本站資料庫。</div>';
+      return;
+    }
+    var rows = p.map(function(r){
+      var gm = margin(r.gross_profit, r.revenue);
+      var om = margin(r.operating_income, r.revenue);
+      var nm = margin(r.net_income, r.revenue);
+      return '<tr><td>' + esc(r.period) + '</td>' +
+        '<td>' + fmtYi(r.revenue) + '</td>' +
+        '<td>' + (gm == null ? '—' : gm.toFixed(1) + '%') + '</td>' +
+        '<td>' + (om == null ? '—' : om.toFixed(1) + '%') + '</td>' +
+        '<td>' + (nm == null ? '—' : nm.toFixed(1) + '%') + '</td>' +
+        '<td>' + fmtYi(r.net_income) + '</td>' +
+        '<td>' + (r.eps == null ? '—' : Number(r.eps).toFixed(2)) + '</td></tr>';
+    }).join('');
+    card.innerHTML = '<h2>📊 近八季財報（新 → 舊）</h2>' +
+      '<div class="tbl-wrap"><table><thead><tr><th>季度</th><th>營收（億元）</th><th>毛利率</th><th>營益率</th><th>淨利率</th><th>淨利（億元）</th><th>EPS（元）</th></tr></thead>' +
+      '<tbody>' + rows + '</tbody></table></div>' +
+      '<div class="src">來源：公開資訊觀測站（MOPS）財報，經 FinMind 彙整至本站資料庫；毛利率／營益率／淨利率為本站依財報數字（毛利、營業利益、淨利 ÷ 營收）計算。</div>';
+  }
+
+  // ---------- 月營收卡 ----------
+  function renderRev(){
+    var card = $('revCard');
+    card.style.display = 'block';
+    if (!D.revRow) {
+      card.innerHTML = '<h2>📈 最新月營收</h2><div class="empty">此檔尚無月營收資料（或資料庫尚未更新到此公司）。</div>' +
+        '<div class="src">來源：公開資訊觀測站（MOPS）每月營收公告。</div>';
+      return;
+    }
+    var r = D.revRow;
+    var revYi = r.revenue_current != null ? (r.revenue_current / 1e5) : null; // 千元 → 億元
+    card.innerHTML = '<h2>📈 最新月營收（' + esc(r.year_month) + '）</h2>' +
+      '<div class="kpi-row">' +
+      chip('單月營收', revYi != null ? revYi.toLocaleString('zh-TW',{maximumFractionDigits:0}) + ' 億元' : '—') +
+      chip('月增 MoM', fmtPct(r.mom_pct)) +
+      chip('年增 YoY', fmtPct(r.yoy_pct)) +
+      chip('累計營收年增', fmtPct(r.ytd_yoy_pct)) +
+      '</div>' +
+      '<div class="src">來源：公開資訊觀測站（MOPS）每月營收公告（資料集 t21sc04）；本站資料庫更新時間：' + esc(D.revMeta || '—') + '。</div>';
+  }
+
+  // ---------- 走勢卡 ----------
+  function trendStats(){
+    var cs = D.candles || [];
+    if (cs.length < 2) return null;
+    var closes = cs.map(function(c){ return c.close; });
+    var last = closes[closes.length - 1];
+    function chgBack(n){
+      if (closes.length <= n) return null;
+      return pctChange(last, closes[closes.length - 1 - n]);
+    }
+    var hi = Math.max.apply(null, cs.map(function(c){ return c.high; }));
+    var lo = Math.min.apply(null, cs.map(function(c){ return c.low; }));
+    var vols = cs.slice(-20).map(function(c){ return c.volume || 0; });
+    var avgVol = vols.length ? vols.reduce(function(a,b){ return a+b; }, 0) / vols.length : null;
+    return {
+      n: cs.length, last: last, firstDate: cs[0].time_iso || cs[0].date,
+      lastDate: cs[cs.length - 1].time_iso || cs[cs.length - 1].date,
+      m1: chgBack(20), m3: chgBack(60), m6: chgBack(120),
+      hi: hi, lo: lo, avgVol: avgVol,
+      posPct: (hi > lo) ? (last - lo) / (hi - lo) * 100 : null
+    };
+  }
+  function renderTrend(){
+    var card = $('trendCard');
+    var t = trendStats();
+    card.style.display = 'block';
+    if (!t) {
+      card.innerHTML = '<h2>📉 股價走勢摘要</h2><div class="empty">行情資料不足，無法計算走勢。</div>' +
+        '<div class="src">來源：本站行情資料庫（臺灣證券交易所每日收盤）。</div>';
+      return;
+    }
+    function chgChip(label, v){
+      if (v == null) return chip(label, '資料不足');
+      return '<div class="chip"><span>' + label + '</span><b class="' + cls(v) + '">' + fmtPct(v) + '</b></div>';
+    }
+    card.innerHTML = '<h2>📉 股價走勢摘要（近 ' + t.n + ' 個交易日，' + esc(t.firstDate) + ' → ' + esc(t.lastDate) + '）</h2>' +
+      '<div class="kpi-row">' +
+      chgChip('近 1 個月（20 日）', t.m1) +
+      chgChip('近 3 個月（60 日）', t.m3) +
+      chgChip('近 6 個月（120 日）', t.m6) +
+      chip('期間最高', t.hi.toLocaleString('zh-TW')) +
+      chip('期間最低', t.lo.toLocaleString('zh-TW')) +
+      chip('近 20 日平均量', t.avgVol != null ? Math.round(t.avgVol).toLocaleString('zh-TW') + ' 股' : '—') +
+      '</div>' +
+      '<div class="src">來源：本站行情資料庫（臺灣證券交易所每日收盤價）；漲跌幅與區間位置為本站依收盤價計算。</div>';
+  }
+
+  // ---------- 新聞卡 ----------
+  function renderNews(){
+    var card = $('newsCard');
+    card.style.display = 'block';
+    var items = (D.news || []).slice(0, 8);
+    if (!items.length) {
+      card.innerHTML = '<h2>📰 最新新聞</h2><div class="empty">近期沒有查到這檔股票的新聞。</div>' +
+        '<div class="src">來源：Google News RSS 彙整至本站新聞資料庫。</div>';
+      return;
+    }
+    var html = items.map(function(n){
+      var dstr = '';
+      if (n.published_at) {
+        var d = new Date(n.published_at);
+        if (!isNaN(d)) dstr = d.toLocaleDateString('zh-TW') + ' ' + d.toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'});
+      }
+      var url = n.record_url || n.url || '';
+      var title = esc(n.title || '（無標題）');
+      return '<div class="news-item">' +
+        (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + title + '</a>' : title) +
+        (dstr ? '<div class="news-date">' + esc(dstr) + '</div>' : '') + '</div>';
+    }).join('');
+    card.innerHTML = '<h2>📰 最新新聞</h2>' + html +
+      '<div class="src">來源：Google News RSS 彙整至本站新聞資料庫；標題尾端為原始媒體出處，點標題看原文。</div>';
+  }
+
+  // ---------- 白話摘要 ----------
+  function renderSummary(){
+    var card = $('summaryCard');
+    // 等財報與行情都回來（或失敗）再產生，避免半成品
+    if (D.fin === null && D.candles === null) return;
+    var p = periods();
+    var bullets = [];
+    if (p && p.length) {
+      var r0 = p[0], r1 = p[1], r4 = p[4];
+      var s = '最新一季（' + r0.period + '）營收 ' + fmtYi(r0.revenue) + ' 億元';
+      var qoq = r1 ? pctChange(r0.revenue, r1.revenue) : null;
+      var yoy = r4 ? pctChange(r0.revenue, r4.revenue) : null;
+      if (qoq != null) s += '，季增 ' + fmtPct(qoq);
+      if (yoy != null) s += '、年增 ' + fmtPct(yoy);
+      s += '。';
+      bullets.push({ t: s, tag: '財報' });
+      if (r0.eps != null) {
+        var s2 = r0.period + ' 每股盈餘（EPS）' + Number(r0.eps).toFixed(2) + ' 元';
+        if (r4 && r4.eps != null) {
+          s2 += '，去年同季 ' + Number(r4.eps).toFixed(2) + ' 元（' + fmtPct(pctChange(r0.eps, r4.eps)) + '）';
+        }
+        s2 += '。';
+        bullets.push({ t: s2, tag: '財報' });
+      }
+      var gm = margin(r0.gross_profit, r0.revenue);
+      if (gm != null) {
+        var s3 = '毛利率 ' + gm.toFixed(1) + '%';
+        if (r4) {
+          var gm4 = margin(r4.gross_profit, r4.revenue);
+          if (gm4 != null) s3 += '，比去年同季 ' + (gm - gm4 >= 0 ? '增加 ' : '減少 ') + Math.abs(gm - gm4).toFixed(1) + ' 個百分點';
+        }
+        s3 += '。';
+        bullets.push({ t: s3, tag: '財報' });
+      }
+    }
+    if (D.revRow) {
+      var rr = D.revRow;
+      var revYi = rr.revenue_current != null ? (rr.revenue_current / 1e5) : null;
+      bullets.push({
+        t: '最新月營收（' + rr.year_month + '）' + (revYi != null ? revYi.toLocaleString('zh-TW',{maximumFractionDigits:0}) + ' 億元' : '—') +
+           '，年增 ' + fmtPct(rr.yoy_pct) + '、月增 ' + fmtPct(rr.mom_pct) + '。',
+        tag: '月營收'
+      });
+    }
+    var t = trendStats();
+    if (t && t.m3 != null) {
+      var seg = t.posPct == null ? '' : (t.posPct >= 70 ? '高段' : (t.posPct <= 30 ? '低段' : '中段'));
+      bullets.push({
+        t: '股價近 3 個月' + (t.m3 >= 0 ? '上漲 ' : '下跌 ') + fmtPct(t.m3).replace('+','') +
+           (seg ? '，目前收盤位於近 ' + t.n + ' 個交易日區間的' + seg + '。' : '。'),
+        tag: '行情'
+      });
+    }
+    var q = D.fin && D.fin.quality;
+    if (q && q.level) {
+      var qt = '本站財報評分：' + q.level + (q.score != null ? '（' + q.score + ' 分）' : '');
+      if (Array.isArray(q.reasons) && q.reasons.length) qt += '——' + q.reasons.join('；');
+      if (Array.isArray(q.warnings) && q.warnings.length) qt += '。提醒：' + q.warnings.join('；');
+      qt += '。';
+      bullets.push({ t: qt, tag: '評分模型' });
+    }
+    card.style.display = 'block';
+    if (!bullets.length) {
+      card.innerHTML = '<h2>📝 白話摘要</h2><div class="empty">目前查不到足夠資料產生摘要（財報與行情皆無資料）。</div>';
+      return;
+    }
+    card.innerHTML = '<h2>📝 白話摘要</h2><ul class="summary-list">' +
+      bullets.map(function(b){ return '<li>' + esc(b.t) + '<span class="tag">' + esc(b.tag) + '</span></li>'; }).join('') +
+      '</ul><div class="src">摘要由本站依上述公開資料自動計算產生，標籤為該句的資料類別；完整來源見各卡片下方。</div>';
+  }
+
+  // ---------- 事件 ----------
+  $('q').addEventListener('input', function(){ renderOptions(this.value); });
+  $('q').addEventListener('keydown', function(e){
+    if (e.key === 'Enter') { var v = $('sel').value; if (v) loadReport(v); }
+  });
+  $('sel').addEventListener('change', function(){ if (this.value) loadReport(this.value); });
+  $('btnGo').addEventListener('click', function(){ var v = $('sel').value; if (v) loadReport(v); });
+
+  loadStocks();
+})();
+</script>
+</body>
+</html>
