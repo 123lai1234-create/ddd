@@ -541,7 +541,7 @@ function buildDungeon(){
 }
 const MAPS = { field:buildField(), dungeon:buildDungeon() };
 const BLOCKED = { field:new Set(['T','W']), dungeon:new Set(['#']) };
-let world = { active:false, px:0, py:0, tx:6, ty:11, face:1, moving:false, stepAcc:0, lastTile:'' };
+let world = { active:false, px:0, py:0, tx:6, ty:11, face:1, dir:'down', moving:false, stepAcc:0, lastTile:'' };
 
 function enterWorld(){
   showScreen('game');
@@ -619,6 +619,7 @@ function stepWorld(dt){
     if(held.up) dy=-1; else if(held.down) dy=1; else if(held.left) dx=-1; else if(held.right) dx=1;
     if(dx||dy){
       world.face = dx<0?-1:(dx>0?1:world.face);
+      world.dir = dx<0?'left':(dx>0?'right':(dy<0?'up':'down'));
       const nx=world.tx+dx, ny=world.ty+dy, t=tileAt(nx,ny);
       if(!BLOCKED[P.map].has(t)){
         world.tx=nx; world.ty=ny; world.moving=true;
@@ -676,7 +677,7 @@ function spawnMonster(minDist){
   if(!s) return;
   const pool = monPool();
   monsters.push({ id:pool[irnd(0,pool.length-1)], tx:s.x, ty:s.y, px:s.x*TILE, py:s.y*TILE,
-    face:1, moving:false, nextAct:performance.now()+rnd(300,1600) });
+    face:1, dir:'down', moving:false, nextAct:performance.now()+rnd(300,1600) });
 }
 function resetMonsters(){
   monsters = []; monstersMap = P.map; nextSpawnAt = 0;
@@ -712,6 +713,7 @@ function updateMonsters(dt){
       if(monPassable(nx,ny) && !(onPlayer && now<graceUntil) &&
          !monsters.some(q=>q!==o && q.tx===nx && q.ty===ny)){
         if(dir[0]) o.face=dir[0];
+        o.dir = dir[0]<0?'left':(dir[0]>0?'right':(dir[1]<0?'up':'down'));
         o.tx=nx; o.ty=ny; o.moving=true;
       } else {
         o.nextAct = now + rnd(300,900);
@@ -756,10 +758,10 @@ function drawWorld(ts){
   }
   // 可見怪物（在地圖上遊走）
   if(monstersMap===P.map) for(const o of monsters){
-    drawCharSprite(o.id, o.px-camX+16, o.py-camY+32, 36, o.face, o.moving, ts);
+    drawCharSprite(o.id, o.px-camX+16, o.py-camY+32, 36, o.face, o.moving, ts, o.dir);
   }
   // 玩家
-  drawCharSprite(P.charId, world.px-camX+16, world.py-camY+32, 40, world.face, world.moving, ts);
+  drawCharSprite(P.charId, world.px-camX+16, world.py-camY+32, 40, world.face, world.moving, ts, world.dir);
   // 氛圍：原野雲影 / 地城光暈 + 暗角
   if(P.map==='field'){
     ctx.fillStyle='rgba(255,255,240,0.05)';
@@ -806,13 +808,22 @@ function drawTile(t, sx, sy, ts, tx, ty){
       ctx.beginPath(); ctx.arc(sx+16,sy+12,5*fl+2,0,7); ctx.fill(); ctx.fillStyle='#6b4a20'; ctx.fillRect(sx+14,sy+14,4,9); }
   }
 }
-function drawCharSprite(id, cx, bottomY, S, face, moving, ts){
+function drawCharSprite(id, cx, bottomY, S, face, moving, ts, dir){
   const im = sprImg[id];
   ctx.save(); ctx.imageSmoothingEnabled=false;
   ctx.fillStyle='rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(cx, bottomY-2, S*0.32, S*0.11, 0, 0, 7); ctx.fill();
   if(im && im.complete && im.naturalWidth){
+    // 6-row sheets (256x384) add front/back rows; 3-row sheets fall back to side-only behaviour.
+    const tall = im.naturalHeight>=384;
     let row, fr=0;
-    if(moving){ row = face>0?0:1; fr = Math.floor(ts/115)%4; }
+    if(moving){
+      fr = Math.floor(ts/115)%4;
+      if(tall && dir==='up') row = 3;        // back walk
+      else if(tall && dir==='down') row = 4; // front walk
+      else row = face>0?0:1;
+    }
+    else if(tall && dir==='up'){ row = 5; fr = 0; }   // back idle
+    else if(tall && dir==='down'){ row = 5; fr = 1; } // front idle
     else row = 2;
     ctx.drawImage(im, fr*64, row*64, 64, 64, cx-S/2, bottomY-S, S, S);
   } else { ctx.fillStyle='#ffd98a'; ctx.fillRect(cx-8, bottomY-26, 16, 26); }
