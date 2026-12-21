@@ -378,6 +378,22 @@ async function loadTraTimetable(env) {
 /* tra:liveboard payload：{ delays: { 車次: {delay, stationName} } }
    注意：上游失敗要讓它 throw（同步失敗→退避、供舊快照），不能吞成空表
    當成功同步——那會把上一份好的誤點資料洗掉。 */
+const LINE_BOT_BASE = "https://line-bot-api-sxhz.onrender.com";
+
+async function loadLiveboardViaBot(env) {
+  const secret = env.BOARDS_SECRET;
+  if (!secret) throw new Error("no BOARDS_SECRET");
+  const res = await fetch(LINE_BOT_BASE + "/api/rail/liveboard", {
+    headers: { "X-Boards-Secret": secret, Accept: "application/json" },
+    signal: AbortSignal.timeout(60000),
+  });
+  if (!res.ok) throw new Error("bot liveboard " + res.status);
+  const data = await res.json();
+  const delays = (data && data.delays) || {};
+  if (!Object.keys(delays).length) throw new Error("bot liveboard empty");
+  return { delays };
+}
+
 async function loadTraLiveboard(env) {
   // v2 端點若已下線/回空表，改試 v3（TDX 即時看板現行版）；兩邊形狀都相容：
   // 可能是陣列、也可能包在 TrainLiveBoards 裡。兩邊都失敗或都空 → throw，
@@ -403,7 +419,14 @@ async function loadTraLiveboard(env) {
       ),
     );
   }
-  if (!list.length) throw new Error("tdx liveboard empty (v2+v3)");
+  if (!list.length) {
+    // 最後備援：借 LINE 機器人那組 TDX app（額度獨立、還活著）拿誤點。
+    // 機器人後端 /api/rail/liveboard 用 BOARDS_SECRET 把關（跟 /boards 同一把），
+    // 回的 delays 已是 { 車次: {delay, stationName} } 形狀，直接用。
+    const bridged = await loadLiveboardViaBot(env).catch(() => null);
+    if (bridged) return bridged;
+    throw new Error("tdx liveboard empty (v2+v3+bot)");
+  }
   const delays = {};
   for (const r of list) {
     delays[String(r.TrainNo)] = {
