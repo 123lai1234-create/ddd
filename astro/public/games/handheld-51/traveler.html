@@ -100,6 +100,9 @@
   .cmds .grid2{ display:grid; grid-template-columns:repeat(3,1fr); gap:7px; }
   .cmds .btn{ padding:10px 4px; font-size:15px; }
   .cmds .hd{ display:flex; align-items:center; justify-content:space-between; font-size:13px; color:#ffd98a; margin-bottom:7px; }
+  /* 掌機按鈕/鍵盤導航的游標高亮（與 .btn 點擊回饋同一套金框語言） */
+  #cmds .btn.sel, #cmds .boostctl button.sel{ border-color:#ffd75e; filter:brightness(1.45);
+    box-shadow:0 0 0 2px #ffd75e, 0 0 12px rgba(255,215,94,.55); }
   .boostctl{ display:flex; align-items:center; gap:8px; }
   .boostctl button{ width:34px; height:34px; border-radius:8px; border:2px solid #8a6d2f; background:#241b0a;
     color:#ffe9b0; font-size:18px; font-weight:900; }
@@ -956,8 +959,30 @@ const wait = (ms)=>new Promise(r=>setTimeout(r,ms));
 /* ---------- 行動選擇 UI ---------- */
 let actionResolve = null;
 function waitAction(){ return new Promise(r=>{ actionResolve=r; }); }
-function resolveAction(a){ const r=actionResolve; actionResolve=null; $('#cmds').innerHTML=''; if(r) r(a); }
-function cmdsHTML(hd, inner){ $('#cmds').innerHTML = (hd?'<div class="hd">'+hd+'</div>':'')+inner; }
+function resolveAction(a){ const r=actionResolve; actionResolve=null; $('#cmds').innerHTML=''; bnavClear(); if(r) r(a); }
+function cmdsHTML(hd, inner){ $('#cmds').innerHTML = (hd?'<div class="hd">'+hd+'</div>':'')+inner; bnavRefresh(); }
+/* ---------- 戰鬥選單導航（掌機方向鍵/A/B 與鍵盤共用，只管輸入不碰戰鬥邏輯） ---------- */
+const bnav = { items:[], idx:0 };
+function bnavClear(){ bnav.items=[]; bnav.idx=0; }
+function bnavRefresh(){
+  bnav.items = [...document.querySelectorAll('#cmds button')].filter(b=>!b.disabled);
+  const t = bnav.items.findIndex(b=>b.dataset.t!==undefined);   // 確認畫面游標先停在目標鈕
+  bnav.idx = t>=0 ? t : 0;
+  bnavPaint();
+}
+function bnavPaint(){ bnav.items.forEach((b,i)=>b.classList.toggle('sel', i===bnav.idx)); }
+function bnavMove(dir){
+  if(!battle.active || !bnav.items.length) return;
+  const n=bnav.items.length;
+  bnav.idx = (bnav.idx + ((dir==='right'||dir==='down') ? 1 : -1) + n) % n;
+  bnavPaint();
+}
+function bnavOK(){ if(battle.active && bnav.items.length) bnav.items[bnav.idx].click(); }
+function bnavBack(){
+  if(!battle.active) return;
+  const back = bnav.items.find(b=>b.dataset.back!==undefined);
+  if(back) back.click();
+}
 function boostCtlHTML(boost, maxB){
   return '<div class="boostctl"><span>增幅</span><button data-b="-1">−</button><b>×'+(boost+1)+'</b><button data-b="1">＋</button><span style="color:#a99e83;font-size:11px">（可用 BP '+maxB+'）</span></div>';
 }
@@ -1184,23 +1209,24 @@ $('#btnEndTitle').onclick = ()=>{ world.active=false; showScreen('title'); locat
 /* ---------- 輸入 ---------- */
 document.querySelectorAll('.dpad button').forEach(b=>{
   const d=b.dataset.dir;
-  const on=(e)=>{ e.preventDefault(); held[d]=true; };
+  const on=(e)=>{ e.preventDefault(); held[d]=true; if(battle.active) bnavMove(d); };
   const off=(e)=>{ e.preventDefault(); held[d]=false; };
   b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off);
   b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off);
 });
 const KEYMAP = { ArrowUp:'up', KeyW:'up', ArrowDown:'down', KeyS:'down', ArrowLeft:'left', KeyA:'left', ArrowRight:'right', KeyD:'right' };
 document.addEventListener('keydown', (e)=>{
-  if(KEYMAP[e.code]){ held[KEYMAP[e.code]]=true; e.preventDefault(); }
+  if(KEYMAP[e.code]){ held[KEYMAP[e.code]]=true; e.preventDefault(); if(battle.active) bnavMove(KEYMAP[e.code]); }
   if(e.code==='KeyZ'||e.code==='Enter') pressA();
   if(e.code==='KeyX'||e.code==='Escape') pressB();
 });
 document.addEventListener('keyup', (e)=>{ if(KEYMAP[e.code]) held[KEYMAP[e.code]]=false; });
 function pressA(){
+  if(battle.active){ bnavOK(); return; }
   if($('#panel').classList.contains('on')){ const b=$('#panel .rowbtns .btn'); if(b) b.click(); }
 }
 function pressB(){
-  if(battle.active) return;
+  if(battle.active){ bnavBack(); return; }
   if($('#panel').classList.contains('on')){ closePanel(); return; }
   if(!world.active || !P) return;
   panelMsg('⏸️ 旅人選單', NAME[P.charId]+'（'+jobOf().job+'）Lv'+P.lv+'\nHP '+P.hp+'/'+maxHp()+'　SP '+P.sp+'/'+maxSp()+'　💰 '+P.gold+'G\n道具：小藥草×'+P.inv.potionS+'、大藥草×'+P.inv.potionM+'、以太×'+P.inv.ether, [
