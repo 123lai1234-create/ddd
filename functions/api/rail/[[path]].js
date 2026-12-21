@@ -206,12 +206,44 @@ async function loadTraNetwork(env) {
 /* tra:timetable payload：{ trains: [{no,type,from,to,stops:[{id,arr,dep,depText}]}]}
 arr/dep 是分鐘數（可 >=1440，跨夜車），depText 是原始 HH:MM 供車站班次顯示。 */
 async function loadTraTimetable(env) {
-  const rows = await cachedJson("tdx/daily-timetable", 21600, () =>
-    tdxGet(env, "/v2/Rail/TRA/DailyTimetable/Today?$format=JSON"),
-  );
+  let rows = null;
+  try {
+    rows = await cachedJson("tdx/daily-timetable", 21600, () =>
+      tdxGet(env, "/v2/Rail/TRA/DailyTimetable/Today?$format=JSON"),
+    );
+  } catch {
+    rows = null;
+  }
+  if (!Array.isArray(rows)) {
+    // 備援：DailyTimetable 被 TDX 限流（429）時改用 GeneralTimetable（固定週班表，
+    // 另一個資料集、額度獨立）組今天的車：照今天星期幾過濾 ServiceDays。
+    // 代價：臨時加班車/假日調整不會出現；DailyTimetable 抓得到時永遠優先用它。
+    const gt = await cachedJson("tdx/general-timetable", 21600, () =>
+      tdxGet(env, "/v2/Rail/TRA/GeneralTimetable?$format=JSON"),
+    );
+    const dow = Number(
+      new Intl.DateTimeFormat("en-US", {
+        timeZone: "Asia/Taipei",
+        weekday: "short",
+      }).format(new Date()),
+    );
+    const dayKeys = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    const todayKey = new Intl.DateTimeFormat("en-US", {
+      timeZone: "Asia/Taipei",
+      weekday: "long",
+    }).format(new Date());
+    rows = (gt || []).filter((t) => {
+      const sd = t.ServiceDays || t.GeneralTrainInfo?.ServiceDays;
+      if (!sd) return true;
+      if (typeof sd[todayKey] === "number") return sd[todayKey] === 1;
+      return true;
+    });
+    void dow;
+    void dayKeys;
+  }
   const trains = [];
   for (const train of rows || []) {
-    const info = train.DailyTrainInfo || train.TrainInfo || {};
+    const info = train.DailyTrainInfo || train.GeneralTrainInfo || train.TrainInfo || {};
     const stops = [];
     for (const st of train.StopTimes || []) {
       stops.push({
