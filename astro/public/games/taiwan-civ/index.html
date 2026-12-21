@@ -60,6 +60,21 @@
     vertical-align:-3px; margin-right:4px;
   }
   .legend .wxstat{ font-weight:700; color:var(--accent); }
+  .timeline{ margin-top:12px; border-top:2px dashed var(--line); padding-top:10px; }
+  .tlabel{ font-size:15px; font-weight:800; margin-bottom:8px; }
+  .tlabel .yearbig{ color:var(--accent); font-size:19px; margin-left:6px; }
+  .years{ display:flex; flex-wrap:wrap; gap:8px; }
+  .ybtn{
+    appearance:none; border:2px solid var(--line); background:var(--paper);
+    color:var(--ink); font:inherit; font-size:16px; font-weight:700;
+    min-height:48px; padding:8px 14px; cursor:pointer;
+    box-shadow:3px 3px 0 var(--line);
+    transition:transform .05s, box-shadow .05s, background .1s;
+    flex:1 1 auto; text-align:center;
+  }
+  .ybtn:active{ transform:translate(2px,2px); box-shadow:1px 1px 0 var(--line); }
+  .ybtn[aria-pressed="true"]{ background:var(--accent); color:var(--paper); }
+  .tnote{ margin:8px 0 0; font-size:13px; color:var(--ink2); line-height:1.6; }
   main{
     flex:1; width:100%; max-width:1180px; margin:0 auto;
     padding:0 16px 12px;
@@ -112,7 +127,7 @@
 <header>
   <a class="back" href="/games/">← 回遊戲館</a>
   <h1>不說文明・台灣</h1>
-  <p>把台灣本島切成約三百多個六角格，用《文明》遊戲的眼光看這塊土地：地形、人口、所得、鐵道與天氣，全部來自政府公開資料。點任一格，看它的數據。</p>
+  <p>把台灣本島切成約三百多個六角格，用《文明》遊戲的眼光看這塊土地：地形、人口、所得、鐵道與天氣，全部來自政府公開資料。點任一格，看它的數據。用下方時間軸，可以回到 1981 年，看人口與鐵道怎麼一路長成今天的樣子。</p>
 </header>
 
 <div class="toolbar">
@@ -124,6 +139,18 @@
     <button class="lbtn" data-layer="rail" aria-pressed="false">🚆 鐵道</button>
   </div>
   <div class="legend" id="legend"></div>
+  <div class="timeline">
+    <div class="tlabel">🕰️ 時間軸<span class="yearbig" id="yearbig">現在</span></div>
+    <div class="years" role="group" aria-label="時間軸年份">
+      <button class="ybtn" data-year="1981" aria-pressed="false">1981</button>
+      <button class="ybtn" data-year="1990" aria-pressed="false">1990</button>
+      <button class="ybtn" data-year="2000" aria-pressed="false">2000</button>
+      <button class="ybtn" data-year="2010" aria-pressed="false">2010</button>
+      <button class="ybtn" data-year="2020" aria-pressed="false">2020</button>
+      <button class="ybtn" data-year="now" aria-pressed="true">現在</button>
+    </div>
+    <p class="tnote" id="tnote"></p>
+  </div>
 </div>
 
 <main>
@@ -142,7 +169,7 @@
 const SVGNS = "http://www.w3.org/2000/svg";
 const fmt = new Intl.NumberFormat("zh-TW");
 const COS = Math.cos(23.6 * Math.PI / 180);
-let DATA = null, HEXES = [], layer = "terrain", selected = null;
+let DATA = null, HEXES = [], layer = "terrain", selected = null, yearSel = "now";
 const wxByCounty = {};   // county -> {wx,pop,minT,maxT,label} | "loading" | "error"
 
 
@@ -156,7 +183,7 @@ const LAYERS = {
   },
   pop: {
     title: "人口密度（人／平方公里）",
-    get: h => h.density,
+    get: h => popDensity(h),
     bins: [[50,"#eee2c0"],[200,"#e6c98c"],[600,"#dda95e"],[1500,"#d0863c"],[3500,"#bd6227"],[8000,"#9c451e"],[1e9,"#78331a"]],
     labels: ["< 50","50–200","200–600","600–1,500","1,500–3,500","3,500–8,000","> 8,000"]
   },
@@ -174,11 +201,24 @@ const LAYERS = {
   },
   rail: {
     title: "車站數（台鐵＋北捷）",
-    get: h => h.rail.total,
+    get: h => railCount(h),
     bins: [[0,"#ddd6c2"],[1,"#c9b98f"],[2,"#b39d6d"],[4,"#96754c"],[7,"#77572f"],[1e9,"#573f1e"]],
     labels: ["0","1","2","3–4","5–7","8 以上"]
   }
 };
+/* 時間軸：人口與鐵道隨年份變；地形不變；所得與天氣只有現代資料（介面會標明） */
+function yearLabel(){ return yearSel === "now" ? "現在" : `${yearSel} 年底`; }
+function popOf(h){ return yearSel === "now" ? h.pop : (h.popH ? h.popH[yearSel] : h.pop); }
+function popDensity(h){ return h.landKm2 > 0 ? Math.round(popOf(h) / h.landKm2) : 0; }
+function stInYear(h){
+  if (!h.st) return null;
+  if (yearSel === "now") return h.st;
+  return h.st.filter(s => s[2] !== null && s[2] <= +yearSel);
+}
+function railCount(h){
+  const st = stInYear(h);
+  return st ? st.length : h.rail.total;
+}
 function colorFor(lkey, h){
   const L = LAYERS[lkey], v = L.get(h);
   if (v === null || v === undefined || Number.isNaN(v)) return "#c9c0a6";
@@ -190,9 +230,36 @@ function railColor(v){
   if (v <= 4) return "#96754c"; if (v <= 7) return "#77572f"; return "#573f1e";
 }
 
+function layerTitle(){
+  if (layer === "pop") return `人口密度（${yearSel === "now" ? "114 年底" : yearSel + " 年底"}，人／平方公里）`;
+  if (layer === "rail") return `車站數（${yearSel === "now" ? "目前全部" : yearSel + " 年已啟用"}，台鐵＋北捷）`;
+  if (layer === "income" && yearSel !== "now") return LAYERS.income.title + "（僅有 112 年度・現代資料）";
+  if (layer === "weather" && yearSel !== "now") return LAYERS.weather.title + "（即時・現代資料）";
+  return LAYERS[layer].title;
+}
+function renderTnote(){
+  const el = document.getElementById("tnote");
+  if (!el) return;
+  let t;
+  if (yearSel === "now") {
+    t = "「現在」：人口為 114 年底官方統計，鐵道為目前全部車站。往回選年份，人口與鐵道會跟著變。";
+  } else if (layer === "pop") {
+    t = `${yearSel} 年：鄉鎮級官方統計（戶籍登記年底人口）按面積比例分配到格，屬格級估算，不是逐格實測（詳見頁尾）。`;
+  } else if (layer === "rail") {
+    const tl = DATA && DATA.meta.timeline;
+    t = `${yearSel} 年：只計入當年已啟用的車站（${tl ? tl.stationYearKnown : "多數"}／${tl ? tl.stationTotal : ""} 站查有啟用年；查無啟用年的站不猜年份，只計入「現在」）。`;
+  } else if (layer === "income") {
+    t = `時間軸在 ${yearSel} 年，但所得只有 112 年度資料，這個圖層顯示的仍是現代數字。`;
+  } else if (layer === "weather") {
+    t = `時間軸在 ${yearSel} 年，但天氣是即時資料，這個圖層顯示的仍是現在的天氣。`;
+  } else {
+    t = `地形不隨年代改變；切到「人口」或「鐵道」圖層，年份才會影響地圖。`;
+  }
+  el.textContent = t;
+}
 function renderLegend(){
   const L = LAYERS[layer];
-  let html = `<span class="lt">${L.title}</span>`;
+  let html = `<span class="lt">${layerTitle()}</span>`;
   L.bins.forEach((b, i) => { html += `<span><span class="sw" style="background:${b[1]}"></span>${L.labels[i]}</span>`; });
   if (layer === "weather"){
     const total = Object.keys(countyList()).length;
@@ -212,9 +279,10 @@ function countyList(){
 function paint(){
   document.querySelectorAll("polygon.hex").forEach(p => {
     const h = HEXES[+p.dataset.id];
-    p.setAttribute("fill", layer === "rail" ? railColor(h.rail.total) : colorFor(layer, h));
+    p.setAttribute("fill", layer === "rail" ? railColor(railCount(h)) : colorFor(layer, h));
   });
   renderLegend();
+  renderTnote();
 }
 
 function wxText(county){
@@ -232,17 +300,36 @@ function showDetail(h){
   if (el) el.classList.add("sel");
   const inc = h.income === null ? "—" : `約 ${h.income} 萬元`;
   const elev = h.elevAvg === null ? "—" : `平均 ${fmt.format(h.elevAvg)} 公尺・最高約 ${fmt.format(h.elevMax)} 公尺`;
-  const railNames = h.rail.names.length
-    ? `<div class="chips">${h.rail.names.map(n => `<span class="chip">${n}</span>`).join("")}</div>` : "";
+  const popLine = yearSel === "now"
+    ? `約 ${fmt.format(h.pop)} 人・密度 ${fmt.format(h.density)} 人／平方公里（114 年底）`
+    : `約 ${fmt.format(popOf(h))} 人・密度 ${fmt.format(popDensity(h))} 人／平方公里（${yearSel} 年底・格級估算）`;
+  const st = stInYear(h);
+  let railLine, railNames = "";
+  if (st) {
+    const nTra = st.filter(s => s[1] === 0).length;
+    const nMrt = st.filter(s => s[1] === 1).length;
+    railLine = yearSel === "now"
+      ? `共 ${st.length} 站（台鐵 ${nTra}・北捷 ${nMrt}）`
+      : `共 ${st.length} 站（台鐵 ${nTra}・北捷 ${nMrt}，${yearSel} 年已啟用）`;
+    if (st.length) {
+      railNames = `<div class="chips">${st.map(s =>
+        `<span class="chip">${s[0]}${s[2] ? `・${s[2]}` : "・啟用年未知"}</span>`).join("")}</div>`;
+    }
+  } else {
+    railLine = `共 ${h.rail.total} 站（台鐵 ${h.rail.tra}・北捷 ${h.rail.mrt}）`;
+    if (h.rail.names.length) railNames = `<div class="chips">${h.rail.names.map(n => `<span class="chip">${n}</span>`).join("")}</div>`;
+  }
+  const incNote = yearSel === "now" ? "（112 年度）" : "（112 年度・現代資料）";
+  const wxNote = yearSel === "now" ? "" : "（即時・現代資料）";
   document.getElementById("detail").innerHTML = `
     <h2>${h.county} ${h.town}</h2>
-    <div class="sub">${h.town2 ? `本格主要在${h.town}，也含${h.town2}的一部分・` : ""}陸地面積約 ${h.landKm2} 平方公里</div>
+    <div class="sub">${h.town2 ? `本格主要在${h.town}，也含${h.town2}的一部分・` : ""}陸地面積約 ${h.landKm2} 平方公里・時間軸：${yearLabel()}</div>
     <dl>
       <dt>⛰️ 地形</dt><dd>${elev}</dd>
-      <dt>👥 人口</dt><dd>約 ${fmt.format(h.pop)} 人・密度 ${fmt.format(h.density)} 人／平方公里</dd>
-      <dt>🪙 所得</dt><dd>中位數 ${inc}（112 年度）</dd>
-      <dt>🚆 鐵道</dt><dd>共 ${h.rail.total} 站（台鐵 ${h.rail.tra}・北捷 ${h.rail.mrt}）${railNames}</dd>
-      <dt>🌦️ 天氣</dt><dd>${wxText(h.county)}</dd>
+      <dt>👥 人口</dt><dd>${popLine}</dd>
+      <dt>🪙 所得</dt><dd>中位數 ${inc}${incNote}</dd>
+      <dt>🚆 鐵道</dt><dd>${railLine}${railNames}</dd>
+      <dt>🌦️ 天氣</dt><dd>${wxText(h.county)}${wxNote}</dd>
     </dl>`;
 }
 
@@ -311,11 +398,12 @@ function buildMap(){
 }
 
 function buildFooter(){
-  const m = DATA.meta, s = m.sources;
+  const m = DATA.meta, s = m.sources, tl = m.timeline;
   document.getElementById("srcfoot").innerHTML =
     `<b>資料來源</b>（${m.generated} 建置，共 ${m.hexCount} 格）<br>` +
     `・地形：${s.elevation}<br>・人口：${s.population}<br>・所得：${s.income}<br>` +
     `・鐵道：${s.rail}<br>・界線：${s.boundary}<br>・天氣：${s.weather}<br>` +
+    (tl ? `・時間軸人口：${tl.populationHist}<br>・時間軸車站啟用年：${tl.stationYears}（${tl.stationYearKnown}／${tl.stationTotal} 站查有年份）<br>` : "") +
     m.notes.map(n => `・${n}`).join("<br>");
 }
 
@@ -325,6 +413,17 @@ document.querySelectorAll(".lbtn").forEach(btn => {
     document.querySelectorAll(".lbtn").forEach(b => b.setAttribute("aria-pressed", b === btn ? "true" : "false"));
     if (layer === "weather") loadWeather();
     paint();
+    if (selected) showDetail(selected);
+  });
+});
+
+document.querySelectorAll(".ybtn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    yearSel = btn.dataset.year;
+    document.querySelectorAll(".ybtn").forEach(b => b.setAttribute("aria-pressed", b === btn ? "true" : "false"));
+    document.getElementById("yearbig").textContent = yearSel === "now" ? "現在" : `${yearSel} 年`;
+    paint();
+    if (selected) showDetail(selected);
   });
 });
 
