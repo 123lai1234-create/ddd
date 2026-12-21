@@ -413,11 +413,15 @@ async function loadTraLiveboard(env) {
     list = [];
   }
   if (!list.length) {
-    list = pick(
-      await cachedJson("tdx/train-live-board-v3", 45, () =>
-        tdxGet(env, "/v3/Rail/TRA/TrainLiveBoard?$format=JSON"),
-      ),
-    );
+    try {
+      list = pick(
+        await cachedJson("tdx/train-live-board-v3", 45, () =>
+          tdxGet(env, "/v3/Rail/TRA/TrainLiveBoard?$format=JSON"),
+        ),
+      );
+    } catch {
+      list = [];
+    }
   }
   if (!list.length) {
     // 最後備援：借 LINE 機器人那組 TDX app（額度獨立、還活著）拿誤點。
