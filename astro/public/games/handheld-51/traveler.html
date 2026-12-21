@@ -546,6 +546,7 @@ function enterWorld(){
   world.tx = P.x; world.ty = P.y;
   world.px = P.x*TILE; world.py = P.y*TILE;
   updateHUD(); updateObj();
+  resetMonsters();
   requestAnimationFrame(worldLoop);
 }
 function curMap(){ return MAPS[P.map]; }
@@ -584,7 +585,7 @@ function openTown(){
     {label:'🚪 離開小鎮', fn:leaveTown}
   ]);
 }
-function leaveTown(){ P.x=5; P.y=12; world.tx=5; world.ty=12; world.px=5*TILE; world.py=12*TILE; saveGame(); }
+function leaveTown(){ P.x=5; P.y=12; world.tx=5; world.ty=12; world.px=5*TILE; world.py=12*TILE; saveGame(); resetMonsters(); }
 function openShop(){
   const rows = Object.entries(ITEMS).map(([k,it])=>
     '<button class="btn small" data-buy="'+k+'">'+it.name+' '+it.price+'G（有 '+P.inv[k]+'）</button>').join('');
@@ -628,23 +629,109 @@ function stepWorld(dt){
     if(dist<=step){ world.px=gx; world.py=gy; world.moving=false; P.x=world.tx; P.y=world.ty; }
     else { world.px+=dx/dist*step; world.py+=dy/dist*step; }
   }
+  updateMonsters(dt);
 }
 function onEnterTile(t){
   if(P.map==='field'){
     if(t==='H'){ setTimeout(openTown, 260); return; }
     if(t==='D'){ P.map='dungeon'; P.x=3; P.y=17; world.tx=3; world.ty=17; world.px=3*TILE; world.py=17*TILE;
       saveGame(); updateHUD(); panelMsg('🕳️ 地城','陰冷的風從深處吹來……強敵環伺，魔王就在東北的王座廳。',[{label:'深入地城',fn:()=>{}}]); return; }
-    if(t!==',' && Math.random()<0.11) setTimeout(()=>startBattle(rollEncounter(FIELD_POOL)), 240);
   } else {
     if(t==='X'){ P.map='field'; P.x=23; P.y=3; world.tx=23; world.ty=3; world.px=23*TILE; world.py=3*TILE; saveGame(); updateHUD(); return; }
     if(t==='B' && !P.bossDown){ setTimeout(startBossIntro, 240); return; }
-    if(t==='.' && Math.random()<0.15) setTimeout(()=>startBattle(rollEncounter(DUNGEON_POOL)), 240);
   }
 }
 function rollEncounter(pool){
   const n = Math.random()<0.55?1:(Math.random()<0.7?2:3);
   const out=[]; for(let i=0;i<n;i++) out.push(pool[irnd(0,pool.length-1)]);
   return out;
+}
+/* ---------- 可見怪物（取代隨機遇敵：怪先在地圖上看得到，接觸才開戰） ---------- */
+const MON_COUNT = { field:10, dungeon:9 };   // 每張地圖維持的怪物總數（同屏約 3~5 隻）
+let monsters = [], monstersMap = '', nextSpawnAt = 0;
+let graceUntil = 0;                            // 戰鬥結束後的無敵截止時間（performance.now）
+function monPool(){ return P.map==='field' ? FIELD_POOL : DUNGEON_POOL; }
+function monPassable(x,y){
+  const t = tileAt(x,y);
+  if(BLOCKED[P.map].has(t)) return false;
+  if(P.map==='field') return t==='.' || t===',' || t==='f';  // 不站城鎮/地城口/池塘/樹
+  return t==='.';                                            // 地城：不站牆/出口/王座/火把
+}
+function findSpawnTile(minDist){
+  const m = curMap();
+  for(let i=0;i<80;i++){
+    const x=irnd(0,m.w-1), y=irnd(0,m.h-1);
+    if(!monPassable(x,y)) continue;
+    if(Math.abs(x-world.tx)+Math.abs(y-world.ty) < minDist) continue;
+    if(monsters.some(o=>o.tx===x&&o.ty===y)) continue;
+    return {x,y};
+  }
+  return null;
+}
+function spawnMonster(minDist){
+  const s = findSpawnTile(minDist||8);
+  if(!s) return;
+  const pool = monPool();
+  monsters.push({ id:pool[irnd(0,pool.length-1)], tx:s.x, ty:s.y, px:s.x*TILE, py:s.y*TILE,
+    face:1, moving:false, nextAct:performance.now()+rnd(300,1600) });
+}
+function resetMonsters(){
+  monsters = []; monstersMap = P.map; nextSpawnAt = 0;
+  const n = MON_COUNT[P.map]||4;
+  for(let i=0;i<n;i++) spawnMonster(8);
+}
+function updateMonsters(dt){
+  if(monstersMap !== P.map){ resetMonsters(); return; }
+  const now = performance.now();
+  // 數量不足時在遠處逐隻重生補滿
+  if(monsters.length < (MON_COUNT[P.map]||4) && now >= nextSpawnAt){
+    spawnMonster(8); nextSpawnAt = now + 3500;
+  }
+  const mSpd = 0.055*dt; // 怪的移速約主角的 1/3，追得上也躲得開
+  for(const o of monsters){
+    if(o.moving){
+      const gx=o.tx*TILE, gy=o.ty*TILE;
+      const dx=gx-o.px, dy=gy-o.py, dist=Math.hypot(dx,dy);
+      if(dist<=mSpd){ o.px=gx; o.py=gy; o.moving=false; o.nextAct=now+rnd(400,1500); }
+      else { o.px+=dx/dist*mSpd; o.py+=dy/dist*mSpd; }
+    } else if(now>=o.nextAct){
+      let dir=null;
+      const pd = Math.abs(world.tx-o.tx)+Math.abs(world.ty-o.ty);
+      if(pd<=6 && Math.random()<0.5){ // 主角在附近時，一半機會緩慢靠近
+        const opts=[];
+        if(world.tx>o.tx) opts.push([1,0]); if(world.tx<o.tx) opts.push([-1,0]);
+        if(world.ty>o.ty) opts.push([0,1]); if(world.ty<o.ty) opts.push([0,-1]);
+        if(opts.length) dir=opts[irnd(0,opts.length-1)];
+      }
+      if(!dir) dir=[[0,-1],[0,1],[-1,0],[1,0]][irnd(0,3)];
+      const nx=o.tx+dir[0], ny=o.ty+dir[1];
+      const onPlayer = (nx===world.tx && ny===world.ty);
+      if(monPassable(nx,ny) && !(onPlayer && now<graceUntil) &&
+         !monsters.some(q=>q!==o && q.tx===nx && q.ty===ny)){
+        if(dir[0]) o.face=dir[0];
+        o.tx=nx; o.ty=ny; o.moving=true;
+      } else {
+        o.nextAct = now + rnd(300,900);
+      }
+    }
+  }
+  checkContact(now);
+}
+function checkContact(now){
+  if(now<graceUntil || battle.active) return;
+  for(let i=0;i<monsters.length;i++){
+    const o = monsters[i];
+    const dx=o.px-world.px, dy=o.py-world.py;
+    if(dx*dx+dy*dy < 22*22){
+      const ids=[o.id];                       // 碰到的那隻就是主敵
+      const pool = monPool(), r = Math.random();
+      if(r<0.45) ids.push(pool[irnd(0,pool.length-1)]);
+      else if(r<0.60){ ids.push(pool[irnd(0,pool.length-1)]); ids.push(pool[irnd(0,pool.length-1)]); }
+      monsters.splice(i,1);                   // 這隻進戰鬥，從地圖上移除
+      setTimeout(()=>startBattle(ids), 240);
+      return;
+    }
+  }
 }
 /* ---------- 世界繪圖 ---------- */
 const cv = $('#cv'), ctx = cv.getContext('2d');
@@ -663,6 +750,10 @@ function drawWorld(ts){
     if(x<0||y<0||x>=m.w||y>=m.h) continue;
     const t=m.t[y][x], sx=x*TILE-camX, sy=y*TILE-camY;
     drawTile(t, sx, sy, ts, x, y);
+  }
+  // 可見怪物（在地圖上遊走）
+  if(monstersMap===P.map) for(const o of monsters){
+    drawCharSprite(o.id, o.px-camX+16, o.py-camY+32, 36, o.face, o.moving, ts);
   }
   // 玩家
   drawCharSprite(P.charId, world.px-camX+16, world.py-camY+32, 40, world.face, world.moving, ts);
@@ -761,6 +852,7 @@ function startBattle(ids, opts){
 }
 function endBattleUI(){
   battle.active=false; cancelAnimationFrame(battle.raf);
+  graceUntil = performance.now()+2000; // 回到地圖後 2 秒無敵，避免貼身連續觸發
   $('#battleUI').classList.remove('on');
   $('#worldBar').style.display=''; $('#objLine').style.display='';
   updateHUD(); updateObj();
@@ -1134,6 +1226,23 @@ window.__TV = {
   gotoDungeon(){ P.map='dungeon'; P.x=20; P.y=6; world.tx=20; world.ty=6; world.px=20*TILE; world.py=6*TILE; updateHUD(); },
   place(x, y, map){ if(map) P.map=map; P.x=x; P.y=y; world.tx=x; world.ty=y; world.px=x*TILE; world.py=y*TILE; world.moving=false; updateHUD(); },
   lastLog(){ return battle.lastLog||''; },
+  monsters(){ return monsters.map(o=>({id:o.id, tx:o.tx, ty:o.ty})); },
+  graceLeft(){ return Math.max(0, Math.round(graceUntil-performance.now())); },
+  freezeMonsters(){ monsters.forEach(o=>{ o.nextAct=Infinity; }); },
+  debugSpawnNear(n){
+    let placed=0;
+    for(let r=3;r<=6&&placed<n;r++){
+      for(let dy=-r;dy<=r&&placed<n;dy++) for(let dx=-r;dx<=r&&placed<n;dx++){
+        if(Math.abs(dx)+Math.abs(dy)!==r) continue;
+        const x=world.tx+dx, y=world.ty+dy;
+        if(!monPassable(x,y) || monsters.some(o=>o.tx===x&&o.ty===y)) continue;
+        const pool=monPool();
+        monsters.push({ id:pool[irnd(0,pool.length-1)], tx:x, ty:y, px:x*TILE, py:y*TILE, face:1, moving:false, nextAct:Infinity });
+        placed++;
+      }
+    }
+    return placed;
+  },
   maxHp, maxSp, powOf
 };
 </script>
