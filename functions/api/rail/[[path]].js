@@ -379,11 +379,33 @@ async function loadTraTimetable(env) {
    注意：上游失敗要讓它 throw（同步失敗→退避、供舊快照），不能吞成空表
    當成功同步——那會把上一份好的誤點資料洗掉。 */
 async function loadTraLiveboard(env) {
-  const rows = await cachedJson("tdx/train-live-board", 45, () =>
-    tdxGet(env, "/v2/Rail/TRA/TrainLiveBoard?$format=JSON"),
-  );
+  // v2 端點若已下線/回空表，改試 v3（TDX 即時看板現行版）；兩邊形狀都相容：
+  // 可能是陣列、也可能包在 TrainLiveBoards 裡。兩邊都失敗或都空 → throw，
+  // 讓快照層保留上一份好的誤點資料、不要洗掉（見上方註解）。
+  const pick = (rows) =>
+    Array.isArray(rows)
+      ? rows
+      : (rows && (rows.TrainLiveBoards || rows.trainLiveBoards)) || [];
+  let list = [];
+  try {
+    list = pick(
+      await cachedJson("tdx/train-live-board", 45, () =>
+        tdxGet(env, "/v2/Rail/TRA/TrainLiveBoard?$format=JSON"),
+      ),
+    );
+  } catch {
+    list = [];
+  }
+  if (!list.length) {
+    list = pick(
+      await cachedJson("tdx/train-live-board-v3", 45, () =>
+        tdxGet(env, "/v3/Rail/TRA/TrainLiveBoard?$format=JSON"),
+      ),
+    );
+  }
+  if (!list.length) throw new Error("tdx liveboard empty (v2+v3)");
   const delays = {};
-  for (const r of rows || []) {
+  for (const r of list) {
     delays[String(r.TrainNo)] = {
       delay: Number(r.DelayTime) || 0,
       stationName: nameZh(r.StationName, ""),
@@ -1084,7 +1106,28 @@ async function handleMetroStation(env, ctx, url) {
 
 const BUS_CITIES = ["Taipei", "NewTaipei"];
 
-/* bus:positions payload：{ count, buses: [{plate, route, dir, lng, lat, nextStop}] } */
+/* 公車分類（照雙北路線命名慣例；前端依 cat 分色＋圖例）：
+   幹線→trunk、紅藍綠棕橘+數字（捷運接駁）→shuttle、小字頭（小巴）→mini、
+   市民小巴/M 字頭→citizen、F 字頭（新巴士）→free、N 字頭（夜間）→night、
+   4 碼數字（國道/公路客運）→highway、9 字頭 3 碼（快速公車）→express、
+   其餘→normal。實測註記（2026-12-21 快照 2,878 台）：市民小巴在 TDX 裡是
+   全名「市民小巴N」不是 M 字頭，故以全名優先、M 字頭保留給其他縣市；
+   本 feed 只有雙北市區公車，國道客運不在內（highway 恆 0）、
+   夜間公車白天無車（night 白天 0），兩條規則仍留著、晚上/擴充 feed 時自動生效。 */
+function busCategory(route) {
+  const r = String(route || "");
+  if (r.includes("幹線")) return "trunk";
+  if (/^[紅藍綠棕橘]\d/.test(r)) return "shuttle";
+  if (r.startsWith("小")) return "mini";
+  if (r.startsWith("市民小巴") || /^M/i.test(r)) return "citizen";
+  if (/^F/i.test(r)) return "free";
+  if (/^N/i.test(r)) return "night";
+  if (/^\d{4}$/.test(r)) return "highway";
+  if (/^9\d{2}$/.test(r)) return "express";
+  return "normal";
+}
+
+/* bus:positions payload：{ count, buses: [{plate, route, dir, lng, lat, nextStop, speed, azimuth, cat}] } */
 async function loadBusPositions(env) {
   let cityFailed = false;
   const perCity = await Promise.all(
@@ -1096,7 +1139,7 @@ async function loadBusPositions(env) {
               env,
               "/v2/Bus/RealTimeByFrequency/City/" +
                 city +
-                "?$select=PlateNumb,RouteName,Direction,BusPosition,GPSTime&$format=JSON",
+                "?$select=PlateNumb,RouteName,Direction,BusPosition,GPSTime,Speed,Azimuth&$format=JSON",
             ),
           ),
           cachedJson("tdx/bus/a2/" + city, 25, () =>
@@ -1139,6 +1182,11 @@ async function loadBusPositions(env) {
         lng: Math.round(pos.PositionLon * 1e5) / 1e5,
         lat: Math.round(pos.PositionLat * 1e5) / 1e5,
         nextStop: stopByPlate.get(r.PlateNumb) || null,
+        // 速度（km/h）與方位角（0–359，北為 0）：給前端在樣本間隔內沿方位
+        // 小幅外推用；TDX 沒給或非數字就 null，前端會退回純補間不外推。
+        speed: typeof r.Speed === "number" ? Math.round(r.Speed) : null,
+        azimuth: typeof r.Azimuth === "number" ? Math.round(r.Azimuth) : null,
+        cat: busCategory(nameZh(r.RouteName, "")),
       });
     }
   }
