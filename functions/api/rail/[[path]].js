@@ -616,8 +616,16 @@ const METRO_FALLBACK_COLORS = {
   G: "#008659", // 松山新店
   O: "#F8B61C", // 中和新蘆
   BL: "#0070BD", // 板南
-  Y: "#FFDB00", // 環狀
+  Y: "#FFDB00", // 環狀（新北捷運）
+  A: "#8246AF", // 桃園機場線（桃捷紫）
+  V: "#7AB648", // 淡海輕軌（新北捷運）
+  K: "#B56576", // 安坑輕軌（新北捷運）
 };
+
+/* 雙北＋桃園的捷運/輕軌營運者：TRTC 北捷、TYMC 桃捷、NTMC 新北捷運
+   （環狀線、淡海輕軌、安坑輕軌）。TDX 端點形狀三家一致（同為 Metro API），
+   差別只在誰有即時看板：抓不到的那家就只有路網＋首末班，不假裝有即時車。 */
+const METRO_OPERATORS = ["TRTC", "TYMC", "NTMC"];
 
 function metroColor(lineId, raw) {
   let c = raw ? String(raw).trim() : "";
@@ -626,27 +634,57 @@ function metroColor(lineId, raw) {
   return METRO_FALLBACK_COLORS[lineId] || "#3a2f2a";
 }
 
-async function getMetroStationsRaw(env) {
-  return cachedJson("tdx/metro/stations", 86400, () =>
-    tdxGet(env, "/v2/Rail/Metro/Station/TRTC?$format=JSON"),
+async function getMetroStationsRaw(env, op) {
+  return cachedJson("tdx/metro/stations/" + op, 86400, () =>
+    tdxGet(env, "/v2/Rail/Metro/Station/" + op + "?$format=JSON"),
   );
 }
 
-async function getMetroStationOfLineRaw(env) {
-  return cachedJson("tdx/metro/station-of-line", 86400, () =>
-    tdxGet(env, "/v2/Rail/Metro/StationOfLine/TRTC?$format=JSON"),
+async function getMetroStationOfLineRaw(env, op) {
+  return cachedJson("tdx/metro/station-of-line/" + op, 86400, () =>
+    tdxGet(env, "/v2/Rail/Metro/StationOfLine/" + op + "?$format=JSON"),
   );
 }
 
-async function getMetroLinesRaw(env) {
+async function getMetroLinesRaw(env, op) {
   // Line 端點拿不到也不要擋主功能：名字退 StationOfLine、顏色退官方色表。
   try {
-    return await cachedJson("tdx/metro/lines", 86400, () =>
-      tdxGet(env, "/v2/Rail/Metro/Line/TRTC?$format=JSON"),
+    return await cachedJson("tdx/metro/lines/" + op, 86400, () =>
+      tdxGet(env, "/v2/Rail/Metro/Line/" + op + "?$format=JSON"),
     );
   } catch {
     return [];
   }
+}
+
+/* 三家各抓各的：一家上游失敗只少那一家，全滅才回 null 讓上層退避。 */
+async function fetchMetroByOperator(env, getter) {
+  const per = await Promise.all(
+    METRO_OPERATORS.map(async (op) => {
+      try {
+        return await getter(env, op);
+      } catch {
+        return null;
+      }
+    }),
+  );
+  return per.some((x) => x !== null) ? per : null;
+}
+
+function mergeMetroRows(per, keyOf) {
+  const seen = new Set();
+  const out = [];
+  for (const rows of per || []) {
+    for (const r of rows || []) {
+      const k = keyOf ? keyOf(r) : null;
+      if (k != null) {
+        if (seen.has(k)) continue;
+        seen.add(k);
+      }
+      out.push(r);
+    }
+  }
+  return out;
 }
 
 /* 站碼 → {id, name, lng, lat}；同名站（轉乘）另外依站名合併成一個點，
@@ -686,11 +724,16 @@ function buildMetroStations(rows) {
 /* metro:network payload：{ stations: [{id,name,lng,lat,lines,ids}], lines: [{id,name,color,stations,path}] }
    ids 是該合併站的原始站碼群（metro/station 查首末班要用，前端不顯示）。 */
 async function loadMetroNetwork(env) {
-  const [stationRows, solRows, lineRows] = await Promise.all([
-    getMetroStationsRaw(env),
-    getMetroStationOfLineRaw(env),
-    getMetroLinesRaw(env),
+  const [stPer, solPer, linePer] = await Promise.all([
+    fetchMetroByOperator(env, (e, op) => getMetroStationsRaw(e, op)),
+    fetchMetroByOperator(env, (e, op) => getMetroStationOfLineRaw(e, op)),
+    fetchMetroByOperator(env, (e, op) => getMetroLinesRaw(e, op)),
   ]);
+  if (!stPer && !solPer) throw new Error("tdx metro network unavailable");
+  // 車站跨家同碼極罕見（同站同碼），先到先留；路線列直接併（lineId 跨家不重複）。
+  const stationRows = mergeMetroRows(stPer, (s) => String(s.StationID || ""));
+  const solRows = mergeMetroRows(solPer, null);
+  const lineRows = mergeMetroRows(linePer, (l) => String(l.LineID || ""));
   const { byId, byName } = buildMetroStations(stationRows);
 
   const lineMeta = new Map();
@@ -752,12 +795,12 @@ async function loadMetroNetwork(env) {
   return { stations, lines };
 }
 
-async function getMetroLiveBoardRaw(env) {
-  // 回 null 代表「上游失敗」，跟「成功但沒班次（深夜）」的空陣列分開：
-  // 同步層要靠這個區別決定覆寫還是退避（見 loadMetroBoard）。
+async function getMetroLiveBoardRaw(env, op) {
+  // 回 null 代表「這一家上游失敗/無此資料集」，跟「成功但沒班次（深夜）」的
+  // 空陣列分開：同步層要靠這個區別決定覆寫還是退避（見 loadMetroBoard）。
   try {
-    const rows = await cachedJson("tdx/metro/live-board", 30, () =>
-      tdxGet(env, "/v2/Rail/Metro/LiveBoard/TRTC?$format=JSON"),
+    const rows = await cachedJson("tdx/metro/live-board/" + op, 30, () =>
+      tdxGet(env, "/v2/Rail/Metro/LiveBoard/" + op + "?$format=JSON"),
     );
     return Array.isArray(rows) ? rows : null;
   } catch {
@@ -947,15 +990,25 @@ function buildMetroTrains(byStation, adjacencyByLine, colorByLine) {
 
 /* metro:board payload：{ liveStationCount, stations: [{name, next}], trains: [...] } */
 async function loadMetroBoard(env) {
-  const [stationRows, solRows, lineRows, boardRows] = await Promise.all([
-    getMetroStationsRaw(env),
-    getMetroStationOfLineRaw(env),
-    getMetroLinesRaw(env),
-    getMetroLiveBoardRaw(env),
+  const [stPer, solPer, linePer, boardPer] = await Promise.all([
+    fetchMetroByOperator(env, (e, op) => getMetroStationsRaw(e, op)),
+    fetchMetroByOperator(env, (e, op) => getMetroStationOfLineRaw(e, op)),
+    fetchMetroByOperator(env, (e, op) => getMetroLinesRaw(e, op)),
+    Promise.all(METRO_OPERATORS.map((op) => getMetroLiveBoardRaw(env, op))),
   ]);
-  // 上游看板失敗 → 整份同步失敗（退避＋供舊快照），絕不把好資料洗成 0 站。
+  const stationRows = mergeMetroRows(stPer, (s) => String(s.StationID || ""));
+  const solRows = mergeMetroRows(solPer, null);
+  const lineRows = mergeMetroRows(linePer, (l) => String(l.LineID || ""));
+  // 三家看板全滅 → 整份同步失敗（退避＋供舊快照），絕不把好資料洗成 0 站。
   // 這正是舊架構「捷運 0 站有車進站中」的成因：429 被吞成空看板還照樣回給前端。
-  if (boardRows === null) throw new Error("tdx metro liveboard unavailable");
+  // 只滅一家（例如該家在 TDX 沒有 LiveBoard 資料集）→ 那家沒即時車、照實呈現。
+  if (boardPer.every((x) => x === null)) {
+    throw new Error("tdx metro liveboard unavailable");
+  }
+  const boardRows = mergeMetroRows(
+    boardPer.map((x) => x || []),
+    null,
+  );
   const { byId } = buildMetroStations(stationRows);
   const byStation = groupMetroBoard(boardRows, byId);
   const stations = boardStationsList(byStation);
@@ -976,9 +1029,13 @@ async function loadMetroBoard(env) {
 
 /* metro:firstlast payload：{ rows: [{stationId, lineId, destName, headSign, first, last, serviceDay}] } */
 async function loadMetroFirstLast(env) {
-  const rows = await cachedJson("tdx/metro/first-last", 86400, () =>
-    tdxGet(env, "/v2/Rail/Metro/FirstLastTimetable/TRTC?$format=JSON"),
+  const per = await fetchMetroByOperator(env, (e, op) =>
+    cachedJson("tdx/metro/first-last/" + op, 86400, () =>
+      tdxGet(e, "/v2/Rail/Metro/FirstLastTimetable/" + op + "?$format=JSON"),
+    ),
   );
+  if (!per) throw new Error("tdx metro firstlast unavailable");
+  const rows = mergeMetroRows(per, null);
   const out = [];
   for (const r of rows || []) {
     if (!r.StationID || !r.FirstTrainTime || !r.LastTrainTime) continue;
@@ -1191,7 +1248,10 @@ async function loadBusPositions(env) {
 
   if (cityFailed) throw new Error("tdx bus upstream unavailable");
   const buses = [];
-  for (const { a1, a2 } of perCity) {
+  const seenPlates = new Set(); // 雙北聯營路線可能同車牌出現在兩市 feed，去重只留第一筆
+  for (let ci = 0; ci < perCity.length; ci++) {
+    const { a1, a2 } = perCity[ci];
+    const city = BUS_CITIES[ci];
     const stopByPlate = new Map();
     for (const r of a2) {
       if (!r.PlateNumb || stopByPlate.has(r.PlateNumb)) continue;
@@ -1202,8 +1262,11 @@ async function loadBusPositions(env) {
       const pos = r.BusPosition || {};
       if (!r.PlateNumb || pos.PositionLon == null || pos.PositionLat == null)
         continue;
+      if (seenPlates.has(String(r.PlateNumb))) continue;
+      seenPlates.add(String(r.PlateNumb));
       buses.push({
         plate: String(r.PlateNumb),
+        city,
         route: nameZh(r.RouteName, ""),
         dir: typeof r.Direction === "number" ? r.Direction : null,
         lng: Math.round(pos.PositionLon * 1e5) / 1e5,

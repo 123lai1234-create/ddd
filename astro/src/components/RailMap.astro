@@ -16,9 +16,9 @@
 
 <div class="rail-panel" data-rail-panel hidden>
     <div class="rail-map" data-rail-map role="application" aria-label="台灣鐵道即時地圖"></div>
-    <div class="rail-mode-switch" role="group" aria-label="地圖模式切換">
-        <button type="button" class="rail-mode-btn" data-rail-mode="tra" aria-pressed="true">🚆 台灣鐵道</button>
-        <button type="button" class="rail-mode-btn" data-rail-mode="tpe" aria-pressed="false">🚇 台北捷運＋公車</button>
+    <div class="rail-mode-switch" role="group" aria-label="視角快跳">
+        <button type="button" class="rail-mode-btn" data-rail-mode="tra" aria-pressed="true">🗾 全台</button>
+        <button type="button" class="rail-mode-btn" data-rail-mode="tpe" aria-pressed="false">🚇 台北</button>
     </div>
     <div class="rail-bar">
         <p class="rail-status" data-rail-status>地圖載入中…</p>
@@ -102,13 +102,14 @@
         b.addEventListener('click', function () { setParkView(b.getAttribute('data-park-view')); });
     });
 
-    /* 地圖模式切換（台鐵／台北捷運＋公車）：按鈕狀態與說明文字在這裡換，
-       圖層與相機交給 railmap.js 的 handle.setMode()。地圖還沒初始化完
-       就先按也沒關係：railMode 記著，init 完成後補套用。 */
+    /* 視角快跳（全台／台北）：地圖只有一張，台鐵全時顯示，捷運/公車依
+       縮放自動出現；這兩顆鈕只移動相機（railmap.js 的 handle.setMode()），
+       按鈕狀態與說明文字在這裡換。地圖還沒初始化完就先按也沒關係：
+       railMode 記著，init 完成後補套用。 */
     var railMode = 'tra';
     var RAIL_NOTES = {
-        tra: '火車位置依台鐵時刻表推算 · 每班車都載著一樣遊樂設施，點火車看看',
-        tpe: '捷運班次是即時看板資料 · 公車位置每 25 秒更新，點車站或公車看看',
+        tra: '火車位置依台鐵時刻表推算 · 每班車都載著一樣遊樂設施，點火車看看 · 拉近台北會自動出現捷運與公車',
+        tpe: '台北視角 · 捷運班次是即時看板資料 · 公車位置每 25 秒更新，點車站或公車看看',
     };
 
     function setRailMode(m) {

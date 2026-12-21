@@ -7,13 +7,17 @@
  *   /api/rail/trains   依當日時刻表推算的列車位置（每 20 秒更新）
  *   /api/rail/station  點車站看接下來的班次
  *
- * 台北模式（2026-12-20 加）：同一張地圖切換圖層組，台鐵邏輯零改動。
- *   /api/rail/metro/network  北捷路網（官方線色）
- *   /api/rail/metro/board    北捷即時看板彙總（狀態列站數）＋ trains[]：
+ * 單一地圖（2026-12-21 改版）：台鐵全時顯示；捷運/輕軌/公車圖層依縮放
+ * 自動出現——zoom ≥ 10.5 顯示捷運圖層、公車點 zoom ≥ 12 才畫（徽章 ≥13.5），
+ * 拉遠自動隱藏，沒有模式切換。工具列兩顆鈕只是視角快跳（全台/台北）。
+ *   /api/rail/metro/network  捷運/輕軌路網（北捷＋桃捷＋新北捷運，官方線色）
+ *   /api/rail/metro/board    即時看板彙總（狀態列站數）＋ trains[]：
  *                            後端用看板推估的行駛列車（正要進哪站、從哪站來、
- *                            約幾分鐘到），前端放回線上讓它往站的方向推進
+ *                            約幾分鐘到），前端放回線上讓它往站的方向推進；
+ *                            某家在 TDX 沒有即時看板時，那家只有路網沒有車
  *   /api/rail/metro/station  點捷運站看班次（無即時資料退首末班）
- *   /api/rail/bus/positions  雙北公車即時位置（每 25 秒更新）
+ *   /api/rail/bus/positions  雙北公車即時位置（每 25 秒更新，前端以 plate 為
+ *                            單位補間滑行，樣本帶速度/方位時到點後外推 ≤15 秒）
  *
  * 趣味點（使用者點子）：每班車「載著」一樣遊樂設施，標記是帶設施 emoji 的
  * 圓徽章；哪班車載哪樣用車次編號雜湊穩定決定，同一班車永遠同一樣。
@@ -35,6 +39,27 @@ export const RAIL_RIDES = [
     { id: 'teacup', emoji: '☕', name: '咖啡杯' },
     { id: 'balloon', emoji: '🎈', name: '熱氣球' },
 ];
+
+/* 火車載的設施 → 站內頁面：跟首頁 3D 樂園同一組連結（樂園裡點設施
+   也是跳同一個 url）。對照優先從同頁 DOM 的 .ride[data-ride-id] 錨點讀，
+   樂園改連結時 popup 自動同步；讀不到才用這份備援。樂園沒有對應頁的
+   海盜船/咖啡杯不在表裡 → popup 維持純文字。 */
+const RIDE_URL_FALLBACK = {
+    ferris: '/stock',
+    carousel: '/blog',
+    coaster: '/protein-mpnn',
+    balloon: '/music',
+};
+
+function rideUrlMap() {
+    const map = { ...RIDE_URL_FALLBACK };
+    for (const a of document.querySelectorAll('.ride[data-ride-id]')) {
+        const id = a.getAttribute('data-ride-id');
+        const href = a.getAttribute('href');
+        if (id && href) map[id] = href;
+    }
+    return map;
+}
 
 /* 車次編號 → 設施：簡單字串雜湊，穩定不亂跳。 */
 export function rideForTrain(no) {
@@ -85,9 +110,31 @@ function makeRideBadge(ride) {
     return ctx.getImageData(0, 0, size, size);
 }
 
-/* 公車徽章：橘色圓角方塊＋公車圖示，跟台鐵的設施徽章同一套畫法。
+/* 公車分類（後端照路線名給 cat）：標籤＋代表色，跟火車分車種同一個概念。
+   顏色是實心色、彼此分得開；一般公車沿用原本的橘色當基準色。 */
+export const BUS_CATS = {
+    trunk: { label: '幹線公車', color: '#d43d2a' },
+    shuttle: { label: '捷運接駁', color: '#00897b' },
+    mini: { label: '小巴', color: '#6d4c41' },
+    citizen: { label: '市民小巴', color: '#7b1fa2' },
+    free: { label: '新巴士', color: '#ec407a' },
+    night: { label: '夜間公車', color: '#37474f' },
+    highway: { label: '國道客運', color: '#2e7d32' },
+    express: { label: '快速公車', color: '#1565c0' },
+    normal: { label: '一般公車', color: '#e07b24' },
+};
+
+/* 照 cat 組 MapLibre match 表達式：valueFor(code, catDef) 給每一類的值。 */
+function busCatMatch(valueFor, fallback) {
+    const expr = ['match', ['get', 'cat']];
+    for (const [code, c] of Object.entries(BUS_CATS)) expr.push(code, valueFor(code, c));
+    expr.push(fallback);
+    return expr;
+}
+
+/* 公車徽章：分類色圓角方塊＋公車圖示，跟台鐵的設施徽章同一套畫法，每類一張。
    低 zoom 用圓點就好（300 台糊成一團），放大才換徽章看得出是公車。 */
-function makeBusBadge() {
+function makeBusBadge(color) {
     const size = 72;
     const canvas = document.createElement('canvas');
     canvas.width = size;
@@ -96,7 +143,7 @@ function makeBusBadge() {
     const r = 18;
     ctx.beginPath();
     ctx.roundRect(6, 6, size - 12, size - 12, r);
-    ctx.fillStyle = '#e07b24';
+    ctx.fillStyle = color || '#e07b24';
     ctx.fill();
     ctx.lineWidth = 4;
     ctx.strokeStyle = '#3a2f2a';
@@ -170,11 +217,21 @@ export async function initRailMap(els) {
         return null;
     }
 
+    /* 減少動態偏好：公車退回 25 秒跳點、不起滑行 tick（跟 park3d.js 同一套判斷）。 */
+    const reducedMotion = !!(
+        window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+    const BUS_GLIDE_MS = 25000; // 公車滑行的預設長度（＝樣本刷新週期）
+
+    /* 設施→頁面對照：進地圖時從同頁樂園錨點讀一次（讀不到用備援表）。 */
+    const rideUrls = rideUrlMap();
+
     const state = {
         stationsById: new Map(),
         prevTrains: new Map(), // no -> {lng, lat}（上一輪位置，補間起點）
         curTrains: new Map(), // no -> {lng, lat, raw}
         animStart: 0,
+        trainCount: 0,
     };
 
     function trainFeature(t, lng, lat) {
@@ -219,16 +276,18 @@ export async function initRailMap(els) {
         state.prevTrains = prev;
         state.curTrains = next;
         state.animStart = performance.now();
+        state.trainCount = (data.trains || []).length;
         if (animFrame) cancelAnimationFrame(animFrame);
         renderTrains(true);
-        if (status) {
-            status.textContent = '目前 ' + (data.trains || []).length + ' 班車在路上 · 每 20 秒更新';
-        }
+        updateStatus();
     }
 
-    /* ── 台北模式（捷運＋公車）：跟台鐵共用同一張地圖與同一個刷新計時器，
-       靠 layout visibility 切換圖層組，台鐵圖層邏輯完全不動。 ── */
-    let mode = 'tra';
+    /* ── 捷運/輕軌＋公車（雙北＋桃園）：跟台鐵共用同一張地圖。圖層組靠
+       縮放自動開關（zoom ≥ TPE_MIN_ZOOM 才顯示），沒有模式狀態；資料從
+       地圖一開就一起載、一起刷新，拉近台北立刻有東西看。 ── */
+    const TPE_MIN_ZOOM = 10.5; // 捷運/公車圖層出現的門檻（公車點本身 zoom≥12 才畫）
+    let tpeActive = false; // 目前縮放下捷運/公車圖層是否顯示中（tick 的啟停看它）
+    let view = 'tra'; // 最後按的視角快跳（'tra' 全台 / 'tpe' 台北），只記給 getMode 相容
     const tpe = {
         networkLoaded: false,
         networkLoading: false,
@@ -237,12 +296,15 @@ export async function initRailMap(els) {
         busTotal: 0,
         busShown: 0,
         lastBuses: [],
+        busShownList: [], // 目前顯示中的公車樣本（視窗/上限由 renderBuses 決定，tick 只補間這批）
+        busMotion: new Map(), // plate -> {fromLng, fromLat, toLng, toLat, t0, t1, speed, azimuth}
+        busFrame: null,
+        busLastSampleAt: 0, // 上一輪公車樣本抵達時間（推算本輪滑行長度）
         stationCoord: new Map(), // 站名 -> [lng, lat]（列車定位用）
         lineNameById: new Map(),
         trains: new Map(), // key -> {from, to, f0, anchorAt, raw, prevPos}
         trainFrame: null,
     };
-    const TRA_LAYERS = ['rail-lines-casing', 'rail-lines-core', 'rail-stations-dot', 'rail-stations-label', 'trains-badge'];
     const TPE_LAYERS = ['tpe-lines-casing', 'tpe-lines-core', 'tpe-stations-dot', 'tpe-stations-label', 'tpe-buses-dot', 'tpe-buses-badge', 'tpe-trains-badge'];
 
     function setLayerVis(ids, v) {
@@ -251,26 +313,168 @@ export async function initRailMap(els) {
         }
     }
 
-    function applyModeVisibility() {
-        setLayerVis(TRA_LAYERS, mode === 'tra' ? 'visible' : 'none');
-        setLayerVis(TPE_LAYERS, mode === 'tpe' ? 'visible' : 'none');
+    /* 依目前 zoom 同步捷運/公車圖層的開關：進門檻就補畫公車、啟動兩個 tick；
+       退出就只關圖層（tick 下一幀自己停）。load 完與每次 moveend 都呼叫。 */
+    function syncTpeVisibility() {
+        if (!map || !map.getLayer('tpe-lines-core')) return;
+        const active = map.getZoom() >= TPE_MIN_ZOOM;
+        tpeActive = active;
+        setLayerVis(TPE_LAYERS, active ? 'visible' : 'none');
+        if (active) {
+            renderBuses();
+            ensureBusTick();
+            ensureMetroTick();
+        }
+        updateLegend();
     }
 
-    function updateTpeStatus() {
-        if (!status || mode !== 'tpe') return;
-        const zoom = map.getZoom();
-        const n = zoom < 12 ? tpe.busTotal : tpe.busShown;
-        const metroTxt = tpe.boardLoaded
-            ? '捷運 ' + tpe.liveCount + ' 站有車進站中'
-            : '捷運班次載入中';
-        let txt = '目前 ' + n + ' 台公車在路上 · ' + metroTxt + ' · 每 25 秒更新';
-        if (zoom < 12) txt += '（放大地圖看公車）';
+    /* 統一狀態列：永遠顯示火車；視野進到台北範圍才加上捷運/公車現況。 */
+    function updateStatus() {
+        if (!status) return;
+        let txt = '目前 ' + state.trainCount + ' 班火車在路上';
+        if (tpeActive) {
+            const zoom = map.getZoom();
+            const n = zoom < 12 ? tpe.busTotal : tpe.busShown;
+            const metroTxt = tpe.boardLoaded
+                ? '捷運 ' + tpe.liveCount + ' 站有車進站中'
+                : '捷運班次載入中';
+            txt += ' · ' + metroTxt + ' · 雙北公車 ' + n + ' 台在路上';
+            if (zoom < 12) txt += '（再放大看公車）';
+        }
+        txt += ' · 每 20 秒更新';
         status.textContent = txt;
+        updateLegend();
+    }
+
+    /* 公車分類圖例：插在狀態列下方（地圖控制區，不佔地圖本身），
+       只列目前畫面上有出現的類別＋色點＋台數；台鐵模式或沒車時隱藏。
+       畫面上有顯示集合（zoom≥12）就照顯示集合算，否則照全部在路上的算。 */
+    let legendEl = null;
+    function updateLegend() {
+        if (!status || !status.parentNode) return;
+        if (!legendEl) {
+            legendEl = document.createElement('div');
+            legendEl.style.cssText = 'display:none;flex-wrap:wrap;gap:2px 12px;margin-top:4px;font-size:12px;line-height:1.6;color:#5a4f45;';
+            status.parentNode.insertBefore(legendEl, status.nextSibling);
+        }
+        if (!tpeActive) { legendEl.style.display = 'none'; return; }
+        const pool = tpe.busShownList.length ? tpe.busShownList : tpe.lastBuses;
+        const counts = new Map();
+        for (const b of pool) {
+            const cat = b.cat && BUS_CATS[b.cat] ? b.cat : 'normal';
+            counts.set(cat, (counts.get(cat) || 0) + 1);
+        }
+        if (!counts.size) { legendEl.style.display = 'none'; return; }
+        legendEl.innerHTML = '';
+        for (const [code, c] of Object.entries(BUS_CATS)) {
+            if (!counts.has(code)) continue;
+            const item = document.createElement('span');
+            item.style.cssText = 'display:inline-flex;align-items:center;gap:4px;white-space:nowrap;';
+            const dot = document.createElement('span');
+            dot.style.cssText = 'width:10px;height:10px;border-radius:50%;border:1.4px solid #3a2f2a;display:inline-block;background:' + c.color;
+            item.appendChild(dot);
+            item.appendChild(document.createTextNode(c.label + ' ' + counts.get(code)));
+            legendEl.appendChild(item);
+        }
+        legendEl.style.display = 'flex';
+    }
+
+    /* 公車滑行：樣本每 25 秒才來一次，直接 setData 會瞬移。這裡比照捷運
+       列車的做法，每台車（plate）保存一段運動 {from→to, t0→t1}，rAF 每幀
+       補間；新樣本抵達時 from 取「當下補間中的位置」，刷新週期忽長忽短
+       也不會跳。到達 to 之後，若樣本帶速度＋方位（TDX A1 的 Speed/Azimuth），
+       沿方位小幅外推、最多 15 秒，等下一輪樣本接手；沒帶就不外推、停在原地。
+       顯示集合（視窗內、上限 300）仍由 renderBuses 在刷新/moveend 時決定，
+       tick 只補間這批的座標，不每幀重算全量過濾。 */
+    function busPosAt(m, now) {
+        if (now <= m.t0) return [m.fromLng, m.fromLat];
+        if (now < m.t1) {
+            const k = (now - m.t0) / (m.t1 - m.t0);
+            return [m.fromLng + (m.toLng - m.fromLng) * k, m.fromLat + (m.toLat - m.fromLat) * k];
+        }
+        if (m.speed > 0 && m.azimuth != null) {
+            const extraSec = Math.min(15, (now - m.t1) / 1000);
+            if (extraSec > 0) {
+                const distM = (m.speed / 3.6) * extraSec; // km/h → m
+                const rad = (m.azimuth * Math.PI) / 180; // 方位角：北為 0、順時針
+                const dLat = (distM * Math.cos(rad)) / 111320;
+                const dLng = (distM * Math.sin(rad)) / (111320 * Math.cos((m.toLat * Math.PI) / 180));
+                return [m.toLng + dLng, m.toLat + dLat];
+            }
+        }
+        return [m.toLng, m.toLat];
+    }
+
+    function updateBusMotion(now) {
+        // 本輪滑行長度＝上一輪樣本的實際間隔（夾在 4–40 秒）；第一輪用預設 25 秒
+        const glideMs = tpe.busLastSampleAt
+            ? Math.min(40000, Math.max(4000, now - tpe.busLastSampleAt))
+            : BUS_GLIDE_MS;
+        tpe.busLastSampleAt = now;
+        const seen = new Set();
+        for (const b of tpe.lastBuses) {
+            seen.add(b.plate);
+            const old = tpe.busMotion.get(b.plate);
+            const target = {
+                toLng: b.lng,
+                toLat: b.lat,
+                speed: typeof b.speed === 'number' ? b.speed : 0,
+                azimuth: typeof b.azimuth === 'number' ? b.azimuth : null,
+            };
+            if (old && old.toLng === b.lng && old.toLat === b.lat) {
+                // 樣本沒變（上游快照凍結或車真的沒動）：不要重啟滑行時鐘，
+                // 不然每輪刷新都把 t1 往後推、外推永遠等不到啟動。
+                // 只更新速度/方位，讓到點後的沿方位外推能照常接手。
+                old.speed = target.speed;
+                old.azimuth = target.azimuth;
+                continue;
+            }
+            if (!old || reducedMotion) {
+                // 新車（或減少動態模式）：直接落在樣本點，不滑行
+                tpe.busMotion.set(b.plate, { ...target, fromLng: b.lng, fromLat: b.lat, t0: now, t1: now });
+            } else {
+                const [clng, clat] = busPosAt(old, now);
+                // 樣本跳太遠（>約 1 公里，實測有單台 GPS 樣本瞬移 1.6 公里的
+                // 異常）就直接落點，不要橫越半個市區滑過去
+                const snap = Math.abs(b.lng - clng) > 0.01 || Math.abs(b.lat - clat) > 0.01;
+                tpe.busMotion.set(b.plate, {
+                    ...target,
+                    fromLng: snap ? b.lng : clng,
+                    fromLat: snap ? b.lat : clat,
+                    t0: now,
+                    t1: snap ? now : now + glideMs,
+                });
+            }
+        }
+        for (const plate of tpe.busMotion.keys()) {
+            if (!seen.has(plate)) tpe.busMotion.delete(plate);
+        }
+    }
+
+    function drawBuses() {
+        const src = map.getSource('tpe-buses');
+        if (!src) return;
+        const now = performance.now();
+        src.setData({
+            type: 'FeatureCollection',
+            features: tpe.busShownList.map((x) => {
+                const m = tpe.busMotion.get(x.plate);
+                const [lng, lat] = m ? busPosAt(m, now) : [x.lng, x.lat];
+                return {
+                    type: 'Feature',
+                    geometry: { type: 'Point', coordinates: [lng, lat] },
+                    properties: {
+                        plate: x.plate, route: x.route || '',
+                        dir: x.dir == null ? -1 : x.dir, nextStop: x.nextStop || '',
+                        cat: x.cat && BUS_CATS[x.cat] ? x.cat : 'normal',
+                    },
+                };
+            }),
+        });
     }
 
     function renderBuses() {
-        const src = map.getSource('tpe-buses');
-        if (!src) return;
+        if (!map.getSource('tpe-buses')) return;
         let list = [];
         if (map.getZoom() >= 12) {
             const b = map.getBounds();
@@ -280,17 +484,24 @@ export async function initRailMap(els) {
             if (list.length > 300) list = list.slice(0, 300);
         }
         tpe.busShown = list.length;
-        src.setData({
-            type: 'FeatureCollection',
-            features: list.map((x) => ({
-                type: 'Feature',
-                geometry: { type: 'Point', coordinates: [x.lng, x.lat] },
-                properties: {
-                    plate: x.plate, route: x.route || '',
-                    dir: x.dir == null ? -1 : x.dir, nextStop: x.nextStop || '',
-                },
-            })),
-        });
+        tpe.busShownList = list;
+        drawBuses();
+    }
+
+    function tickBuses() {
+        if (!tpeActive) {
+            tpe.busFrame = null;
+            return;
+        }
+        drawBuses();
+        tpe.busFrame = requestAnimationFrame(tickBuses);
+    }
+
+    function ensureBusTick() {
+        if (reducedMotion) return;
+        if (!tpe.busFrame && tpeActive) {
+            tpe.busFrame = requestAnimationFrame(tickBuses);
+        }
     }
 
     /* 捷運列車位置是後端用即時看板推估的（trains[]：正要進 station 站、
@@ -337,12 +548,18 @@ export async function initRailMap(els) {
     }
 
     function tickMetroTrains() {
-        if (mode !== 'tpe') {
+        if (!tpeActive) {
             tpe.trainFrame = null;
             return;
         }
         renderMetroTrains();
         tpe.trainFrame = requestAnimationFrame(tickMetroTrains);
+    }
+
+    function ensureMetroTick() {
+        if (!tpe.trainFrame && tpeActive) {
+            tpe.trainFrame = requestAnimationFrame(tickMetroTrains);
+        }
     }
 
     function anchorMetroTrains() {
@@ -368,9 +585,7 @@ export async function initRailMap(els) {
         }
         tpe.trains = next;
         renderMetroTrains();
-        if (!tpe.trainFrame && mode === 'tpe') {
-            tpe.trainFrame = requestAnimationFrame(tickMetroTrains);
-        }
+        ensureMetroTick();
     }
 
     async function loadTpeNetwork() {
@@ -405,7 +620,7 @@ export async function initRailMap(els) {
             tpe.networkLoaded = true;
             if (tpe.pendingTrains) anchorMetroTrains();
         } catch (e) {
-            if (status && mode === 'tpe') status.textContent = '捷運路網載入失敗，稍後自動重試';
+            if (status && tpeActive) status.textContent = '捷運路網載入失敗，稍後自動重試';
         } finally {
             tpe.networkLoading = false;
         }
@@ -425,42 +640,40 @@ export async function initRailMap(els) {
         }
         tpe.lastBuses = bus.buses || [];
         tpe.busTotal = tpe.lastBuses.length;
+        updateBusMotion(performance.now());
         renderBuses();
-        updateTpeStatus();
+        ensureBusTick();
+        updateStatus();
+    }
+
+    /* 單一刷新迴圈：火車（20 秒）與捷運/公車一起更新，不再分模式。 */
+    async function refreshAll() {
+        await Promise.allSettled([refreshTrains(), refreshTpe()]);
+        updateStatus();
     }
 
     function startRefreshLoop() {
         if (refreshTimer) clearInterval(refreshTimer);
-        const period = mode === 'tpe' ? 25000 : 20000;
         refreshTimer = setInterval(() => {
             if (document.hidden) return; // 分頁隱藏時跳過，不浪費 TDX 額度
-            const fn = mode === 'tpe' ? refreshTpe : refreshTrains;
-            fn().catch(() => {
-                if (status) {
-                    status.textContent = mode === 'tpe'
-                        ? '捷運／公車資料暫時更新失敗，稍後自動重試'
-                        : '列車資料暫時更新失敗，稍後自動重試';
-                }
+            refreshAll().catch(() => {
+                if (status) status.textContent = '資料暫時更新失敗，稍後自動重試';
             });
-        }, period);
+        }, 20000);
     }
 
+    /* 視角快跳（RailMap.astro 工具列的兩顆鈕呼叫它，名稱沿用 setMode 相容）：
+       只移動相機，不切任何圖層——捷運/公車圖層由 syncTpeVisibility 依 zoom
+       在 moveend 自動開關。 */
     function setMode(next) {
         if (next !== 'tra' && next !== 'tpe') return;
-        const changed = next !== mode;
-        mode = next;
+        view = next;
         if (!map) return;
-        applyModeVisibility();
-        if (!changed) return;
-        if (mode === 'tpe') {
-            map.flyTo({ center: [121.53, 25.05], zoom: 12, duration: 900 });
-            loadTpeNetwork();
-            refreshTpe().catch(() => {});
+        if (next === 'tpe') {
+            map.flyTo({ center: [121.53, 25.05], zoom: 13, duration: 1200 });
         } else {
-            map.fitBounds([[118.05, 21.85], [122.35, 25.45]], { padding: 12, duration: 900 });
-            refreshTrains().catch(() => {});
+            map.fitBounds([[118.05, 21.85], [122.35, 25.45]], { padding: 12, duration: 1200 });
         }
-        startRefreshLoop();
     }
 
     map.on('load', async () => {
@@ -473,8 +686,10 @@ export async function initRailMap(els) {
                     map.addImage('ride-' + ride.id, makeRideBadge(ride), { pixelRatio: 2 });
                 }
             }
-            if (!map.hasImage('bus-badge')) {
-                map.addImage('bus-badge', makeBusBadge(), { pixelRatio: 2 });
+            for (const [code, c] of Object.entries(BUS_CATS)) {
+                if (!map.hasImage('bus-badge-' + code)) {
+                    map.addImage('bus-badge-' + code, makeBusBadge(c.color), { pixelRatio: 2 });
+                }
             }
 
             map.addSource('rail-lines', {
@@ -549,8 +764,8 @@ export async function initRailMap(els) {
                 },
             });
 
-            /* 台北模式圖層組：先建空 source、visibility 關著，
-               切到 tpe 才 setData + 打開（台鐵圖層維持原本行為）。 */
+            /* 捷運/公車圖層組：先建空 source、visibility 關著，
+               syncTpeVisibility 依 zoom 決定開關（台鐵圖層全時顯示）。 */
             map.addSource('tpe-lines', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
             map.addLayer({
                 id: 'tpe-lines-casing', type: 'line', source: 'tpe-lines',
@@ -604,7 +819,7 @@ export async function initRailMap(els) {
                 layout: { visibility: 'none' },
                 paint: {
                     'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 2.4, 13, 3.4, 15, 4.6],
-                    'circle-color': '#e07b24',
+                    'circle-color': busCatMatch((code, c) => c.color, BUS_CATS.normal.color),
                     'circle-stroke-color': '#3a2f2a',
                     'circle-stroke-width': 1,
                 },
@@ -614,7 +829,7 @@ export async function initRailMap(els) {
                 minzoom: 13.5,
                 layout: {
                     visibility: 'none',
-                    'icon-image': 'bus-badge',
+                    'icon-image': busCatMatch((code) => 'bus-badge-' + code, 'bus-badge-normal'),
                     'icon-size': ['interpolate', ['linear'], ['zoom'], 13.5, 0.5, 15.5, 0.72],
                     'icon-allow-overlap': true,
                     'icon-ignore-placement': true,
@@ -633,15 +848,11 @@ export async function initRailMap(els) {
                 },
             });
 
-            applyModeVisibility();
-            if (mode === 'tpe') {
-                await loadTpeNetwork();
-                await refreshTpe().catch(() => {});
-            } else {
-                await refreshTrains().catch(() => {
-                    if (status) status.textContent = '列車資料暫時載入失敗，自動重試中…';
-                });
-            }
+            syncTpeVisibility();
+            await refreshTrains().catch(() => {
+                if (status) status.textContent = '列車資料暫時載入失敗，自動重試中…';
+            });
+            refreshTpe().catch(() => {}); // 捷運路網＋看板＋公車跟著一起載，不擋火車
             startRefreshLoop();
         } catch (e) {
             // 資料或圖層建立的未預期錯誤不要整張地圖判死：onFail 只留給
@@ -666,6 +877,10 @@ export async function initRailMap(els) {
             const delay = Number(p.delay) >= 0
                 ? (Number(p.delay) === 0 ? '準點' : '誤點 ' + p.delay + ' 分')
                 : '誤點資料未提供';
+            const rideUrl = rideUrls[ride.id];
+            const rideHtml = rideUrl
+                ? '<p class="rail-pop-ride">這班車載著：<a href="' + esc(rideUrl) + '" style="color:#0b6fa4;text-decoration:underline;display:inline-block;padding:10px 6px;margin:-8px 0;">' + ride.emoji + ' ' + esc(ride.name) + ' ›</a></p>'
+                : '<p class="rail-pop-ride">這班車載著：' + ride.emoji + ' ' + esc(ride.name) + '</p>';
             new maplibregl.Popup({ offset: 22, closeOnClick: true })
                 .setLngLat(f.geometry.coordinates)
                 .setHTML(
@@ -673,7 +888,7 @@ export async function initRailMap(els) {
                     '<p class="rail-pop-title">' + esc(p.no) + ' 次 · ' + esc(p.type) + '</p>' +
                     '<p>' + esc(p.from) + ' → ' + esc(p.to) + '</p>' +
                     '<p>' + where + ' · ' + delay + '</p>' +
-                    '<p class="rail-pop-ride">這班車載著：' + ride.emoji + ' ' + esc(ride.name) + '</p>' +
+                    rideHtml +
                     '</div>',
                 )
                 .addTo(map);
@@ -717,11 +932,12 @@ export async function initRailMap(els) {
             if (!f) return;
             const p = f.properties;
             const dirTxt = Number(p.dir) === 0 ? '去程' : Number(p.dir) === 1 ? '返程' : '';
+            const catLabel = (BUS_CATS[p.cat] || BUS_CATS.normal).label;
             new maplibregl.Popup({ offset: 12, closeOnClick: true })
                 .setLngLat(f.geometry.coordinates)
                 .setHTML(
                     '<div class="rail-pop">' +
-                    '<p class="rail-pop-title">🚌 ' + esc(p.route) + (dirTxt ? '（' + dirTxt + '）' : '') + '</p>' +
+                    '<p class="rail-pop-title">🚌 ' + esc(p.route) + ' · ' + esc(catLabel) + (dirTxt ? '（' + dirTxt + '）' : '') + '</p>' +
                     '<p>車牌：' + esc(p.plate) + '</p>' +
                     '<p>最近站牌：' + (p.nextStop ? esc(p.nextStop) : '資料未提供') + '</p>' +
                     '</div>',
@@ -792,9 +1008,9 @@ export async function initRailMap(els) {
         });
 
         map.on('moveend', () => {
-            if (mode !== 'tpe') return;
+            syncTpeVisibility(); // 縮放跨過門檻就開/關捷運公車圖層
             renderBuses(); // 視窗變了：重算範圍內的公車
-            updateTpeStatus();
+            updateStatus();
         });
 
         for (const layer of ['trains-badge', 'rail-stations-dot', 'tpe-stations-dot', 'tpe-buses-dot', 'tpe-buses-badge', 'tpe-trains-badge']) {
@@ -811,12 +1027,13 @@ export async function initRailMap(els) {
     return {
         map,
         setMode,
-        getMode() { return mode; },
+        getMode() { return view; },
         resize() { if (map) map.resize(); },
         destroy() {
             if (refreshTimer) clearInterval(refreshTimer);
             if (animFrame) cancelAnimationFrame(animFrame);
             if (tpe.trainFrame) cancelAnimationFrame(tpe.trainFrame);
+            if (tpe.busFrame) cancelAnimationFrame(tpe.busFrame);
             if (map) map.remove();
         },
     };
