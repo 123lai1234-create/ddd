@@ -58,10 +58,14 @@
   .pills { display:flex; justify-content:center; gap:26px; margin-top:16px; }
   .pills .pl { text-align:center; }
   .pills button {
-    width:46px; height:11px; border-radius:6px; border:0; cursor:pointer;
+    width:46px; height:11px; border-radius:6px; border:0; cursor:pointer; position:relative;
     background:linear-gradient(#6e6584,#554d6e); box-shadow:0 2px 0 #37304c, inset 0 1px 1px rgba(255,255,255,.4);
     transform:rotate(-18deg);
   }
+  /* the pill itself stays 11px tall (that's the Game Boy look), but the
+     tap target must be >=40px (game UI rules): expand the hit area
+     invisibly, including the caption under the pill. */
+  .pills button::after { content:''; position:absolute; left:-4px; right:-4px; top:-15px; bottom:-19px; }
   .pills button:active { transform:rotate(-18deg) translateY(2px); }
   .pills .cap { color:var(--ink,#4a4266); font-weight:700; font-size:9px; letter-spacing:.18em; margin-top:6px; }
   .grille { display:flex; gap:5px; justify-content:flex-end; margin-top:12px; transform:rotate(-18deg); }
@@ -73,6 +77,14 @@
     border:1px solid rgba(255,255,255,.25); background:rgba(30,26,44,.75); color:#fff; font-size:17px; cursor:pointer;
   }
   body:not(.land) .console:fullscreen { width:100%; height:100%; max-width:none; border-radius:0; overflow-y:auto; display:flex; flex-direction:column; justify-content:center; }
+  /* portrait layout: the four round system buttons are absolutely placed
+     over the console's top-right corner, exactly where the .brand row
+     (logo left, model right) sits — the model text ended up half-hidden
+     behind them. Give the console enough top padding that the brand row
+     starts below the buttons; the buttons then float over plain shell,
+     like the top edge of a real handheld. (In land layouts .brand is
+     display:none, so this only affects the portrait layout.) */
+  body:not(.land) .console { padding-top:58px; }
   body.land .console:fullscreen { width:100%; height:100%; max-width:none; border-radius:0; }
   #custBtn::after, #rotBtn::after, #fsBtn::after, #sndBtn::after { content:''; position:absolute; left:-7px; right:-7px; top:-7px; bottom:-7px; }
   #sndBtn {

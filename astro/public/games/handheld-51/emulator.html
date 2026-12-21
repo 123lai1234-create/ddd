@@ -456,9 +456,13 @@
     if (emu.paused) { emu.play(); this.textContent = '⏸️ 暫停'; barMsg('繼續遊戲。'); }
     else { emu.pause(); this.textContent = '▶️ 繼續'; barMsg('已暫停，按「繼續」恢復。'); }
   });
-  // Save/Load State: click EmulatorJS's own bottom-bar buttons (same path the
-  // built-in UI uses, incl. its on-screen confirmation); fall back to the
-  // storage API directly if those elements are unavailable.
+  // Save/Load State: use EmulatorJS's storage API directly. Clicking EJS's
+  // own menu-bar buttons (clickEjsBar) does save/load, but in EJS 4.2.3 it
+  // also un-hides the EJS menu bar, which then stays open as a panel over
+  // the game until the player dismisses it — verified 2026-12-21: one tap
+  // on our Save button left the full EJS menu covering the screen. The API
+  // path performs the exact same save/load silently and lets us show our
+  // own confirmation in barMsg instead. clickEjsBar remains as fallback.
   function clickEjsBar(kind) {
     var emu = window.EJS_emulator;
     try {
@@ -468,20 +472,30 @@
     return false;
   }
   document.getElementById('btnSave').addEventListener('click', function () {
-    if (clickEjsBar('saveState')) { barMsg(''); return; }
     var emu = emuReady(); if (!emu) return;
     try {
-      emu.storage.states.put(emu.getBaseFileName() + '.state', emu.gameManager.getState());
+      if (!emu.storage || !emu.storage.states || !emu.gameManager) throw new Error('noapi');
+      var p = emu.storage.states.put(emu.getBaseFileName() + '.state', emu.gameManager.getState());
+      if (p && typeof p.catch === 'function') p.catch(function () {});
       barMsg('💾 已存檔到瀏覽器。');
-    } catch (e) { barMsg('⚠️ 存檔失敗，請等遊戲開始後再試。'); }
+    } catch (e) {
+      if (clickEjsBar('saveState')) { barMsg(''); return; }
+      barMsg('⚠️ 存檔失敗，請等遊戲開始後再試。');
+    }
   });
   document.getElementById('btnLoad').addEventListener('click', function () {
-    if (clickEjsBar('loadState')) { barMsg(''); return; }
     var emu = emuReady(); if (!emu) return;
+    if (!emu.storage || !emu.storage.states || !emu.gameManager) {
+      if (clickEjsBar('loadState')) { barMsg(''); }
+      return;
+    }
     emu.storage.states.get(emu.getBaseFileName() + '.state').then(function (st) {
       if (st) { emu.gameManager.loadState(st); barMsg('📂 已讀檔。'); }
       else barMsg('⚠️ 還沒有存檔紀錄，先玩一下再按「💾 存檔」。');
-    }).catch(function () { barMsg('⚠️ 讀檔失敗。'); });
+    }).catch(function () {
+      if (clickEjsBar('loadState')) { barMsg(''); return; }
+      barMsg('⚠️ 讀檔失敗。');
+    });
   });
   document.getElementById('btnMore').addEventListener('click', function () {
     var sub = document.getElementById('subBar');
