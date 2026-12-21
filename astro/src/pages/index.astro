@@ -116,7 +116,7 @@ const pickIndex = dayOfYear % rides.length;
 >
     <div data-site-nav></div>
 
-    <main class="minion-park">
+    <main class="minion-park" id="park">
         <!-- Decorative dots layer -->
         <div class="paper-dots" aria-hidden="true"></div>
 
@@ -947,10 +947,10 @@ const pickIndex = dayOfYear % rides.length;
                     <div class="hw-panel" data-panel="park">
                         <div class="hw-panel-main">
                             <p class="hw-name">🎡 不說樂園</p>
-                            <p class="hw-desc">12 位角色集合的 3D 主題樂園：摩天輪、旋轉木馬、雲霄飛車都會動，還能開自動導覽慢慢逛。</p>
-                            <p class="hw-live">🎠 設施都在動・角色在園裡散步</p>
+                            <p class="hw-desc">就是這一頁上方那座：摩天輪、旋轉木馬、雲霄飛車都會動，還能開自動導覽慢慢逛。</p>
+                            <p class="hw-live">🎠 設施都在動・點設施直達各區</p>
                         </div>
-                        <a class="hw-go-btn" href="/games/donttalk-park/">進去逛 →</a>
+                        <a class="hw-go-btn" href="#park">回樂園逛 →</a>
                     </div>
                     <div class="hw-panel" data-panel="town">
                         <div class="hw-panel-main">
@@ -2597,10 +2597,25 @@ html {
     bottom: 10px;
     z-index: 2;
     display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+}
+
+.park-map--3d .park-stage-row {
+    display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    pointer-events: none;
+}
+
+/* 視角快跳＋自動導覽（原獨立樂園頁的功能，2026-12-21 融合進首頁樂園） */
+.park-map--3d .park-stage-views {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+    pointer-events: auto;
 }
 
 .park-map--3d .park-stage-hint {
@@ -2855,7 +2870,7 @@ html {
 @media (max-width: 700px) {
     .park-map--3d .park-stage { height: clamp(360px, 52vh, 460px); }
     .park-map--3d .park-stage-hint { display: none; }
-    .park-map--3d .park-stage-ui { justify-content: flex-end; }
+    .park-map--3d .park-stage-row { justify-content: flex-end; }
     .park-map--3d .ride { padding: 4px 8px 5px; max-width: 150px; }
     .park-map--3d .ride-tag { font-size: 0.55rem; }
     .park-map--3d .ride-name { font-size: 0.74rem; }

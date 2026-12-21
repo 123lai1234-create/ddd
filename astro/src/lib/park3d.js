@@ -2820,6 +2820,8 @@ export function initPark3D() {
     if (btnSpin) {
         btnSpin.setAttribute('aria-pressed', String(spinWanted));
         btnSpin.addEventListener('click', () => {
+            if (tourOn) setTour(false);
+            camFlight = null;
             spinWanted = !spinWanted;
             controls.autoRotate = spinWanted;
             btnSpin.setAttribute('aria-pressed', String(spinWanted));
@@ -2828,6 +2830,8 @@ export function initPark3D() {
     let idleTimer = 0;
     controls.addEventListener('start', () => {
         controls.autoRotate = false;
+        camFlight = null;
+        if (tourOn) setTour(false);
         window.clearTimeout(idleTimer);
     });
     controls.addEventListener('end', () => {
@@ -2838,9 +2842,129 @@ export function initPark3D() {
     });
     if (btnReset) {
         btnReset.addEventListener('click', () => {
+            camFlight = null;
+            if (tourOn) setTour(false);
+            controls.target.set(0, 2.6, 0);
             placeCamera(DEFAULT_AZ, DEFAULT_POLAR);
             if (reduced) renderOnce();
         });
+    }
+
+    /* ── 視角快跳＋自動導覽（原獨立樂園頁的功能，
+       2026-12-21 融合進首頁樂園後該頁刪除；座標改用本場景的 LAYOUT） ── */
+    const PARK_VIEWS = {
+        entrance: { tgt: [0, 1.4, 3.6], az: 0, polar: 1.12, dist: 19 },
+        panorama: { tgt: [0, 1.2, 0], az: 0.65, polar: 0.55, dist: 0 }, // dist 0 = 依 fitDistance 推算
+        ferris: { tgt: [-5.0, 3.4, -4.0], az: -0.55, polar: 1.08, dist: 16 },
+        carousel: { tgt: [-3.2, 1.8, 5.2], az: 0.3, polar: 1.1, dist: 14 },
+        coaster: { tgt: [6.6, 2.4, 1.2], az: 0.55, polar: 1.05, dist: 16 },
+    };
+    const TOUR_SEQ = ['entrance', 'ferris', 'carousel', 'coaster', 'panorama'];
+    const TOUR_DWELL = 4.2; // 每站停留秒數（不含飛行 1.6 秒）
+    let camFlight = null; // { t, dur, from, to } — from/to: { tgt, az, polar, dist }
+    let tourOn = false;
+    let tourIdx = 0;
+    let tourWait = 0;
+
+    function camNow() {
+        return {
+            tgt: controls.target.clone(),
+            az: controls.getAzimuthalAngle(),
+            polar: controls.getPolarAngle(),
+            dist: camera.position.distanceTo(controls.target),
+        };
+    }
+    function applyCamState(st) {
+        controls.target.copy(st.tgt);
+        const s = Math.sin(st.polar);
+        camera.position.set(
+            st.tgt.x + st.dist * s * Math.sin(st.az),
+            st.tgt.y + st.dist * Math.cos(st.polar),
+            st.tgt.z + st.dist * s * Math.cos(st.az),
+        );
+    }
+    function angLerp(a, b, k) {
+        let d = (b - a) % (Math.PI * 2);
+        if (d > Math.PI) d -= Math.PI * 2;
+        if (d < -Math.PI) d += Math.PI * 2;
+        return a + d * k;
+    }
+    function flyToView(name) {
+        const v = PARK_VIEWS[name];
+        if (!v) return;
+        const to = {
+            tgt: new THREE.Vector3(v.tgt[0], v.tgt[1], v.tgt[2]),
+            az: v.az,
+            polar: v.polar,
+            dist: v.dist > 0 ? v.dist : THREE.MathUtils.clamp(fitDistance() * 1.15, 30, 68),
+        };
+        if (reduced) {
+            camFlight = null;
+            applyCamState(to);
+            renderOnce();
+            return;
+        }
+        camFlight = { t: 0, dur: 1.6, from: camNow(), to };
+        controls.autoRotate = false;
+    }
+    const btnTour = stage.querySelector('[data-park-tour]');
+    function setTour(on) {
+        tourOn = on;
+        if (btnTour) {
+            btnTour.setAttribute('aria-pressed', String(on));
+            btnTour.textContent = on ? '⏸ 停止導覽' : '▶ 自動導覽';
+        }
+        if (on) {
+            controls.autoRotate = false;
+            tourIdx = 0;
+            flyToView(TOUR_SEQ[0]);
+            tourWait = TOUR_DWELL;
+        } else {
+            camFlight = null;
+            controls.autoRotate = spinWanted;
+            if (reduced) renderOnce();
+        }
+    }
+    if (btnTour) {
+        btnTour.addEventListener('click', () => {
+            if (reduced) {
+                // 減動效模式沒有逐幀迴圈可推進導覽：改成每按一次跳下一站（瞬移）。
+                tourIdx = (tourIdx + 1) % TOUR_SEQ.length;
+                flyToView(TOUR_SEQ[tourIdx]);
+                return;
+            }
+            setTour(!tourOn);
+        });
+    }
+    stage.querySelectorAll('[data-park-view]').forEach((b) => {
+        b.addEventListener('click', () => {
+            if (tourOn) setTour(false);
+            flyToView(b.getAttribute('data-park-view'));
+        });
+    });
+    /* 在 step() 裡呼叫：推進鏡頭飛行補間；導覽模式下停留計時到就飛下一站。 */
+    function updateCamFlight(dt) {
+        if (tourOn && !camFlight) {
+            tourWait -= dt;
+            if (tourWait <= 0) {
+                tourIdx = (tourIdx + 1) % TOUR_SEQ.length;
+                flyToView(TOUR_SEQ[tourIdx]);
+                tourWait = TOUR_DWELL;
+            }
+        }
+        if (!camFlight) return;
+        camFlight.t += dt / camFlight.dur;
+        const raw = Math.min(1, camFlight.t);
+        const k = raw < 0.5 ? 4 * raw * raw * raw : 1 - Math.pow(-2 * raw + 2, 3) / 2;
+        const f = camFlight.from;
+        const to = camFlight.to;
+        applyCamState({
+            tgt: f.tgt.clone().lerp(to.tgt, k),
+            az: angLerp(f.az, to.az, k),
+            polar: f.polar + (to.polar - f.polar) * k,
+            dist: f.dist + (to.dist - f.dist) * k,
+        });
+        if (raw >= 1) camFlight = null;
     }
     /* 減動效模式沒有 rAF 迴圈，change 事件排一個 rAF 再渲染。
        不能在 change handler 裡直接呼叫 renderOnce()：OrbitControls.update()
@@ -2864,6 +2988,7 @@ export function initPark3D() {
 
     function step(dt) {
         elapsed += dt;
+        updateCamFlight(dt);
         // 天空連續推進：即時模式每幀照真實時鐘重算太陽／月亮軌跡（預覽模式釘住不動）
         if (!skyFrozen) updateSky(new Date());
         updateFestivals(dt);

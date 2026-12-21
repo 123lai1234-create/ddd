@@ -1887,7 +1887,7 @@ window.TOWN = {
   els.btnAi.addEventListener('click', () => setMode(true));
 
   /* ============================================================
-     3D 小鎮 — Three.js 用站內既有 vendor 模組（donttalk-park 的
+     3D 小鎮 — Three.js 用站內既有 vendor 模組（/games/vendor 的
      three r160），第一次切到 3D 才懶載入。地點→座標直接沿用
      /town/state 的 places 與居民 x/y（百分比），不動引擎存檔。
      季節/天氣是純顯示層：換色、光線、粒子；雨天居民往店家門口
@@ -1902,7 +1902,7 @@ window.TOWN = {
   };
 
   const town3d = (() => {
-    const THREE_URL = '/games/donttalk-park/vendor/three/three.module.js';
+    const THREE_URL = '/games/vendor/three/three.module.js';
     const WORLD_W = 46, WORLD_D = 34.5;   // 對應 2D 地圖 4:3 的世界尺寸
     let T = null;
     let renderer = null, scene = null, camera = null;
