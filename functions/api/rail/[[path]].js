@@ -30,6 +30,7 @@ const SNAPSHOT_TTL = {
   "tra:timetable": 21600, // 當日時刻表一天才換一次：拉長到 6 小時，一次同步成功就穩一整天，也躲 TDX 對這個重資料集的嚴格限流
   "tra:liveboard": 45,
   "metro:network": 86400,
+  "metro:network2": 86400,
   "metro:board": 30,
   "metro:firstlast": 86400,
   "bus:positions": 25,
@@ -659,15 +660,26 @@ async function getMetroLinesRaw(env, op) {
 
 /* 三家各抓各的：一家上游失敗只少那一家，全滅才回 null 讓上層退避。 */
 async function fetchMetroByOperator(env, getter) {
-  const per = await Promise.all(
-    METRO_OPERATORS.map(async (op) => {
+  // 循序抓、失敗隔 700ms 重試一次：三家同時併發打 TDX 會被限流（429），
+  // 2026-12-21 實證併發版只活一家、還把殘缺路網寫進快照蓋掉好資料。
+  const per = [];
+  for (const op of METRO_OPERATORS) {
+    let rows = null;
+    try {
+      rows = await getter(env, op);
+    } catch {
+      rows = null;
+    }
+    if (rows === null) {
+      await new Promise((r) => setTimeout(r, 700));
       try {
-        return await getter(env, op);
+        rows = await getter(env, op);
       } catch {
-        return null;
+        rows = null;
       }
-    }),
-  );
+    }
+    per.push(rows);
+  }
   return per.some((x) => x !== null) ? per : null;
 }
 
@@ -724,11 +736,15 @@ function buildMetroStations(rows) {
 /* metro:network payload：{ stations: [{id,name,lng,lat,lines,ids}], lines: [{id,name,color,stations,path}] }
    ids 是該合併站的原始站碼群（metro/station 查首末班要用，前端不顯示）。 */
 async function loadMetroNetwork(env) {
-  const [stPer, solPer, linePer] = await Promise.all([
-    fetchMetroByOperator(env, (e, op) => getMetroStationsRaw(e, op)),
-    fetchMetroByOperator(env, (e, op) => getMetroStationOfLineRaw(e, op)),
-    fetchMetroByOperator(env, (e, op) => getMetroLinesRaw(e, op)),
-  ]);
+  const stPer = await fetchMetroByOperator(env, (e, op) =>
+    getMetroStationsRaw(e, op),
+  );
+  const solPer = await fetchMetroByOperator(env, (e, op) =>
+    getMetroStationOfLineRaw(e, op),
+  );
+  const linePer = await fetchMetroByOperator(env, (e, op) =>
+    getMetroLinesRaw(e, op),
+  );
   if (!stPer && !solPer) throw new Error("tdx metro network unavailable");
   // 車站跨家同碼極罕見（同站同碼），先到先留；路線列直接併（lineId 跨家不重複）。
   const stationRows = mergeMetroRows(stPer, (s) => String(s.StationID || ""));
@@ -780,6 +796,15 @@ async function loadMetroNetwork(env) {
       stations: names,
       path,
     });
+  }
+
+  // 完整性門檻：三家路網至少要有 8 條線、90 個合併站（北捷一家就超過）。
+  // 不達標視同同步失敗 → throw，讓快照層退避並保留上一份好資料，
+  // 不要像 2026-12-21 那次只剩機場線 22 站還把好路網蓋掉。
+  if (lines.length < 8 || byName.size < 90) {
+    throw new Error(
+      "metro network incomplete: " + byName.size + " stations/" + lines.length + " lines",
+    );
   }
 
   const lineNameById = new Map(lines.map((l) => [l.id, l.name]));
@@ -990,12 +1015,24 @@ function buildMetroTrains(byStation, adjacencyByLine, colorByLine) {
 
 /* metro:board payload：{ liveStationCount, stations: [{name, next}], trains: [...] } */
 async function loadMetroBoard(env) {
-  const [stPer, solPer, linePer, boardPer] = await Promise.all([
-    fetchMetroByOperator(env, (e, op) => getMetroStationsRaw(e, op)),
-    fetchMetroByOperator(env, (e, op) => getMetroStationOfLineRaw(e, op)),
-    fetchMetroByOperator(env, (e, op) => getMetroLinesRaw(e, op)),
-    Promise.all(METRO_OPERATORS.map((op) => getMetroLiveBoardRaw(env, op))),
-  ]);
+  const stPer = await fetchMetroByOperator(env, (e, op) =>
+    getMetroStationsRaw(e, op),
+  );
+  const solPer = await fetchMetroByOperator(env, (e, op) =>
+    getMetroStationOfLineRaw(e, op),
+  );
+  const linePer = await fetchMetroByOperator(env, (e, op) =>
+    getMetroLinesRaw(e, op),
+  );
+  const boardPer = [];
+  for (const op of METRO_OPERATORS) {
+    let rows = await getMetroLiveBoardRaw(env, op);
+    if (rows === null) {
+      await new Promise((r) => setTimeout(r, 700));
+      rows = await getMetroLiveBoardRaw(env, op);
+    }
+    boardPer.push(rows);
+  }
   const stationRows = mergeMetroRows(stPer, (s) => String(s.StationID || ""));
   const solRows = mergeMetroRows(solPer, null);
   const lineRows = mergeMetroRows(linePer, (l) => String(l.LineID || ""));
@@ -1057,8 +1094,8 @@ async function handleMetroNetwork(env, ctx) {
   const snap = await getRailSnapshot(
     env,
     ctx,
-    "metro:network",
-    SNAPSHOT_TTL["metro:network"],
+    "metro:network2",
+    SNAPSHOT_TTL["metro:network2"],
     () => loadMetroNetwork(env),
   );
   return json(
@@ -1115,8 +1152,8 @@ async function handleMetroStation(env, ctx, url) {
   const net = await getRailSnapshot(
     env,
     ctx,
-    "metro:network",
-    SNAPSHOT_TTL["metro:network"],
+    "metro:network2",
+    SNAPSHOT_TTL["metro:network2"],
     () => loadMetroNetwork(env),
   );
   const group = (net.data.stations || []).find(
@@ -1319,6 +1356,7 @@ export async function onRequestGet(context) {
             "tra:liveboard",
             "bus:positions",
             "metro:network",
+            "metro:network2",
             "metro:board",
           ]),
         },
