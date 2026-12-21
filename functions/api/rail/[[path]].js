@@ -27,7 +27,7 @@ const TOKEN_URL =
 /* 各資料集的新鮮期（秒）：靜態長、即時短。 */
 const SNAPSHOT_TTL = {
   "tra:network": 86400,
-  "tra:timetable": 120,
+  "tra:timetable": 21600, // 當日時刻表一天才換一次：拉長到 6 小時，一次同步成功就穩一整天，也躲 TDX 對這個重資料集的嚴格限流
   "tra:liveboard": 45,
   "metro:network": 86400,
   "metro:board": 30,
@@ -206,7 +206,7 @@ async function loadTraNetwork(env) {
 /* tra:timetable payload：{ trains: [{no,type,from,to,stops:[{id,arr,dep,depText}]}]}
 arr/dep 是分鐘數（可 >=1440，跨夜車），depText 是原始 HH:MM 供車站班次顯示。 */
 async function loadTraTimetable(env) {
-  const rows = await cachedJson("tdx/daily-timetable", 120, () =>
+  const rows = await cachedJson("tdx/daily-timetable", 21600, () =>
     tdxGet(env, "/v2/Rail/TRA/DailyTimetable/Today?$format=JSON"),
   );
   const trains = [];
