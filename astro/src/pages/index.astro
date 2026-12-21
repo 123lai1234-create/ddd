@@ -413,6 +413,77 @@ const pickIndex = dayOfYear % rides.length;
             </div>
         </section>
 
+        <!-- 三個世界：不是遊戲，是會自己動的地方（原在遊戲館，2026-12-21 移來首頁） -->
+        <section class="hw-worlds" aria-label="不說的三個世界">
+            <p class="hw-kicker">INTERACTIVE WORLDS</p>
+            <h2 class="hw-title">不說的三個世界</h2>
+            <p class="hw-sub">這三個不是遊戲，是會自己動的世界——不用玩，點進去逛就好。</p>
+            <div class="hw-grid">
+                <a class="hw-card" href="/games/donttalk-park/">
+                    <span class="hw-cover"><img src="/games/donttalk-park/cover.svg" alt="不說樂園 封面" width="320" height="180" loading="lazy" /></span>
+                    <span class="hw-body">
+                        <span class="hw-name">🎡 不說樂園</span>
+                        <span class="hw-desc">12 位角色集合的 3D 主題樂園：摩天輪、旋轉木馬、雲霄飛車都會動，還能開自動導覽慢慢逛。</span>
+                        <span class="hw-live">🎠 設施都在動・角色在園裡散步</span>
+                        <span class="hw-go">進去逛 →</span>
+                    </span>
+                </a>
+                <a class="hw-card" href="/games/little-town/">
+                    <span class="hw-cover"><img src="/games/little-town/cover.svg" alt="不說小鎮 封面" width="320" height="180" loading="lazy" /></span>
+                    <span class="hw-body">
+                        <span class="hw-name">🏠 不說小鎮</span>
+                        <span class="hw-desc">51 隻角色變成 AI 居民，自己上班、聊天、投票、過日子的小鎮；你還能貼公告、自訂新居民。</span>
+                        <span class="hw-live" data-hw-town>📡 小鎮即時現況載入中…</span>
+                        <span class="hw-go">進去逛 →</span>
+                    </span>
+                </a>
+                <a class="hw-card" href="/games/taiwan-civ/">
+                    <span class="hw-cover"><img src="/games/taiwan-civ/cover.svg" alt="不說文明・台灣 封面" width="320" height="180" loading="lazy" /></span>
+                    <span class="hw-body">
+                        <span class="hw-name">🗺️ 不說文明・台灣</span>
+                        <span class="hw-desc">把台灣切成 355 格六角格：地形、人口、所得、天氣、鐵道全是真實公開資料，還能拉時間軸回到 1981 年。</span>
+                        <span class="hw-live">🕰️ 時間軸 1981 → 現在・車站按啟用年出現</span>
+                        <span class="hw-go">進去逛 →</span>
+                    </span>
+                </a>
+            </div>
+        </section>
+        <script is:inline>
+            // 小鎮卡即時現況：打 LINE 後端的小鎮唯讀 API（與 /boards 同一支）。
+            // 拿不到（後端冷啟動/離線）就換成靜態備援句，不擋版面、不報錯。
+            (function () {
+                var el = document.querySelector('[data-hw-town]');
+                if (!el) return;
+                var done = false;
+                function fallback() {
+                    if (done) return;
+                    done = true;
+                    el.textContent = '🏠 AI 居民正在小鎮裡過日子——點進去看現在的樣子';
+                }
+                var ctrl = 'AbortController' in window ? new AbortController() : null;
+                var timer = setTimeout(function () { if (ctrl) ctrl.abort(); fallback(); }, 20000);
+                fetch('https://line-bot-api-sxhz.onrender.com/api/town/state', ctrl ? { signal: ctrl.signal } : {})
+                    .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+                    .then(function (d) {
+                        clearTimeout(timer);
+                        if (done) return;
+                        var s = d && d.state;
+                        if (!s) { fallback(); return; }
+                        done = true;
+                        var txt = '🟢 ' + (s.time || '小鎮現況');
+                        var n = (s.residents || []).length;
+                        if (n) txt += '・' + n + ' 位居民';
+                        var anns = s.announcements || [];
+                        if (anns.length) {
+                            var t = String(anns[anns.length - 1].text || '').replace(/\s+/g, ' ').slice(0, 42);
+                            if (t) txt += '・最新公告：「' + t + '」';
+                        }
+                        el.textContent = txt;
+                    })
+                    .catch(function () { clearTimeout(timer); fallback(); });
+            })();
+        </script>
+
         <!-- About (SEO text) -->
         <section class="park-about" aria-label="關於不說">
             <h2 class="park-about-title">關於不說</h2>
@@ -1414,6 +1485,94 @@ const pickIndex = dayOfYear % rides.length;
 }
 
 /* ════════ About (SEO text) ════════ */
+/* ════════ 三個世界（互動首頁區塊） ════════ */
+.hw-worlds {
+    max-width: 1200px;
+    margin: 56px auto 0;
+    border-top: 1.5px dashed var(--amb-line, #3a2f2a);
+    padding-top: 28px;
+}
+.hw-kicker {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.35em;
+    color: var(--amb-soft, #6a554a);
+    margin: 0 0 6px;
+}
+.hw-title {
+    font-size: 1.6rem;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    color: var(--amb-ink, #2a201c);
+    margin: 0 0 8px;
+}
+.hw-sub {
+    font-size: 0.95rem;
+    line-height: 1.7;
+    color: var(--amb-soft, #6a554a);
+    margin: 0 0 20px;
+}
+.hw-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+}
+.hw-card {
+    display: flex;
+    flex-direction: column;
+    background: #fffdf6;
+    border: 2px solid #3a2f2a;
+    border-radius: 14px;
+    overflow: hidden;
+    text-decoration: none;
+    color: #2a201c;
+    box-shadow: 5px 5px 0 rgba(58, 47, 42, 0.9);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.hw-card:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 8px 8px 0 rgba(58, 47, 42, 0.9);
+}
+.hw-card:active {
+    transform: translate(3px, 3px);
+    box-shadow: 1px 1px 0 rgba(58, 47, 42, 0.9);
+}
+.hw-cover {
+    display: block;
+    aspect-ratio: 16 / 9;
+    background: #f0e6d2;
+    border-bottom: 2px solid #3a2f2a;
+    overflow: hidden;
+}
+.hw-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.hw-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px 18px 18px;
+    flex: 1;
+}
+.hw-name { font-size: 1.15rem; font-weight: 900; letter-spacing: 0.04em; }
+.hw-desc { font-size: 0.88rem; line-height: 1.75; color: #57493f; flex: 1; }
+.hw-live {
+    font-size: 0.8rem;
+    line-height: 1.6;
+    color: #2a201c;
+    background: rgba(58, 47, 42, 0.07);
+    border: 1px dashed #3a2f2a;
+    border-radius: 6px;
+    padding: 6px 10px;
+}
+.hw-go { font-size: 0.9rem; font-weight: 800; color: #c44536; }
+@media (max-width: 900px) {
+    .hw-grid { grid-template-columns: 1fr; }
+}
+
 .park-about {
     max-width: 1200px;
     margin: 56px auto 0;
