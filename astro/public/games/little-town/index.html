@@ -156,6 +156,33 @@
   }
   .aiDlg:first-child{ border-top:none; padding-top:0; margin-top:0; }
   .aiEv{ font-size:12.5px; line-height:1.6; }
+  /* ---------- 小鎮動態（事件／投票／規則／鎮庫） ---------- */
+  .aiDynSec{ font-size:13px; font-weight:700; margin:9px 0 3px; }
+  .aiDynSec:first-child{ margin-top:0; }
+  .aiFund{
+    font-size:13px; line-height:1.6; background:var(--paper2);
+    border:1.5px solid var(--ink); border-radius:10px;
+    padding:5px 9px; margin-bottom:6px;
+  }
+  .aiRuleItem{ font-size:12.5px; line-height:1.6; margin:3px 0; }
+  .aiRuleWhen{ font-size:11.5px; opacity:.7; }
+  .aiBallot{
+    border:1.5px dashed rgba(74,52,35,.55); border-radius:10px;
+    padding:6px 9px; font-size:12.5px; line-height:1.65; margin:4px 0;
+  }
+  .aiEvItem{ font-size:12.5px; line-height:1.6; margin:3px 0; }
+  .aiMemTime{ display:inline-block; font-size:11px; font-weight:700; opacity:.65; margin-right:5px; }
+  /* ---------- 居民小卡：目標進度／流放徽章 ---------- */
+  .aiBadge{
+    display:inline-block; background:var(--accent); color:#fff;
+    font-size:11.5px; font-weight:700; border:1.5px solid var(--ink);
+    border-radius:8px; padding:1px 7px; margin-right:5px;
+  }
+  .aiGoalBar{
+    height:14px; background:#fff; border:2px solid var(--ink);
+    border-radius:8px; overflow:hidden; margin:3px 0;
+  }
+  .aiGoalFill{ height:100%; background:#558b2f; }
   .aiAnnLabel{ display:block; font-size:12.5px; font-weight:700; margin-top:10px; }
   .aiAnnRow{ display:flex; gap:8px; flex-wrap:wrap; margin-top:6px; }
   #aiAnnInput{
@@ -339,6 +366,10 @@
             <div class="aiAnnMsg" id="aiAnnMsg" aria-live="polite"></div>
           </form>
         </section>
+        <section class="aiCard" id="aiDynCard">
+          <h3>📜 小鎮動態</h3>
+          <div id="aiDyn"></div>
+        </section>
         <section class="aiCard" id="aiNewCard">
           <h3>🧑‍🎨 新增居民</h3>
           <div class="aiMuted">捏一位你想要的新居民：取名字、給他一個身分、拉性格滑桿、選幾位他一搬來就認識的人。他會真的搬進小鎮，照自己的性格過日子。</div>
@@ -384,10 +415,6 @@
         <section class="aiCard">
           <h3>💬 最近對話</h3>
           <div id="aiDlg"></div>
-        </section>
-        <section class="aiCard">
-          <h3>📜 小鎮動態</h3>
-          <div id="aiEvents" class="aiEv"></div>
         </section>
       </div>
     </div>
@@ -1115,7 +1142,7 @@ window.TOWN = {
     board: document.getElementById('aiBoard'),
     detail: document.getElementById('aiDetail'),
     dlg: document.getElementById('aiDlg'),
-    events: document.getElementById('aiEvents'),
+    dyn: document.getElementById('aiDyn'),
     annForm: document.getElementById('aiAnnForm'),
     annInput: document.getElementById('aiAnnInput'),
     annBtn: document.getElementById('aiAnnBtn'),
@@ -1184,15 +1211,96 @@ window.TOWN = {
         '<div class="aiMem">· ' + esc(x.otherName) + '：<b>' + (x.score > 0 ? '+' : '') + x.score + '</b>' +
         (x.note ? '（' + esc(x.note) + '）' : '') + '</div>').join('');
     }
+    let exileHtml = '';
+    if (r.exiled){
+      exileHtml = '<div class="aiMem"><span class="aiBadge">🚫 流放中</span>被放逐到鎮邊緣，暫時不能參加小鎮活動。</div>';
+    }
+    let goalHtml = '';
+    if (r.goal){
+      const g = r.goal;
+      let pct = (typeof g.pct === 'number') ? g.pct : null;
+      if (pct === null){
+        const span = Math.max(1, (g.target || 0) - (g.start_money || 0));
+        pct = Math.max(0, Math.min(100, Math.round(((r.money || 0) - (g.start_money || 0)) * 100 / span)));
+      }
+      goalHtml = '<div class="aiMem">🎯 目標：' + esc(g.text) + '</div>' +
+        '<div class="aiGoalBar"><div class="aiGoalFill" style="width:' + pct + '%"></div></div>' +
+        '<div class="aiMem">進度 ' + pct + '% · 存到 ' + esc(g.target) + ' 元（現在 ' + esc(r.money) + ' 元）' +
+        (g.deadline_day ? ' · 期限第 ' + esc(g.deadline_day) + ' 天' : '') + '</div>';
+    }
     box.innerHTML = '<h3>👤 ' + esc(r.name) + '（' + esc(r.job) + '）</h3>' +
-      '<div class="aiMem">📍 在「' + esc(r.place) + '」' + esc(r.activity) + '中 · 🏠 住在' + esc(r.home) + '</div>' +
-      '<div class="aiMem">💰 存款 ' + esc(r.money) + ' 元 · 🙂 心情 ' + esc(r.mood) + '/100</div>' +
+      '<div class="aiMem">📍 在「' + esc(r.place) + '」' + esc(r.activity) + '中 · 🏠 住在' + esc(r.home) + '</div>' + exileHtml +
+      '<div class="aiMem">💰 存款 ' + esc(r.money) + ' 元 · 🙂 心情 ' + esc(r.mood) + '/100</div>' + goalHtml +
       '<div class="aiMem">人設：' + esc(r.intro) + '</div>' +
       '<div class="aiMem">性格：' + esc(r.trait) + '</div>' + extra +
-      '<h3 style="margin-top:8px">🧠 他記得的事</h3>' +
+      '<h3 style="margin-top:8px">🧠 最近記得的事</h3>' +
       (r.memory && r.memory.length
-        ? r.memory.map((m) => '<div class="aiMem">· ' + esc(m) + '</div>').join('')
+        ? r.memory.slice(-3).reverse().map(memLine).join('')
         : '<div class="aiMuted">還沒記下什麼。</div>');
+  }
+
+  function memLine(m){
+    const mm = /^\[(.+?)\]\s*([\s\S]*)$/.exec(String(m == null ? '' : m));
+    if (mm) return '<div class="aiMem"><span class="aiMemTime">' + esc(mm[1]) + '</span>' + esc(mm[2]) + '</div>';
+    return '<div class="aiMem">· ' + esc(m) + '</div>';
+  }
+
+  /* ---------- 小鎮動態：現行規則／投票／事件／鎮庫 ---------- */
+  const EV_ICON = {
+    treat:'🍽️', gift:'🎁', goal:'🎯', goal_done:'🏆', goal_fail:'💭',
+    vote_open:'🗳️', vote_exiled:'🚪', vote_failed:'🕊️', exile_return:'🏠',
+    rule_new:'📜', rule_expired:'⌛', rule_tax:'🏦', rule_exile:'🚪',
+    rule_exile_skip:'⚠️', rule_festival:'🎉', rule_festival_end:'🎊'
+  };
+  const RULE_ICON = { festival:'🎉', curfew:'🌙', tax:'🏦', exile:'⚖️' };
+  function tickLabel(t){
+    // 比照引擎 _time_of_tick:以目前 tick 與 time 為基準往後推算
+    if (typeof t !== 'number' || !aiState || typeof aiState.tick !== 'number') return '';
+    const m = /第(\d+)天\s+(\d+):/.exec(aiState.time || '');
+    if (!m) return '';
+    const abs = (parseInt(m[1], 10) - 1) * 24 + parseInt(m[2], 10) + (t - aiState.tick);
+    return '第' + (Math.floor(abs / 24) + 1) + '天 ' + String(((abs % 24) + 24) % 24).padStart(2, '0') + ':00';
+  }
+  function renderDynamics(){
+    const box = els.dyn;
+    if (!box || !aiState) return;
+    const parts = [];
+    const fund = aiState.town_fund;
+    if (typeof fund === 'number' && fund > 0){
+      parts.push('<div class="aiFund">🏦 鎮庫餘額：<b>' + fund + ' 元</b>（稅金進鎮庫，或補貼給最需要的居民）</div>');
+    }
+    const rules = (aiState.rules || []).filter((x) => x && x.status !== 'done' && x.status !== 'expired' && x.status !== 'cancelled');
+    if (rules.length){
+      parts.push('<div class="aiDynSec">📏 現行規則</div>' + rules.map((x) => {
+        let when = '';
+        if (x.fire_time) when += '執行：' + esc(x.fire_time);
+        if (x.expires_time) when += (when ? ' · ' : '') + '到期：' + esc(x.expires_time);
+        return '<div class="aiRuleItem">' + (RULE_ICON[x.type] || '📏') + ' ' + esc(x.summary) +
+          (when ? '<div class="aiRuleWhen">' + when + '</div>' : '') + '</div>';
+      }).join(''));
+    }
+    const b = aiState.ballot;
+    if (b){
+      const closes = tickLabel(b.closes_tick);
+      parts.push('<div class="aiBallot"><div class="aiDynSec">🗳️ 投票進行中</div>' +
+        '<div>' + esc(b.initiator) + ' 提議把 <b>' + esc(b.target) + '</b> 流放兩天' +
+        (b.reason ? '：' + esc(b.reason) : '') + '</div>' +
+        (closes ? '<div class="aiRuleWhen">開票結算：' + closes + '（居民會照各自的記憶投票）</div>' : '') + '</div>');
+    }
+    const evs = aiState.town_events || [];
+    if (evs.length){
+      parts.push('<div class="aiDynSec">📰 最近事件</div>' + evs.slice().reverse().map((e) =>
+        '<div class="aiEvItem"><span class="aiMemTime">' + esc(e.time || '') + '</span>' +
+        (EV_ICON[e.type] || '📌') + ' ' + esc(e.text) + '</div>').join(''));
+    } else {
+      // 舊 snapshot 相容:沒有 town_events 就退回 events_tail
+      const tail = (aiState.events_tail || []).filter((e) => e.kind !== 'line');
+      if (tail.length){
+        parts.push(tail.slice(-10).reverse().map((e) =>
+          '<div class="aiEvItem">[' + esc(e.time) + '] ' + esc(e.text) + '</div>').join(''));
+      }
+    }
+    box.innerHTML = parts.length ? parts.join('') : '<div class="aiMuted">小鎮還很安靜。</div>';
   }
 
   /* ---------- 關係圖 ---------- */
@@ -1339,11 +1447,8 @@ window.TOWN = {
           '<div class="aiDlg"><b>' + esc(d.a) + ' × ' + esc(d.b) + '</b> @' + esc(d.place) +
           '（' + esc(d.topic) + '）<br>' + (d.lines || []).map(esc).join('<br>') + '</div>').join('')
       : '<div class="aiMuted">居民相遇就會聊起來…</div>';
-    // 小鎮動態:濾掉單句台詞(對話區已有),最新 10 筆
-    const evs = (aiState.events_tail || []).filter((e) => e.kind !== 'line');
-    els.events.innerHTML = evs.length
-      ? evs.slice(-10).reverse().map((e) => '<div>[' + esc(e.time) + '] ' + esc(e.text) + '</div>').join('')
-      : '<div class="aiMuted">小鎮還很安靜。</div>';
+    // 小鎮動態:現行規則/進行中投票/最近事件/鎮庫(缺欄位就安靜不顯示)
+    renderDynamics();
     renderDetail();
     renderGraph();
     fillRelSelects();
