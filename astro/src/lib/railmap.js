@@ -295,6 +295,7 @@ export async function initRailMap(els) {
         liveCount: 0,
         busTotal: 0,
         busShown: 0,
+        busCat: 'all', // 下拉選單選的分類，'all' = 全部
         lastBuses: [],
         busShownList: [], // 目前顯示中的公車樣本（視窗/上限由 renderBuses 決定，tick 只補間這批）
         busMotion: new Map(), // plate -> {fromLng, fromLat, toLng, toLat, t0, t1, speed, azimuth}
@@ -346,37 +347,64 @@ export async function initRailMap(els) {
         updateLegend();
     }
 
-    /* 公車分類圖例：插在狀態列下方（地圖控制區，不佔地圖本身），
-       只列目前畫面上有出現的類別＋色點＋台數；台鐵模式或沒車時隱藏。
-       畫面上有顯示集合（zoom≥12）就照顯示集合算，否則照全部在路上的算。 */
+    /* 公車分類下拉選單（2026-12-21 使用者回報標籤列太亂，改選單）：放在
+       狀態列下方，選項帶台數；選了分類地圖就只畫那一類（renderBuses 過濾），
+       預設「全部公車」。台數照目前視野內的全部公車算（不受分類過濾影響）；
+       選單正被操作（focus 中）時不重建選項，避免手機上選到一半被刷新刷掉。 */
     let legendEl = null;
+    let legendSel = null;
+    let legendSig = '';
     function updateLegend() {
         if (!status || !status.parentNode) return;
         if (!legendEl) {
             legendEl = document.createElement('div');
-            legendEl.style.cssText = 'display:none;flex-wrap:wrap;gap:2px 12px;margin-top:4px;font-size:12px;line-height:1.6;color:#5a4f45;';
+            legendEl.style.cssText = 'display:none;margin-top:4px;font-size:13px;color:#5a4f45;';
+            const label = document.createElement('label');
+            label.textContent = '公車分類 ';
+            legendSel = document.createElement('select');
+            legendSel.style.cssText = 'font-size:16px;color:#3a2f2a;background:#fffdf6;border:1.4px solid #3a2f2a;border-radius:8px;padding:6px 8px;max-width:72vw;min-height:40px;';
+            legendSel.setAttribute('aria-label', '公車分類篩選');
+            legendSel.addEventListener('change', () => {
+                tpe.busCat = legendSel.value;
+                renderBuses();
+                updateStatus();
+            });
+            legendEl.appendChild(label);
+            legendEl.appendChild(legendSel);
             status.parentNode.insertBefore(legendEl, status.nextSibling);
         }
-        if (!tpeActive) { legendEl.style.display = 'none'; return; }
-        const pool = tpe.busShownList.length ? tpe.busShownList : tpe.lastBuses;
+        if (!tpeActive || !tpe.lastBuses.length) { legendEl.style.display = 'none'; return; }
+        let pool = tpe.lastBuses;
+        if (map && map.getZoom() >= 12) {
+            const b = map.getBounds();
+            pool = pool.filter((x) => x.lng >= b.getWest() && x.lng <= b.getEast() && x.lat >= b.getSouth() && x.lat <= b.getNorth());
+        }
         const counts = new Map();
         for (const b of pool) {
             const cat = b.cat && BUS_CATS[b.cat] ? b.cat : 'normal';
             counts.set(cat, (counts.get(cat) || 0) + 1);
         }
         if (!counts.size) { legendEl.style.display = 'none'; return; }
-        legendEl.innerHTML = '';
-        for (const [code, c] of Object.entries(BUS_CATS)) {
-            if (!counts.has(code)) continue;
-            const item = document.createElement('span');
-            item.style.cssText = 'display:inline-flex;align-items:center;gap:4px;white-space:nowrap;';
-            const dot = document.createElement('span');
-            dot.style.cssText = 'width:10px;height:10px;border-radius:50%;border:1.4px solid #3a2f2a;display:inline-block;background:' + c.color;
-            item.appendChild(dot);
-            item.appendChild(document.createTextNode(c.label + ' ' + counts.get(code)));
-            legendEl.appendChild(item);
+        const sig = pool.length + '|' + [...counts.entries()].map(([k, v]) => k + ':' + v).join('|');
+        if (sig !== legendSig && document.activeElement !== legendSel) {
+            legendSig = sig;
+            const cur = tpe.busCat;
+            legendSel.innerHTML = '';
+            const all = document.createElement('option');
+            all.value = 'all';
+            all.textContent = '全部公車（' + pool.length + ' 台）';
+            legendSel.appendChild(all);
+            for (const [code, c] of Object.entries(BUS_CATS)) {
+                if (!counts.has(code)) continue;
+                const o = document.createElement('option');
+                o.value = code;
+                o.textContent = c.label + '（' + counts.get(code) + ' 台）';
+                legendSel.appendChild(o);
+            }
+            legendSel.value = (cur === 'all' || counts.has(cur)) ? cur : 'all';
+            if (legendSel.value !== cur) tpe.busCat = legendSel.value;
         }
-        legendEl.style.display = 'flex';
+        legendEl.style.display = 'block';
     }
 
     /* 公車滑行：樣本每 25 秒才來一次，直接 setData 會瞬移。這裡比照捷運
@@ -481,6 +509,9 @@ export async function initRailMap(els) {
             list = tpe.lastBuses.filter((x) =>
                 x.lng >= b.getWest() && x.lng <= b.getEast() &&
                 x.lat >= b.getSouth() && x.lat <= b.getNorth());
+            if (tpe.busCat !== 'all') {
+                list = list.filter((x) => (x.cat && BUS_CATS[x.cat] ? x.cat : 'normal') === tpe.busCat);
+            }
             if (list.length > 300) list = list.slice(0, 300);
         }
         tpe.busShown = list.length;
