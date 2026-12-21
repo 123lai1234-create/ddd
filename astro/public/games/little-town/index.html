@@ -1500,7 +1500,7 @@ window.TOWN = {
     const sp = res.find((r) => r.name === speaker);
     if (!sp){ b.hidden = true; return; }
     b.hidden = false;
-    b.style.left = sp.x + '%'; b.style.top = sp.y + '%';
+    b.style.left = Math.max(25, Math.min(75, sp.x)) + '%'; b.style.top = sp.y + '%';
     b.textContent = line;
     if (ttsOn && !rp.spoken.has(rp.idx + ':' + li)){
       rp.spoken.add(rp.idx + ':' + li);
