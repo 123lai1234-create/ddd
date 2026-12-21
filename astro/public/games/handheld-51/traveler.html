@@ -123,6 +123,86 @@
   .abtns{ display:flex; gap:10px; align-items:center; }
   .abtns button{ width:60px; height:60px; border-radius:50%; font-weight:800; }
   .abtns .a{ border-color:#8a6d2f; color:#ffe9b0; }
+  /* ---------- 掌機機殼（與《51隻大冒險》共用同一份 hh51p-shell 設定） ---------- */
+  .console{ position:relative; margin-top:10px;
+    background:linear-gradient(160deg,var(--sh1,#c9c2d6),var(--sh2,#a89ec0) 55%,var(--sh3,#968bb0));
+    border-radius:18px 18px 60px 18px;
+    box-shadow:0 14px 30px rgba(0,0,0,.5), inset 0 2px 3px rgba(255,255,255,.65), inset 0 -4px 8px rgba(60,50,90,.35);
+    padding:12px 14px 16px; }
+  .console .brand{ display:flex; justify-content:space-between; align-items:center; color:var(--ink,#4a4266); margin:0 2px 2px; }
+  .console .brand .logo{ font-weight:900; letter-spacing:.14em; font-size:13px; }
+  .console .brand .logo span{ color:#8c2f4e; }
+  .console .brand .model{ font-size:9px; letter-spacing:.22em; font-weight:700; opacity:.75; }
+  #custBtn{ width:40px; height:40px; border-radius:50%; flex:none; padding:0;
+    border:1px solid rgba(255,255,255,.25); background:rgba(30,26,44,.75); color:#fff; font-size:16px; cursor:pointer; }
+  .hinge{ display:none; }
+  body.shell-sp .hinge{ display:block; height:7px; margin:10px 6px 0; border-radius:4px;
+    background:linear-gradient(rgba(0,0,0,.30),rgba(255,255,255,.20)); box-shadow:inset 0 1px 3px rgba(0,0,0,.45); }
+  #touch{ margin-top:6px; }
+  /* 殼款式（直向版形狀語言，比照 play 各殼精神） */
+  body.shell-gbc .console{ border-radius:30px 30px 54px 54px; }
+  body.shell-sp .console{ border-radius:10px; }
+  body.shell-gba .console{ border-radius:40px; }
+  body.shell-psp .console{ border-radius:44px; }
+  body.shell-switch .console{ border-radius:20px; }
+  /* AB 鍵：跟大冒險同一套 --ab 配色變數 */
+  .console .abtns button{
+    background:radial-gradient(circle at 35% 30%, var(--ab-hi,#d1607e), var(--ab,#a02c50) 60%, var(--ab-dk,#7c1f3c));
+    box-shadow:0 4px 0 var(--ab-sh,#57152a), inset 0 2px 3px rgba(255,255,255,.5);
+    color:var(--ab-ink,#ffd9e2); border:0;
+  }
+  .console .abtns button:active{
+    background:radial-gradient(circle at 35% 30%, var(--ab-hi,#d1607e), var(--ab,#a02c50) 60%, var(--ab-dk,#7c1f3c));
+    transform:translateY(3px); box-shadow:0 1px 0 var(--ab-sh,#57152a); filter:brightness(1.15);
+  }
+  /* 方向鍵樣式：圓盤／搖桿頭（十字為預設外觀，不變） */
+  .console .dpad{ position:relative; }
+  .console .dpad.pad-disc button, .console .dpad.pad-stick button{
+    position:relative; z-index:1; background:transparent; border-color:transparent;
+    color:#e6e0f2; text-shadow:0 1px 3px rgba(0,0,0,.65);
+  }
+  .console .dpad.pad-disc::before{
+    content:''; position:absolute; inset:5px; border-radius:50%;
+    background:radial-gradient(circle at 38% 32%, #4a445e, #2e2a3a 72%);
+    box-shadow:0 3px 0 #17141f, inset 0 2px 5px rgba(255,255,255,.25);
+  }
+  .console .dpad.pad-stick::before{
+    content:''; position:absolute; left:50%; top:50%; width:66px; height:66px; margin:-33px 0 0 -33px;
+    border-radius:50%; z-index:0;
+    background:radial-gradient(circle at 36% 30%, #5f5878, #241f30 74%);
+    box-shadow:0 6px 9px rgba(0,0,0,.55), inset 0 2px 4px rgba(255,255,255,.32);
+  }
+  .console .dpad.pad-stick::after{
+    content:''; position:absolute; left:50%; top:50%; width:96px; height:96px; margin:-48px 0 0 -48px;
+    border-radius:50%; border:2px solid rgba(0,0,0,.28); z-index:0;
+    box-shadow:inset 0 2px 6px rgba(0,0,0,.4);
+  }
+  /* Switch 殼：左右手把色分別落在方向鍵區與 AB 區 */
+  body.shell-switch .dpad{ background:var(--sideL,#a89ec0); padding:8px; border-radius:16px;
+    box-shadow:inset 0 2px 3px rgba(255,255,255,.5), inset 0 -3px 6px rgba(0,0,0,.25); }
+  body.shell-switch .abtns{ background:var(--sideR,#968bb0); padding:10px 12px; border-radius:16px;
+    box-shadow:inset 0 2px 3px rgba(255,255,255,.5), inset 0 -3px 6px rgba(0,0,0,.25); }
+  /* 客製化面板（與 play 同款） */
+  #custPanel{ position:fixed; inset:0; z-index:30; display:flex; align-items:flex-end; justify-content:center;
+    background:rgba(10,8,16,.45); }
+  #custPanel[hidden]{ display:none; }
+  .cust-card{ width:min(96vw, 540px); max-height:54dvh; overflow-y:auto;
+    background:#241f30; color:#e8e4f0; border-radius:18px 18px 0 0;
+    padding:14px 16px calc(14px + env(safe-area-inset-bottom));
+    box-shadow:0 -10px 34px rgba(0,0,0,.6); }
+  .cust-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+  .cust-head b{ font-size:16px; }
+  #custClose{ border:0; border-radius:999px; padding:7px 14px; cursor:pointer;
+    background:#f0c75e; color:#241f30; font-weight:900; font-size:13px; font-family:inherit; }
+  .cust-sec h4{ font-size:12.5px; color:#bdb4d4; letter-spacing:.12em; margin:12px 0 7px; }
+  .cust-row{ display:flex; flex-wrap:wrap; gap:8px; }
+  .cust-opt{ border:2px solid rgba(255,255,255,.22); background:#372f4a; color:#e8e4f0; cursor:pointer;
+    border-radius:999px; padding:7px 13px; font-size:13.5px; font-weight:700; font-family:inherit; }
+  .cust-opt.sel{ border-color:#ffd94d; background:#f0c75e; color:#241f30; }
+  .cust-swatch{ width:36px; height:36px; border-radius:50%; padding:0; }
+  .cust-swatch.sel{ border-color:#ffd94d; transform:scale(1.14); box-shadow:0 0 0 2px rgba(255,217,77,.45); }
+  #custPanel .grip-sec{ display:none; }
+  body.shell-switch #custPanel .grip-sec{ display:block; }
   /* 結尾 */
   .ending-art{ text-align:center; padding:26px 14px; border:2px solid #8a6d2f; border-radius:12px;
     background:radial-gradient(ellipse at 50% 30%,#3a2c10,#171208 70%); }
@@ -175,18 +255,22 @@
       </div>
       <div id="breakBanner">BREAK!!</div>
     </div>
-    <div id="touch">
-      <div class="dpad">
-        <span class="e"></span><button data-dir="up">▲</button><span class="e"></span>
-        <button data-dir="left">◀</button><span class="e"></span><button data-dir="right">▶</button>
-        <span class="e"></span><button data-dir="down">▼</button><span class="e"></span>
-      </div>
-      <div class="abtns">
-        <button class="b" id="btnB">B</button>
-        <button class="a" id="btnA">A</button>
+    <div class="console">
+      <div class="brand"><div class="logo">DONT<span>TALK</span> BOY</div><div class="model">TRAVELER-51</div><button id="custBtn" type="button" title="客製化外殼">🎨</button></div>
+      <div class="hinge"></div>
+      <div id="touch">
+        <div class="dpad">
+          <span class="e"></span><button data-dir="up">▲</button><span class="e"></span>
+          <button data-dir="left">◀</button><span class="e"></span><button data-dir="right">▶</button>
+          <span class="e"></span><button data-dir="down">▼</button><span class="e"></span>
+        </div>
+        <div class="abtns">
+          <button class="b" id="btnB">B</button>
+          <button class="a" id="btnA">A</button>
+        </div>
       </div>
     </div>
-    <p class="kbd-hint">鍵盤：方向鍵／WASD 移動 ・ Z／Enter＝A（確認・互動）・ X／Esc＝B（選單）<br>在原野與地城走動會遇敵；走進城鎮圖示開店補給，走進地城入口深入險地。</p>
+    <p class="kbd-hint">鍵盤：方向鍵／WASD 移動 ・ Z／Enter＝A（確認・互動）・ X／Esc＝B（選單）<br>在原野與地城走動會遇敵；走進城鎮圖示開店補給，走進地城入口深入險地。<br>點機殼右上角 🎨 可換外殼款式、殼色、方向鍵樣式與 AB 鍵顏色（與《51隻大冒險》共用同一份設定）。</p>
   </section>
 
   <!-- 結尾 -->
@@ -201,6 +285,18 @@
       <button class="btn ghost" id="btnEndTitle">回標題畫面</button>
     </div>
   </section>
+</div>
+
+<div id="custPanel" hidden>
+  <div class="cust-card">
+    <div class="cust-head"><b>🎨 客製化你的掌機</b><button id="custClose" type="button">完成 ✕</button></div>
+    <div class="cust-sec"><h4>外殼款式</h4><div class="cust-row" id="custShell"></div></div>
+    <div class="cust-sec"><h4>機殼顏色</h4><div class="cust-row" id="custColor"></div></div>
+    <div class="cust-sec grip-sec"><h4>左手把顏色（Switch 殼）</h4><div class="cust-row" id="custGripL"></div></div>
+    <div class="cust-sec grip-sec"><h4>右手把顏色（Switch 殼）</h4><div class="cust-row" id="custGripR"></div></div>
+    <div class="cust-sec"><h4>方向鍵樣式</h4><div class="cust-row" id="custDpad"></div></div>
+    <div class="cust-sec"><h4>AB 鍵顏色</h4><div class="cust-row" id="custAb"></div></div>
+  </div>
 </div>
 
 <script>
@@ -1024,6 +1120,115 @@ window.__TV = {
   lastLog(){ return battle.lastLog||''; },
   maxHp, maxSp, powOf
 };
+</script>
+
+<script>
+"use strict";
+/* ---------- 掌機客製化（與《51隻大冒險》play.html 共用 localStorage 'hh51p-shell'） ---------- */
+const SHELLS = [['gb','GB 磚頭'],['gbc','GBC 圓潤'],['gba','GBA 橫式'],['sp','SP 掀蓋'],['psp','PSP 寬螢幕'],['switch','Switch']];
+const SHELL_COLORS = {
+  purple:{ n:'經典紫', v:['#c9c2d6','#a89ec0','#968bb0','#4a4266'] },
+  black:{ n:'曜石黑', v:['#55555e','#33333b','#232329','#d8d3e6'] },
+  red:{ n:'火焰紅', v:['#e79a97','#c85a56','#a03a3c','#571f22'] },
+  blue:{ n:'海洋藍', v:['#a9c8ee','#6f97cc','#4e71a6','#20354f'] },
+  clear:{ n:'透明紫', v:['rgba(205,188,240,.88)','rgba(165,134,224,.80)','rgba(133,99,196,.72)','#3a2a5e'] },
+  pink:{ n:'櫻花粉', v:['#f8d3e4','#f2a9c9','#e284ae','#6e2a4a'] }
+};
+const AB_COLORS = {
+  red:{ n:'紅', v:['#d1607e','#a02c50','#7c1f3c','#57152a','#ffd9e2'] },
+  blue:{ n:'藍', v:['#6fa8dc','#2f5aa0','#1f3d70','#14294d','#dceeff'] },
+  green:{ n:'綠', v:['#7ed491','#2e8b47','#1e6132','#144325','#e2ffe9'] },
+  yellow:{ n:'黃', v:['#ffe27a','#e0a81e','#a87c10','#75560a','#5c430a'] },
+  purple:{ n:'紫', v:['#b48ce0','#6d3fa0','#4c2a72','#331c4d','#f0e2ff'] },
+  black:{ n:'黑', v:['#6a6a72','#33333a','#1d1d22','#101013','#e8e8ee'] }
+};
+const DPAD_STYLES = [['cross','經典十字'],['disc','圓盤'],['stick','搖桿頭']];
+const shellCfg = { shell:'gb', color:'purple', dpad:'cross', ab:'red', gripL:'blue', gripR:'red' };
+try {
+  const s = JSON.parse(localStorage.getItem('hh51p-shell') || 'null');
+  if (s) for (const k in shellCfg) if (s[k] !== undefined) shellCfg[k] = s[k];
+} catch(e){}
+if (!SHELLS.some(([v])=>v===shellCfg.shell)) shellCfg.shell = 'gb';
+if (!SHELL_COLORS[shellCfg.color]) shellCfg.color = 'purple';
+if (!SHELL_COLORS[shellCfg.gripL]) shellCfg.gripL = 'blue';
+if (!SHELL_COLORS[shellCfg.gripR]) shellCfg.gripR = 'red';
+if (!AB_COLORS[shellCfg.ab]) shellCfg.ab = 'red';
+if (!DPAD_STYLES.some(([v])=>v===shellCfg.dpad)) shellCfg.dpad = 'cross';
+function saveShellCfg(){ try{ localStorage.setItem('hh51p-shell', JSON.stringify(shellCfg)); }catch(e){} }
+function applyShell(){
+  const b = document.body;
+  b.classList.remove('shell-gb','shell-gbc','shell-gba','shell-sp','shell-psp','shell-switch');
+  b.classList.add('shell-' + shellCfg.shell);
+  const c = SHELL_COLORS[shellCfg.color].v;
+  b.style.setProperty('--sh1', c[0]);
+  b.style.setProperty('--sh2', c[1]);
+  b.style.setProperty('--sh3', c[2]);
+  b.style.setProperty('--ink', c[3]);
+  if (shellCfg.shell === 'switch'){
+    b.style.setProperty('--sideL', SHELL_COLORS[shellCfg.gripL].v[1]);
+    b.style.setProperty('--sideR', SHELL_COLORS[shellCfg.gripR].v[1]);
+  } else {
+    b.style.setProperty('--sideL', c[0]);
+    b.style.setProperty('--sideR', c[2]);
+  }
+  const ab = AB_COLORS[shellCfg.ab].v;
+  b.style.setProperty('--ab-hi', ab[0]);
+  b.style.setProperty('--ab', ab[1]);
+  b.style.setProperty('--ab-dk', ab[2]);
+  b.style.setProperty('--ab-sh', ab[3]);
+  b.style.setProperty('--ab-ink', ab[4]);
+  const dp = document.querySelector('.dpad');
+  if (dp){
+    dp.classList.toggle('pad-disc', shellCfg.dpad === 'disc');
+    dp.classList.toggle('pad-stick', shellCfg.dpad === 'stick');
+  }
+  saveShellCfg();
+  markCustSel();
+}
+let custOpen = false;
+function openCust(){ custOpen = true; document.getElementById('custPanel').hidden = false; }
+function closeCust(){ custOpen = false; document.getElementById('custPanel').hidden = true; }
+function custOption(rowId, key, val, label, swatchBg){
+  const row = document.getElementById(rowId);
+  if (!row) return;
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'cust-opt' + (swatchBg ? ' cust-swatch' : '');
+  b.dataset.k = key; b.dataset.v = val;
+  if (swatchBg){ b.style.background = swatchBg; b.title = label; }
+  else b.textContent = label;
+  b.addEventListener('click', ()=>{ shellCfg[key] = val; applyShell(); });
+  row.appendChild(b);
+}
+function buildCustPanel(){
+  SHELLS.forEach(([v, n])=>custOption('custShell', 'shell', v, n));
+  Object.keys(SHELL_COLORS).forEach(k=>{
+    const c = SHELL_COLORS[k];
+    const bg = 'linear-gradient(135deg,' + c.v[0] + ',' + c.v[2] + ')';
+    custOption('custColor', 'color', k, c.n, bg);
+    custOption('custGripL', 'gripL', k, '左手把 ' + c.n, bg);
+    custOption('custGripR', 'gripR', k, '右手把 ' + c.n, bg);
+  });
+  DPAD_STYLES.forEach(([v, n])=>custOption('custDpad', 'dpad', v, n));
+  Object.keys(AB_COLORS).forEach(k=>{
+    const c = AB_COLORS[k];
+    custOption('custAb', 'ab', k, c.n, 'radial-gradient(circle at 35% 30%,' + c.v[0] + ',' + c.v[1] + ' 60%,' + c.v[2] + ')');
+  });
+}
+function markCustSel(){
+  document.querySelectorAll('#custPanel .cust-opt').forEach(b=>{
+    b.classList.toggle('sel', shellCfg[b.dataset.k] === b.dataset.v);
+  });
+}
+document.getElementById('custBtn').addEventListener('click', ()=>{
+  custOpen ? closeCust() : openCust();
+});
+document.getElementById('custClose').addEventListener('click', closeCust);
+document.getElementById('custPanel').addEventListener('pointerdown', e=>{
+  if (e.target === e.currentTarget) closeCust();
+});
+buildCustPanel();
+applyShell();
 </script>
 </body>
 </html>
