@@ -308,6 +308,92 @@ export async function initRailMap(els) {
     };
     const TPE_LAYERS = ['tpe-lines-casing', 'tpe-lines-core', 'tpe-stations-dot', 'tpe-stations-label', 'tpe-buses-dot', 'tpe-buses-badge', 'tpe-trains-badge'];
 
+    /* ── 垃圾車圖層（2026-12-21 使用者核准）：預設關，工具列「垃圾車」鈕
+       才開，所以平常地圖完全不變。資料打 /api/garbage（後端 DB 快照）：
+       清運點 zoom ≥ 13 才載入視窗範圍（伺服端 bbox 篩選、上限 1200）；
+       新北即時車輛 zoom ≥ 11、開著時每 60 秒更新。點的顏色照「下一班
+       還有多久」：30 分內橘紅、今天還會來琥珀、今天已過/不收灰色。 ── */
+    const garbage = { on: false, points: [], trucks: [], timer: null, loading: false };
+    const GARBAGE_LAYERS = ['garbage-points-dot', 'garbage-trucks-dot'];
+
+    function taipeiNowParts() {
+        const parts = new Intl.DateTimeFormat('en-US', {
+            timeZone: 'Asia/Taipei', weekday: 'short',
+            hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+        }).formatToParts(new Date());
+        const get = (t) => (parts.find((x) => x.type === t) || {}).value;
+        const wd = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 }[get('weekday')];
+        return { wd, minutes: parseInt(get('hour'), 10) * 60 + parseInt(get('minute'), 10) };
+    }
+
+    /* 下一班還有幾分鐘（今天還會來才有值，否則 -1）；跟後端 pointStatus 同邏輯。 */
+    function garbageNextMin(p, now) {
+        if (!(p.g & (1 << now.wd))) return -1;
+        const [h, m] = p.t.split(':').map(Number);
+        const diff = h * 60 + m - now.minutes;
+        return diff >= 0 ? diff : -1;
+    }
+
+    async function loadGarbagePoints() {
+        if (!garbage.on || !map || !map.getSource('garbage-points') || garbage.loading) return;
+        if (map.getZoom() < 13) {
+            garbage.points = [];
+            map.getSource('garbage-points').setData({ type: 'FeatureCollection', features: [] });
+            updateStatus();
+            return;
+        }
+        garbage.loading = true;
+        try {
+            const b = map.getBounds();
+            const pad = 0.01;
+            const bbox = [b.getWest() - pad, b.getSouth() - pad, b.getEast() + pad, b.getNorth() + pad]
+                .map((v) => v.toFixed(5)).join(',');
+            const d = await fetchJson('/api/garbage?mode=points&bbox=' + bbox);
+            garbage.points = d.points || [];
+            const now = taipeiNowParts();
+            map.getSource('garbage-points').setData({
+                type: 'FeatureCollection',
+                features: garbage.points.map((pt) => ({
+                    type: 'Feature',
+                    geometry: { type: 'Point', coordinates: [pt.lo, pt.la] },
+                    properties: { nextMin: garbageNextMin(pt, now) },
+                })),
+            });
+        } catch { /* 失敗就維持舊點，下一次 moveend 再試 */ }
+        garbage.loading = false;
+        updateStatus();
+    }
+
+    async function loadGarbageTrucks() {
+        if (!garbage.on || !map || !map.getSource('garbage-trucks')) return;
+        try {
+            const d = await fetchJson('/api/garbage?mode=live');
+            garbage.trucks = d.trucks || [];
+            map.getSource('garbage-trucks').setData({
+                type: 'FeatureCollection',
+                features: garbage.trucks.map((t) => ({
+                    type: 'Feature',
+                    geometry: { type: 'Point', coordinates: [t.lo, t.la] },
+                    properties: { car: t.car, line: t.line, loc: t.loc, city: t.city, time: t.time },
+                })),
+            });
+        } catch { /* 即時車失敗不吵，下一輪再試 */ }
+        updateStatus();
+    }
+
+    function setGarbage(on) {
+        garbage.on = Boolean(on);
+        if (!map || !map.getLayer('garbage-points-dot')) return;
+        setLayerVis(GARBAGE_LAYERS, garbage.on ? 'visible' : 'none');
+        if (garbage.timer) { clearInterval(garbage.timer); garbage.timer = null; }
+        if (garbage.on) {
+            loadGarbagePoints();
+            loadGarbageTrucks();
+            garbage.timer = setInterval(() => { if (!document.hidden) loadGarbageTrucks(); }, 60000);
+        }
+        updateStatus();
+    }
+
     function setLayerVis(ids, v) {
         for (const id of ids) {
             if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', v);
@@ -341,6 +427,12 @@ export async function initRailMap(els) {
                 : '捷運班次載入中';
             txt += ' · ' + metroTxt + ' · 雙北公車 ' + n + ' 台在路上';
             if (zoom < 12) txt += '（再放大看公車）';
+        }
+        if (garbage.on) {
+            txt += map.getZoom() >= 13
+                ? ' · 清運點 ' + garbage.points.length + ' 個'
+                : ' · 垃圾車：再放大看清運點';
+            if (garbage.trucks.length) txt += ' · 新北 ' + garbage.trucks.length + ' 台車出勤中';
         }
         txt += ' · 每 20 秒更新';
         status.textContent = txt;
@@ -879,6 +971,35 @@ export async function initRailMap(els) {
                 },
             });
 
+            map.addSource('garbage-points', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+            map.addLayer({
+                id: 'garbage-points-dot', type: 'circle', source: 'garbage-points',
+                minzoom: 13,
+                layout: { visibility: 'none' },
+                paint: {
+                    'circle-radius': ['interpolate', ['linear'], ['zoom'], 13, 2.7, 16, 4.6],
+                    'circle-opacity': 0.88,
+                    'circle-color': ['case',
+                        ['<', ['get', 'nextMin'], 0], '#a8a29e',
+                        ['<=', ['get', 'nextMin'], 30], '#e8590c',
+                        '#f08c00'],
+                    'circle-stroke-color': '#fffdf6',
+                    'circle-stroke-width': 1.1,
+                },
+            });
+            map.addSource('garbage-trucks', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+            map.addLayer({
+                id: 'garbage-trucks-dot', type: 'circle', source: 'garbage-trucks',
+                minzoom: 11,
+                layout: { visibility: 'none' },
+                paint: {
+                    'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 4.5, 15, 7],
+                    'circle-color': '#d9480f',
+                    'circle-stroke-color': '#fffdf6',
+                    'circle-stroke-width': 1.8,
+                },
+            });
+
             syncTpeVisibility();
             await refreshTrains().catch(() => {
                 if (status) status.textContent = '列車資料暫時載入失敗，自動重試中…';
@@ -896,6 +1017,45 @@ export async function initRailMap(els) {
         function onClickLayer(id, fn) {
             if (map.getLayer(id)) map.on('click', id, fn);
         }
+
+        onClickLayer('garbage-points-dot', (ev) => {
+            const f = ev.features && ev.features[0];
+            if (!f) return;
+            const [lng, lat] = f.geometry.coordinates;
+            const here = garbage.points.filter((pt) =>
+                Math.abs(pt.lo - lng) < 0.00022 && Math.abs(pt.la - lat) < 0.00022);
+            if (!here.length) return;
+            const now = taipeiNowParts();
+            const rows = here.slice(0, 6).map((pt) => {
+                const nm = garbageNextMin(pt, now);
+                const when = nm >= 0
+                    ? (nm <= 0 ? '就是現在' : '今天 ' + pt.t + '（約 ' + nm + ' 分鐘後）')
+                    : ((pt.g & (1 << now.wd)) ? '今天 ' + pt.t + '（已過）' : '今天不收，下一班 ' + pt.t);
+                return '<li><b>' + esc(pt.r || '清運路線') + '</b> ' + esc(when) + '</li>';
+            }).join('');
+            const head = here[0];
+            new maplibregl.Popup({ offset: 14, closeOnClick: true }).setLngLat([lng, lat]).setHTML(
+                '<div class="rail-pop"><p class="rail-pop-title">垃圾清運點</p>' +
+                '<p>' + esc(head.n || '') + '</p>' +
+                '<p>' + esc((head.c === 'T' ? '臺北市' : '新北市') + head.d + (head.v ? ' ' + head.v : '')) + '</p>' +
+                '<ul class="rail-pop-list">' + rows + '</ul>' +
+                (here.length > 6 ? '<p>同地點還有 ' + (here.length - 6) + ' 班</p>' : '') +
+                '</div>',
+            ).addTo(map);
+        });
+
+        onClickLayer('garbage-trucks-dot', (ev) => {
+            const f = ev.features && ev.features[0];
+            if (!f) return;
+            const pr = f.properties || {};
+            new maplibregl.Popup({ offset: 14, closeOnClick: true }).setLngLat(f.geometry.coordinates).setHTML(
+                '<div class="rail-pop"><p class="rail-pop-title">垃圾車 ' + esc(pr.car || '') + '</p>' +
+                '<p>' + esc('新北市' + (pr.city || '') + ' · 路線 ' + (pr.line || '')) + '</p>' +
+                (pr.loc ? '<p>' + esc(pr.loc) + '</p>' : '') +
+                (pr.time ? '<p>位置更新：' + esc(String(pr.time).slice(11, 16)) + '</p>' : '') +
+                '</div>',
+            ).addTo(map);
+        });
 
         onClickLayer('trains-badge', (ev) => {
             const f = ev.features && ev.features[0];
@@ -1040,11 +1200,12 @@ export async function initRailMap(els) {
 
         map.on('moveend', () => {
             syncTpeVisibility(); // 縮放跨過門檻就開/關捷運公車圖層
+            if (garbage.on) loadGarbagePoints(); // 垃圾車圖層開著才補載視窗內的點
             renderBuses(); // 視窗變了：重算範圍內的公車
             updateStatus();
         });
 
-        for (const layer of ['trains-badge', 'rail-stations-dot', 'tpe-stations-dot', 'tpe-buses-dot', 'tpe-buses-badge', 'tpe-trains-badge']) {
+        for (const layer of ['trains-badge', 'rail-stations-dot', 'tpe-stations-dot', 'tpe-buses-dot', 'tpe-buses-badge', 'tpe-trains-badge', 'garbage-points-dot', 'garbage-trucks-dot']) {
             if (!map.getLayer(layer)) continue;
             map.on('mouseenter', layer, () => { map.getCanvas().style.cursor = 'pointer'; });
             map.on('mouseleave', layer, () => { map.getCanvas().style.cursor = ''; });
@@ -1058,10 +1219,12 @@ export async function initRailMap(els) {
     return {
         map,
         setMode,
+        setGarbage,
         getMode() { return view; },
         resize() { if (map) map.resize(); },
         destroy() {
             if (refreshTimer) clearInterval(refreshTimer);
+            if (garbage.timer) clearInterval(garbage.timer);
             if (animFrame) cancelAnimationFrame(animFrame);
             if (tpe.trainFrame) cancelAnimationFrame(tpe.trainFrame);
             if (tpe.busFrame) cancelAnimationFrame(tpe.busFrame);
