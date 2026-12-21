@@ -72,6 +72,8 @@
   /* 遊戲 UI 鐵律 2：按壓回饋＋頁尾控制鈕熱區 ≥40px */
   button.btn:active{transform:scale(.97)}
   .mfoot button.btn{min-height:44px}
+  /* 動畫段落切換鈕組（待機／轉身／走路）：間距與 mfoot 一致，鈕本身沿用 .btn */
+  #animsegs{gap:8px;align-items:center}
 
   .sec{margin-top:48px;border-top:1px solid var(--line);padding-top:22px}
   .sec h2{margin:0 0 6px;font-size:21px}
@@ -897,6 +899,7 @@ document.querySelectorAll('.c51card').forEach(function(card){
     <div class="mfoot">
       <button class="btn" onclick="closeM()">關閉</button>
       <button class="btn" id="rotbtn" onclick="toggleRotate()">⏸ 停止旋轉</button>
+      <span id="animsegs" style="display:none"><button class="btn segbtn" data-anim="idle" onclick="setAnimSeg('idle')">待機</button><button class="btn segbtn" data-anim="turn" onclick="setAnimSeg('turn')">轉身</button><button class="btn segbtn" data-anim="walk" onclick="setAnimSeg('walk')">走路</button></span>
       <button class="btn" id="animbtn" onclick="toggleAnim()" style="display:none">⏸ 暫停動畫</button>
       <span id="mvstat" style="font-size:12px;color:#8e9bb0;margin-left:8px"></span>
       <a class="btn" id="gamelink" href="/games/confinement-escape">前往遊戲</a>
@@ -913,6 +916,9 @@ const MV_BASE = "/games/confinement-escape/";
 const THUMB_BASE = "/3d-gallery/thumbs/";
 const SHEET_BASE = "/games/confinement-escape/images/views/";
 let FILTER = "all", CUR = null, MV_READY = null;
+// 多段動畫的段落定義：name 是 GLB 內的實際 animation 名（vampire／hacker 實查皆為 idle・turn・walk）
+const ANIM_SEGS = [{name:"idle",label:"待機"},{name:"turn",label:"轉身"},{name:"walk",label:"走路"}];
+let CUR_ANIM = null; // 目前 viewer 選定的動畫段落（切換鈕／播放暫停共用）
 
 const grid = document.getElementById("grid");
 const cnt = document.getElementById("cnt");
@@ -1014,6 +1020,10 @@ function openM(id, isRetry){
   // 動畫鈕先藏起來，load 確認這隻有動畫且已在播才亮出來（updateAnimUI）。
   const ab0 = document.getElementById("animbtn");
   if(ab0){ ab0.style.display = "none"; ab0.textContent = "⏸ 暫停動畫"; }
+  // 段落切換鈕也先藏，load 後由 updateAnimUI 依實際動畫段數決定要不要亮。
+  const sg0 = document.getElementById("animsegs");
+  if(sg0) sg0.style.display = "none";
+  CUR_ANIM = null;
   showTab("3d");
   mvLoad().then(()=>{
     const wrap = document.querySelector("#pane3d .mvwrap");
@@ -1072,8 +1082,9 @@ function openM(id, isRetry){
       // 狀態行與動畫鈕統一由 updateAnimUI() 依 viewer 現況同步。
       mvEl.dataset.base = (mvEl.src || src).split("/").pop().split("?")[0];
       mvEl.dataset.fb = triedFb ? "1" : "";
-      if(c.animation && mvEl.availableAnimations.includes(c.animation)){
-        mvEl.animationName = c.animation;
+      CUR_ANIM = (c.animation && mvEl.availableAnimations.includes(c.animation)) ? c.animation : null;
+      if(CUR_ANIM){
+        mvEl.animationName = CUR_ANIM;
         mvEl.play();
       }
       updateAnimUI();
@@ -1120,26 +1131,56 @@ function updateAnimUI(){
   const mv = document.querySelector("#pane3d model-viewer");
   const b = document.getElementById("animbtn");
   const statEl = document.getElementById("mvstat");
-  const has = !!(mv && CUR && CUR.animation && mv.availableAnimations
-    && mv.availableAnimations.includes(CUR.animation));
+  const avail = (mv && mv.availableAnimations) || [];
+  const cur = (mv && mv.animationName) || CUR_ANIM || (CUR && CUR.animation);
+  const has = !!(mv && cur && avail.includes(cur));
   if(b){
     b.style.display = has ? "" : "none";
     if(has) b.textContent = mv.paused ? "▶ 播放動畫" : "⏸ 暫停動畫";
   }
+  // 動畫段落切換鈕：模型有 2 段以上已知段落才顯示（目前只有吸血鬼／駭客的
+  // idle・turn・walk）；只有一段（如睡衣舞）或沒動畫就不顯示，不給假按鈕。
+  // 目前段落以 .pri 標亮；模型沒有的段落鈕個別藏起。
+  const sg = document.getElementById("animsegs");
+  if(sg){
+    const segs = ANIM_SEGS.filter(s=>avail.includes(s.name));
+    sg.style.display = segs.length > 1 ? "inline-flex" : "none";
+    sg.querySelectorAll(".segbtn").forEach(btn=>{
+      btn.style.display = avail.includes(btn.dataset.anim) ? "" : "none";
+      btn.classList.toggle("pri", btn.dataset.anim === cur);
+    });
+  }
   if(statEl && mv && mv.dataset.base){
     let at;
-    if(has) at = mv.paused ? "動畫已暫停" : "動畫播放中";
+    if(has){
+      at = mv.paused ? "動畫已暫停" : "動畫播放中";
+      const seg = ANIM_SEGS.find(s=>s.name===cur);
+      if(seg) at += "：" + seg.label;
+    }
     else if(CUR && CUR.animation) at = "此版本無動畫";
     else at = "靜態模型";
     statEl.textContent = "模型：" + mv.dataset.base + (mv.dataset.fb ? "（備援）" : "") + " · " + at;
   }
 }
+// 動畫段落切換：點鈕直接換段並播放（切到哪段就從哪段播，不回預設段）。
+function setAnimSeg(name){
+  const mv = document.querySelector("#pane3d model-viewer");
+  if(!mv) return;
+  if(!(mv.availableAnimations||[]).includes(name)) return;
+  CUR_ANIM = name;
+  mv.animationName = name;
+  if(mv.play) mv.play();
+  updateAnimUI();
+}
 // 播放/暫停切換：只動角色動畫，不碰轉盤（那是 rotbtn 的事）。
 function toggleAnim(){
   const mv = document.querySelector("#pane3d model-viewer");
-  if(!mv || !CUR || !CUR.animation) return;
-  if(!(mv.availableAnimations||[]).includes(CUR.animation)) return;
-  if(mv.paused){ mv.animationName = CUR.animation; mv.play(); }
+  if(!mv || !CUR) return;
+  // 以目前選定的段落為準（使用者切過段就續播那段，不跳回 ROSTER 預設段）
+  const cur = (mv && mv.animationName) || CUR_ANIM || CUR.animation;
+  if(!cur) return;
+  if(!(mv.availableAnimations||[]).includes(cur)) return;
+  if(mv.paused){ mv.animationName = cur; mv.play(); }
   else if(mv.pause){ mv.pause(); }
   updateAnimUI();
 }
