@@ -19,6 +19,7 @@
 // getRailSnapshot 會降級直打（緊急路徑），正常情況一律走 DB。
 
 import { getRailSnapshot, readRailSnapshotMeta } from "../../_lib/rail-db.js";
+import { METRO_NETWORK_BAKED } from "../../_lib/metro-network-baked.js";
 
 const TDX_BASE = "https://tdx.transportdata.tw/api/basic";
 const TOKEN_URL =
@@ -775,12 +776,17 @@ async function loadMetroNetwork(env) {
   try {
     return buildMetroNetwork(stPer, solPer, linePer);
   } catch {
-    const per = await loadMetroRawViaBot(env);
-    return buildMetroNetwork(
-      metroPerArrays(per, "stations"),
-      metroPerArrays(per, "stationOfLine"),
-      metroPerArrays(per, "lines"),
-    );
+    try {
+      const per = await loadMetroRawViaBot(env);
+      return buildMetroNetwork(
+        metroPerArrays(per, "stations"),
+        metroPerArrays(per, "stationOfLine"),
+        metroPerArrays(per, "lines"),
+      );
+    } catch {
+      // 最後墊底：離線組裝的備援路網（OSM 資料），保證地圖永遠有線可畫。
+      return JSON.parse(JSON.stringify(METRO_NETWORK_BAKED));
+    }
   }
 }
 
