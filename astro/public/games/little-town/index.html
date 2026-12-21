@@ -140,6 +140,22 @@
     position:absolute; top:-15px; left:50%; transform:translateX(-50%);
     font-size:10px; color:var(--ink); text-shadow:none; white-space:nowrap;
   }
+  #aiMapWorld{ position:absolute; inset:0; transform-origin:0 0; transition:transform .6s ease; }
+  .aiBubble{
+    position:absolute; z-index:6; max-width:52%; background:#fffdf6; color:var(--ink);
+    border:2px solid var(--ink); border-radius:10px; padding:4px 8px; font-size:12.5px; line-height:1.5;
+    transform:translate(-50%,-118%); box-shadow:1px 2px 0 rgba(74,52,35,.25); pointer-events:none;
+  }
+  .aiDot.fol{ outline:3px dashed #c8553d; outline-offset:3px; }
+  .aiTools{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:10px; }
+  .aiTools button, .aiTools select{ min-height:44px; font-family:inherit; font-size:14px; }
+  .aiTools select{ padding:6px 8px; border:2px solid var(--ink); border-radius:10px; background:#fffaf0; color:var(--ink); }
+  #aiReplayBar{
+    display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:8px;
+    background:#fffaf0; border:2px solid var(--ink); border-radius:12px; padding:8px 10px;
+  }
+  #aiReplayBar input[type=range]{ flex:1 1 140px; min-height:44px; }
+  #aiReplayBar button, #aiReplayBar select{ min-height:44px; font-family:inherit; font-size:14px; }
   #aiSide{ flex:0 1 360px; min-width:280px; display:flex; flex-direction:column; gap:12px; }
   .aiCard{
     background:#fffaf0; border:2px solid var(--ink); border-radius:12px;
@@ -322,6 +338,19 @@
     <span class="aiBrain" id="aiBrain"></span>
     <button id="aiRefresh" type="button">🔄 重新整理</button>
   </div>
+  <div class="aiTools">
+    <button id="aiReplayBtn" type="button">⏪ 今日回放</button>
+    <select id="aiFollowSel" aria-label="找人跟隨"><option value="">🎯 找人跟隨…</option></select>
+    <button id="aiFollowStop" type="button" hidden>⏹ 停止跟隨</button>
+    <button id="aiTtsBtn" type="button" aria-pressed="false">🔇 朗讀：關</button>
+  </div>
+  <div id="aiReplayBar" hidden>
+    <button id="aiRpPlay" type="button">▶️ 播放</button>
+    <input type="range" id="aiRpRange" min="0" max="0" value="0" step="1" aria-label="回放時間軸">
+    <span id="aiRpTime">—</span>
+    <select id="aiRpSpeed" aria-label="回放速度"><option value="1">1x</option><option value="2">2x</option><option value="4">4x</option></select>
+    <button id="aiRpExit" type="button">✖ 回到即時</button>
+  </div>
   <div class="aiStatus" id="aiStatus" hidden>
     <span id="aiStatusText">正在連線到小鎮…</span>
     <button id="aiRetry" type="button" hidden>🔁 重試</button>
@@ -333,7 +362,7 @@
           <button id="aiView2d" class="viewbtn on" type="button" aria-pressed="true">🗺️ 2D 地圖</button>
           <button id="aiView3d" class="viewbtn" type="button" aria-pressed="false">🧊 3D 小鎮</button>
         </div>
-        <div id="aiMap"><div class="aiRiver"></div></div>
+        <div id="aiMap"><div id="aiMapWorld"><div class="aiRiver"></div><div id="aiBubble" class="aiBubble" hidden></div></div></div>
         <div id="aiMap3D" hidden>
           <div id="ai3DStage"></div>
           <div class="ai3dHint">拖曳旋轉 · 滾輪／雙指縮放 · 點居民看小卡</div>
@@ -1157,6 +1186,18 @@ window.TOWN = {
     newMsg: document.getElementById('aiNewMsg'),
     graph: document.getElementById('aiGraph'),
     graphInfo: document.getElementById('aiGraphInfo'),
+    mapWorld: document.getElementById('aiMapWorld'),
+    bubble: document.getElementById('aiBubble'),
+    replayBtn: document.getElementById('aiReplayBtn'),
+    replayBar: document.getElementById('aiReplayBar'),
+    rpPlay: document.getElementById('aiRpPlay'),
+    rpRange: document.getElementById('aiRpRange'),
+    rpSpeed: document.getElementById('aiRpSpeed'),
+    rpTime: document.getElementById('aiRpTime'),
+    rpExit: document.getElementById('aiRpExit'),
+    followSel: document.getElementById('aiFollowSel'),
+    followStop: document.getElementById('aiFollowStop'),
+    ttsBtn: document.getElementById('aiTtsBtn'),
   };
   if (!els.aiMode || !els.btnAi) return;
 
@@ -1165,6 +1206,12 @@ window.TOWN = {
   let aiState = null;
   let aiSelected = null;
   let refreshTimer = null;
+  let aiFollow = null;
+  let ttsOn = false;
+  const dotEls = new Map();
+  const seenDlg = new Set();
+  let dlgPrimed = false;
+  const rp = { active:false, frames:[], idx:0, playing:false, timer:null, speed:1, lineFloat:0, spoken:new Set() };
 
   function esc(s){
     return String(s == null ? '' : s)
@@ -1407,46 +1454,146 @@ window.TOWN = {
     els.newMsg.className = 'aiNewMsg' + (cls ? ' ' + cls : '');
   }
 
+  function speak(text){
+    if (!ttsOn || !('speechSynthesis' in window)) return;
+    const clean = String(text || '').replace(/\[MOCK\]\s*/g, '');
+    const m = /^[^：:]{1,12}[：:]\s*(.+)$/.exec(clean);
+    const body = m ? m[1] : clean;
+    if (!body) return;
+    const u = new SpeechSynthesisUtterance(body);
+    u.lang = 'zh-TW'; u.rate = 1.05;
+    const vs = speechSynthesis.getVoices();
+    const v = vs.find((x) => /zh[-_]TW/i.test(x.lang)) || vs.find((x) => /^zh/i.test(x.lang));
+    if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  }
+  function dlgSig(d){
+    return (d.a || '') + '|' + (d.b || '') + '|' + (d.place || '') + '|' + ((d.lines || [])[0] || '');
+  }
+  function frameResidents(frame){
+    if (!frame || !aiState) return [];
+    const byId = {};
+    for (const r of aiState.residents) byId[r.id] = r;
+    return Object.entries(frame.pos || {}).map(([id, pp]) => {
+      const base = byId[id] || { id, name: id };
+      return Object.assign({}, base, { x: pp[0], y: pp[1], place: pp[2], activity: pp[3] });
+    });
+  }
+  function displayResidents(){
+    if (rp.active && rp.frames.length) return frameResidents(rp.frames[rp.idx]);
+    return aiState ? aiState.residents : [];
+  }
+  function collectRpAnn(){
+    const out = [];
+    for (let i = 0; i <= rp.idx && i < rp.frames.length; i++){
+      for (const t of (rp.frames[i].announce || [])) out.push({ time: rp.frames[i].time, text: t });
+    }
+    return out;
+  }
+  function updateBubble(fd){
+    const b = els.bubble;
+    if (!rp.active || !fd || !fd.lines || !fd.lines.length){ b.hidden = true; return; }
+    const li = Math.max(0, Math.min(fd.lines.length - 1, Math.floor(rp.lineFloat)));
+    const line = fd.lines[li];
+    const speaker = (String(line).split(/[：:]/)[0] || '').trim();
+    const res = displayResidents();
+    const sp = res.find((r) => r.name === speaker);
+    if (!sp){ b.hidden = true; return; }
+    b.hidden = false;
+    b.style.left = sp.x + '%'; b.style.top = sp.y + '%';
+    b.textContent = line;
+    if (ttsOn && !rp.spoken.has(rp.idx + ':' + li)){
+      rp.spoken.add(rp.idx + ':' + li);
+      speak(line);
+    }
+  }
+  function applyFollow(){
+    const w = els.mapWorld;
+    els.followStop.hidden = !aiFollow;
+    if (!aiFollow){
+      w.style.transform = '';
+      town3d.setFollow(null);
+      return;
+    }
+    const r = displayResidents().find((x) => x.id === aiFollow);
+    if (r){
+      const sc = 1.6;
+      w.style.transform = 'translate(' + (50 - r.x * sc) + '%,' + (50 - r.y * sc) + '%) scale(' + sc + ')';
+    }
+    town3d.setFollow(aiFollow);
+  }
+
   function render(){
     if (!aiState) return;
-    els.clock.textContent = '🕐 ' + aiState.time;
+    els.clock.textContent = (rp.active && rp.frames.length)
+      ? '⏪ 回放 ' + rp.frames[rp.idx].time
+      : '🕐 ' + aiState.time;
     els.brain.textContent = aiState.brain_mode === 'mock'
       ? '居民大腦：規則模式（本地腦未連上）'
       : '居民大腦：桌機本地腦・每 4 分鐘過 1 小時';
-    // 地圖:地點牌 + 居民點(先清掉舊的,保留河流)
-    els.map.querySelectorAll('.aiPlace,.aiDot').forEach((el) => el.remove());
+    // 地圖:地點牌 + 居民點(居民點依 id 重用元素,位置用 transition 滑動,不再跳格)
+    els.mapWorld.querySelectorAll('.aiPlace').forEach((el) => el.remove());
+    const dispRes = displayResidents();
     for (const [name, p] of Object.entries(aiState.places || {})){
       const d = document.createElement('div');
       d.className = 'aiPlace';
       d.style.left = p.x + '%'; d.style.top = p.y + '%';
-      const here = aiState.residents.filter((r) => r.place === name).map((r) => r.name).join('、');
+      const here = dispRes.filter((r) => r.place === name).map((r) => r.name).join('、');
       d.innerHTML = esc(name) + (here ? '<small>' + esc(here) + '</small>' : '');
-      els.map.appendChild(d);
+      els.mapWorld.appendChild(d);
     }
-    for (const r of aiState.residents){
-      const d = document.createElement('button');
-      d.type = 'button';
-      d.className = 'aiDot' + (aiSelected === r.id ? ' sel' : '');
+    const seenIds = new Set();
+    for (const r of dispRes){
+      seenIds.add(r.id);
+      let d = dotEls.get(r.id);
+      if (!d){
+        d = document.createElement('button');
+        d.type = 'button';
+        const rid = r.id;
+        d.addEventListener('click', () => { aiSelected = rid; render(); });
+        dotEls.set(r.id, d);
+        els.mapWorld.appendChild(d);
+      }
+      d.className = 'aiDot' + (aiSelected === r.id ? ' sel' : '') + (aiFollow === r.id ? ' fol' : '');
       d.style.left = r.x + '%'; d.style.top = r.y + '%';
       d.style.background = colorOf(r.id);
       d.title = r.name;
       d.innerHTML = '<span class="aiAct">' + esc((ACT_ICON[r.activity] || '') + r.activity) + '</span>' + esc(r.name.slice(0, 3));
-      d.addEventListener('click', () => { aiSelected = r.id; render(); });
-      els.map.appendChild(d);
     }
-    // 公告板:最新在最上面
-    const anns = aiState.announcements || [];
+    for (const [id, el] of Array.from(dotEls)){
+      if (!seenIds.has(id)){ el.remove(); dotEls.delete(id); }
+    }
+    // 公告板:最新在最上面(回放時改用累積到該格的公告)
+    const anns = rp.active ? collectRpAnn() : (aiState.announcements || []);
     els.board.innerHTML = anns.length
       ? anns.slice().reverse().map((a) =>
           '<div class="aiBoardItem">[' + esc(a.time) + '] <span class="aiBoardTxt">' + esc(a.text) + '</span></div>').join('')
       : '<div class="aiMuted">（還沒有公告）</div>';
-    // 最近對話:最新 5 場
+    // 最近對話:最新 5 場(回放時顯示該格的對話+泡泡;即時模式新對話觸發朗讀)
     const dlgs = aiState.dialogues || [];
-    els.dlg.innerHTML = dlgs.length
-      ? dlgs.slice(-5).reverse().map((d) =>
-          '<div class="aiDlg"><b>' + esc(d.a) + ' × ' + esc(d.b) + '</b> @' + esc(d.place) +
-          '（' + esc(d.topic) + '）<br>' + (d.lines || []).map(esc).join('<br>') + '</div>').join('')
-      : '<div class="aiMuted">居民相遇就會聊起來…</div>';
+    if (rp.active){
+      const fd = rp.frames.length ? rp.frames[rp.idx].dialogue : null;
+      els.dlg.innerHTML = fd
+        ? '<div class="aiDlg"><b>' + esc(fd.a || '') + ' × ' + esc(fd.b || '') + '</b> @' + esc(fd.place || '') +
+          '<br>' + (fd.lines || []).map(esc).join('<br>') + '</div>'
+        : '<div class="aiMuted">（這一刻沒有對話）</div>';
+      updateBubble(fd);
+    } else {
+      els.dlg.innerHTML = dlgs.length
+        ? dlgs.slice(-5).reverse().map((d) =>
+            '<div class="aiDlg"><b>' + esc(d.a) + ' × ' + esc(d.b) + '</b> @' + esc(d.place) +
+            '（' + esc(d.topic) + '）<br>' + (d.lines || []).map(esc).join('<br>') + '</div>').join('')
+        : '<div class="aiMuted">居民相遇就會聊起來…</div>';
+      els.bubble.hidden = true;
+      for (const d of dlgs){
+        const sig = dlgSig(d);
+        if (!seenDlg.has(sig)){
+          seenDlg.add(sig);
+          if (dlgPrimed && ttsOn) for (const ln of (d.lines || [])) speak(ln);
+        }
+      }
+      dlgPrimed = true;
+    }
     // 小鎮動態:現行規則/進行中投票/最近事件/鎮庫(缺欄位就安靜不顯示)
     renderDynamics();
     renderDetail();
@@ -1458,7 +1605,12 @@ window.TOWN = {
     els.newToggle.textContent = full
       ? '小鎮住滿了（' + cap + ' 位）'
       : (els.newForm.hidden ? '＋ 捏一位新居民' : '－ 收起表單');
-    town3d.sync();
+    // 找人下拉:居民名單(保留目前跟隨對象)
+    els.followSel.innerHTML = '<option value="">🎯 找人跟隨…</option>' +
+      aiState.residents.map((r) => '<option value="' + esc(r.id) + '">' + esc(r.name) + '</option>').join('');
+    els.followSel.value = aiFollow || '';
+    town3d.setFrameResidents(rp.active && rp.frames.length ? frameResidents(rp.frames[rp.idx]) : null);
+    applyFollow();
   }
 
   function loadTown(){
@@ -1523,6 +1675,8 @@ window.TOWN = {
       startAutoRefresh();
     } else {
       stopAutoRefresh();
+      if ('speechSynthesis' in window) speechSynthesis.cancel();
+      if (rp.active) exitReplay();
     }
     town3d.onAiToggle(ai);
   }
@@ -1531,6 +1685,100 @@ window.TOWN = {
     els.annMsg.textContent = text;
     els.annMsg.className = 'aiAnnMsg' + (cls ? ' ' + cls : '');
   }
+
+  /* ---------- 今日回放 ---------- */
+  function rpRender(){
+    render();
+    els.rpRange.value = String(rp.idx);
+    const f = rp.frames[rp.idx];
+    els.rpTime.textContent = f ? f.time + '（' + (rp.idx + 1) + '/' + rp.frames.length + '）' : '—';
+  }
+  function rpStopTimer(){
+    if (rp.timer){ clearInterval(rp.timer); rp.timer = null; }
+    rp.playing = false;
+    els.rpPlay.textContent = '▶️ 播放';
+  }
+  function rpStart(){
+    rpStopTimer();
+    if (!rp.frames.length) return;
+    rp.playing = true;
+    els.rpPlay.textContent = '⏸ 暫停';
+    rp.timer = setInterval(() => {
+      const f = rp.frames[rp.idx];
+      const L = f && f.dialogue && f.dialogue.lines ? f.dialogue.lines.length : 1;
+      const frameMs = 2400 / rp.speed;
+      rp.lineFloat += (120 / frameMs) * Math.max(1, L);
+      if (rp.lineFloat >= Math.max(1, L)){
+        rp.lineFloat = 0;
+        if (rp.idx < rp.frames.length - 1){ rp.idx++; rpRender(); }
+        else rpStopTimer();
+      } else if (f){
+        updateBubble(f.dialogue);
+      }
+    }, 120);
+  }
+  function exitReplay(){
+    rpStopTimer();
+    rp.active = false;
+    els.replayBar.hidden = true;
+    els.bubble.hidden = true;
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    if (aiState) render();
+  }
+  els.replayBtn.addEventListener('click', () => {
+    if (rp.active){ exitReplay(); return; }
+    els.replayBtn.disabled = true;
+    fetchTimeout(AI_API + '/replay')
+      .then((res) => res.json())
+      .then((data) => {
+        const frames = data && data.replay && Array.isArray(data.replay.frames) ? data.replay.frames : [];
+        if (!frames.length){
+          setStatus('今天還沒有可回放的紀錄——小鎮從今天中午才開始記錄，晚點再來就有囉。', false);
+          setTimeout(() => { if (!rp.active) hideStatus(); }, 5000);
+          return;
+        }
+        rp.frames = frames; rp.idx = 0; rp.lineFloat = 0; rp.spoken = new Set();
+        rp.active = true;
+        els.replayBar.hidden = false;
+        els.rpRange.max = String(frames.length - 1);
+        els.rpRange.value = '0';
+        rpRender();
+        rpStart();
+      })
+      .catch(() => setStatus('回放資料抓取失敗，請稍後再試。', true))
+      .finally(() => { els.replayBtn.disabled = false; });
+  });
+  els.rpPlay.addEventListener('click', () => { if (rp.playing) rpStopTimer(); else rpStart(); });
+  els.rpRange.addEventListener('input', () => {
+    rp.idx = Number(els.rpRange.value) || 0;
+    rp.lineFloat = 0;
+    rpRender();
+  });
+  els.rpSpeed.addEventListener('change', () => {
+    rp.speed = Number(els.rpSpeed.value) || 1;
+    if (rp.playing) rpStart();
+  });
+  els.rpExit.addEventListener('click', exitReplay);
+
+  /* ---------- 找人跟鏡 ---------- */
+  els.followSel.addEventListener('change', () => {
+    aiFollow = els.followSel.value || null;
+    if (aiFollow) aiSelected = aiFollow;
+    render();
+  });
+  els.followStop.addEventListener('click', () => {
+    aiFollow = null;
+    render();
+  });
+
+  /* ---------- 朗讀 ---------- */
+  els.ttsBtn.addEventListener('click', () => {
+    ttsOn = !ttsOn;
+    els.ttsBtn.textContent = ttsOn ? '🔊 朗讀：開' : '🔇 朗讀：關';
+    els.ttsBtn.setAttribute('aria-pressed', String(ttsOn));
+    if (!ttsOn && 'speechSynthesis' in window) speechSynthesis.cancel();
+    if (ttsOn) speak('朗讀開啟');
+  });
 
   els.annForm.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -2128,13 +2376,16 @@ window.TOWN = {
       return w;
     }
 
+    let frameResidents = null;
+    let followId3d = null;
+    const camTgt = { x: 0, z: 0 };
     function sync(){
       if (!inited || !aiState) return;
       const places = aiState.places || {};
       const sig = Object.keys(places).sort().join('|');
       if (sig !== placesSig){ placesSig = sig; buildPlaces(places); }
       const seen = new Set();
-      for (const r of aiState.residents){
+      for (const r of (frameResidents || aiState.residents)){
         seen.add(r.id);
         if (r.place === r.home) ensureHome(r);
         let o = residentObjs.get(r.id);
@@ -2242,10 +2493,10 @@ window.TOWN = {
     function updateCamera(){
       const sp = Math.sin(cam.phi), cp = Math.cos(cam.phi);
       camera.position.set(
-        cam.radius * sp * Math.sin(cam.theta),
+        camTgt.x + cam.radius * sp * Math.sin(cam.theta),
         cam.radius * cp,
-        cam.radius * sp * Math.cos(cam.theta));
-      camera.lookAt(0, 0.8, 0);
+        camTgt.z + cam.radius * sp * Math.cos(cam.theta));
+      camera.lookAt(camTgt.x, 0.8, camTgt.z);
     }
 
     function loop(ts){
@@ -2270,6 +2521,14 @@ window.TOWN = {
         } else if (o.moving){
           p.y = 0; o.moving = false;
         }
+      }
+      { // 跟鏡:相機目標朝被跟居民的位置平滑移動,沒跟人就回原點
+        const fo = followId3d ? residentObjs.get(followId3d) : null;
+        const gx = fo ? fo.group.position.x : 0;
+        const gz = fo ? fo.group.position.z : 0;
+        const kk = 1 - Math.exp(-dt * 2.2);
+        camTgt.x += (gx - camTgt.x) * kk;
+        camTgt.z += (gz - camTgt.z) * kk;
       }
       stepParticles(dt, t);
       if (waterAnim){
@@ -2414,6 +2673,8 @@ window.TOWN = {
 
     return {
       sync,
+      setFollow(id){ followId3d = id; },
+      setFrameResidents(list){ frameResidents = list; if (inited) sync(); },
       setView,
       getView: () => view,
       isReady: () => inited,
