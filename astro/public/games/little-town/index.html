@@ -168,6 +168,53 @@
   .aiAnnMsg{ font-size:13px; line-height:1.6; margin-top:6px; min-height:1.2em; }
   .aiAnnMsg.ok{ color:#3f7a34; font-weight:700; }
   .aiAnnMsg.err{ color:var(--accent); font-weight:700; }
+
+  /* ---------- 新增居民（捏臉） ---------- */
+  #aiNewToggle{ min-height:44px; width:100%; font-weight:700; }
+  #aiNewForm{ margin-top:10px; }
+  #aiNewForm[hidden]{ display:none !important; }
+  .aiField{ display:block; font-size:12.5px; font-weight:700; margin-top:10px; }
+  .aiField small{ font-weight:400; opacity:.7; }
+  .aiTextIn{
+    font:inherit; font-size:14px; color:var(--ink); background:#fff;
+    border:2px solid var(--ink); border-radius:12px;
+    padding:0 12px; min-height:44px; width:100%; margin-top:4px;
+  }
+  .aiSliderRow{
+    display:flex; align-items:center; gap:10px; min-height:44px; margin-top:2px;
+  }
+  .aiSliderRow .aiSName{ flex:0 0 64px; font-size:13px; font-weight:700; }
+  .aiSliderRow .aiSVal{ flex:0 0 34px; font-size:13px; font-weight:700; text-align:right; }
+  input[type=range].aiSlider{
+    flex:1; min-width:0; height:44px; margin:0; cursor:pointer;
+    accent-color:var(--accent);
+  }
+  .aiRelRow{
+    border-top:1.5px dashed rgba(74,52,35,.35); padding-top:8px; margin-top:8px;
+  }
+  .aiRelRow select{
+    font:inherit; font-size:14px; color:var(--ink); background:#fff;
+    border:2px solid var(--ink); border-radius:12px;
+    min-height:44px; padding:0 8px; width:100%;
+  }
+  #aiNewBtn{ min-height:44px; width:100%; font-weight:700; margin-top:12px; }
+  #aiNewBtn:disabled{ opacity:.55; cursor:wait; }
+  .aiNewMsg{ font-size:13px; line-height:1.6; margin-top:6px; min-height:1.2em; }
+  .aiNewMsg.ok{ color:#3f7a34; font-weight:700; }
+  .aiNewMsg.err{ color:var(--accent); font-weight:700; }
+
+  /* ---------- 關係圖 ---------- */
+  #aiGraphCard{ margin-top:12px; }
+  #aiGraphWrap{ width:100%; }
+  #aiGraph{ display:block; width:100%; height:auto; }
+  #aiGraph .gnode{ cursor:pointer; }
+  #aiGraph .gnode circle.hit{ fill:transparent; stroke:none; }
+  #aiGraph .gnode text{ font-size:11px; font-weight:700; fill:var(--ink); text-anchor:middle; pointer-events:none; }
+  #aiGraph .gedge{ stroke-linecap:round; }
+  #aiGraphInfo{ margin-top:8px; }
+  .aiRelItem{ font-size:13px; line-height:1.65; margin:2px 0; }
+  .aiRelItem .pos{ color:#3f7a34; font-weight:700; }
+  .aiRelItem .neg{ color:var(--accent); font-weight:700; }
   @media (max-width:760px){ #aiSide{ flex:1 1 100%; } }
   @media (max-aspect-ratio: 1/1){
     /* 直式螢幕：舞台高度貼合地圖比例，不要留大片空白 */
@@ -204,7 +251,7 @@
 </footer>
 </div>
 <main id="aiMode" hidden>
-  <p class="aiExplain">🏠 <b>AI 居民模式</b>：這座小鎮住著 12 位有自己生活的居民——他們會自己工作、散步、聊天，還會記住發生過的事。你可以看他們現在在哪裡、在做什麼、剛聊了什麼；也可以在廣場公告板貼一句話，他們過幾分鐘就會看到並做出反應。</p>
+  <p class="aiExplain">🏠 <b>AI 居民模式</b>：這座小鎮住著一群有自己生活的居民——他們會自己工作、散步、聊天，還會記住發生過的事。你可以看他們現在在哪裡、在做什麼、剛聊了什麼；在廣場公告板貼一句話，他們過幾分鐘就會看到並做出反應；還可以親手捏一位新居民搬進來，看看他跟誰處得來。</p>
   <div class="aiBar">
     <span class="aiClock" id="aiClock">—</span>
     <span class="aiBrain" id="aiBrain"></span>
@@ -230,6 +277,44 @@
             <div class="aiAnnMsg" id="aiAnnMsg" aria-live="polite"></div>
           </form>
         </section>
+        <section class="aiCard" id="aiNewCard">
+          <h3>🧑‍🎨 新增居民</h3>
+          <div class="aiMuted">捏一位你想要的新居民：取名字、給他一個身分、拉性格滑桿、選幾位他一搬來就認識的人。他會真的搬進小鎮，照自己的性格過日子。</div>
+          <button id="aiNewToggle" type="button" aria-expanded="false">＋ 捏一位新居民</button>
+          <form id="aiNewForm" hidden>
+            <label class="aiField" for="aiNewName">名字 <small>（1–12 字，不能跟現有居民撞名）</small></label>
+            <input class="aiTextIn" type="text" id="aiNewName" maxlength="12" placeholder="例：阿哲">
+            <label class="aiField" for="aiNewJob">身分一句話</label>
+            <input class="aiTextIn" type="text" id="aiNewJob" maxlength="40" placeholder="例：愛釣魚的退休船長">
+            <span class="aiField">性格滑桿 <small>（會真的影響他的行為：外向→愛找人聊天、節儉→少花錢、野心→愛定存錢目標）</small></span>
+            <div class="aiSliderRow"><span class="aiSName">外向</span><input type="range" class="aiSlider" id="aiTrEx" min="0" max="100" value="50"><span class="aiSVal" id="aiTrExV">50</span></div>
+            <div class="aiSliderRow"><span class="aiSName">友善</span><input type="range" class="aiSlider" id="aiTrFr" min="0" max="100" value="50"><span class="aiSVal" id="aiTrFrV">50</span></div>
+            <div class="aiSliderRow"><span class="aiSName">野心</span><input type="range" class="aiSlider" id="aiTrAm" min="0" max="100" value="50"><span class="aiSVal" id="aiTrAmV">50</span></div>
+            <div class="aiSliderRow"><span class="aiSName">節儉</span><input type="range" class="aiSlider" id="aiTrTh" min="0" max="100" value="50"><span class="aiSVal" id="aiTrThV">50</span></div>
+            <label class="aiField" for="aiNewTags">特質標籤 <small>（用、分隔，最多 6 個，例：ENTP、愛釣魚）</small></label>
+            <input class="aiTextIn" type="text" id="aiNewTags" maxlength="60" placeholder="例：ENTP、愛釣魚、老船長">
+            <label class="aiField" for="aiNewMoney">初始存款 <small>（0–5000 元）</small></label>
+            <input class="aiTextIn" type="number" id="aiNewMoney" min="0" max="5000" step="50" value="500" inputmode="numeric">
+            <span class="aiField">初始關係 <small>（選 1–3 位他一搬來就認識的人，拉好感、寫一句淵源）</small></span>
+            <div class="aiRelRow" data-rel="0">
+              <select class="aiRelSel" aria-label="初始關係對象 1"><option value="">（不設定）</option></select>
+              <div class="aiSliderRow"><span class="aiSName">好感</span><input type="range" class="aiSlider aiRelVal" min="-100" max="100" value="30"><span class="aiSVal aiRelValV">30</span></div>
+              <input class="aiTextIn aiRelNote" type="text" maxlength="60" placeholder="一句淵源，例：年輕時一起跑過船的老交情">
+            </div>
+            <div class="aiRelRow" data-rel="1">
+              <select class="aiRelSel" aria-label="初始關係對象 2"><option value="">（不設定）</option></select>
+              <div class="aiSliderRow"><span class="aiSName">好感</span><input type="range" class="aiSlider aiRelVal" min="-100" max="100" value="30"><span class="aiSVal aiRelValV">30</span></div>
+              <input class="aiTextIn aiRelNote" type="text" maxlength="60" placeholder="一句淵源（可留空）">
+            </div>
+            <div class="aiRelRow" data-rel="2">
+              <select class="aiRelSel" aria-label="初始關係對象 3"><option value="">（不設定）</option></select>
+              <div class="aiSliderRow"><span class="aiSName">好感</span><input type="range" class="aiSlider aiRelVal" min="-100" max="100" value="30"><span class="aiSVal aiRelValV">30</span></div>
+              <input class="aiTextIn aiRelNote" type="text" maxlength="60" placeholder="一句淵源（可留空）">
+            </div>
+            <button id="aiNewBtn" type="submit">🏡 讓他搬進小鎮</button>
+            <div class="aiNewMsg" id="aiNewMsg" aria-live="polite"></div>
+          </form>
+        </section>
         <section class="aiCard" id="aiDetail">
           <h3>👤 居民小卡</h3>
           <div class="aiMuted">點地圖上的一位居民，看他的存款、心情和記得的事。</div>
@@ -244,6 +329,12 @@
         </section>
       </div>
     </div>
+    <section class="aiCard" id="aiGraphCard">
+      <h3>🕸️ 居民關係圖</h3>
+      <div class="aiMuted">線越粗、越綠＝越親近；紅線＝有心結。數字是好感度（-100 到 100）。點一位居民，看他跟大家的關係。</div>
+      <div id="aiGraphWrap"><svg id="aiGraph" role="img" aria-label="居民關係圖"></svg></div>
+      <div id="aiGraphInfo"><div class="aiMuted">點圖上的一位居民，這裡會列出他的關係清單。</div></div>
+    </section>
   </div>
 </main>
 
@@ -937,6 +1028,13 @@ window.TOWN = {
     hacker:'#2e6f6a', witch:'#6a8caf', bartender:'#b26a00', courier:'#558b2f',
     detective:'#3949ab', tycoon:'#b8860b', fatty:'#7e57c2', runner:'#00838f'
   };
+  const FALLBACK_COLORS = ['#a26769', '#5d6e8c', '#7d9b76', '#b26a00', '#6a8caf', '#8e6f3e'];
+  function colorOf(id){
+    if (COLORS[id]) return COLORS[id];
+    let h = 0;
+    for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+    return FALLBACK_COLORS[h % FALLBACK_COLORS.length];
+  }
   const ACT_ICON = { '工作':'💼', '閒晃':'🚶', '午休':'🍱', '睡覺':'😴', '在家':'🏠' };
 
   const els = {
@@ -960,6 +1058,16 @@ window.TOWN = {
     annInput: document.getElementById('aiAnnInput'),
     annBtn: document.getElementById('aiAnnBtn'),
     annMsg: document.getElementById('aiAnnMsg'),
+    newToggle: document.getElementById('aiNewToggle'),
+    newForm: document.getElementById('aiNewForm'),
+    newName: document.getElementById('aiNewName'),
+    newJob: document.getElementById('aiNewJob'),
+    newTags: document.getElementById('aiNewTags'),
+    newMoney: document.getElementById('aiNewMoney'),
+    newBtn: document.getElementById('aiNewBtn'),
+    newMsg: document.getElementById('aiNewMsg'),
+    graph: document.getElementById('aiGraph'),
+    graphInfo: document.getElementById('aiGraphInfo'),
   };
   if (!els.aiMode || !els.btnAi) return;
 
@@ -999,15 +1107,134 @@ window.TOWN = {
       box.innerHTML = '<h3>👤 居民小卡</h3><div class="aiMuted">點地圖上的一位居民，看他的存款、心情和記得的事。</div>';
       return;
     }
+    let extra = '';
+    if (r.traits){
+      const t = r.traits;
+      extra += '<div class="aiMem">🎚️ 外向 ' + esc(t.extraversion) + ' · 友善 ' + esc(t.friendliness) +
+        ' · 野心 ' + esc(t.ambition) + ' · 節儉 ' + esc(t.thrift) + '</div>';
+    }
+    if (r.tags && r.tags.length){
+      extra += '<div class="aiMem">🏷️ ' + r.tags.map(esc).join('、') + '</div>';
+    }
+    const rels = relationsOf(r.id);
+    if (rels.length){
+      extra += '<h3 style="margin-top:8px">🕸️ 他的關係</h3>' + rels.map((x) =>
+        '<div class="aiMem">· ' + esc(x.otherName) + '：<b>' + (x.score > 0 ? '+' : '') + x.score + '</b>' +
+        (x.note ? '（' + esc(x.note) + '）' : '') + '</div>').join('');
+    }
     box.innerHTML = '<h3>👤 ' + esc(r.name) + '（' + esc(r.job) + '）</h3>' +
       '<div class="aiMem">📍 在「' + esc(r.place) + '」' + esc(r.activity) + '中 · 🏠 住在' + esc(r.home) + '</div>' +
       '<div class="aiMem">💰 存款 ' + esc(r.money) + ' 元 · 🙂 心情 ' + esc(r.mood) + '/100</div>' +
       '<div class="aiMem">人設：' + esc(r.intro) + '</div>' +
-      '<div class="aiMem">性格：' + esc(r.trait) + '</div>' +
+      '<div class="aiMem">性格：' + esc(r.trait) + '</div>' + extra +
       '<h3 style="margin-top:8px">🧠 他記得的事</h3>' +
       (r.memory && r.memory.length
         ? r.memory.map((m) => '<div class="aiMem">· ' + esc(m) + '</div>').join('')
         : '<div class="aiMuted">還沒記下什麼。</div>');
+  }
+
+  /* ---------- 關係圖 ---------- */
+  function relationsOf(id){
+    if (!aiState || !aiState.relations) return [];
+    const byId = {};
+    for (const r of aiState.residents) byId[r.id] = r.name;
+    const out = [];
+    for (const rel of aiState.relations){
+      if (rel.a === id) out.push({ other: rel.b, otherName: byId[rel.b] || rel.b_name, score: rel.score, note: rel.note });
+      else if (rel.b === id) out.push({ other: rel.a, otherName: byId[rel.a] || rel.a_name, score: rel.score, note: rel.note });
+    }
+    return out.sort((x, y) => Math.abs(y.score) - Math.abs(x.score));
+  }
+
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  function renderGraph(){
+    const svg = els.graph;
+    if (!svg || !aiState) return;
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    const rs = aiState.residents || [];
+    const W = 640, H = 480, CX = W / 2, CY = H / 2;
+    const R = rs.length > 12 ? 192 : 178;
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    const pos = {};
+    rs.forEach((r, i) => {
+      const ang = (Math.PI * 2 * i) / Math.max(1, rs.length) - Math.PI / 2;
+      pos[r.id] = { x: CX + R * Math.cos(ang), y: CY + R * Math.sin(ang) };
+    });
+    const rels = aiState.relations || [];
+    for (const rel of rels){
+      const p = pos[rel.a], q = pos[rel.b];
+      if (!p || !q) continue;
+      const line = document.createElementNS(SVGNS, 'line');
+      line.setAttribute('x1', p.x); line.setAttribute('y1', p.y);
+      line.setAttribute('x2', q.x); line.setAttribute('y2', q.y);
+      line.setAttribute('class', 'gedge');
+      const involved = !aiSelected || rel.a === aiSelected || rel.b === aiSelected;
+      line.setAttribute('stroke', rel.score >= 0 ? '#7d9b76' : '#c8553d');
+      line.setAttribute('stroke-width', (1 + Math.abs(rel.score) / 100 * 5).toFixed(1));
+      line.setAttribute('opacity', involved ? (0.3 + 0.7 * Math.abs(rel.score) / 100).toFixed(2) : '0.07');
+      svg.appendChild(line);
+      if (involved && aiSelected){
+        const mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2;
+        const t = document.createElementNS(SVGNS, 'text');
+        t.setAttribute('x', mx); t.setAttribute('y', my - 3);
+        t.setAttribute('style', 'font-size:11px;font-weight:700;fill:#4a3423;text-anchor:middle');
+        t.textContent = (rel.score > 0 ? '+' : '') + rel.score;
+        svg.appendChild(t);
+      }
+    }
+    for (const r of rs){
+      const p = pos[r.id];
+      const g = document.createElementNS(SVGNS, 'g');
+      g.setAttribute('class', 'gnode');
+      const hit = document.createElementNS(SVGNS, 'circle');
+      hit.setAttribute('cx', p.x); hit.setAttribute('cy', p.y); hit.setAttribute('r', 24);
+      hit.setAttribute('class', 'hit');
+      const c = document.createElementNS(SVGNS, 'circle');
+      c.setAttribute('cx', p.x); c.setAttribute('cy', p.y); c.setAttribute('r', 19);
+      c.setAttribute('fill', colorOf(r.id));
+      c.setAttribute('stroke', aiSelected === r.id ? '#c8553d' : '#4a3423');
+      c.setAttribute('stroke-width', aiSelected === r.id ? 4 : 2.5);
+      const t = document.createElementNS(SVGNS, 'text');
+      t.setAttribute('x', p.x); t.setAttribute('y', p.y + 34);
+      t.textContent = r.name;
+      g.appendChild(hit); g.appendChild(c); g.appendChild(t);
+      g.addEventListener('click', () => { aiSelected = r.id; render(); });
+      svg.appendChild(g);
+    }
+    if (!aiSelected){
+      els.graphInfo.innerHTML = rels.length
+        ? '<div class="aiMuted">目前共有 ' + rels.length + ' 條關係。點圖上的一位居民，這裡會列出他的關係清單。</div>'
+        : '<div class="aiMuted">居民之間還沒建立起關係——多聊幾次天、或捏一位帶著初始關係的新居民，線就會長出來。</div>';
+      return;
+    }
+    const me = rs.find((x) => x.id === aiSelected);
+    const mine = relationsOf(aiSelected);
+    els.graphInfo.innerHTML = '<h3 style="margin:0 0 4px;font-size:15px">🕸️ ' + esc(me ? me.name : '') + ' 的關係</h3>' +
+      (mine.length
+        ? mine.map((x) => '<div class="aiRelItem">· ' + esc(x.otherName) + '：<span class="' +
+            (x.score >= 0 ? 'pos' : 'neg') + '">' + (x.score > 0 ? '+' : '') + x.score + '</span>' +
+            (x.note ? '（' + esc(x.note) + '）' : '') + '</div>').join('')
+        : '<div class="aiMuted">他還沒跟誰建立關係，多聊聊就會有了。</div>');
+  }
+
+  /* ---------- 新增居民表單 ---------- */
+  let relSelectSig = '';
+  function fillRelSelects(){
+    if (!aiState) return;
+    const sig = aiState.residents.map((r) => r.id).join(',');
+    if (sig === relSelectSig) return;
+    relSelectSig = sig;
+    els.newForm.querySelectorAll('.aiRelSel').forEach((sel) => {
+      const cur = sel.value;
+      sel.innerHTML = '<option value="">（不設定）</option>' + aiState.residents.map((r) =>
+        '<option value="' + esc(r.id) + '">' + esc(r.name) + '（' + esc(r.job) + '）</option>').join('');
+      if (cur && aiState.residents.some((r) => r.id === cur)) sel.value = cur;
+    });
+  }
+
+  function setNewMsg(text, cls){
+    els.newMsg.textContent = text;
+    els.newMsg.className = 'aiNewMsg' + (cls ? ' ' + cls : '');
   }
 
   function render(){
@@ -1031,7 +1258,7 @@ window.TOWN = {
       d.type = 'button';
       d.className = 'aiDot' + (aiSelected === r.id ? ' sel' : '');
       d.style.left = r.x + '%'; d.style.top = r.y + '%';
-      d.style.background = COLORS[r.id] || '#888888';
+      d.style.background = colorOf(r.id);
       d.title = r.name;
       d.innerHTML = '<span class="aiAct">' + esc((ACT_ICON[r.activity] || '') + r.activity) + '</span>' + esc(r.name.slice(0, 3));
       d.addEventListener('click', () => { aiSelected = r.id; render(); });
@@ -1056,6 +1283,14 @@ window.TOWN = {
       ? evs.slice(-10).reverse().map((e) => '<div>[' + esc(e.time) + '] ' + esc(e.text) + '</div>').join('')
       : '<div class="aiMuted">小鎮還很安靜。</div>';
     renderDetail();
+    renderGraph();
+    fillRelSelects();
+    const cap = aiState.resident_cap || 16;
+    const full = aiState.residents.length >= cap;
+    els.newToggle.disabled = full;
+    els.newToggle.textContent = full
+      ? '小鎮住滿了（' + cap + ' 位）'
+      : (els.newForm.hidden ? '＋ 捏一位新居民' : '－ 收起表單');
   }
 
   function loadTown(){
@@ -1153,6 +1388,82 @@ window.TOWN = {
       .finally(() => { els.annBtn.disabled = false; });
   });
 
+  /* 滑桿數值泡泡:同列的 .aiSVal/.aiRelValV 跟著變 */
+  els.newForm.querySelectorAll('input[type=range].aiSlider').forEach((sl) => {
+    sl.addEventListener('input', () => {
+      const row = sl.closest('.aiSliderRow');
+      const val = row ? row.querySelector('.aiSVal') : null;
+      if (val) val.textContent = sl.value;
+    });
+  });
+
+  els.newToggle.addEventListener('click', () => {
+    const open = els.newForm.hidden;
+    els.newForm.hidden = !open;
+    els.newToggle.setAttribute('aria-expanded', String(open));
+    els.newToggle.textContent = open ? '－ 收起表單' : '＋ 捏一位新居民';
+    if (open) els.newName.focus();
+  });
+
+  els.newForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = els.newName.value.trim();
+    const job = els.newJob.value.trim();
+    if (!name){ setNewMsg('先幫他取個名字吧。', 'err'); els.newName.focus(); return; }
+    if (!job){ setNewMsg('給他一句身分吧，例：愛釣魚的退休船長。', 'err'); els.newJob.focus(); return; }
+    const relations = [];
+    const seenRel = {};
+    let dupRel = false;
+    els.newForm.querySelectorAll('.aiRelRow').forEach((row) => {
+      const sel = row.querySelector('.aiRelSel');
+      if (!sel.value) return;
+      if (seenRel[sel.value]){ dupRel = true; return; }
+      seenRel[sel.value] = true;
+      relations.push({
+        resident_id: sel.value,
+        value: Number(row.querySelector('.aiRelVal').value),
+        note: row.querySelector('.aiRelNote').value.trim(),
+      });
+    });
+    if (dupRel){ setNewMsg('同一位居民的初始關係只能選一次喔。', 'err'); return; }
+    const spec = {
+      name,
+      job,
+      traits: {
+        extraversion: Number(document.getElementById('aiTrEx').value),
+        friendliness: Number(document.getElementById('aiTrFr').value),
+        ambition: Number(document.getElementById('aiTrAm').value),
+        thrift: Number(document.getElementById('aiTrTh').value),
+      },
+      tags: els.newTags.value.split(/[、,，]/).map((s) => s.trim()).filter(Boolean),
+      money: Number(els.newMoney.value),
+      relations,
+    };
+    els.newBtn.disabled = true;
+    setNewMsg('正在把 ' + name + ' 搬進小鎮…', '');
+    fetchTimeout(AI_API + '/resident', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(spec),
+    })
+      .then((res) => res.json().catch(() => ({})).then((body) => ({ res, body })))
+      .then(({ res, body }) => {
+        if (res.ok && body && body.ok){
+          setNewMsg('🏡 ' + name + ' 搬進小鎮了！他在地圖和關係圖上都找得到。', 'ok');
+          if (body.resident_id) aiSelected = body.resident_id;
+          els.newName.value = ''; els.newJob.value = ''; els.newTags.value = '';
+          els.newForm.querySelectorAll('.aiRelNote').forEach((n) => { n.value = ''; });
+          els.newForm.querySelectorAll('.aiRelSel').forEach((s) => { s.value = ''; });
+          relSelectSig = '';   // 讓下一次 render 重填選單(含新居民)
+          setTimeout(() => { if (aiActive) loadTown(); }, 1500);
+        } else {
+          setNewMsg((body && body.message) || '沒搬成功，請稍後再試。', 'err');
+        }
+      })
+      .catch(() => setNewMsg('沒搬成功，可能是伺服器正在喚醒，請稍後再試。', 'err'))
+      .finally(() => { els.newBtn.disabled = false; });
+  });
+
   els.refresh.addEventListener('click', loadTown);
   els.retry.addEventListener('click', loadTown);
   els.btnBuild.addEventListener('click', () => setMode(false));
@@ -1163,6 +1474,8 @@ window.TOWN = {
     setMode, loadTown,
     getState: () => aiState,
     isActive: () => aiActive,
+    applyState: (s) => { aiState = s; hideStatus(); els.content.hidden = false; render(); },
+    select: (id) => { aiSelected = id; render(); },
   };
 })();
 </script>
