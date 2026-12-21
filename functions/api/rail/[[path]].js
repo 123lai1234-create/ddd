@@ -320,6 +320,7 @@ async function handleTrains(env, ctx) {
       "tra:liveboard",
       SNAPSHOT_TTL["tra:liveboard"],
       () => loadTraLiveboard(env),
+      { optional: true },
     ),
   ]);
   const stationMap = new Map((net.data.stations || []).map((s) => [s.id, s]));
@@ -377,6 +378,7 @@ async function handleStation(env, ctx, url) {
       "tra:liveboard",
       SNAPSHOT_TTL["tra:liveboard"],
       () => loadTraLiveboard(env),
+      { optional: true },
     ),
   ]);
   const delays = (live.data && live.data.delays) || {};

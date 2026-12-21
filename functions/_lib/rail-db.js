@@ -140,11 +140,17 @@ async function runSync(env, key, loader, prev) {
  * @param loader  () => Promise<payload>，真正打上游組 payload 的函式
  * @returns { data, updatedMs, stale }；冷啟動同步失敗且無舊資料時 throw。
  */
-export async function getRailSnapshot(env, ctx, key, ttlSec, loader) {
+export async function getRailSnapshot(env, ctx, key, ttlSec, loader, opts) {
+  const optional = Boolean(opts && opts.optional);
   if (!env || !env.DATABASE_URL) {
     // 降級：沒有 DB 就直接打上游（舊行為），不擋功能。
-    const data = await loader();
-    return { data, updatedMs: Date.now(), stale: false };
+    try {
+      const data = await loader();
+      return { data, updatedMs: Date.now(), stale: false };
+    } catch (e) {
+      if (optional) return { data: null, updatedMs: null, stale: true };
+      throw e;
+    }
   }
 
   let row = null;
@@ -153,8 +159,13 @@ export async function getRailSnapshot(env, ctx, key, ttlSec, loader) {
     row = await readRow(env, key);
   } catch {
     // DB 讀不到 → 降級直打，別讓地圖死在 DB 上。
-    const data = await loader();
-    return { data, updatedMs: Date.now(), stale: false };
+    try {
+      const data = await loader();
+      return { data, updatedMs: Date.now(), stale: false };
+    } catch (e) {
+      if (optional) return { data: null, updatedMs: null, stale: true };
+      throw e;
+    }
   }
 
   const now = Date.now();
@@ -198,6 +209,9 @@ export async function getRailSnapshot(env, ctx, key, ttlSec, loader) {
     // 冷啟動沒資料：只能等這次同步。
     const r = await p;
     if (r.ok) return { data: r.data, updatedMs: r.updatedMs, stale: false };
+    // optional 快照（如誤點表）同步失敗且沒舊資料：回 null 讓端點降級運作，
+    // 不要拖死整支端點；fail_count 已在 DB 累加、退避照走，不會狂打上游。
+    if (optional) return { data: null, updatedMs: null, stale: true };
     throw new Error(r.error || "rail sync failed");
   }
 
@@ -205,5 +219,6 @@ export async function getRailSnapshot(env, ctx, key, ttlSec, loader) {
     return { data: row.payload, updatedMs: row.updatedMs, stale: true };
   }
   // 沒資料又還在退避中（通常是冷啟動連續失敗）：把錯誤往外拋，端點回 502。
+  if (optional) return { data: null, updatedMs: null, stale: true };
   throw new Error((row && row.lastError) || "rail snapshot empty");
 }
