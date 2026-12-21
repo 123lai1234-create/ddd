@@ -49,6 +49,24 @@ export function ensureRailTables(env) {
   return ensurePromise;
 }
 
+/* 診斷用：讀各快照的更新時間/失敗次數/最後錯誤（不含 payload 本體）。 */
+export async function readRailSnapshotMeta(env, keys) {
+  const out = {};
+  for (const key of keys) {
+    const row = await readRow(env, key).catch(() => null);
+    out[key] = row
+      ? {
+          updatedMs: row.updatedMs,
+          tryMs: row.tryMs,
+          failCount: row.failCount,
+          lastError: row.lastError,
+          hasData: row.payload != null,
+        }
+      : null;
+  }
+  return out;
+}
+
 const inflight = new Map(); // key -> Promise（同 isolate 並發合併）
 
 function retryGapMs(failCount) {

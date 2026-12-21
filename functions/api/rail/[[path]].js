@@ -18,7 +18,7 @@
 // 缺金鑰 → 503，前端顯示文字備援。DATABASE_URL 未設定時
 // getRailSnapshot 會降級直打（緊急路徑），正常情況一律走 DB。
 
-import { getRailSnapshot } from "../../_lib/rail-db.js";
+import { getRailSnapshot, readRailSnapshotMeta } from "../../_lib/rail-db.js";
 
 const TDX_BASE = "https://tdx.transportdata.tw/api/basic";
 const TOKEN_URL =
@@ -1219,6 +1219,22 @@ export async function onRequestGet(context) {
   if (!env.TDX_CLIENT_ID || !env.TDX_CLIENT_SECRET) return notConfigured();
   const sub = url.pathname.replace(/^\/api\/rail\/?/, "");
   try {
+    if (sub === "debug")
+      return json(
+        {
+          ok: true,
+          snapshots: await readRailSnapshotMeta(env, [
+            "tra:network",
+            "tra:timetable",
+            "tra:liveboard",
+            "bus:positions",
+            "metro:network",
+            "metro:board",
+          ]),
+        },
+        200,
+        "no-store",
+      );
     if (sub === "network") return await handleNetwork(env, context);
     if (sub === "trains") return await handleTrains(env, context);
     if (sub === "station") return await handleStation(env, context, url);
