@@ -758,6 +758,8 @@ function catchChar(e){
   if (dexCount() >= 51) flash('🎉 圖鑑全制霸！', 1600);
 }
 function getProp(p){
+  ringAt(p.x + p.w/2, p.y + p.h/2, '#ffd94d', 6, 55, 0.35);
+  burstAt(p.x + p.w/2, p.y + p.h/2, '#fff3c4', 6, 'spark', 2.8, 0.4);
   score += 50; dex[p.id] = 1; roundCaught[p.id] = 1; saveDex();
   flash(NAME[p.id] + ' +50', 600); beep(520,780,.12,'triangle');
 }
@@ -769,11 +771,15 @@ function hurtPlayer(){
   if (player.inv > 0 || player.star > 0) return false;
   if (player.state === 'fire'){
     player.state = 'normal'; player.inv = 2.5;
+    burstAt(player.x + player.w/2, player.y + player.h/2, '#ff7b2f', 8, 'flame', 3, 0.5);
+    ringAt(player.x + player.w/2, player.y + player.h/2, '#ff7b2f', 7, 50, 0.3);
     flash('🔥 火焰被打掉了！', 800); beep(500,150,.25,'sawtooth');
     return false;
   }
   if (player.sword){
     player.sword = false; player.inv = 2.5;
+    burstAt(player.x + player.w/2, player.y + player.h/2, '#cfd8dc', 8, 'spark', 3.4, 0.4);
+    ringAt(player.x + player.w/2, player.y + player.h/2, '#cfd8dc', 7, 50, 0.3);
     flash('🗡️ 寶劍被打掉了！', 800); beep(400,120,.22,'sawtooth');
     return false;
   }
@@ -1194,6 +1200,7 @@ function waveStep(dt, now){
   // --- sword swing on B edge ---
   if (keys.b && !prevB && player.sword && now - player.swingT > Math.max(120, 260 - 35*waveUp.rate)){
     player.swingT = now;
+    burstAt(player.x + player.w/2 + player.face * 30, player.y + player.h/2, '#ffd94d', 4, 'spark', 2.4, 0.3);
     beep(760,160,.1,'square');
     const R = 36 + 8*waveUp.range;
     const sx = player.face > 0 ? player.x + player.w - 4 : player.x + 4 - R;
@@ -1323,14 +1330,19 @@ function bumpItem(tx, ty, kind){
   grid[ty][tx] = 'x';
   bumps.push({tx, ty, t: performance.now()});
   items.push({kind, x:tx*TILE+3, y:(ty-1)*TILE+3, w:24, h:24, vx: kind==='star' ? 1.15 : 0, vy:0, rise:26, ground:false, got:false});
+  const scol = kind === 'fire' ? '#ff9d2f' : (kind === 'sword' ? '#dfe6ee' : '#ffe94d');
+  for (let i = 0; i < 6; i++)
+    addP({type:'star', color: scol, x: tx*TILE + 6 + Math.random()*18, y: ty*TILE - 2, vx: (Math.random()-0.5)*0.8, vy: -(0.6 + Math.random()*1.2), life: 0.5, size: 3 + Math.random()*3, rot: Math.random()*3, vr: 0.15});
   beep(392,392,.07,'triangle'); setTimeout(()=>beep(587,587,.1,'triangle'), 70);
 }
 function bumpBrick(tx, ty){
   if (player.state === 'fire'){
     grid[ty][tx] = ' ';
     score += 50;
-    for (let i=0;i<5;i++)
-      particles.push({type:'shard', x:tx*TILE+13, y:ty*TILE+10, vx:(Math.random()*4-2), vy:-(3+Math.random()*4), life:0.55});
+    for (let i=0;i<8;i++)
+      addP({type:'shard', color: i % 2 ? '#a34a34' : '#c96f4a', x:tx*TILE+13, y:ty*TILE+10, vx:(Math.random()*5-2.5), vy:-(3+Math.random()*4.5), life:0.6, size: 4 + Math.random()*5, rot: Math.random()*3, vr: (Math.random()-0.5)*0.5});
+    for (let i=0;i<3;i++)
+      addP({type:'dust', x:tx*TILE+6+i*8, y:ty*TILE+16, vx:(Math.random()*1.6-0.8), vy:-0.6, life:0.4});
     beep(220,70,.16,'square');
   } else {
     bumps.push({tx, ty, t: performance.now()});
@@ -1379,14 +1391,16 @@ function step(dt, now){
   // static coins
   for (let ty = Math.floor(player.y/TILE); ty <= Math.floor((player.y+player.h-1)/TILE); ty++)
     for (let tx = Math.floor(player.x/TILE); tx <= Math.floor((player.x+player.w-1)/TILE); tx++)
-      if (tileAt(tx, ty) === 'o'){ grid[ty][tx] = ' '; gainCoin(); }
+      if (tileAt(tx, ty) === 'o'){ grid[ty][tx] = ' '; ringAt(tx*TILE+15, ty*TILE+15, '#ffd94d', 5, 62, 0.34); burstAt(tx*TILE+15, ty*TILE+15, '#ffd94d', 4, 'spark', 2.2, 0.35); gainCoin(); }
   // B edge: fireball (fire state) or sword swing
   if (keys.b && !prevB){
     if (player.state === 'fire' && fireballs.length < 2){
       fireballs.push({x: player.x + player.w/2 + player.face*8, y: player.y + 9, w:10, h:10, vx: player.face*4.6, vy:1.5, ground:false, dead:false});
+      burstAt(player.x + player.w/2 + player.face*15, player.y + 13, '#ff9d2f', 3, 'flame', 1.8, 0.3);
       beep(900,300,.12,'square');
     } else if (player.sword && now - player.swingT > 260){
       player.swingT = now;
+      burstAt(player.x + player.w/2 + player.face * 30, player.y + player.h/2, '#ffd94d', 4, 'spark', 2.4, 0.3);
       beep(760,160,.1,'square');
       const sx = player.face > 0 ? player.x + player.w - 4 : player.x - 32;
       for (const e of enemies){
@@ -1394,6 +1408,7 @@ function step(dt, now){
         if (sx < e.x + e.w && sx + 36 > e.x && player.y - 8 < e.y + e.h && player.y + player.h + 6 > e.y){
           e.dead = true; e.squash = now;
           for (let i=0;i<5;i++) particles.push({type:'spark', x:e.x+e.w/2, y:e.y+e.h/2, vx:(Math.random()*5-2.5), vy:-(1+Math.random()*3.5), life:0.32});
+          ringAt(e.x + e.w/2, e.y + e.h/2, '#ffffff', 5, 48, 0.28);
           catchChar(e);
         }
       }
@@ -1479,15 +1494,25 @@ function step(dt, now){
     }
     if (player.x < it.x + it.w && player.x + player.w > it.x && player.y < it.y + it.h && player.y + player.h > it.y){
       it.got = true; score += 100;
+      const icx = player.x + player.w/2, icy = player.y + player.h/2;
       if (it.kind === 'fire'){
+        ringAt(icx, icy, '#ff7b2f', 8, 70, 0.4);
+        burstAt(icx, icy, '#ff9d2f', 7, 'flame', 2.6, 0.5);
+        burstAt(icx, icy, '#ffd94d', 5, 'spark', 3.2, 0.4);
         player.state = 'fire';
         flash('🔥 火焰花！按 B 噴火球', 1200);
         beep(523,523,.08); setTimeout(()=>beep(784,784,.08),80); setTimeout(()=>beep(1046,1046,.14),160);
       } else if (it.kind === 'sword'){
+        ringAt(icx, icy, '#dfe6ee', 8, 70, 0.4);
+        burstAt(icx, icy, '#ffffff', 8, 'spark', 3.6, 0.4);
+        burstAt(icx, icy, '#ffd94d', 4, 'spark', 2.6, 0.35);
         player.sword = true;
         flash('🗡️ 拿到寶劍！按 B 揮砍抓人', 1200);
         beep(659,659,.07); setTimeout(()=>beep(988,988,.12),70);
       } else {
+        ringAt(icx, icy, '#ffe94d', 8, 75, 0.45);
+        burstAt(icx, icy, '#ffe94d', 9, 'star', 3, 0.55);
+        burstAt(icx, icy, '#fff6bf', 4, 'spark', 3, 0.35);
         player.star = 8;
         flash('⭐ 無敵星星！撞誰抓誰，8 秒', 1200);
         beep(1046,1046,.07); setTimeout(()=>beep(1319,1319,.07),70); setTimeout(()=>beep(1568,1568,.12),140);
@@ -1501,13 +1526,15 @@ function step(dt, now){
     if (f.ground) f.vy = -3.6;
     f.hitWall = false;
     collideMove(f, dt);
-    if (f.hitWall) f.dead = true;
+    addP({type:'flame', x: f.x + 5 + (Math.random()*4-2), y: f.y + 5 + (Math.random()*4-2), vx: -f.vx*0.12, vy: -0.3, life: 0.22, size: 3 + Math.random()*2.5});
+    if (f.hitWall){ f.dead = true; burstAt(f.x + 5, f.y + 5, '#ff9d2f', 5, 'flame', 2.4, 0.4); }
     if (f.y > ROWS*TILE + 40) f.dead = true;
     if (!f.dead) for (const e of enemies){
       if (e.dead) continue;
       if (f.x < e.x + e.w && f.x + f.w > e.x && f.y < e.y + e.h && f.y + f.h > e.y){
         e.dead = true; e.squash = now; f.dead = true;
         for (let i=0;i<5;i++) particles.push({type:'spark', x:e.x+e.w/2, y:e.y+e.h/2, vx:(Math.random()*5-2.5), vy:-(1+Math.random()*3.5), life:0.32});
+        burstAt(e.x + e.w/2, e.y + e.h/2, '#ff9d2f', 4, 'flame', 2.6, 0.4);
         catchChar(e);
         break;
       }
@@ -1537,13 +1564,50 @@ function step(dt, now){
   camX += (target - camX) * Math.min(1, dt*7);
   camX = Math.max(0, Math.min(COLS*TILE - W, camX));
 }
+// --- item FX helpers (presentation only; particle budget capped for mobile) ---
+const FX_CAP = 240;
+function addP(p){
+  p.max = p.life;
+  if (particles.length >= FX_CAP) particles.splice(0, particles.length - FX_CAP + 1);
+  particles.push(p);
+}
+function burstAt(x, y, color, n, type, spd, life){
+  for (let i = 0; i < n; i++){
+    const a = Math.random() * Math.PI * 2, s = (0.3 + Math.random() * 0.7) * (spd || 3);
+    addP({ type: type || 'spark', color, x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 1.2,
+      life: (life || 0.4) * (0.7 + Math.random() * 0.6), size: 2.5 + Math.random() * 2.5,
+      rot: Math.random() * 3, vr: (Math.random() - 0.5) * 0.3 });
+  }
+}
+function ringAt(x, y, color, r0, vr, life){
+  addP({ type: 'ring', color, x, y, vx: 0, vy: 0, r: r0 || 6, vr: vr || 55, life: life || 0.35 });
+}
 function updateFx(dt){
+  // ambient state FX: star-power trail + fire-state embers (shared by all modes)
+  if (player && player.star > 0){
+    player.starFxT = (player.starFxT || 0) - dt;
+    if (player.starFxT <= 0){
+      player.starFxT = 0.07;
+      addP({type:'star', color: Math.random() < 0.3 ? '#fff6bf' : '#ffe94d', x: player.x + 3 + Math.random()*(player.w-6), y: player.y + 3 + Math.random()*(player.h-6), vx: (Math.random()-0.5)*1.2 - (player.vx || 0)*0.25, vy: -(0.4 + Math.random()*0.9), life: 0.5, size: 3 + Math.random()*3.5, rot: Math.random()*3, vr: 0.2});
+    }
+  }
+  if (player && player.state === 'fire'){
+    player.fireFxT = (player.fireFxT || 0) - dt;
+    if (player.fireFxT <= 0){
+      player.fireFxT = 0.13;
+      addP({type:'flame', x: player.x + 4 + Math.random()*(player.w-8), y: player.y + 4, vx: (Math.random()-0.5)*0.5, vy: -0.8, life: 0.3, size: 2.5 + Math.random()*2});
+    }
+  }
   for (const p of particles){
     p.life -= dt;
     if (p.type === 'coin'){ p.vy += 0.55; p.y += p.vy; }
-    else { p.vy += p.type === 'shard' ? 0.55 : 0.15; p.x += p.vx; p.y += p.vy; }
+    else if (p.type === 'ring'){ p.r += p.vr * dt; }
+    else if (p.type === 'flame'){ p.x += p.vx; p.y += p.vy; p.vy -= 0.06; p.vx *= 0.94; }
+    else if (p.type === 'star'){ p.vy += 0.05; p.x += p.vx; p.y += p.vy; if (p.rot !== undefined) p.rot += p.vr || 0.1; }
+    else { p.vy += p.type === 'shard' ? 0.55 : 0.15; p.x += p.vx; p.y += p.vy; if (p.type === 'shard' && p.rot !== undefined) p.rot += p.vr || 0; }
   }
   particles = particles.filter(p=>p.life > 0);
+  if (particles.length > 300) particles.splice(0, particles.length - 300);
   bumps = bumps.filter(b=>performance.now() - b.t < 170);
 }
 function flagStep(dt, now){
@@ -1932,33 +1996,66 @@ function drawWorld(now){
   // power-up items
   for (const it of items){
     const ix = it.x - camX, iy = it.y;
+    const icol = it.kind === 'fire' ? '#ff9d5c' : (it.kind === 'sword' ? '#cfd8dc' : '#ffe94d');
+    const pulse = 0.6 + 0.4 * Math.sin(now/170 + it.x * 0.7);
+    ctx.save(); ctx.globalAlpha = 0.13 + 0.1 * pulse; ctx.fillStyle = icol;
+    rr(ix - 3, iy - 3, it.w + 6, it.h + 6, 9); ctx.fill(); ctx.restore();
     ctx.fillStyle = '#10151f'; rr(ix, iy, it.w, it.h, 7); ctx.fill();
     ctx.font = '17px sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(it.kind === 'fire' ? '🌸' : (it.kind === 'sword' ? '🗡️' : '⭐'), ix + it.w/2, iy + 18);
-    ctx.strokeStyle = it.kind === 'fire' ? '#ff9d5c' : (it.kind === 'sword' ? '#cfd8dc' : '#ffe94d'); ctx.lineWidth = 1.8; rr(ix, iy, it.w, it.h, 7); ctx.stroke();
+    ctx.save(); ctx.globalAlpha = 0.45 + 0.55 * pulse;
+    ctx.strokeStyle = icol; ctx.lineWidth = 1.8; rr(ix, iy, it.w, it.h, 7); ctx.stroke(); ctx.restore();
   }
   // fireballs
   for (const f of fireballs){
     const fx2 = f.x - camX + 5, fy2 = f.y + 5;
     ctx.fillStyle = '#ff7b2f';
-    ctx.beginPath(); ctx.arc(fx2, fy2, 6, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(fx2, fy2, 6 + Math.sin(now/45 + f.x * 0.8) * 1.2, 0, 7); ctx.fill();
     ctx.fillStyle = '#ffd94d';
     ctx.beginPath(); ctx.arc(fx2, fy2, 3, 0, 7); ctx.fill();
   }
   // particles
   for (const p of particles){
+    const px3 = p.x - camX;
+    const fade = p.max ? Math.max(0, Math.min(1, p.life / (p.max * 0.55))) : 1;
     if (p.type === 'coin'){
       ctx.fillStyle = '#ffd94d';
-      ctx.beginPath(); ctx.ellipse(p.x - camX, p.y + 8, 7, 9, 0, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(px3, p.y + 8, 7, 9, 0, 0, 7); ctx.fill();
       ctx.strokeStyle = '#c99612'; ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.ellipse(p.x - camX, p.y + 8, 7, 9, 0, 0, 7); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(px3, p.y + 8, 7, 9, 0, 0, 7); ctx.stroke();
+    } else if (p.type === 'ring'){
+      ctx.save(); ctx.globalAlpha = 0.85 * fade;
+      ctx.strokeStyle = p.color || '#ffd94d'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(px3, p.y, p.r, 0, 7); ctx.stroke(); ctx.restore();
+    } else if (p.type === 'flame'){
+      const fr = (p.size || 4) * (0.7 + 0.3 * Math.sin(now/40 + p.x));
+      ctx.save(); ctx.globalAlpha = 0.9 * fade;
+      ctx.fillStyle = '#ff7b2f'; ctx.beginPath(); ctx.arc(px3, p.y, fr, 0, 7); ctx.fill();
+      ctx.fillStyle = '#ffd94d'; ctx.beginPath(); ctx.arc(px3, p.y, fr * 0.55, 0, 7); ctx.fill();
+      ctx.restore();
+    } else if (p.type === 'star'){
+      ctx.save(); ctx.translate(px3, p.y); ctx.rotate(p.rot || 0); ctx.globalAlpha = fade;
+      ctx.fillStyle = p.color || '#ffe94d';
+      const ss = p.size || 4;
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++){
+        const rad = i % 2 === 0 ? ss : ss * 0.42, a = i * Math.PI / 4;
+        if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad); else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      }
+      ctx.closePath(); ctx.fill(); ctx.restore();
     } else if (p.type === 'shard'){
-      ctx.fillStyle = '#a34a34'; ctx.fillRect(p.x - camX, p.y, 6, 6);
+      ctx.save(); ctx.translate(px3, p.y); ctx.rotate(p.rot || 0); ctx.globalAlpha = fade;
+      ctx.fillStyle = p.color || '#a34a34';
+      const shs = p.size || 6; ctx.fillRect(-shs/2, -shs/2, shs, shs * 0.8);
+      ctx.restore();
     } else if (p.type === 'dust'){
       ctx.fillStyle = 'rgba(245,242,230,.5)';
-      ctx.beginPath(); ctx.arc(p.x - camX, p.y, 3.2, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(px3, p.y, 3.2, 0, 7); ctx.fill();
     } else {
-      ctx.fillStyle = 'rgba(255,220,90,.9)'; ctx.fillRect(p.x - camX, p.y, 3.5, 3.5);
+      ctx.save(); ctx.globalAlpha = fade;
+      ctx.fillStyle = p.color || 'rgba(255,220,90,.9)';
+      const sps = p.size || 3.5; ctx.fillRect(px3 - sps/2, p.y - sps/2, sps, sps);
+      ctx.restore();
     }
   }
   // enemies
@@ -2086,8 +2183,11 @@ function drawWorld(now){
         ctx.shadowBlur = 0;
       }
       if (player.star > 0){
+        ctx.save();
+        if (player.star <= 2) ctx.globalAlpha = 0.3 + 0.7 * Math.abs(Math.sin(now/75)); // ending warning blink
         ctx.strokeStyle = 'hsl(' + ((now/6)%360) + ',95%,60%)'; ctx.lineWidth = 2.6;
         rr(px2 - 4, py2 - 4 + bob, player.w + 8, player.h + 8, 10); ctx.stroke();
+        ctx.restore();
       }
     }
   }
@@ -2104,7 +2204,14 @@ function drawWorld(now){
   } else {
   ctx.textAlign = 'left'; ctx.fillText('SCORE ' + score, 10, 23);
   ctx.fillStyle = '#ffd94d'; ctx.fillText('🪙×' + coins, 150, 23);
-  if (player && player.sword){ ctx.fillStyle = '#dfe6ee'; ctx.fillText('🗡️', 210, 23); }
+  if (player){
+    let hx = 208;
+    ctx.font = '900 15px "PingFang TC","Microsoft JhengHei",sans-serif';
+    if (player.state === 'fire'){ ctx.fillStyle = '#ffb37a'; ctx.fillText('🔥', hx, 23); hx += 30; }
+    if (player.sword){ ctx.fillStyle = '#dfe6ee'; ctx.fillText('🗡️', hx, 23); hx += 30; }
+    if (player.star > 0){ ctx.fillStyle = '#ffe94d'; ctx.fillText('⭐' + Math.ceil(player.star), hx, 23); hx += 44; }
+    ctx.font = '900 16px "PingFang TC","Microsoft JhengHei",sans-serif';
+  }
   ctx.textAlign = 'center';
   ctx.fillStyle = timeLeft <= 30 ? '#ff9d8a' : '#fff';
   ctx.fillText('⏱ ' + Math.max(0, Math.ceil(timeLeft)), W/2 + 16, 23);
