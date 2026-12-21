@@ -115,7 +115,8 @@
   @keyframes brk{ 0%{ transform:scale(2.2); opacity:0; } 30%{ transform:scale(1); opacity:1; } 100%{ transform:scale(1.05); } }
   /* 觸控控制 */
   #touch{ display:flex; justify-content:space-between; align-items:center; margin-top:10px; gap:8px; }
-  .dpad{ display:grid; grid-template-columns:repeat(3,52px); grid-template-rows:repeat(3,52px); gap:3px; }
+  #touch>*{ min-width:0; }
+  .dpad{ display:grid; grid-template-columns:repeat(3,minmax(0,52px)); grid-template-rows:repeat(3,minmax(0,52px)); gap:3px; }
   .dpad button,.abtns button{ border:2px solid #4c4361; background:#1d1830; color:#e8e2f5; border-radius:10px;
     font-size:19px; touch-action:none; }
   .dpad button:active,.abtns button:active{ background:#372d55; }
@@ -182,6 +183,21 @@
     box-shadow:inset 0 2px 3px rgba(255,255,255,.5), inset 0 -3px 6px rgba(0,0,0,.25); }
   body.shell-switch .abtns{ background:var(--sideR,#968bb0); padding:10px 12px; border-radius:16px;
     box-shadow:inset 0 2px 3px rgba(255,255,255,.5), inset 0 -3px 6px rgba(0,0,0,.25); }
+  /* 窄屏防破圖：#touch 一列的最小寬度（方向鍵 162＋間隙 8＋AB 130＝300px；
+     Switch 殼再加左右手把內距 → 340px）一旦大於機殼內寬，flex 子項無法收縮，
+     AB 區會被擠出機殼外（實測：360px 寬＋Switch 殼溢出 14px、320px 寬全部
+     殼都溢出、320px＋Switch 溢出 54px）。按斷點縮小 AB 鍵與手把內距，方向鍵
+     格再靠 minmax(0,52px) 壓縮兜底，任何寬度下方向鍵格都保持 >=40px 熱區。 */
+  @media (max-width:389px){
+    .abtns button{ width:54px; height:54px; }
+    body.shell-switch .dpad{ padding:6px; }
+    body.shell-switch .abtns{ padding:8px 10px; }
+  }
+  @media (max-width:339px){
+    .abtns button{ width:48px; height:48px; }
+    body.shell-switch .dpad{ padding:4px; }
+    body.shell-switch .abtns{ padding:6px 8px; }
+  }
   /* 客製化面板（與 play 同款） */
   #custPanel{ position:fixed; inset:0; z-index:30; display:flex; align-items:flex-end; justify-content:center;
     background:rgba(10,8,16,.45); }

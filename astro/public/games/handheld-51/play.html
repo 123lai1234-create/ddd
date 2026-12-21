@@ -238,6 +238,10 @@
     background:linear-gradient(rgba(0,0,0,.30),rgba(255,255,255,.20));
     box-shadow:inset 0 1px 3px rgba(0,0,0,.45);
   }
+  /* the hinge groove belongs to the stacked portrait layout only: in the
+     landscape grid it has no grid area, so it auto-places as a stray groove
+     bar across the control row (seen with the SP shell in landscape) */
+  body.land.shell-sp .hinge { display:none; }
   /* wide shells ride the landscape layout; differentiate their silhouettes */
   body.land.shell-gba:not(.pad-on) .console { border-radius:48px; }
   body.land.shell-gba:not(.pad-on) .bezel { border-radius:22px 22px 30px 22px; }
