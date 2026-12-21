@@ -1668,6 +1668,7 @@ window.TOWN = {
     const cam = { theta: 0, phi: 1.02, radius: 47 };
     let groundMat = null, waterMat = null, deepMat = null, plazaMat = null, stoneMat = null, woodMat = null;
     let hemi = null, sunLight = null;
+    let skyUni = null, hillMat = null, rippleMat = null, waterAnim = null;
     const foliageMats = [];
     let decorGroup = null, particle = null;
     const residentObjs = new Map();   // id -> {group, ring, target, bobPhase, moving}
@@ -1749,7 +1750,24 @@ window.TOWN = {
     function buildScene(){
       scene = new T.Scene();
       scene.background = new T.Color(0xbfe6f5);
-      scene.fog = new T.Fog(0xbfe6f5, 75, 160);
+      scene.fog = new T.Fog(0xbfe6f5, 62, 185);
+      // 天空漸層穹頂：上深下淡（地平線貼近原本的天空色），取代整片平色背景
+      skyUni = {
+        topColor: { value: new T.Color(0x74c2ec) },
+        bottomColor: { value: new T.Color(0xbfe6f5) },
+      };
+      const skyDome = new T.Mesh(
+        new T.SphereGeometry(150, 24, 12),
+        new T.ShaderMaterial({
+          uniforms: skyUni,
+          side: T.BackSide, depthWrite: false, fog: false,
+          vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+          fragmentShader: 'uniform vec3 topColor; uniform vec3 bottomColor; varying vec3 vP;' +
+            'void main(){ float h = normalize(vP).y; float k = smoothstep(-0.06, 0.45, h);' +
+            ' gl_FragColor = vec4(mix(bottomColor, topColor, k), 1.0); }',
+        }));
+      skyDome.renderOrder = -1;
+      scene.add(skyDome);
       camera = new T.PerspectiveCamera(46, 4 / 3, 0.1, 320);
       hemi = new T.HemisphereLight(0xeaf6ff, 0x8a7a5a, 0.95);
       scene.add(hemi);
@@ -1763,11 +1781,24 @@ window.TOWN = {
       sunLight.shadow.bias = -0.0006;
       scene.add(sunLight);
       groundMat = new T.MeshLambertMaterial({ color: 0x93cf72 });
-      const ground = new T.Mesh(new T.PlaneGeometry(WORLD_W + 30, WORLD_D + 30), groundMat);
+      // 地面加大到霧裡：邊緣在霧距內淡入地平線色，不再是一條硬切線
+      const ground = new T.Mesh(new T.PlaneGeometry(WORLD_W + 150, WORLD_D + 150), groundMat);
       ground.rotation.x = -Math.PI / 2;
       ground.position.y = -0.02;
       ground.receiveShadow = true;
       scene.add(ground);
+      // 遠山一圈：低矮的藍綠色山丘，靠霧做出空氣透視（遠景往天空色褪）
+      hillMat = new T.MeshLambertMaterial({ color: 0x8fae9d, flatShading: true });
+      const hillRand = mulberry(777);
+      for (let i = 0; i < 8; i++){
+        const a = (i / 8) * Math.PI * 2 + hillRand() * 0.5;
+        const rr = 76 + hillRand() * 18;
+        const hh = 6 + hillRand() * 7;
+        const hill = new T.Mesh(new T.ConeGeometry(16 + hillRand() * 14, hh, 7), hillMat);
+        hill.position.set(Math.cos(a) * rr, hh / 2 - 0.4, Math.sin(a) * rr);
+        hill.rotation.y = hillRand() * Math.PI;
+        scene.add(hill);
+      }
       // 河：對應 2D 地圖右下（東南）角的河灣
       // 岸邊過渡：比河面大一圈的淺色石岸先墊底，避免水面像色塊直接貼在草地上
       const shore = new T.Mesh(new T.PlaneGeometry(22.4, 13.9),
@@ -1788,6 +1819,22 @@ window.TOWN = {
       deep.rotation.x = -Math.PI / 2;
       deep.position.set(14.5, 0.045, 12.3);
       scene.add(deep);
+      // 水面流動（便宜版）：深水層緩慢漂移＋兩條淺色波紋帶反向滑動；
+      // 不做反射渲染，只多 2 個 draw call，手機效能幾乎無感
+      rippleMat = new T.MeshLambertMaterial({ color: 0xdceef7, transparent: true, opacity: 0.25 });
+      const ripples = [];
+      const rDefs = [
+        { x: 10.5, z: 9.4, len: 11, speed: 0.22, amp: 1.1, phase: 0 },
+        { x: 16.5, z: 14.8, len: 9, speed: 0.16, amp: 1.3, phase: 2.4 },
+      ];
+      for (const rd of rDefs){
+        const rm = new T.Mesh(new T.PlaneGeometry(rd.len, 0.32), rippleMat);
+        rm.rotation.x = -Math.PI / 2;
+        rm.position.set(rd.x, 0.056, rd.z);
+        scene.add(rm);
+        ripples.push({ mesh: rm, baseX: rd.x, speed: rd.speed, amp: rd.amp, phase: rd.phase });
+      }
+      waterAnim = { deep, deepBase: { x: 14.5, z: 12.3 }, ripples };
       plazaMat = new T.MeshLambertMaterial({ color: 0xe3d3ac });
       stoneMat = new T.MeshLambertMaterial({ color: 0xcfc4ae });
       woodMat = new T.MeshLambertMaterial({ color: 0x9a6a44 });
@@ -1925,28 +1972,61 @@ window.TOWN = {
       const centers = Object.keys(places).map((n) => toWorld(places[n].x, places[n].y));
       const trunkMat = new T.MeshLambertMaterial({ color: 0x7a5230 });
       const rand = mulberry(20261221);
-      let placed = 0, guard = 0;
-      while (placed < 20 && guard++ < 400){
-        const x = (rand() - 0.5) * (WORLD_W - 4);
-        const z = (rand() - 0.5) * (WORLD_D - 4);
-        if (x > 1 && z > 3.5) continue;   // 河的範圍不種樹
-        let near = false;
+      const clearOf = (x, z) => {
+        if (x > 1 && z > 3.5) return false;   // 河的範圍不種樹
         for (const c of centers){
-          if ((c.x - x) * (c.x - x) + (c.z - z) * (c.z - z) < 23) { near = true; break; }
+          if ((c.x - x) * (c.x - x) + (c.z - z) * (c.z - z) < 23) return false;
         }
-        if (near) continue;
+        return true;
+      };
+      // 樹叢中心：真實小鎮的樹是叢聚的（空地邊、路旁成叢），不是均勻撒的
+      const groves = [];
+      let gGuard = 0;
+      while (groves.length < 4 && gGuard++ < 200){
+        const x = (rand() - 0.5) * (WORLD_W - 10);
+        const z = (rand() - 0.5) * (WORLD_D - 10);
+        if (clearOf(x, z)) groves.push({ x, z });
+      }
+      const treePts = [];
+      let placed = 0, guard = 0;
+      while (placed < 20 && guard++ < 600){
+        let x, z;
+        if (groves.length && rand() < 0.55){
+          const gv = groves[(rand() * groves.length) | 0];
+          x = gv.x + (rand() + rand() - 1) * 4.2;
+          z = gv.z + (rand() + rand() - 1) * 3.4;
+        } else {
+          x = (rand() - 0.5) * (WORLD_W - 4);
+          z = (rand() - 0.5) * (WORLD_D - 4);
+        }
+        if (Math.abs(x) > WORLD_W / 2 - 1.5 || Math.abs(z) > WORLD_D / 2 - 1.5) continue;
+        if (!clearOf(x, z)) continue;
+        let tooClose = false;
+        for (const p of treePts){
+          const dx = p.x - x, dz = p.z - z;
+          if (dx * dx + dz * dz < 2.6) { tooClose = true; break; }
+        }
+        if (tooClose) continue;
+        treePts.push({ x, z });
         const g = new T.Group();
-        const s = 0.85 + rand() * 0.5;
+        const s = 0.7 + rand() * 0.9;   // 大小拉開 0.7–1.6，不再每棵一樣大
         const trunk = new T.Mesh(new T.CylinderGeometry(0.14, 0.2, 1.1, 7), trunkMat);
         trunk.position.y = 0.55;
-        const fm = foliageMats[placed % foliageMats.length];
-        const c1 = new T.Mesh(new T.IcosahedronGeometry(1.05, 0), fm);
+        const fm = foliageMats[(rand() * foliageMats.length) | 0];   // 隨機挑色，打破輪流上色的規律感
+        const c1 = new T.Mesh(new T.IcosahedronGeometry(1.05 * (0.88 + rand() * 0.3), 0), fm);
         c1.position.y = 1.95;
-        const c2 = new T.Mesh(new T.IcosahedronGeometry(0.68, 0), fm);
-        c2.position.set(0.42, 2.6, 0.15);
+        c1.scale.y = 0.9 + rand() * 0.25;
+        const c2 = new T.Mesh(new T.IcosahedronGeometry(0.68 * (0.85 + rand() * 0.35), 0), fm);
+        c2.position.set(0.3 + rand() * 0.35, 2.5 + rand() * 0.3, (rand() - 0.5) * 0.4);
         g.add(trunk, c1, c2);
+        if (rand() < 0.5){   // 半數的樹多一團小樹冠，每棵剪影不一樣
+          const c3 = new T.Mesh(new T.IcosahedronGeometry(0.45 + rand() * 0.2, 0), fm);
+          c3.position.set(-0.45 - rand() * 0.25, 2.15 + rand() * 0.3, (rand() - 0.5) * 0.4);
+          g.add(c3);
+        }
         g.position.set(x, 0, z);
-        g.scale.setScalar(s);
+        g.scale.set(s, s * (0.92 + rand() * 0.3), s);
+        g.rotation.y = rand() * Math.PI * 2;
         decorGroup.add(g);
         placed++;
       }
@@ -2076,16 +2156,16 @@ window.TOWN = {
 
     /* ---------- 季節 / 天氣 ---------- */
     const SEASON_ENV = [
-      { ground: 0x93cf72, sky: 0xbfe6f5, sun: 1.55, sunCol: 0xfff2d8, hemi: 0.82,
+      { ground: 0x93cf72, sky: 0xbfe6f5, skyTop: 0x74c2ec, sun: 1.55, sunCol: 0xfff2d8, hemi: 0.82,
         water: 0x5f97b8, deep: 0x4a7fa3,
         fol: [0x69b96a, 0xf2a9c0, 0x7cc47f, 0xf6c6d8] },
-      { ground: 0x6fb457, sky: 0xa8def7, sun: 1.75, sunCol: 0xfff6e0, hemi: 0.88,
+      { ground: 0x6fb457, sky: 0xa8def7, skyTop: 0x5fb6ef, sun: 1.75, sunCol: 0xfff6e0, hemi: 0.88,
         water: 0x4d94c2, deep: 0x3a7ca8,
         fol: [0x3f9e4d, 0x57b25e, 0x2f8f46, 0x6fbf5a] },
-      { ground: 0xc2a054, sky: 0xf4ddae, sun: 1.35, sunCol: 0xffd9a0, hemi: 0.9,
+      { ground: 0xc2a054, sky: 0xf4ddae, skyTop: 0xe3bd85, sun: 1.35, sunCol: 0xffd9a0, hemi: 0.9,
         water: 0x6d94a6, deep: 0x557a90,
         fol: [0xe08a3c, 0xc8553d, 0xd9a441, 0xb26a00] },
-      { ground: 0xe9efec, sky: 0xd3e0ea, sun: 1.05, sunCol: 0xe8f0ff, hemi: 0.85,
+      { ground: 0xe9efec, sky: 0xd3e0ea, skyTop: 0xaebfd2, sun: 1.05, sunCol: 0xe8f0ff, hemi: 0.85,
         water: 0xa8bfca, deep: 0x93aebc,
         fol: [0xdfe9e6, 0xcfded8, 0x8a97a5, 0xe6efe9] },
     ];
@@ -2108,9 +2188,19 @@ window.TOWN = {
         waterMat.color.copy(wc);
         deepMat.color.set(e.deep);
         if (weather === 'rain') deepMat.color.multiplyScalar(0.8);
+        if (rippleMat) rippleMat.color.copy(wc).lerp(new T.Color(0xffffff), 0.38);
       }
       scene.background.copy(sky);
       scene.fog.color.copy(sky);
+      if (skyUni){
+        const top = new T.Color(e.skyTop);
+        if (weather === 'rain') top.set(0x8299a6);
+        else if (weather === 'snow') top.lerp(new T.Color(0xe8eef2), 0.45);
+        skyUni.topColor.value.copy(top);
+        skyUni.bottomColor.value.copy(sky);
+      }
+      // 遠山走空氣透視：顏色取天空與地面的中間偏天空，剩下的交給霧推向地平線色
+      if (hillMat) hillMat.color.copy(sky).lerp(g, 0.42);
       sunLight.intensity = sunI;
       sunLight.color.copy(sunC);
       hemi.intensity = e.hemi;
@@ -2182,6 +2272,14 @@ window.TOWN = {
         }
       }
       stepParticles(dt, t);
+      if (waterAnim){
+        const d = waterAnim.deep;
+        d.position.x = waterAnim.deepBase.x + Math.sin(t * 0.13) * 0.55;
+        d.position.z = waterAnim.deepBase.z + Math.cos(t * 0.09) * 0.35;
+        for (const r of waterAnim.ripples){
+          r.mesh.position.x = r.baseX + Math.sin(t * r.speed + r.phase) * r.amp;
+        }
+      }
       updateCamera();
       renderer.render(scene, camera);
     }
