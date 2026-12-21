@@ -626,7 +626,7 @@ const METRO_FALLBACK_COLORS = {
 /* 雙北＋桃園的捷運/輕軌營運者：TRTC 北捷、TYMC 桃捷、NTMC 新北捷運
    （環狀線、淡海輕軌、安坑輕軌）。TDX 端點形狀三家一致（同為 Metro API），
    差別只在誰有即時看板：抓不到的那家就只有路網＋首末班，不假裝有即時車。 */
-const METRO_OPERATORS = ["TRTC", "TYMC", "NTMC"];
+const METRO_OPERATORS = ["TRTC", "TYMC", "NTMC", "NTDLRT", "NTALRT"];
 
 function metroColor(lineId, raw) {
   let c = raw ? String(raw).trim() : "";
@@ -735,6 +735,33 @@ function buildMetroStations(rows) {
 
 /* metro:network payload：{ stations: [{id,name,lng,lat,lines,ids}], lines: [{id,name,color,stations,path}] }
    ids 是該合併站的原始站碼群（metro/station 查首末班要用，前端不顯示）。 */
+/* 跟 LINE 機器人借捷運原始列：網站這組 TDX app 的捷運資料集被限流（429）
+   時的備援（比照台鐵誤點的 loadLiveboardViaBot）。機器人端
+   GET /api/rail/metro-raw 回 { per: { OP: {stations, stationOfLine, lines,
+   liveBoard} } }，原始列形狀跟 TDX 直打相同，下游組裝邏輯共用。 */
+async function loadMetroRawViaBot(env) {
+  const secret = env.BOARDS_SECRET;
+  if (!secret) throw new Error("bot metro bridge not configured");
+  const res = await fetch(
+    "https://line-bot-api-sxhz.onrender.com/api/rail/metro-raw",
+    {
+      headers: { "X-Boards-Secret": secret },
+      signal: AbortSignal.timeout(120000),
+    },
+  );
+  if (!res.ok) throw new Error("bot metro-raw " + res.status);
+  const data = await res.json();
+  if (!data || !data.per) throw new Error("bot metro-raw bad shape");
+  return data.per;
+}
+
+function metroPerArrays(per, key) {
+  return METRO_OPERATORS.map((op) => {
+    const rows = per && per[op] ? per[op][key] : null;
+    return Array.isArray(rows) ? rows : null;
+  });
+}
+
 async function loadMetroNetwork(env) {
   const stPer = await fetchMetroByOperator(env, (e, op) =>
     getMetroStationsRaw(e, op),
@@ -745,6 +772,19 @@ async function loadMetroNetwork(env) {
   const linePer = await fetchMetroByOperator(env, (e, op) =>
     getMetroLinesRaw(e, op),
   );
+  try {
+    return buildMetroNetwork(stPer, solPer, linePer);
+  } catch {
+    const per = await loadMetroRawViaBot(env);
+    return buildMetroNetwork(
+      metroPerArrays(per, "stations"),
+      metroPerArrays(per, "stationOfLine"),
+      metroPerArrays(per, "lines"),
+    );
+  }
+}
+
+function buildMetroNetwork(stPer, solPer, linePer) {
   if (!stPer && !solPer) throw new Error("tdx metro network unavailable");
   // 車站跨家同碼極罕見（同站同碼），先到先留；路線列直接併（lineId 跨家不重複）。
   const stationRows = mergeMetroRows(stPer, (s) => String(s.StationID || ""));
@@ -1033,6 +1073,20 @@ async function loadMetroBoard(env) {
     }
     boardPer.push(rows);
   }
+  try {
+    return buildMetroBoard(stPer, solPer, linePer, boardPer);
+  } catch {
+    const per = await loadMetroRawViaBot(env);
+    return buildMetroBoard(
+      metroPerArrays(per, "stations"),
+      metroPerArrays(per, "stationOfLine"),
+      metroPerArrays(per, "lines"),
+      metroPerArrays(per, "liveBoard"),
+    );
+  }
+}
+
+function buildMetroBoard(stPer, solPer, linePer, boardPer) {
   const stationRows = mergeMetroRows(stPer, (s) => String(s.StationID || ""));
   const solRows = mergeMetroRows(solPer, null);
   const lineRows = mergeMetroRows(linePer, (l) => String(l.LineID || ""));
