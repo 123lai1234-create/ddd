@@ -32,6 +32,7 @@ const SNAPSHOT_TTL = {
   "tra:liveboard": 45,
   "metro:network": 86400,
   "metro:network2": 86400,
+  "metro:network3": 86400,
   "metro:board": 30,
   "metro:firstlast": 86400,
   "bus:positions": 25,
@@ -1167,8 +1168,8 @@ async function handleMetroNetwork(env, ctx) {
   const snap = await getRailSnapshot(
     env,
     ctx,
-    "metro:network2",
-    SNAPSHOT_TTL["metro:network2"],
+    "metro:network3",
+    SNAPSHOT_TTL["metro:network3"],
     () => loadMetroNetwork(env),
   );
   return json(
@@ -1225,8 +1226,8 @@ async function handleMetroStation(env, ctx, url) {
   const net = await getRailSnapshot(
     env,
     ctx,
-    "metro:network2",
-    SNAPSHOT_TTL["metro:network2"],
+    "metro:network3",
+    SNAPSHOT_TTL["metro:network3"],
     () => loadMetroNetwork(env),
   );
   const group = (net.data.stations || []).find(
@@ -1430,6 +1431,7 @@ export async function onRequestGet(context) {
             "bus:positions",
             "metro:network",
             "metro:network2",
+            "metro:network3",
             "metro:board",
           ]),
         },
