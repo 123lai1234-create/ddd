@@ -81,6 +81,7 @@ const labPosition = navIndex < 0 ? 0 : navIndex + nav.length;
 >
     <Fragment set:html={bodyHtml.slice(0, labPosition)} />
     <div class="firmware-jumps" role="navigation" aria-label="韌體實驗">
+        <a href="#dt-uart-01">自製板 DT-UART-01</a>
         <a href="#nano130-circuit-lab">NANO130 開發板電路模擬</a>
         <a href="#browser-mcu-lab">Wokwi 韌體實驗</a>
         <a href="#fw-sim">TFT 更新模擬</a>
@@ -88,6 +89,22 @@ const labPosition = navIndex < 0 ? 0 : navIndex + nav.length;
         <a href="#fw-works">實作作品（心律血氧／電子履歷看板）</a>
         <a href="#verilog-lab">Verilog 互動實驗（UART 傳輸器）</a>
     </div>
+    <section class="firmware-lab dt-board" id="dt-uart-01" aria-labelledby="dt-uart-title">
+        <h2 id="dt-uart-title">自製電路板 DT-UART-01（USB-C 轉 UART）</h2>
+        <p>用 KiCad 9 從零設計的 USB-C 轉 UART 橋接板，給 ESP32／Arduino 等開發板做序列通訊與除錯。DRC 檢查 0 違規、0 未連接，Gerber 已匯出，可直接送洗板廠。</p>
+        <img class="dt-board-img" src="/images/dt-uart-01.png" alt="DT-UART-01 電路板佈線渲染圖" loading="lazy" />
+        <ul class="dt-board-specs">
+            <li>主晶片：CH340C（SOP-16，內建時鐘、免外接晶振）</li>
+            <li>板子：雙層板 50 × 34 mm，雙面 GND 鋪銅</li>
+            <li>介面：USB-C（CC1／CC2 各 5.1kΩ 下拉）→ 6 針排針</li>
+            <li>腳位（FTDI 順序）：GND · CTS · VCC · TX · RX · RTS</li>
+            <li>指示燈：電源／TX／RX 三顆 LED</li>
+            <li>狀態：DRC 0 違規 · Gerber＋鑽孔已匯出（2026-12-21）</li>
+        </ul>
+        <p class="firmware-lab-links">
+            <a href="/files/dt-uart-01-gerber.zip" download>下載 Gerber（zip）</a>
+        </p>
+    </section>
     <section class="firmware-lab" id="nano130-circuit-lab" aria-labelledby="nano130-circuit-title">
         <h2 id="nano130-circuit-title">NANO130 開發板電路模擬</h2>
         <p>選擇燈環、溫濕度、人體感應或自動照明範例，也可以新增元件並自行接線。</p>
@@ -220,5 +237,19 @@ const labPosition = navIndex < 0 ? 0 : navIndex + nav.length;
         display: flex;
         gap: 1rem;
         flex-wrap: wrap;
+    }
+    .dt-board-img {
+        display: block;
+        width: 100%;
+        height: auto;
+        margin: 1rem 0;
+        border: 1px solid #658498;
+        border-radius: .75rem;
+        background: #101408;
+    }
+    .dt-board-specs {
+        margin: .5rem 0 0;
+        padding-left: 1.25rem;
+        line-height: 1.75;
     }
 </style>
