@@ -363,6 +363,20 @@ export async function initRailMap(els) {
         return diff >= 0 ? diff : -1;
     }
 
+    /* 台北沒有即時車可看，只顯示「要到的點」（使用者 2026-12-22 指定）：
+       30 分鐘內會到，或正在停靠（抵達～離開之間，台北點有 t2 離開時間）。 */
+    function garbageTpeImminent(p, now) {
+        if (!(p.g & (1 << now.wd))) return false;
+        const [h, m] = p.t.split(':').map(Number);
+        const diff = h * 60 + m - now.minutes;
+        if (diff >= 0) return diff <= 30;
+        if (p.t2) {
+            const [h2, m2] = p.t2.split(':').map(Number);
+            return now.minutes <= h2 * 60 + m2;
+        }
+        return false;
+    }
+
     async function loadGarbagePoints() {
         if (!garbage.on || !map || !map.getSource('garbage-points') || garbage.loading) return;
         if (map.getZoom() < 13) {
@@ -382,11 +396,23 @@ export async function initRailMap(els) {
             const now = taipeiNowParts();
             map.getSource('garbage-points').setData({
                 type: 'FeatureCollection',
-                features: garbage.points.map((pt) => ({
-                    type: 'Feature',
-                    geometry: { type: 'Point', coordinates: [pt.lo, pt.la] },
-                    properties: { nextMin: garbageNextMin(pt, now) },
-                })),
+                features: garbage.points.flatMap((pt) => {
+                    const nm = garbageNextMin(pt, now);
+                    if (pt.c === 'T') {
+                        if (!garbageTpeImminent(pt, now)) return [];
+                        // 停靠中的點 nextMin<0，顯示成「馬上到」的橘紅色
+                        return [{
+                            type: 'Feature',
+                            geometry: { type: 'Point', coordinates: [pt.lo, pt.la] },
+                            properties: { nextMin: nm < 0 ? 0 : nm },
+                        }];
+                    }
+                    return [{
+                        type: 'Feature',
+                        geometry: { type: 'Point', coordinates: [pt.lo, pt.la] },
+                        properties: { nextMin: nm },
+                    }];
+                }),
             });
         } catch { /* 失敗就維持舊點，下一次 moveend 再試 */ }
         garbage.loading = false;
@@ -418,7 +444,11 @@ export async function initRailMap(els) {
         if (garbage.on) {
             loadGarbagePoints();
             loadGarbageTrucks();
-            garbage.timer = setInterval(() => { if (!document.hidden) loadGarbageTrucks(); }, 60000);
+            garbage.timer = setInterval(() => {
+                if (document.hidden) return;
+                loadGarbageTrucks();
+                loadGarbagePoints(); // 台北「要到的點」隨時間進出 30 分鐘窗，每分鐘重算
+            }, 60000);
         }
         updateStatus();
     }
@@ -1070,9 +1100,17 @@ export async function initRailMap(els) {
             const now = taipeiNowParts();
             const rows = here.slice(0, 6).map((pt) => {
                 const nm = garbageNextMin(pt, now);
-                const when = nm >= 0
-                    ? (nm <= 0 ? '就是現在' : '今天 ' + pt.t + '（約 ' + nm + ' 分鐘後）')
-                    : ((pt.g & (1 << now.wd)) ? '今天 ' + pt.t + '（已過）' : '今天不收，下一班 ' + pt.t);
+                let serving = false;
+                if (pt.c === 'T' && pt.t2 && (pt.g & (1 << now.wd))) {
+                    const [sh, sm] = pt.t.split(':').map(Number);
+                    const [eh, em] = pt.t2.split(':').map(Number);
+                    serving = now.minutes >= sh * 60 + sm && now.minutes <= eh * 60 + em;
+                }
+                const when = serving
+                    ? '正在停靠（' + pt.t + '–' + pt.t2 + '）'
+                    : (nm >= 0
+                        ? (nm <= 0 ? '就是現在' : '今天 ' + pt.t + '（約 ' + nm + ' 分鐘後）')
+                        : ((pt.g & (1 << now.wd)) ? '今天 ' + pt.t + '（已過）' : '今天不收，下一班 ' + pt.t));
                 return '<li><b>' + esc(pt.r || '清運路線') + '</b> ' + esc(when) + '</li>';
             }).join('');
             const head = here[0];
