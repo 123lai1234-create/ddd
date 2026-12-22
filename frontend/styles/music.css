@@ -889,7 +889,9 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC"
 .ck-track-actions { display: flex; gap: 4px; }
 
 .ck-mv-container {
-    margin-top: 8px;
+    margin: 12px auto 0;
+    width: 100%;
+    max-width: 760px;
     border-radius: var(--ck-radius-sm);
     overflow: hidden;
     aspect-ratio: 16/9;

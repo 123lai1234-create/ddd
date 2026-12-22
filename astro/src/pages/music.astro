@@ -108,6 +108,8 @@ const bodyHtml = `
                 </div>
             </div>
         </section>
+        <!-- MV 播放區：主播放列正下方，聆聽模式就看得到 -->
+        <div id="mv-container" class="ck-mv-container" hidden></div>
 
         <!-- ── Main 2-column Grid ─────────────────────────────── -->
         <div class="ck-grid">
@@ -353,7 +355,6 @@ const bodyHtml = `
                             <button class="ck-icon-btn" id="open-playlist-btn-2" title="開啟播放清單">📋</button>
                         </div>
                     </div>
-                    <div id="mv-container" class="ck-mv-container" hidden></div>
                 </article>
 
 
@@ -669,7 +670,7 @@ const bodyHtml = `
     title="🎵 音樂混音台"
     description="ChillKara 風格音樂混音台：人聲對位、降噪、速度、音準、音量穩定，內建 8 段 EQ、Reverb、人聲風格、即時頻譜"
     bodyPage="music"
-    pageStyles={["/styles/music.css?v=20261214b"]}
+    pageStyles={["/styles/music.css?v=20261223a"]}
     deferPageScripts={true}
     pageScripts={[
         "/scripts/music-player.js?v=20261223a",
