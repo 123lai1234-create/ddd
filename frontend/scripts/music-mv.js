@@ -33,7 +33,7 @@
         const e = document.createElement(tag);
         for (const k in props) {
             if (k === "class") e.className = props[k];
-            else if (k === "style") Object.assign(e.style, props[k]);
+            else if (k === "style") { if (typeof props[k] === "string") e.style.cssText = props[k]; else Object.assign(e.style, props[k]); }
             else if (k.startsWith("on") && typeof props[k] === "function") e.addEventListener(k.slice(2), props[k]);
             else e.setAttribute(k, props[k]);
         }
