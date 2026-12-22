@@ -175,10 +175,32 @@ function makeTruckBadge(color) {
     ctx.lineWidth = 4;
     ctx.strokeStyle = '#3a2f2a';
     ctx.stroke();
-    ctx.font = '36px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('🚛', size / 2, size / 2 + 3);
+    /* 垃圾車本體（側面剪影，白底＋徽章色刻線）：後斗斜面＋壓縮車廂＋駕駛艙，
+       不用 🚛 emoji——那是貨車，看不出是垃圾車（使用者 2026-12-23 指定）。 */
+    const ink = '#3a2f2a';
+    const body = '#ffffff';
+    ctx.fillStyle = ink;
+    ctx.fillRect(6, 47, 58, 4); // 底盤
+    ctx.fillStyle = body;
+    ctx.beginPath(); // 後斗斜面
+    ctx.moveTo(11, 17); ctx.lineTo(4, 25); ctx.lineTo(4, 47); ctx.lineTo(11, 47); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); // 壓縮車廂
+    ctx.roundRect(10, 17, 33, 30, 4); ctx.fill();
+    ctx.fillRect(13, 12, 24, 5); // 頂部投入口橫桿
+    ctx.beginPath(); // 駕駛艙（前斜擋風）
+    ctx.moveTo(45, 29); ctx.lineTo(54, 29); ctx.lineTo(63, 39); ctx.lineTo(63, 47); ctx.lineTo(45, 47); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = color || '#f08c00'; // 車廂壓紋（用徽章色在白車廂上刻線）
+    ctx.lineWidth = 3;
+    [20, 28, 36].forEach((x) => { ctx.beginPath(); ctx.moveTo(x, 22); ctx.lineTo(x, 42); ctx.stroke(); });
+    ctx.fillStyle = color || '#f08c00'; // 擋風玻璃（徽章色切出）
+    ctx.beginPath();
+    ctx.moveTo(48, 32); ctx.lineTo(53, 32); ctx.lineTo(58, 38); ctx.lineTo(48, 38); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = ink; // 車輪
+    ctx.beginPath(); ctx.arc(21, 53, 6.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(52, 53, 6.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = body; // 輪轂
+    ctx.beginPath(); ctx.arc(21, 53, 2.6, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(52, 53, 2.6, 0, Math.PI * 2); ctx.fill();
     return ctx.getImageData(0, 0, size, size);
 }
 
