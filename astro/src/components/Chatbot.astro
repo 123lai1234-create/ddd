@@ -149,10 +149,12 @@
   .kawaii-stage #kawaii-pixel.kawaii-walk {
     animation: kawaii-walk-x 0.64s linear infinite;
   }
+  /* 每格停住再跳下一格（重複百分比寫法）：若用一般線性補間，background-position-x
+     會在兩格之間滑動，角色看起來像被撕成兩半（2026-12-22 他拍影片回報）。 */
   @keyframes kawaii-walk-x {
-    0% { background-position-x: 0%; }
-    25% { background-position-x: 33.333%; }
-    50% { background-position-x: 66.667%; }
+    0%, 24.999% { background-position-x: 0%; }
+    25%, 49.999% { background-position-x: 33.333%; }
+    50%, 74.999% { background-position-x: 66.667%; }
     75%, 100% { background-position-x: 100%; }
   }
   /* Q 版訪客：去背圖沒有走路格，改用整隻彈跳＋搖擺當動作 */
