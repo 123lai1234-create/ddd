@@ -145,6 +145,16 @@
   .kawaii-stage #kawaii-pixel.kawaii-bounce {
     animation: kawaii-bounce 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 1;
   }
+  /* 像素訪客走路循環：sheet 每一列 4 格，依序換 background-position-x */
+  .kawaii-stage #kawaii-pixel.kawaii-walk {
+    animation: kawaii-walk-x 0.64s linear infinite;
+  }
+  @keyframes kawaii-walk-x {
+    0% { background-position-x: 0%; }
+    25% { background-position-x: 33.333%; }
+    50% { background-position-x: 66.667%; }
+    75%, 100% { background-position-x: 100%; }
+  }
   /* 後備用：mascot-motions.js 沒載到時，隨機換人偶的彈跳 */
   .kawaii-stage model-viewer#kawaii-canvas.kawaii-bounce {
     animation: kawaii-bounce 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 1;

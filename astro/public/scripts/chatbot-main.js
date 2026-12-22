@@ -231,8 +231,30 @@
         showPixelGuest(pick);
     }
 
+    // 有 2D 立繪的 45 隻（圖鑑 chars51）；其餘 7 隻（物件組＋boy）只有像素圖
+    const FULL_ART = new Set(['arsonist', 'ashen', 'assassin', 'bartender', 'berserker', 'bodyguard', 'bomb', 'boss', 'butcher', 'chef', 'chemist', 'climber', 'courier', 'detective', 'diver', 'exorcist', 'fatty', 'fatty2', 'gambler', 'geneFreak', 'gourmet', 'hacker', 'herbalist', 'hunter', 'janitor', 'leader', 'lucky', 'medic', 'merc', 'miner', 'paramedic', 'qing', 'runner', 'scavenger', 'sentinel', 'shade', 'sniper', 'survivor', 'tamer', 'trucker', 'tycoon', 'vampire', 'veteran', 'witch', 'mediocre']);
+
     function showPixelGuest(pick) {
-        pixelEl.style.backgroundImage = 'url("/games/handheld-51/sprites/' + pick[0] + '.png")';
+        pixelEl.classList.remove('kawaii-walk');
+        if (FULL_ART.has(pick[0]) && Math.random() < 0.5) {
+            // 2D 立繪風格
+            pixelEl.style.backgroundImage = 'url("/3d-gallery/chars51/' + pick[0] + '-full.webp")';
+            pixelEl.style.backgroundSize = 'contain';
+            pixelEl.style.backgroundPosition = '50% 100%';
+            pixelEl.style.imageRendering = 'auto';
+        } else {
+            // 像素風格：走路循環（正面／側面／背面）或揮手 pose
+            pixelEl.style.backgroundImage = 'url("/games/handheld-51/sprites/' + pick[0] + '.png")';
+            pixelEl.style.backgroundSize = '400% 600%';
+            pixelEl.style.imageRendering = 'pixelated';
+            if (Math.random() < 0.25) {
+                pixelEl.style.backgroundPosition = '100% 20%'; // 揮手：第 2 列第 4 欄
+            } else {
+                const rows = ['80%', '0%', '60%']; // 正面、側面、背面走路列
+                pixelEl.style.backgroundPosition = '0% ' + rows[Math.floor(Math.random() * rows.length)];
+                pixelEl.classList.add('kawaii-walk');
+            }
+        }
         pixelEl.hidden = false;
         if (viewer) viewer.style.visibility = 'hidden';
         const poster = document.getElementById('kawaii-poster');
@@ -244,6 +266,7 @@
     function exitPixelGuest() {
         if (!pixelGuest) return;
         pixelGuest = null;
+        pixelEl.classList.remove('kawaii-walk');
         pixelEl.hidden = true;
         if (viewer) viewer.style.visibility = '';
     }
