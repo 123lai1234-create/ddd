@@ -10,7 +10,7 @@
  * 單一地圖（2026-12-21 改版）：台鐵全時顯示；捷運/輕軌/公車圖層依縮放
  * 自動出現——zoom ≥ 10.5 顯示捷運圖層、公車點 zoom ≥ 12 才畫（徽章 ≥13.5），
  * 拉遠自動隱藏，沒有模式切換。工具列兩顆鈕只是視角快跳（全台/台北）。
- *   /api/rail/metro/network  捷運/輕軌路網（北捷＋桃捷＋新北捷運，官方線色）
+ *   /api/rail/metro/network  捷運/輕軌路網（全台：北/桃/新北/台中/高雄，官方線色）
  *   /api/rail/metro/board    即時看板彙總（狀態列站數）＋ trains[]：
  *                            後端用看板推估的行駛列車（正要進哪站、從哪站來、
  *                            約幾分鐘到），前端放回線上讓它往站的方向推進；
@@ -309,9 +309,9 @@ export async function initRailMap(els) {
         updateStatus();
     }
 
-    /* ── 捷運/輕軌＋公車（雙北＋桃園）：跟台鐵共用同一張地圖。圖層組靠
+    /* ── 捷運/輕軌（全台）＋公車（雙北）：跟台鐵共用同一張地圖。圖層組靠
        縮放自動開關（zoom ≥ TPE_MIN_ZOOM 才顯示），沒有模式狀態；資料從
-       地圖一開就一起載、一起刷新，拉近台北立刻有東西看。 ── */
+       地圖一開就一起載、一起刷新，拉近任一城市立刻有東西看。 ── */
     const TPE_MIN_ZOOM = 10.5; // 捷運/公車圖層出現的門檻（公車點本身 zoom≥12 才畫）
     let tpeActive = false; // 目前縮放下捷運/公車圖層是否顯示中（tick 的啟停看它）
     let view = 'tra'; // 最後按的視角快跳（'tra' 全台 / 'tpe' 台北），只記給 getMode 相容
@@ -329,7 +329,7 @@ export async function initRailMap(els) {
         busMotion: new Map(), // plate -> {fromLng, fromLat, toLng, toLat, t0, t1, speed, azimuth}
         busFrame: null,
         busLastSampleAt: 0, // 上一輪公車樣本抵達時間（推算本輪滑行長度）
-        stationCoord: new Map(), // 站名 -> [lng, lat]（列車定位用）
+        stationCoord: new Map(), // 合併站 id -> [lng, lat]（列車定位用；同名不同城 id 不同）
         lineNameById: new Map(),
         trains: new Map(), // key -> {from, to, f0, anchorAt, raw, prevPos}
         trainFrame: null,
@@ -730,7 +730,7 @@ export async function initRailMap(els) {
                     lineName: tpe.lineNameById.get(tr.raw.lineId) || tr.raw.lineId,
                     headSign: tr.raw.headSign || '',
                     destName: tr.raw.destName || '',
-                    station: tr.raw.station || '',
+                    station: tr.raw.stationName || tr.raw.station || '',
                     estimateMin: tr.raw.estimateMin == null ? -1 : tr.raw.estimateMin,
                 },
             });
@@ -801,7 +801,7 @@ export async function initRailMap(els) {
                     properties: { id: s.id, name: s.name, lines: (s.lines || []).join('、') },
                 })),
             });
-            tpe.stationCoord = new Map((net.stations || []).map((s) => [s.name, [s.lng, s.lat]]));
+            tpe.stationCoord = new Map((net.stations || []).map((s) => [s.id, [s.lng, s.lat]]));
             tpe.lineNameById = new Map((net.lines || []).map((l) => [l.id, l.name]));
             for (const l of net.lines || []) {
                 if (!map.hasImage('metro-' + l.id)) {
