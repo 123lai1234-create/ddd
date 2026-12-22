@@ -898,6 +898,8 @@ const LAYOUT = {
 };
 
 /* ─── 島、廣場、樹 ───────────────────────────────────────────────── */
+// 噴泉上半（柱／碗／水滴）：聖誕期間聖誕樹立在水池中央，這三件先藏起來免得穿出樹身
+const fountainTopParts = [];
 function buildIsland() {
     const g = new THREE.Group();
 
@@ -944,6 +946,7 @@ function buildIsland() {
     const drop = part(sphere(0.14, 12, 10), WATER, { ink: 0.025 });
     drop.position.y = 1.32;
     g.add(drop);
+    fountainTopParts.push(column, bowl, drop);
 
     const spots = [
         [245, 8.7, 1.0],
@@ -1707,7 +1710,8 @@ export function initPark3D() {
         }));
         g.add(sparkles);
         g.userData.xmas = { star, orns, sparkles };
-        g.position.set(8.9, 0, 4.4);
+        // 立在島中央噴泉水池裡（2026-12-22 他指定）：樹底半徑 1.08 剛好收進池緣 1.15 內
+        g.position.set(0, 0.38, 0);
         g.visible = false;
         scene.add(g);
         return g;
@@ -2345,6 +2349,7 @@ export function initPark3D() {
             santaGroup.lookAt(_fDir2);
         }
         xmasTree.visible = isXmas;
+        for (const fp of fountainTopParts) fp.visible = !isXmas; // 樹佔水池中央時藏起噴泉柱
         if (isXmas) {
             // 粒子光帶緩轉、樹頂星旋轉、吊飾呼吸閃爍；festClock 在 reduced-motion 時不推進 → 全靜態
             const xu = xmasTree.userData.xmas;

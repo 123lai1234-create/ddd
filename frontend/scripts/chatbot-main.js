@@ -236,8 +236,10 @@
 
     function showPixelGuest(pick) {
         pixelEl.classList.remove('kawaii-walk');
+        pixelEl.classList.remove('kawaii-qbob');
         if (Q_ART.has(pick[0]) && Math.random() < 0.5) {
-            // Q 版風格
+            // Q 版風格（去背圖＋彈跳搖擺動作）
+            pixelEl.classList.add('kawaii-qbob');
             pixelEl.style.backgroundImage = 'url("/3d-gallery/chars51-q/' + pick[0] + '.webp")';
             pixelEl.style.backgroundSize = 'contain';
             pixelEl.style.backgroundPosition = '50% 100%';
@@ -250,7 +252,7 @@
             if (Math.random() < 0.25) {
                 pixelEl.style.backgroundPosition = '100% 20%'; // 揮手：第 2 列第 4 欄
             } else {
-                const rows = ['80%', '0%', '60%']; // 正面、側面、背面走路列
+                const rows = ['80%', '0%']; // 只用正面、側面走路列（背面列會像背對使用者跑掉，2026-12-22 他回報後移除）
                 pixelEl.style.backgroundPosition = '0% ' + rows[Math.floor(Math.random() * rows.length)];
                 pixelEl.classList.add('kawaii-walk');
             }
@@ -267,6 +269,7 @@
         if (!pixelGuest) return;
         pixelGuest = null;
         pixelEl.classList.remove('kawaii-walk');
+        pixelEl.classList.remove('kawaii-qbob');
         pixelEl.hidden = true;
         if (viewer) viewer.style.visibility = '';
     }
@@ -637,8 +640,35 @@
 
     /* ── 點狗：依序播放「這隻角色」的反應（每隻一組，見 mascot-motions.js）── */
     let reactionIndex = 0;
+    /* Q 版訪客的點擊反應（WAAPI 蓋過待機彈跳，輪流換招：大跳／轉圈／搖擺／雙跳） */
+    const Q_REACTIONS = [
+        (el) => el.animate([
+            { transform: 'translateY(0) scale(1, 1)' },
+            { transform: 'translateY(-22%) scale(0.94, 1.07)', offset: 0.45 },
+            { transform: 'translateY(0) scale(1.07, 0.9)', offset: 0.75 },
+            { transform: 'translateY(0) scale(1, 1)' },
+        ], { duration: 520, easing: 'ease-out' }),
+        (el) => el.animate([
+            { transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' },
+        ], { duration: 650, easing: 'cubic-bezier(0.34, 1.3, 0.64, 1)' }),
+        (el) => el.animate([
+            { transform: 'rotate(0deg)' }, { transform: 'rotate(-9deg)', offset: 0.25 },
+            { transform: 'rotate(8deg)', offset: 0.5 }, { transform: 'rotate(-6deg)', offset: 0.75 },
+            { transform: 'rotate(0deg)' },
+        ], { duration: 480, easing: 'ease-in-out' }),
+        (el) => el.animate([
+            { transform: 'translateY(0)' }, { transform: 'translateY(-13%)', offset: 0.3 },
+            { transform: 'translateY(0)', offset: 0.55 }, { transform: 'translateY(-13%)', offset: 0.8 },
+            { transform: 'translateY(0)' },
+        ], { duration: 640, easing: 'ease-in-out' }),
+    ];
+    let qReactionIndex = 0;
     function playReaction() {
         if (pixelGuest) {
+            if (pixelEl.classList.contains('kawaii-qbob')) {
+                try { Q_REACTIONS[qReactionIndex++ % Q_REACTIONS.length](pixelEl); } catch (_) {}
+                return;
+            }
             pixelEl.classList.remove('kawaii-bounce');
             void pixelEl.offsetWidth;
             pixelEl.classList.add('kawaii-bounce');
