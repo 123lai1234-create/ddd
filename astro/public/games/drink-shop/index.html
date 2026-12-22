@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>不說手搖｜一人手搖飲生存</title>
+<style>
+  :root{
+    --ink:#3d2412;          /* 深茶褐：字與邊框 */
+    --paper:#f7ead2;        /* 米白紙色 */
+    --paper2:#efdcba;
+    --wood:#b07d4f;         /* 木櫃檯 */
+    --wood-d:#8a5a2b;
+    --tea:#7a9b3f;          /* 茶綠 */
+    --tea-d:#5c7a2c;
+    --red:#c0392b;
+    --gold:#e8a812;
+    --btn:#fff6e3;
+    --btn-on:#ffd968;
+    --safe-b: env(safe-area-inset-bottom, 0px);
+    --safe-t: env(safe-area-inset-top, 0px);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;
+    background:#2e1c0d;color:var(--ink);
+    display:flex;justify-content:center;
+    user-select:none;-webkit-user-select:none;
+    overflow:hidden;
+  }
+  #app{
+    width:100%;max-width:520px;height:100dvh;
+    display:flex;flex-direction:column;
+    background:var(--paper);
+    padding-top:var(--safe-t);
+    position:relative;
+  }
+  /* ============ 頂部狀態列 ============ */
+  #topbar{
+    display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+    background:var(--wood-d);color:#fff6e3;
+    padding:6px 8px;border-bottom:4px solid var(--ink);
+    font-weight:700;font-size:14px;
+  }
+  #topbar .shop{font-size:17px;letter-spacing:1px;}
+  .stat{background:#5d3c1c;border:2px solid #2e1c0d;border-radius:8px;padding:3px 8px;white-space:nowrap;}
+  .stat b{color:var(--btn-on);}
+  #sanWrap{flex:1;min-width:110px;display:flex;align-items:center;gap:6px;}
+  #sanBarOuter{flex:1;height:14px;background:#2e1c0d;border:2px solid #2e1c0d;border-radius:7px;overflow:hidden;}
+  #sanBar{height:100%;width:100%;background:var(--tea);transition:width .3s;}
+  #sanBar.mid{background:var(--gold);}
+  #sanBar.low{background:var(--red);}
+  /* ============ 場景 ============ */
+  #scene{
+    position:relative;flex:1 1 auto;min-height:190px;
+    background:var(--paper2);
+    border-bottom:4px solid var(--ink);
+    overflow:hidden;
+  }
+  /* 店內裝潢：招牌與菜單板（純色塊，無漸層） */
+  #sign{
+    position:absolute;top:8px;left:50%;transform:translateX(-50%);
+    background:var(--red);color:#fff6e3;font-weight:900;font-size:19px;letter-spacing:4px;
+    padding:4px 18px;border:3px solid var(--ink);border-radius:10px;box-shadow:3px 3px 0 var(--ink);
+    white-space:nowrap;z-index:1;
+  }
+  #menuBoard{
+    position:absolute;top:52px;right:8px;width:118px;
+    background:#fff6e3;border:3px solid var(--ink);border-radius:8px;
+    font-size:11px;line-height:1.55;padding:5px 8px;z-index:1;
+  }
+  #menuBoard b{display:block;font-size:12px;border-bottom:2px solid var(--ink);margin-bottom:2px;}
+  #counter{
+    position:absolute;left:0;right:0;bottom:0;height:56px;
+    background:var(--wood);border-top:4px solid var(--ink);z-index:3;
+  }
+  #counter::before{
+    content:"";position:absolute;left:0;right:0;top:10px;height:5px;background:var(--wood-d);
+  }
+  /* 客人 */
+  .guest{position:absolute;bottom:6px;width:96px;height:118px;z-index:4;transition:left .45s linear;}
+  .guest .spr{
+    width:96px;height:96px;margin:22px auto 0;
+    image-rendering:pixelated;background-repeat:no-repeat;
+    background-size:384px 576px;
+  }
+  .guest .patience{
+    position:absolute;top:14px;left:8px;right:8px;height:8px;
+    background:#2e1c0d;border:2px solid #2e1c0d;border-radius:5px;overflow:hidden;display:none;
+  }
+  .guest .patience i{display:block;height:100%;background:var(--tea);}
+  .guest.angry .spr{animation:shakeX .18s infinite;}
+  @keyframes shakeX{0%{transform:translateX(-2px)}50%{transform:translateX(2px)}100%{transform:translateX(-2px)}}
+  .bubble{
+    position:absolute;bottom:118px;left:50%;transform:translateX(-50%);
+    background:#fff;border:3px solid var(--ink);border-radius:12px;
+    padding:6px 10px;font-size:13px;font-weight:700;line-height:1.5;
+    white-space:nowrap;z-index:5;box-shadow:3px 3px 0 rgba(61,36,18,.35);
+  }
+  .bubble::after{
+    content:"";position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);
+    border:6px solid transparent;border-top:8px solid var(--ink);
+  }
+  .bubble .who{color:var(--red);font-size:12px;}
+  .bubble small{display:block;font-weight:400;font-size:11px;color:#7a5b38;}
+  /* 雷同事 */
+  #coworker{position:absolute;right:6px;bottom:40px;width:96px;height:118px;z-index:2;text-align:center;}
+  #coworker .spr{
+    width:96px;height:96px;margin:22px auto 0;image-rendering:pixelated;
+    background-repeat:no-repeat;background-size:384px 576px;
+  }
+  #coworker .phone{position:absolute;right:2px;top:64px;font-size:19px;}
+  #coworker.helping .phone{display:none;}
+  #coBubble{
+    position:absolute;bottom:122px;right:0;width:170px;
+    background:#fff;border:3px solid var(--ink);border-radius:12px;
+    padding:5px 9px;font-size:12.5px;font-weight:700;line-height:1.45;z-index:6;
+    box-shadow:3px 3px 0 rgba(61,36,18,.35);display:none;text-align:left;
+  }
+  #coTag{
+    position:absolute;top:-4px;left:50%;transform:translateX(-50%);
+    background:var(--ink);color:#fff6e3;font-size:11px;font-weight:700;
+    padding:1px 8px;border-radius:7px;white-space:nowrap;z-index:4;
+  }
+  #helpTag{
+    position:absolute;top:16px;left:50%;transform:translateX(-50%);
+    background:var(--tea-d);color:#fff;font-size:11px;font-weight:700;
+    padding:1px 8px;border-radius:7px;white-space:nowrap;z-index:4;display:none;
+  }
+  #flyCup{position:absolute;font-size:30px;z-index:8;display:none;pointer-events:none;}
+  #toast{
+    position:absolute;top:96px;left:50%;transform:translateX(-50%);
+    background:var(--ink);color:#ffe9a8;font-weight:900;font-size:16px;
+    padding:7px 16px;border-radius:10px;border:3px solid #000;
+    opacity:0;transition:opacity .25s;z-index:9;white-space:nowrap;pointer-events:none;
+  }
+  /* ============ 製作區 ============ */
+  #workbench{
+    background:var(--paper);padding:8px 8px calc(8px + var(--safe-b));
+    display:flex;flex-direction:column;gap:8px;
+  }
+  #cupPanel{
+    display:flex;gap:10px;align-items:center;
+    background:#fff6e3;border:3px solid var(--ink);border-radius:12px;padding:7px 10px;
+    min-height:64px;
+  }
+  #cupIcon{font-size:38px;line-height:1;transition:transform .1s;}
+  #cupIcon.shaking{animation:cupShake .12s infinite;}
+  @keyframes cupShake{0%{transform:rotate(-9deg)}50%{transform:rotate(9deg) translateY(-3px)}100%{transform:rotate(-9deg)}}
+  #cupInfo{flex:1;font-size:13px;line-height:1.5;}
+  #cupInfo .stepName{font-weight:900;font-size:14px;}
+  .chip{
+    display:inline-block;background:var(--paper2);border:2px solid var(--ink);
+    border-radius:7px;padding:0 7px;margin:1px 2px;font-weight:700;font-size:12.5px;
+  }
+  .chip.want{background:#ffe1d6;border-color:var(--red);color:var(--red);}
+  #shakeWrap{display:none;align-items:center;gap:8px;margin-top:3px;}
+  #shakeOuter{flex:1;height:13px;background:#fff;border:2px solid var(--ink);border-radius:7px;overflow:hidden;}
+  #shakeBar{height:100%;width:0%;background:var(--gold);}
+  /* 按鈕區 */
+  #btnArea{display:flex;flex-wrap:wrap;gap:8px;}
+  .gbtn{
+    flex:1 1 40%;min-height:52px;padding:8px 6px;
+    font-family:inherit;font-size:16.5px;font-weight:900;color:var(--ink);
+    background:var(--btn);border:3px solid var(--ink);border-radius:12px;
+    box-shadow:0 4px 0 var(--ink);cursor:pointer;
+    display:flex;align-items:center;justify-content:center;gap:5px;text-align:center;
+  }
+  .gbtn small{font-weight:400;font-size:12px;}
+  .gbtn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink);}
+  .gbtn.sel{background:var(--btn-on);}
+  .gbtn.primary{background:var(--tea);color:#fff;border-color:var(--ink);}
+  .gbtn.primary:active{box-shadow:0 1px 0 var(--ink);}
+  .gbtn.danger{background:#f3c1b6;}
+  .gbtn:disabled{opacity:.45;cursor:not-allowed;transform:none;}
+  #subRow{display:flex;gap:8px;}
+  #subRow .gbtn{flex:1;min-height:44px;font-size:14px;}
+  /* ============ 覆蓋畫面 ============ */
+  .overlay{
+    position:absolute;inset:0;background:rgba(46,28,13,.88);
+    display:flex;align-items:center;justify-content:center;z-index:20;padding:16px;
+  }
+  .card{
+    background:var(--paper);border:4px solid var(--ink);border-radius:16px;
+    box-shadow:6px 6px 0 #000;padding:20px 18px;max-width:430px;width:100%;
+    text-align:center;max-height:92%;overflow:auto;
+  }
+  .card h1{font-size:27px;letter-spacing:2px;margin-bottom:6px;}
+  .card h2{font-size:22px;margin-bottom:8px;}
+  .card p{font-size:14.5px;line-height:1.65;text-align:left;margin:8px 0;}
+  .card .center{text-align:center;}
+  .card .bigBtn{
+    width:100%;min-height:56px;margin-top:12px;font-size:19px;
+  }
+  .endStats{
+    background:#fff6e3;border:3px solid var(--ink);border-radius:12px;
+    padding:10px;font-size:15.5px;line-height:1.8;text-align:left;margin-top:8px;
+  }
+  .endStats b{color:var(--red);}
+  #mainRow{display:contents;}
+  /* 橫式：場景與操作左右排 */
+  @media (orientation:landscape) and (min-width:640px){
+    #app{max-width:960px;}
+    #mainRow{display:flex;flex:1;min-height:0;}
+    #scene{flex:1.25;border-bottom:none;border-right:4px solid var(--ink);}
+    #workbench{flex:1;justify-content:flex-end;overflow:auto;}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <span class="shop">🥤 不說手搖</span>
+    <span class="stat">⏰ <b id="clock">3:00</b></span>
+    <span class="stat">💰 <b id="money">$0</b></span>
+    <span class="stat">🧋 <b id="cups">0</b> 杯</span>
+    <span class="stat">😡 <b id="complaints">0</b></span>
+    <div id="sanWrap"><span>理智</span><div id="sanBarOuter"><div id="sanBar"></div></div><b id="sanNum">100</b></div>
+  </div>
+
+  <div id="mainRow">
+  <div id="scene">
+    <div id="sign">不說手搖</div>
+    <div id="menuBoard"><b>今日菜單</b>
+      紅茶 $35<br>綠茶 $35<br>烏龍茶 $40<br>鮮奶茶 $55<br>加料 +$10
+    </div>
+    <div id="counter"></div>
+    <div id="coworker">
+      <div id="coTag">雷同事・庸才</div>
+      <div id="helpTag">幫忙中 <span id="helpSec">15</span>s</div>
+      <div id="coBubble"></div>
+      <div class="spr" id="coSpr"></div>
+      <div class="phone">📱</div>
+    </div>
+    <div id="flyCup">🥤</div>
+    <div id="toast"></div>
+  </div>
+
+  <div id="workbench">
+    <div id="cupPanel">
+      <div id="cupIcon">🥤</div>
+      <div id="cupInfo">
+        <div class="stepName" id="stepName">等客人點單…</div>
+        <div id="cupChips"></div>
+        <div id="shakeWrap"><span style="font-weight:900;">搖杯</span><div id="shakeOuter"><div id="shakeBar"></div></div><b id="shakePct">0%</b></div>
+      </div>
+    </div>
+    <div id="btnArea"></div>
+    <div id="subRow">
+      <button class="gbtn danger" id="throwBtn">🎯 丟飲料 <small id="throwInfo">砸庸才・$15</small></button>
+      <button class="gbtn" id="discardBtn" disabled>🗑️ 倒掉重做</button>
+    </div>
+  </div>
+  </div><!-- /mainRow -->
+
+  <div class="overlay" id="startOverlay">
+    <div class="card">
+      <h1>🥤 不說手搖</h1>
+      <p class="center" style="font-weight:900;">一人手搖飲生存模擬</p>
+      <p>👋 客人會排隊點單，看清楚訂單再動手：<b>選茶底 → 甜度 → 冰塊 → 加料 → 狂點搖杯 → 封膜 → 出杯</b>。</p>
+      <p>✅ 做對又快：賺錢＋小費。❌ 做錯或讓客人等太久：客訴＋<b>理智下降</b>，理智歸零就崩潰打烊。</p>
+      <p>📱 旁邊的雷同事「庸才」只會滑手機。受不了可以<b>丟飲料砸他</b>（成本 $15），砸中他會認真幫忙搖杯 15 秒；砸偏了會被他笑喔。</p>
+      <p>⏰ 一班 3 分鐘，看你能賺多少！</p>
+      <button class="gbtn primary bigBtn" id="startBtn">開始上班</button>
+      <p class="center" id="bestLine" style="font-size:13px;color:#7a5b38;"></p>
+    </div>
+  </div>
+
+  <div class="overlay" id="endOverlay" style="display:none;">
+    <div class="card">
+      <h2 id="endTitle">下班！</h2>
+      <p class="center" id="endDesc" style="text-align:center;"></p>
+      <div class="endStats" id="endStats"></div>
+      <button class="gbtn primary bigBtn" id="againBtn">再開一班</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================= 資料 ================= */
+const NAMES = {boy:"可愛男孩",arsonist:"縱火犯",ashen:"阿燼",assassin:"刺客",bartender:"飲品師",berserker:"狂戰士",bodyguard:"保鑣",bomb:"橡膠人",boss:"黑社會老大",butcher:"屠夫",chef:"廚師",chemist:"化學家",climber:"攀岩者",courier:"郵差",detective:"私家偵探",diver:"潛水員",exorcist:"還魂師",fatty:"肥宅",fatty2:"肥宅二號",gambler:"賭徒",geneFreak:"基因怪人",gourmet:"老饕",hacker:"黑客",herbalist:"草藥師",hunter:"獵人",janitor:"清潔工",leader:"團長",lucky:"幸運兒",medic:"醫官",merc:"雇傭兵",miner:"礦工",paramedic:"急救員",qing:"晴",runner:"馬拉松跑者",scavenger:"拾荒者",sentinel:"哨兵",shade:"暗影使者",sniper:"狙擊手",survivor:"求生教官",tamer:"馴獸師",trucker:"貨車司機",tycoon:"富豪",vampire:"吸血鬼",veteran:"鐵血老兵",witch:"女巫"};
+const GUEST_IDS = Object.keys(NAMES);
+const TEAS = [ {id:"black",n:"紅茶",p:35}, {id:"green",n:"綠茶",p:35}, {id:"oolong",n:"烏龍茶",p:40}, {id:"milk",n:"鮮奶茶",p:55} ];
+const SWEETS = ["全糖","半糖","微糖","無糖"];
+const ICES = ["正常冰","少冰","微冰","去冰"];
+const TOPPINGS = ["珍珠","椰果","仙草","布丁"];
+const LAZY_LINES = [
+  "我先去後面補貨喔～（坐著滑手機）",
+  "珍珠喔？我以為今天不用煮欸。",
+  "你動作好快，我在精神上支持你。",
+  "等我這場打完，馬上來幫你。",
+  "我去看一下外送單……（其實在看短影音）",
+  "腰好痠，我先坐一下，你忙。",
+  "那個客人看起來不急啦，慢慢來。",
+  "我剛夢到我在搖飲料，算有幫忙吧？"
+];
+const HELP_LINES = ["好啦好啦！這杯我來搖！","嗚哇！我搖我搖，別再丟了！","認真了啦！看我的搖杯功！"];
+const MISS_LINES = ["哈哈，你丟不準啦～","欸欸，飲料很貴欸。","丟到地板了，清潔阿姨會生氣喔。"];
+
+/* ================= 音效（WebAudio 合成） ================= */
+let AC = null;
+function ac(){ if(!AC) AC = new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==="suspended") AC.resume(); return AC; }
+function tone(freq, t0, dur, type, vol, slideTo){
+  try{
+    const a=ac(), o=a.createOscillator(), g=a.createGain();
+    o.type=type||"sine"; o.frequency.setValueAtTime(freq, a.currentTime+t0);
+    if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, a.currentTime+t0+dur);
+    g.gain.setValueAtTime(vol||0.15, a.currentTime+t0);
+    g.gain.exponentialRampToValueAtTime(0.001, a.currentTime+t0+dur);
+    o.connect(g); g.connect(a.destination); o.start(a.currentTime+t0); o.stop(a.currentTime+t0+dur+0.02);
+  }catch(e){}
+}
+function noiseBurst(dur, freq, vol){
+  try{
+    const a=ac(), len=a.sampleRate*dur, buf=a.createBuffer(1,len,a.sampleRate), d=buf.getChannelData(0);
+    for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*(1-i/len);
+    const src=a.createBufferSource(); src.buffer=buf;
+    const f=a.createBiquadFilter(); f.type="bandpass"; f.frequency.value=freq||1800; f.Q.value=0.8;
+    const g=a.createGain(); g.gain.value=vol||0.25;
+    src.connect(f); f.connect(g); g.connect(a.destination); src.start();
+  }catch(e){}
+}
+const SFX = {
+  click(){ tone(660,0,0.06,"square",0.06); },
+  shake(){ noiseBurst(0.09, 2200, 0.20); },
+  seal(){ tone(180,0,0.09,"square",0.18); noiseBurst(0.05,900,0.15); },
+  ding(){ tone(880,0,0.12,"sine",0.16); tone(1318,0.09,0.2,"sine",0.16); },
+  wrong(){ tone(220,0,0.25,"sawtooth",0.14,110); },
+  throw_(){ noiseBurst(0.22, 600, 0.12); tone(500,0,0.22,"sine",0.05,900); },
+  bonk(){ tone(140,0,0.12,"square",0.2,70); }
+};
+
+/* ================= 遊戲狀態 ================= */
+const SHIFT_LEN = Math.max(20, Math.min(600, parseInt(new URLSearchParams(location.search).get("shift")) || 180));
+const G = {
+  running:false, timeLeft:SHIFT_LEN, money:0, cups:0, complaints:0, sanity:100,
+  guests:[], spawnTimer:1.2, served:0,
+  cup:null, step:-1,
+  helpLeft:0, throwCd:0, lineTimer:6, over:false
+};
+window.DS = G; // 測試/除錯用
+const STEPS = ["選茶底","選甜度","選冰塊","選加料","搖杯","封膜","出杯"];
+
+/* ================= DOM ================= */
+const $ = s=>document.querySelector(s);
+const scene=$("#scene"), btnArea=$("#btnArea"), cupChips=$("#cupChips"),
+      stepName=$("#stepName"), cupIcon=$("#cupIcon"), shakeWrap=$("#shakeWrap"),
+      shakeBar=$("#shakeBar"), shakePct=$("#shakePct"),
+      coBubble=$("#coBubble"), helpTag=$("#helpTag");
+
+function sprPos(col,row){ return (-col*96)+"px "+(-row*96)+"px"; }
+function setSpr(el,id){ el.style.backgroundImage = "url(/games/handheld-51/sprites/"+id+".png)"; }
+setSpr($("#coSpr"), "mediocre");
+$("#coSpr").style.backgroundPosition = sprPos(1,5);
+
+/* 客人 */
+function makeOrder(){
+  const tea = TEAS[Math.floor(Math.random()*TEAS.length)];
+  const r = Math.random();
+  let tops = [];
+  if(r<0.55){ tops=[TOPPINGS[Math.floor(Math.random()*TOPPINGS.length)]]; }
+  else if(r<0.72){ const a=Math.floor(Math.random()*4); let b; do{ b=Math.floor(Math.random()*4);}while(b===a); tops=[TOPPINGS[a],TOPPINGS[b]]; }
+  return { tea, sweet:SWEETS[Math.floor(Math.random()*SWEETS.length)], ice:ICES[Math.floor(Math.random()*ICES.length)], tops };
+}
+function patienceMax(){ return Math.max(30, 50 - G.served*1.5); }
+
+function spawnGuest(){
+  if(G.guests.length>=4) return;
+  const id = GUEST_IDS[Math.floor(Math.random()*GUEST_IDS.length)];
+  const el = document.createElement("div");
+  el.className="guest";
+  el.innerHTML = '<div class="patience"><i></i></div><div class="spr"></div>';
+  const spr = el.querySelector(".spr");
+  setSpr(spr,id); spr.style.backgroundPosition = sprPos(0,0);
+  el.style.left = "-110px";
+  scene.appendChild(el);
+  const g = { id, name:NAMES[id], el, spr, order:makeOrder(), patience:patienceMax(), maxPatience:0,
+              state:"entering", walkFrame:0, front:false };
+  g.maxPatience = g.patience;
+  G.guests.push(g);
+  layoutGuests();
+}
+function guestX(i){ return 14 + i*104; } // 第 0 位＝櫃檯前
+function layoutGuests(){
+  G.guests.forEach((g,i)=>{
+    const x = guestX(i);
+    const cur = parseFloat(g.el.style.left)||-110;
+    g.el.style.left = x+"px";
+    if(Math.abs(cur-x)>4){ g.state = g.front? "leaving" : "moving"; }
+    else if(g.state!=="leaving"){ g.state = (i===0)? "front":"queue"; if(i===0) g.front=true; }
+  });
+  updateBubble();
+}
+function removeGuest(g, angry){
+  const idx = G.guests.indexOf(g); if(idx<0) return;
+  G.guests.splice(idx,1);
+  g.state="leaving";
+  g.el.style.left = (scene.clientWidth+30)+"px";
+  g.spr.style.backgroundPosition = sprPos(0,0);
+  const bub = g.el.querySelector(".bubble"); if(bub) bub.remove();
+  setTimeout(()=>g.el.remove(), 700);
+  if(G.cup && idx===0){ discardCup("客人走了，這杯作廢"); }
+  layoutGuests();
+}
+function frontGuest(){ return G.guests.find(g=>g.front && g.state!=="leaving") || null; }
+
+function orderText(o){
+  return o.tea.n+"<br>"+o.sweet+"・"+o.ice+(o.tops.length? "<br>加："+o.tops.join("、") : "<br>不加料");
+}
+let bubbleFor = null;
+function updateBubble(){
+  const g = frontGuest();
+  G.guests.forEach(x=>{ const b=x.el.querySelector(".bubble"); if(b && x!==g) b.remove(); });
+  if(!g){ bubbleFor=null; return; }
+  let b = g.el.querySelector(".bubble");
+  if(!b){
+    b=document.createElement("div"); b.className="bubble"; g.el.appendChild(b);
+    g.el.querySelector(".patience").style.display="block";
+  }
+  b.innerHTML = '<span class="who">'+g.name+' 想喝：</span><br>'+orderText(g.order);
+  bubbleFor=g;
+}
+
+/* ================= 製作流程 ================= */
+function newCup(){
+  G.cup = { tea:null, sweet:null, ice:null, tops:new Set(), shake:0, sealed:false };
+  G.step = 0;
+  renderStep();
+}
+function discardCup(msg){
+  G.cup=null; G.step=-1;
+  if(msg) toast(msg);
+  renderStep();
+}
+function renderStep(){
+  btnArea.innerHTML="";
+  cupIcon.classList.remove("shaking");
+  shakeWrap.style.display="none";
+  $("#discardBtn").disabled = !G.cup;
+  if(!G.cup){
+    stepName.textContent = frontGuest()? "客人點好單了，開始做吧！" : "等客人點單…";
+    cupChips.innerHTML = '<span style="color:#7a5b38;">（還沒有在做的飲料）</span>';
+    if(frontGuest()){
+      const b=document.createElement("button");
+      b.className="gbtn primary"; b.textContent="🧋 開始做這杯";
+      b.onclick=()=>{ SFX.click(); newCup(); };
+      btnArea.appendChild(b);
+    }
+    return;
+  }
+  const c=G.cup;
+  stepName.textContent = "第 "+(G.step+1)+" 步："+STEPS[G.step];
+  let chips="";
+  if(c.tea) chips+='<span class="chip">'+c.tea.n+'</span>';
+  if(c.sweet) chips+='<span class="chip">'+c.sweet+'</span>';
+  if(c.ice) chips+='<span class="chip">'+c.ice+'</span>';
+  c.tops.forEach(t=>chips+='<span class="chip">'+t+'</span>');
+  if(G.step>=5 && c.sealed) chips+='<span class="chip">已封膜</span>';
+  cupChips.innerHTML = chips || '<span style="color:#7a5b38;">空杯</span>';
+
+  const mk=(label, fn, cls)=>{
+    const b=document.createElement("button");
+    b.className="gbtn"+(cls?" "+cls:""); b.innerHTML=label;
+    b.onclick=fn; btnArea.appendChild(b); return b;
+  };
+  if(G.step===0){
+    TEAS.forEach(t=>mk(t.n+' <small>$'+t.p+'</small>', ()=>{ c.tea=t; SFX.click(); G.step=1; renderStep(); }));
+  }else if(G.step===1){
+    SWEETS.forEach(s=>mk(s, ()=>{ c.sweet=s; SFX.click(); G.step=2; renderStep(); }));
+  }else if(G.step===2){
+    ICES.forEach(s=>mk(s, ()=>{ c.ice=s; SFX.click(); G.step=3; renderStep(); }));
+  }else if(G.step===3){
+    TOPPINGS.forEach(t=>{
+      const b=mk((c.tops.has(t)?"✅ ":"")+t+" <small>+$10</small>", ()=>{
+        if(c.tops.has(t)) c.tops.delete(t); else c.tops.add(t);
+        SFX.click(); renderStep();
+      });
+      if(c.tops.has(t)) b.classList.add("sel");
+    });
+    mk("加料完成 ➜", ()=>{ SFX.click(); G.step=4; renderStep(); }, "primary");
+  }else if(G.step===4){
+    shakeWrap.style.display="flex";
+    shakeBar.style.width=c.shake+"%"; shakePct.textContent=Math.floor(c.shake)+"%";
+    cupIcon.classList.add("shaking");
+    const b=mk("💪 搖！搖！搖！", ()=>{
+      c.shake=Math.min(100, c.shake+9); SFX.shake();
+      shakeBar.style.width=c.shake+"%"; shakePct.textContent=Math.floor(c.shake)+"%";
+      if(c.shake>=100){ G.step=5; renderStep(); }
+    }, "primary");
+    b.id="shakeBtn";
+  }else if(G.step===5){
+    mk("🔒 封膜", ()=>{ c.sealed=true; SFX.seal(); G.step=6; renderStep(); }, "primary");
+  }else if(G.step===6){
+    mk("🛎️ 出杯給客人", ()=>serve(), "primary");
+  }
+}
+
+function serve(){
+  const g = frontGuest();
+  const c = G.cup;
+  if(!g || !c){ discardCup(); return; }
+  const o = g.order;
+  const ok = c.tea.id===o.tea.id && c.sweet===o.sweet && c.ice===o.ice
+             && c.tops.size===o.tops.length && o.tops.every(t=>c.tops.has(t));
+  if(ok){
+    const price = o.tea.p + o.tops.length*10;
+    const tip = Math.round(20 * (g.patience/g.maxPatience));
+    G.money += price + tip; G.cups++; G.served++;
+    SFX.ding();
+    toast("做對了！+$"+(price+tip)+(tip>0?"（小費 $"+tip+"）":""));
+    removeGuest(g,false);
+  }else{
+    G.complaints++; hurtSanity(12);
+    SFX.wrong();
+    toast("配方不對！客人怒走 😡");
+    removeGuest(g,true);
+  }
+  G.cup=null; G.step=-1;
+  syncTop(); renderStep();
+}
+
+function hurtSanity(n){
+  G.sanity = Math.max(0, G.sanity-n);
+  syncTop();
+  if(G.sanity<=0 && G.running) endShift(true);
+}
+
+/* ================= 雷同事 ================= */
+function coSay(text, dur){
+  coBubble.textContent = text;
+  coBubble.style.display="block";
+  clearTimeout(coSay._t);
+  coSay._t = setTimeout(()=>coBubble.style.display="none", (dur||3.2)*1000);
+}
+$("#throwBtn").addEventListener("click", ()=>{
+  if(!G.running || G.throwCd>0) return;
+  G.money -= 15; G.throwCd = 25;
+  SFX.throw_();
+  const cup = $("#flyCup");
+  const sceneR = scene.getBoundingClientRect();
+  cup.style.display="block";
+  cup.style.left = (sceneR.width*0.45)+"px"; cup.style.bottom="120px";
+  cup.style.transition="none"; cup.style.transform="rotate(0deg)";
+  requestAnimationFrame(()=>{
+    cup.style.transition="left .45s ease-in, bottom .45s ease-in, transform .45s";
+    const hit = Math.random() >= 0.2;
+    if(hit){
+      cup.style.left = (sceneR.width-70)+"px"; cup.style.bottom="150px"; cup.style.transform="rotate(300deg)";
+      setTimeout(()=>{
+        cup.style.display="none"; SFX.bonk();
+        G.helpLeft = 15;
+        $("#coworker").classList.add("helping");
+        helpTag.style.display="block";
+        coSay(HELP_LINES[Math.floor(Math.random()*HELP_LINES.length)], 2.6);
+        toast("砸中！庸才認真幫忙 15 秒 💪");
+      }, 470);
+    }else{
+      cup.style.left = (sceneR.width-150)+"px"; cup.style.bottom="40px"; cup.style.transform="rotate(500deg)";
+      setTimeout(()=>{
+        cup.style.display="none";
+        hurtSanity(4);
+        coSay(MISS_LINES[Math.floor(Math.random()*MISS_LINES.length)], 2.6);
+        toast("砸偏了！理智 -4 😖");
+        syncTop();
+      }, 470);
+    }
+  });
+  syncTop();
+});
+
+/* ================= 主迴圈 ================= */
+let lastTick = 0;
+function tick(ts){
+  if(!G.running) return;
+  requestAnimationFrame(tick);
+  if(ts - lastTick < 100) return;
+  lastTick = ts;
+
+  // 班次時間
+  G.timeLeft = Math.max(0, G.timeLeft - 0.1);
+  const m = Math.floor(G.timeLeft/60), s = Math.floor(G.timeLeft%60);
+  $("#clock").textContent = m+":"+(s<10?"0":"")+s;
+  if(G.timeLeft<=0){ endShift(false); return; }
+
+  // 生客
+  G.spawnTimer -= 0.1;
+  const rush = 1 - (SHIFT_LEN-G.timeLeft)/SHIFT_LEN; // 0→1
+  if(G.spawnTimer<=0){
+    spawnGuest();
+    G.spawnTimer = 7 - rush*3.2 + Math.random()*1.5;
+  }
+
+  // 客人走動畫幀 + 耐心
+  G.guests.slice().forEach(g=>{
+    const targetX = guestX(G.guests.indexOf(g));
+    const curX = parseFloat(g.el.style.left)||-110;
+    if(g.state==="moving" || g.state==="entering"){
+      g.walkFrame = (g.walkFrame+1)%4;
+      g.spr.style.backgroundPosition = sprPos(g.walkFrame, 0); // 朝右走
+      if(Math.abs(curX-targetX)<=4){
+        g.state = (G.guests.indexOf(g)===0)? "front":"queue";
+        if(G.guests.indexOf(g)===0) g.front=true;
+        g.spr.style.backgroundPosition = sprPos(1,5); // 正面待機
+        updateBubble();
+        if(G.guests.indexOf(g)===0) renderStep(); // 新客人到櫃檯：刷新操作區（開始做這杯）
+      }
+    }else{
+      // 前台客人耐心
+      if(g.front && g.state==="front"){
+        g.patience -= 0.1;
+        const bar = g.el.querySelector(".patience i");
+        if(bar){
+          const f = Math.max(0, g.patience/g.maxPatience);
+          bar.style.width = (f*100)+"%";
+          bar.style.background = f<0.3? "#c0392b" : (f<0.6? "#e8a812" : "#7a9b3f");
+        }
+        g.el.classList.toggle("angry", g.patience/g.maxPatience < 0.3);
+        if(g.patience<=0){
+          G.complaints++; hurtSanity(10);
+          SFX.wrong();
+          toast(g.name+" 等太久，怒走！😡 理智 -10");
+          removeGuest(g,true);
+          syncTop(); renderStep();
+        }
+      }
+    }
+  });
+
+  // 雷同事
+  if(G.helpLeft>0){
+    G.helpLeft = Math.max(0, G.helpLeft-0.1);
+    $("#helpSec").textContent = Math.ceil(G.helpLeft);
+    // 幫忙中：若正在搖杯，自動搖
+    if(G.cup && G.step===4 && G.cup.shake<100){
+      G.cup.shake = Math.min(100, G.cup.shake + 4.5);
+      shakeBar.style.width = G.cup.shake+"%"; shakePct.textContent = Math.floor(G.cup.shake)+"%";
+      if(Math.random()<0.4) SFX.shake();
+      if(G.cup.shake>=100){ G.step=5; renderStep(); }
+    }
+    // 忙碌動畫（正面走幀原地踏步）
+    const f = Math.floor(ts/160)%4;
+    $("#coSpr").style.backgroundPosition = sprPos(f,4);
+    if(G.helpLeft<=0){
+      $("#coworker").classList.remove("helping");
+      helpTag.style.display="none";
+      $("#coSpr").style.backgroundPosition = sprPos(1,5);
+      coSay("呼……我回去坐一下。", 2.2);
+    }
+  }else{
+    G.lineTimer -= 0.1;
+    if(G.lineTimer<=0){
+      coSay(LAZY_LINES[Math.floor(Math.random()*LAZY_LINES.length)]);
+      G.lineTimer = 9 + Math.random()*4;
+    }
+  }
+  if(G.throwCd>0){
+    G.throwCd = Math.max(0, G.throwCd-0.1);
+    $("#throwBtn").disabled = true;
+    $("#throwInfo").textContent = "冷卻 "+Math.ceil(G.throwCd)+"s";
+  }else{
+    $("#throwBtn").disabled = false;
+    $("#throwInfo").textContent = (G.helpLeft>0? "幫忙中！" : "成本 $15");
+  }
+}
+
+function syncTop(){
+  $("#money").textContent = "$"+G.money;
+  $("#money").style.color = G.money<0? "#ff9d8a":"";
+  $("#cups").textContent = G.cups;
+  $("#complaints").textContent = G.complaints;
+  $("#sanNum").textContent = G.sanity;
+  const bar=$("#sanBar");
+  bar.style.width = G.sanity+"%";
+  bar.className = G.sanity<30? "low" : (G.sanity<60? "mid":"");
+  bar.id="sanBar";
+}
+let toastT=null;
+function toast(msg){
+  const t=$("#toast");
+  t.textContent=msg; t.style.opacity="1";
+  clearTimeout(toastT);
+  toastT=setTimeout(()=>t.style.opacity="0", 1900);
+}
+
+/* ================= 結局 ================= */
+function endShift(collapsed){
+  if(G.over) return;
+  G.over=true; G.running=false;
+  const title=$("#endTitle"), desc=$("#endDesc");
+  let key;
+  if(collapsed){
+    key="collapse";
+    title.textContent="💥 崩潰打烊";
+    desc.textContent="理智歸零，你把圍裙一甩——今天提早打烊。深呼吸，明天再來。";
+    SFX.wrong();
+  }else if(G.money>=800 && G.complaints<=1){
+    key="best";
+    title.textContent="🏆 最佳員工！";
+    desc.textContent="手速快、零失誤，店長當場宣布：加薪！你就是手搖界的傳說。";
+    SFX.ding();
+  }else{
+    key="normal";
+    title.textContent="🌙 平安下班";
+    desc.textContent="忙了一整班，總算打烊。洗好雪克杯，回家躺平吧。";
+    SFX.ding();
+  }
+  const best = JSON.parse(localStorage.getItem("drinkshop_best")||"null");
+  let bestLine="";
+  if(!best || G.money>best.money){
+    localStorage.setItem("drinkshop_best", JSON.stringify({money:G.money, cups:G.cups, key}));
+    bestLine = "🎉 新紀錄！";
+  }else{
+    bestLine = "最佳紀錄：$"+best.money+"（"+best.cups+" 杯）";
+  }
+  $("#endStats").innerHTML =
+    "💰 總收入：<b>$"+G.money+"</b><br>🧋 完成杯數：<b>"+G.cups+"</b> 杯<br>😡 客訴：<b>"+G.complaints+"</b> 件<br>🧠 剩餘理智：<b>"+G.sanity+"</b><br>"+bestLine;
+  $("#endOverlay").style.display="flex";
+}
+
+/* ================= 開始 ================= */
+function startShift(){
+  ac();
+  $("#startOverlay").style.display="none";
+  $("#endOverlay").style.display="none";
+  Object.assign(G,{running:true, timeLeft:SHIFT_LEN, money:0, cups:0, complaints:0, sanity:100,
+                   guests:[], spawnTimer:0.6, served:0, cup:null, step:-1, helpLeft:0, throwCd:0, lineTimer:5, over:false});
+  document.querySelectorAll(".guest").forEach(e=>e.remove());
+  syncTop(); renderStep();
+  coSay("唷，開店啦？我先坐一下。", 2.6);
+  requestAnimationFrame(tick);
+}
+$("#startBtn").addEventListener("click", startShift);
+$("#againBtn").addEventListener("click", startShift);
+$("#discardBtn").addEventListener("click", ()=>{ if(G.cup){ SFX.click(); discardCup("倒掉重做"); } });
+
+const best0 = JSON.parse(localStorage.getItem("drinkshop_best")||"null");
+if(best0) $("#bestLine").textContent = "🏆 最佳班次紀錄：$"+best0.money+"（"+best0.cups+" 杯）";
+syncTop(); renderStep();
+</script>
+</body>
+</html>
