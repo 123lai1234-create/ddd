@@ -1057,6 +1057,15 @@ function initPageTransition() {
     });
   });
 
+  // 按上一頁（bfcache 還原）時腳本不會重跑，body 會卡在離場時加上的
+  // page-leaving（opacity:0）變整頁空白；pageshow persisted 時直接復原。
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) {
+      document.body.classList.remove('page-leaving', 'page-entering');
+      document.body.classList.add('page-entered');
+    }
+  });
+
   // Intercept internal links
   document.addEventListener('click', e => {
     const link = e.target.closest('a[href]');
