@@ -20,6 +20,7 @@
         <button type="button" class="rail-mode-btn" data-rail-mode="tra" aria-pressed="true">🗾 全台</button>
         <button type="button" class="rail-mode-btn" data-rail-mode="tpe" aria-pressed="false">🚇 台北</button>
         <button type="button" class="rail-mode-btn" data-rail-garbage aria-pressed="false">垃圾車</button>
+        <button type="button" class="rail-mode-btn" data-rail-bus aria-pressed="true">公車</button>
     </div>
     <div class="rail-bar">
         <p class="rail-status" data-rail-status>地圖載入中…</p>
@@ -88,6 +89,7 @@
                         window.__railHandle = h;
                         if (h && railMode !== 'tra' && h.setMode) h.setMode(railMode);
                         if (h && garbageOn && h.setGarbage) h.setGarbage(true);
+                        if (h && !busOn && h.setBus) h.setBus(false);
                     })
                     .catch(function () { showRailFallback('地圖元件載入失敗。'); });
             } else if (railHandle) {
@@ -132,7 +134,7 @@
     /* 垃圾車圖層開關：預設關，開了才載入清運點/即時車，平常地圖不變。
        說明文字跟著換，關掉時還原視角快跳的說明。 */
     var garbageOn = false;
-    var GARBAGE_NOTE = '垃圾車：橘點是清運點（越紅越快到）、大紅點是新北出勤中的車（每分鐘更新）· 放大到看得清路名才有清運點';
+    var GARBAGE_NOTE = '垃圾車：🚛 圖案是清運點（橘色今天還會來、越紅越快到、灰色今天沒車）、大台深紅 🚛 是新北出勤中的車（每分鐘更新）· 放大到看得清路名才有清運點';
 
     function setGarbageBtn(on) {
         garbageOn = on;
@@ -146,5 +148,21 @@
 
     document.querySelectorAll('[data-rail-garbage]').forEach(function (b) {
         b.addEventListener('click', function () { setGarbageBtn(!garbageOn); });
+    });
+
+    /* 公車圖層開關：預設開（跟原本行為一樣），覺得公車太擠就按掉，
+       只藏圖層、資料照常更新，重新打開立刻有車。 */
+    var busOn = true;
+
+    function setBusBtn(on) {
+        busOn = on;
+        document.querySelectorAll('[data-rail-bus]').forEach(function (b) {
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        if (railHandle && railHandle.setBus) railHandle.setBus(on);
+    }
+
+    document.querySelectorAll('[data-rail-bus]').forEach(function (b) {
+        b.addEventListener('click', function () { setBusBtn(!busOn); });
     });
 </script>

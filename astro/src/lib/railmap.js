@@ -155,6 +155,33 @@ function makeBusBadge(color) {
     return ctx.getImageData(0, 0, size, size);
 }
 
+/* 垃圾車徽章配色：idle 今天沒車/已過（灰）、today 今天還會來（琥珀）、
+   soon 30 分內（橘紅）、live 新北出勤中（深紅）。 */
+const TRUCK_BADGES = { idle: '#a8a29e', today: '#f08c00', soon: '#e8590c', live: '#d9480f' };
+
+/* 垃圾車徽章：跟公車徽章同一套畫法（分類色圓角方塊＋車輛圖示），
+   顏色照清運點的急迫度分三級＋出勤車一張，取代原本的純色圓點。 */
+function makeTruckBadge(color) {
+    const size = 72;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    const r = 18;
+    ctx.beginPath();
+    ctx.roundRect(6, 6, size - 12, size - 12, r);
+    ctx.fillStyle = color || '#f08c00';
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#3a2f2a';
+    ctx.stroke();
+    ctx.font = '36px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('🚛', size / 2, size / 2 + 3);
+    return ctx.getImageData(0, 0, size, size);
+}
+
 /* 捷運列車徽章：線色圓底＋列車圖示，每線一張（顏色由路網資料給）。 */
 function makeMetroBadge(color) {
     const size = 72;
@@ -296,6 +323,7 @@ export async function initRailMap(els) {
         busTotal: 0,
         busShown: 0,
         busCat: 'all', // 下拉選單選的分類，'all' = 全部
+        busOn: true, // 工具列「公車」鈕：關掉就把公車圖層整組藏起來（資料照常更新，重開立刻有）
         lastBuses: [],
         busShownList: [], // 目前顯示中的公車樣本（視窗/上限由 renderBuses 決定，tick 只補間這批）
         busMotion: new Map(), // plate -> {fromLng, fromLat, toLng, toLat, t0, t1, speed, azimuth}
@@ -307,6 +335,7 @@ export async function initRailMap(els) {
         trainFrame: null,
     };
     const TPE_LAYERS = ['tpe-lines-casing', 'tpe-lines-core', 'tpe-stations-dot', 'tpe-stations-label', 'tpe-buses-dot', 'tpe-buses-badge', 'tpe-trains-badge'];
+    const BUS_LAYERS = ['tpe-buses-dot', 'tpe-buses-badge'];
 
     /* ── 垃圾車圖層（2026-12-21 使用者核准）：預設關，工具列「垃圾車」鈕
        才開，所以平常地圖完全不變。資料打 /api/garbage（後端 DB 快照）：
@@ -394,6 +423,14 @@ export async function initRailMap(els) {
         updateStatus();
     }
 
+    /* 工具列「公車」開關：只切圖層可見性，公車資料與滑行 tick 照常跑，
+       重新打開不用等下一輪資料。 */
+    function setBus(on) {
+        tpe.busOn = Boolean(on);
+        syncTpeVisibility();
+        updateStatus();
+    }
+
     function setLayerVis(ids, v) {
         for (const id of ids) {
             if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', v);
@@ -407,6 +444,7 @@ export async function initRailMap(els) {
         const active = map.getZoom() >= TPE_MIN_ZOOM;
         tpeActive = active;
         setLayerVis(TPE_LAYERS, active ? 'visible' : 'none');
+        setLayerVis(BUS_LAYERS, active && tpe.busOn ? 'visible' : 'none');
         if (active) {
             renderBuses();
             ensureBusTick();
@@ -465,7 +503,7 @@ export async function initRailMap(els) {
             legendEl.appendChild(legendSel);
             status.parentNode.insertBefore(legendEl, status.nextSibling);
         }
-        if (!tpeActive || !tpe.lastBuses.length) { legendEl.style.display = 'none'; return; }
+        if (!tpeActive || !tpe.busOn || !tpe.lastBuses.length) { legendEl.style.display = 'none'; return; }
         let pool = tpe.lastBuses;
         if (map && map.getZoom() >= 12) {
             const b = map.getBounds();
@@ -814,6 +852,11 @@ export async function initRailMap(els) {
                     map.addImage('bus-badge-' + code, makeBusBadge(c.color), { pixelRatio: 2 });
                 }
             }
+            for (const [name, color] of Object.entries(TRUCK_BADGES)) {
+                if (!map.hasImage('truck-badge-' + name)) {
+                    map.addImage('truck-badge-' + name, makeTruckBadge(color), { pixelRatio: 2 });
+                }
+            }
 
             map.addSource('rail-lines', {
                 type: 'geojson',
@@ -973,30 +1016,29 @@ export async function initRailMap(els) {
 
             map.addSource('garbage-points', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
             map.addLayer({
-                id: 'garbage-points-dot', type: 'circle', source: 'garbage-points',
+                id: 'garbage-points-dot', type: 'symbol', source: 'garbage-points',
                 minzoom: 13,
-                layout: { visibility: 'none' },
-                paint: {
-                    'circle-radius': ['interpolate', ['linear'], ['zoom'], 13, 2.7, 16, 4.6],
-                    'circle-opacity': 0.88,
-                    'circle-color': ['case',
-                        ['<', ['get', 'nextMin'], 0], '#a8a29e',
-                        ['<=', ['get', 'nextMin'], 30], '#e8590c',
-                        '#f08c00'],
-                    'circle-stroke-color': '#fffdf6',
-                    'circle-stroke-width': 1.1,
+                layout: {
+                    visibility: 'none',
+                    'icon-image': ['case',
+                        ['<', ['get', 'nextMin'], 0], 'truck-badge-idle',
+                        ['<=', ['get', 'nextMin'], 30], 'truck-badge-soon',
+                        'truck-badge-today'],
+                    'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.5, 16, 0.75],
+                    'icon-allow-overlap': true,
+                    'icon-ignore-placement': true,
                 },
             });
             map.addSource('garbage-trucks', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
             map.addLayer({
-                id: 'garbage-trucks-dot', type: 'circle', source: 'garbage-trucks',
+                id: 'garbage-trucks-dot', type: 'symbol', source: 'garbage-trucks',
                 minzoom: 11,
-                layout: { visibility: 'none' },
-                paint: {
-                    'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 4.5, 15, 7],
-                    'circle-color': '#d9480f',
-                    'circle-stroke-color': '#fffdf6',
-                    'circle-stroke-width': 1.8,
+                layout: {
+                    visibility: 'none',
+                    'icon-image': 'truck-badge-live',
+                    'icon-size': ['interpolate', ['linear'], ['zoom'], 11, 0.6, 15, 0.9],
+                    'icon-allow-overlap': true,
+                    'icon-ignore-placement': true,
                 },
             });
 
@@ -1220,6 +1262,7 @@ export async function initRailMap(els) {
         map,
         setMode,
         setGarbage,
+        setBus,
         getMode() { return view; },
         resize() { if (map) map.resize(); },
         destroy() {
