@@ -277,8 +277,10 @@
     /* ── 3D 延遲載入：首屏只有輕量 WebP，聊天／拖曳不等待 3D ───────
      * 頁面完成後先等 2.5 秒，再挑瀏覽器閒置時段載入；若使用者先碰到
      * 吉祥物（滑入、按下或鍵盤聚焦），立即開始載。載入期間換人偶只更新
-     * charIndex，model-viewer 就緒時再讀最新角色，不會跳回柯基或多抓一隻。
-     * 首頁／3D 頁若已註冊 model-viewer 就直接沿用，避免重複 define。 */
+     * charIndex，檢視器就緒時再讀最新角色，不會跳回柯基或多抓一隻。
+     * 檢視器是本站自己的 Three.js 模組（與首頁樂園共用同一套 three）；
+     * 2026-12-22 起不用 model-viewer（它內嵌另一套 three，主控台會跳
+     * 「Multiple instances of Three.js」警告）。 */
     const posterImg = document.getElementById('kawaii-poster');
     let viewerReady = false;
     let viewerLoadPromise = null;
@@ -295,19 +297,14 @@
         if (viewerReady) { syncViewerSrc(); return Promise.resolve(); }
         if (viewerLoadPromise) return viewerLoadPromise;
         viewerLoadPromise = (async () => {
-            if (!customElements.get('model-viewer')) {
-                try {
-                    await import('https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js');
-                } catch (e) {
-                    // 另一條頁面管線可能同時註冊本機版；等它完成即可沿用。
-                    if (!customElements.get('model-viewer')) {
-                        await Promise.race([
-                            customElements.whenDefined('model-viewer'),
-                            new Promise((_, reject) => setTimeout(() => reject(e), 3000)),
-                        ]);
-                    }
-                }
+            // Chatbot.astro 註冊的延遲載入器：抓本站 three chunk 並把
+            // #kawaii-canvas 裝飾成相容 API。模組 script 若還沒執行到，
+            // 等 300ms 再看一次。
+            if (!window.__loadMascotViewer) {
+                await new Promise((r) => setTimeout(r, 300));
             }
+            if (!window.__loadMascotViewer) throw new Error('mascot viewer loader missing');
+            await window.__loadMascotViewer();
             viewerReady = true;
             syncViewerSrc();
         })().catch((e) => {
@@ -793,7 +790,7 @@
 
     function onPointerDown(e) {
         if (e.target.closest('#chatbot-panel')) return;
-        const onViewer = !!e.target.closest('model-viewer, #kawaii-pixel');
+        const onViewer = !!e.target.closest('#kawaii-canvas, #kawaii-pixel');
         const onHandle = !!e.target.closest('#char-drag-handle');
         if (!onViewer && !onHandle) return; // 只有按人偶或拖標籤才移動
         if (e.button !== undefined && e.button !== 0) return;
@@ -813,7 +810,7 @@
         anchor.classList.add('dragging');
         if (!anchor.classList.contains('panel-open')) setView('side');
         try { anchor.setPointerCapture(e.pointerId); } catch (_) {}
-        if (onViewer) e.stopPropagation(); // 別讓 model-viewer 同時轉模型
+        if (onViewer) e.stopPropagation(); // 別讓檢視器同時收到這次按壓
         e.preventDefault();
     }
 

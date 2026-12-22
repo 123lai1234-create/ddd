@@ -2020,7 +2020,7 @@ const pickIndex = dayOfYear % rides.length;
     border-radius: 10px;
     overflow: hidden;
 }
-.dolls-stage model-viewer { width: 100%; height: 100%; display: block; background: #0b0d11; --poster-color: #0b0d11; }
+.dolls-stage canvas { width: 100%; height: 100%; display: block; background: transparent; }
 .dolls-nomodel {
     height: 100%;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -3408,32 +3408,28 @@ html {
 </script>
 
 <script is:inline>
-    // 人偶展示區 modal：點卡片才載入 model-viewer＋GLB（16 隻不一次全載）。
-    // 做法沿用 3d-gallery：本機 model-viewer（/games/confinement-escape/）、
-    // Draco 解碼器同目錄、frameModel() 依 bbox 動態取景、auto-rotate 20°/s、
-    // CC0 studio HDR 環境光。GLB 走 jsDelivr ddd-models @v13（16 隻展示區用；展示頁仍走 @v12）。
+    // 人偶展示區 modal：點卡片才載入檢視器＋GLB（16 隻不一次全載）。
+    // 2026-12-22 起改用本站自己的 Three.js 檢視器（src/lib/mascot-viewer.js，
+    // 與樂園、人偶共用同一套 three），不再載 model-viewer（避免主控台
+    // 「Multiple instances of Three.js」警告）。frameModel() 依 bbox 動態
+    // 取景、auto-rotate 20°/s、CC0 studio HDR 環境光。
+    // GLB 走 jsDelivr ddd-models @v13（16 隻展示區用；展示頁仍走 @v12）。
     (function () {
-        var MV_BASE = '/games/confinement-escape/';
         var GLB_BASE = 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v13/models/';
         var HDR = '/3d-gallery/env/studio_small_09_1k.hdr';
-        var MV_READY = null;
-        function mvLoad() {
-            if (MV_READY) return MV_READY;
-            try { self.ModelViewerElement = Object.assign(self.ModelViewerElement || {}, { dracoDecoderLocation: MV_BASE + 'draco/' }); } catch (e) {}
-            var existing = null;
-            try { existing = customElements.get('model-viewer'); } catch (e) {}
-            if (existing) {
-                // 首頁聊天機器人已從 Google CDN 載入 model-viewer 3.5.0 並註冊過；
-                // 再 import 本機 3.3.3 會因重複 customElements.define 拋錯，直接沿用已註冊的那顆。
-                if (existing.setDRACODecoderLocation) { try { existing.setDRACODecoderLocation(MV_BASE + 'draco/'); } catch (e) {} }
-                MV_READY = Promise.resolve();
-                return MV_READY;
-            }
-            MV_READY = import(MV_BASE + 'model-viewer.min.js').then(function () {
-                var MV = customElements.get('model-viewer');
-                if (MV && MV.setDRACODecoderLocation) MV.setDRACODecoderLocation(MV_BASE + 'draco/');
-            }).catch(function (e) { MV_READY = null; throw e; });
-            return MV_READY;
+        var STAGE_READY = null;
+        function stageLoad() {
+            if (STAGE_READY) return STAGE_READY;
+            STAGE_READY = (async function () {
+                if (!window.__createStageViewer) await new Promise(function (r) { setTimeout(r, 300); });
+                if (!window.__createStageViewer) throw new Error('stage viewer loader missing');
+                return window.__createStageViewer;
+            })().catch(function (e) { STAGE_READY = null; throw e; });
+            return STAGE_READY;
+        }
+        var curViewer = null;
+        function disposeViewer() {
+            if (curViewer) { try { curViewer.dispose(); } catch (e) {} curViewer = null; }
         }
         // P1-1 取景：依實際 bbox 算距離，模型佔畫面高約 75%，中心置中；手機放寬 15%。
         function frameModel(mv) {
@@ -3475,6 +3471,7 @@ html {
             if (!modal) return;
             modal.classList.remove('on');
             document.body.style.overflow = '';
+            disposeViewer();
             stage.innerHTML = '';
             curBtn = null; curGlb = null;
         }
@@ -3494,6 +3491,7 @@ html {
             modal.classList.add('on');
             document.body.style.overflow = 'hidden';
             stage.style.setProperty('--doll-color', color);
+            disposeViewer();
             stage.innerHTML = '';
             if (!glb) {
                 if (rotBtn) rotBtn.style.display = 'none';
@@ -3507,35 +3505,40 @@ html {
             }
             if (rotBtn) { rotBtn.style.display = ''; rotBtn.textContent = '⏸ 停止旋轉'; }
             if (progEl) { progEl.style.display = ''; setProg(0); }
-            mvLoad().then(function () {
+            stageLoad().then(async function (createStageViewer) {
                 if (!curBtn || curGlb !== glb) return;
                 // glb 若是本站本地路徑（/models/...，如香菇柯基）直接用；
                 // 否則是 ddd-models 的 id，拼 jsDelivr 前綴。
                 var src = (glb.charAt(0) === '/' || glb.indexOf('http') === 0) ? glb : GLB_BASE + glb + '.glb';
-                stage.innerHTML = '<model-viewer src="' + src + '" poster="' + img + '" alt="' + name + ' 3D"'
-                    + ' camera-target="' + target + '" camera-orbit="0deg 82deg ' + orbit + 'm"'
-                    + ' field-of-view="30deg" camera-controls'
-                    + ' auto-rotate auto-rotate-delay="2000" rotation-per-second="20deg"'
-                    + ' environment-image="' + HDR + '" shadow-intensity="0.7" exposure="0.9"></model-viewer>';
-                var mv = stage.querySelector('model-viewer');
-                if (!mv) return;
-                mv.addEventListener('load', function () {
-                    setProg(1);
-                    if (progEl) progEl.style.display = 'none';
-                    frameModel(mv);
+                disposeViewer();
+                stage.innerHTML = '';
+                curViewer = await createStageViewer(stage, {
+                    poster: img,
+                    exposure: 0.9,
+                    hdrUrl: HDR,
+                    orbit: '0deg 82deg ' + orbit + 'm',
+                    target: target,
+                    autoRotate: true,
                 });
-                mv.addEventListener('progress', function (e) {
-                    if (e.detail && typeof e.detail.totalProgress === 'number') setProg(e.detail.totalProgress);
-                });
-                mv.addEventListener('error', function () {
-                    if (!curBtn || curGlb !== glb) return;
-                    stage.innerHTML = '<div class="dolls-nomodel">'
-                        + '<p>3D 模型載入失敗</p>'
-                        + '<button type="button" class="dolls-rotbtn" id="dolls-retry">重試</button>'
-                        + ' <a href="/3d-gallery">去 3D 人偶頁 →</a></div>';
-                    var rb = document.getElementById('dolls-retry');
-                    if (rb) rb.addEventListener('click', function () { if (curBtn) openDoll(curBtn); });
-                });
+                if (!curBtn || curGlb !== glb) { disposeViewer(); return; }
+                curViewer.load(src, {
+                    onProgress: function (p) { setProg(p); },
+                    onLoad: function () {
+                        setProg(1);
+                        if (progEl) progEl.style.display = 'none';
+                        frameModel(curViewer);
+                    },
+                    onError: function () {
+                        if (!curBtn || curGlb !== glb) return;
+                        disposeViewer();
+                        stage.innerHTML = '<div class="dolls-nomodel">'
+                            + '<p>3D 模型載入失敗</p>'
+                            + '<button type="button" class="dolls-rotbtn" id="dolls-retry">重試</button>'
+                            + ' <a href="/3d-gallery">去 3D 人偶頁 →</a></div>';
+                        var rb = document.getElementById('dolls-retry');
+                        if (rb) rb.addEventListener('click', function () { if (curBtn) openDoll(curBtn); });
+                    },
+                }).catch(function () {});
             }).catch(function () {
                 if (!curBtn || curGlb !== glb) return;
                 stage.innerHTML = '<div class="dolls-nomodel"><p>3D 檢視器載入失敗，請檢查網路後重試。</p></div>';
@@ -3551,13 +3554,12 @@ html {
             if (e.key === 'Escape' && modal && modal.classList.contains('on')) closeModal();
         });
         if (rotBtn) rotBtn.addEventListener('click', function () {
-            var mv = stage.querySelector('model-viewer');
-            if (!mv) return;
-            if (mv.hasAttribute('auto-rotate')) {
-                mv.removeAttribute('auto-rotate');
+            if (!curViewer) return;
+            if (curViewer.isAutoRotate()) {
+                curViewer.setAutoRotate(false);
                 rotBtn.textContent = '▶ 開始旋轉';
             } else {
-                mv.setAttribute('auto-rotate', '');
+                curViewer.setAutoRotate(true);
                 rotBtn.textContent = '⏸ 停止旋轉';
             }
         });
