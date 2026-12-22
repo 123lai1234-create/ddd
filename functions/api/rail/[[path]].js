@@ -35,7 +35,7 @@ const SNAPSHOT_TTL = {
   "metro:network3": 86400,
   // 全台擴張（2026-12-22）：站碼/線碼改營運者命名空間（KRTC:R 等），
   // payload 形狀與舊快照不相容 → 換新快照鍵，舊鍵留著不讀。
-  "metro:network4": 86400,
+  "metro:network5": 86400,
   "metro:board2": 30,
   "metro:firstlast2": 86400,
   "bus:positions": 25,
@@ -1325,8 +1325,8 @@ async function getMetroNetworkSnapshot(env, ctx) {
     const snap = await getRailSnapshot(
       env,
       ctx,
-      "metro:network4",
-      SNAPSHOT_TTL["metro:network4"],
+      "metro:network5",
+      SNAPSHOT_TTL["metro:network5"],
       () => loadMetroNetwork(env),
     );
     return { data: snap.data, degraded: false };
@@ -1603,7 +1603,7 @@ export async function onRequestGet(context) {
             "metro:network",
             "metro:network2",
             "metro:network3",
-            "metro:network4",
+            "metro:network5",
             "metro:board2",
           ]),
         },
