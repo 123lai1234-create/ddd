@@ -197,7 +197,8 @@
      * 只在首頁（body[data-page="index"]）：每次載入隨機抽一隻
      * handheld-51 圖鑑角色，用正面待機像素圖暫代 3D 人偶顯示；
      * 約 1/53 機率抽到柯基彩蛋 → 照舊走 3D。點按／拖曳／開面板的
-     * 行為不變；面板裡 🔄 換回 3D 角色時自動退出訪客模式。 */
+     * 行為不變；面板裡的 🔄 是全部 59 隻一起抽（3D 角色＋51 隻
+     * 圖鑑角色），抽到 3D 角色時自動退出訪客模式。 */
     const PIXEL_GUESTS = [
         ['arsonist', '縱火犯'], ['ashen', '阿燼'], ['assassin', '刺客'], ['bartender', '飲品師'],
         ['berserker', '狂戰士'], ['bodyguard', '保鑣'], ['bomb', '橡膠人'], ['boss', '黑社會老大'],
@@ -227,6 +228,10 @@
     function enterPixelGuest() {
         if (Math.random() < 1 / (PIXEL_GUESTS.length + 1)) return; // 柯基彩蛋
         const pick = PIXEL_GUESTS[Math.floor(Math.random() * PIXEL_GUESTS.length)];
+        showPixelGuest(pick);
+    }
+
+    function showPixelGuest(pick) {
         pixelEl.style.backgroundImage = 'url("/games/handheld-51/sprites/' + pick[0] + '.png")';
         pixelEl.hidden = false;
         if (viewer) viewer.style.visibility = 'hidden';
@@ -843,19 +848,33 @@
         peekView('back', 1200);
     });
 
-    // 面板標題旁 🔄：隨機換一隻玩偶（不重複目前這隻），不開選單；選單若開著順手關掉。
+    // 面板標題旁 🔄：隨機換一隻玩偶——3D 角色與 51 隻圖鑑角色共 59 隻一起抽
+    // （不重複目前這隻），不開選單；選單若開著順手關掉。
     document.getElementById('chatbot-switch')?.addEventListener('click', (e) => {
         e.stopPropagation();
-        let next = charIndex;
-        if (CHARACTERS.length > 1) {
-            do { next = Math.floor(Math.random() * CHARACTERS.length); } while (next === charIndex);
+        const pool = [
+            ...CHARACTERS.map((c, i) => ({ kind: '3d', key: '3d:' + c.id, index: i })),
+            ...PIXEL_GUESTS.map((g) => ({ kind: 'pixel', key: 'px:' + g[0], pick: g })),
+        ];
+        const currentKey = pixelGuest ? 'px:' + pixelGuest.id : '3d:' + CHARACTERS[charIndex].id;
+        let choice = pool[Math.floor(Math.random() * pool.length)];
+        if (pool.length > 1) {
+            while (choice.key === currentKey) choice = pool[Math.floor(Math.random() * pool.length)];
         }
-        exitPixelGuest(); // 🔄 切回 3D 角色時離開訪客模式
-        applyCharacter(next);
+        closeFan();
+        if (choice.kind === 'pixel') {
+            showPixelGuest(choice.pick);
+            pixelEl.classList.remove('kawaii-bounce');
+            void pixelEl.offsetWidth;
+            pixelEl.classList.add('kawaii-bounce');
+            setTimeout(() => pixelEl.classList.remove('kawaii-bounce'), 550);
+            return;
+        }
+        exitPixelGuest(); // 抽到 3D 角色時離開訪客模式
+        applyCharacter(choice.index);
         ensureViewerLoaded(); // 尚未載 3D 時立即開始，並以剛選的角色為準
         bounceViewer();
         markFanCurrent();
-        closeFan();
         setView(currentView); // applyCharacter 會把鏡頭轉回正面；面板開著時要維持側臉
     });
 
