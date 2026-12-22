@@ -92,6 +92,8 @@ export class RoomDO {
     if (!doc) return;
     this.room = doc;
     if (!this.room.lbr) this.room.lbr = this.freshLbr();
+    if (!this.room.chat) this.room.chat = { msgs: [], groups: {} };
+    if (!this.room.tele) this.room.tele = {};
     const gameJson = await this.getChunked("game");
     if (gameJson) {
       const saved = JSON.parse(gameJson);
@@ -263,6 +265,9 @@ export class RoomDO {
       timings,
       version: 0,
       lbr: this.freshLbr(),
+      chat: { msgs: [], groups: {} },   /* 聊天（lbr-chat.js 協定）：近 200 則＋群組 */
+      tele: {},                          /* engineId -> 成就遙測（逐回合快照累積） */
+      resultRecorded: false,             /* 局終是否已送 LobbyDO 記錄 */
     };
     await this.save();
     const out = { ok: true, code };
@@ -354,8 +359,10 @@ export class RoomDO {
       server.send(JSON.stringify({
         t: "welcome", type: "welcome", pid: seat.seatId, token,
         seatId: seat.seatId, code: this.room.code, resumed: true, role: "seat",
+        acct: !!seat.sub,
       }));
       server.send(JSON.stringify(this.roomMessageFor(seat)));
+      this.sendChatHist(server, seat);
       return new Response(null, { status: 101, webSocket: client });
     }
 
@@ -396,8 +403,10 @@ export class RoomDO {
       server.send(JSON.stringify({
         t: "welcome", type: "welcome", pid: seat.seatId, token: plain,
         seatId: seat.seatId, code: this.room.code, resumed: true, role: "seat", resumeToken: plain,
+        acct: !!seat.sub,
       }));
       server.send(JSON.stringify(this.roomMessageFor(seat)));
+      this.sendChatHist(server, seat);
       await this.save();
       await this.broadcast();
       return new Response(null, { status: 101, webSocket: client });
@@ -422,7 +431,9 @@ export class RoomDO {
     server.send(JSON.stringify({
       t: "welcome", type: "welcome", pid: seat.seatId, token: plain,
       seatId: seat.seatId, code: this.room.code, role: "seat", resumeToken: plain,
+      acct: !!seat.sub,
     }));
+    this.sendChatHist(server, seat);
     delete seat.resumePlain;
     await this.save();
     await this.broadcast();
@@ -478,6 +489,11 @@ export class RoomDO {
     if (att.role === "watch") return; /* 觀戰唯讀 */
     const seat = this.seatOf(ws);
     if (!seat) return;
+    if (kind === "chat" || kind === "chat_group" || kind === "chat_leave") {
+      /* 聊天自有 fan-out，不觸發整房 broadcast；持久化在 handleChat 內做 */
+      try { await this.handleChat(seat, kind, msg); } catch (e) { this.chatErr(seat, String((e && e.message) || e)); }
+      return;
+    }
     try {
       if (msg.t) await this.handleTMessage(seat, kind, msg);
       else await this.handleSeatMessage(seat, kind, msg);
@@ -1216,11 +1232,15 @@ export class RoomDO {
       if (p.stats) p.stats.adrenalsUsed = (p.stats.adrenalsUsed || 0) + 1;
       (r.lbr.usedKeys[id] = r.lbr.usedKeys[id] || []).push("adren");
       this.useTrack(id).adren = true;
+      const teleA = this.teleFor(id);
+      if (!teleA.adrenRounds.includes(this.state.round)) teleA.adrenRounds.push(this.state.round);
       return;
     }
     const fx = r.lbr.pendingFx[id] || (r.lbr.pendingFx[id] = {});
     fx.adrenaline = true;
     this.useTrack(id).adren = true;
+    const teleB = this.teleFor(id);
+    if (this.state && !teleB.adrenRounds.includes(this.state.round)) teleB.adrenRounds.push(this.state.round);
   }
 
   /* ── g_use_done：道具階段結束（順位制交棒／同時制標記完成）── */
@@ -1342,6 +1362,8 @@ export class RoomDO {
   }
   settleTrade(t) {
     const r = this.room;
+    this.teleFor(t.a).trades += 1;
+    this.teleFor(t.b).trades += 1;
     const toVendor = (arr) => (arr || []).map(itemToVendor).filter(Boolean);
     const aGive = toVendor(t.give[t.aNo]);
     const bGive = toVendor(t.give[t.bNo]);
@@ -1719,6 +1741,8 @@ export class RoomDO {
     const end = E.checkEnd(this.state);
     r.phase = end ? "ended" : "resolution";
     if (end) r.status = "ended";
+    this.snapshotTele();
+    if (end) this.ctx.waitUntil(this.recordResult());
     r.notices = {};
     r.lbr.readyMap = {};
     if (!end) {
@@ -2165,6 +2189,195 @@ export class RoomDO {
     msg.snapshot = this.state && (r.status === "playing" || r.status === "ended") ? this.buildLegacySnapshot() : null;
     msg.private = seat && !seat.isAi && this.state ? this.privateFor(seat) : null;
     return msg;
+  }
+
+  /* ══ 聊天（lbr-chat.js 協定，2026-12-22 補上）══════════════════
+   * 頻道：all（房內真人全員）／dm（p:<pid>）／群組（g 開頭 id）。
+   * 伺服器只把訊息送給看得到的人；觀戰者不參與（handleWsUpgrade
+   * 的 watch 路徑不送 chat_hist、webSocketMessage 對 watch 直接返回）。
+   * 歷史存 room.chat（隨 save() 持久化），上限 200 則。 */
+  chatState() {
+    const r = this.room;
+    if (!r.chat) r.chat = { msgs: [], groups: {} };
+    return r.chat;
+  }
+
+  sendToSeat(seatId, obj) {
+    for (const ws of this.ctx.getWebSockets(`seat:${seatId}`)) {
+      try { ws.send(JSON.stringify(obj)); } catch { /* 已斷線 */ }
+    }
+  }
+
+  chatErr(seat, message) {
+    this.sendToSeat(seat.seatId, { t: "chat_err", message });
+  }
+
+  chatVisibleTo(seat, m) {
+    if (m.ch === "all") return true;
+    if (m.ch === "dm") return m.from === seat.seatId || m.to === seat.seatId;
+    const g = this.chatState().groups[m.ch];
+    return !!g && g.members.includes(seat.seatId);
+  }
+
+  sendChatHist(server, seat) {
+    const c = this.chatState();
+    const msgs = c.msgs.filter((m) => this.chatVisibleTo(seat, m));
+    const groups = Object.values(c.groups).filter((g) => g.members.includes(seat.seatId));
+    try { server.send(JSON.stringify({ t: "chat_hist", msgs, groups })); } catch { /* 已斷線 */ }
+  }
+
+  chatPush(m, recipients) {
+    const c = this.chatState();
+    c.msgs.push(m);
+    while (c.msgs.length > 200) c.msgs.shift();
+    for (const sid of recipients) this.sendToSeat(sid, { t: "chat", msg: m });
+  }
+
+  async handleChat(seat, kind, msg) {
+    const r = this.room;
+    const c = this.chatState();
+    if (kind === "chat") {
+      const text = String(msg.text || "").trim().slice(0, 200);
+      if (!text) return;
+      const to = String(msg.to || "all");
+      const me = seat.seatId;
+      if (to === "all") {
+        const all = r.seats.filter((s) => !s.isAi).map((s) => s.seatId);
+        this.chatPush({ ch: "all", from: me, name: seat.name, text, at: Date.now() }, all);
+      } else if (to.startsWith("p:")) {
+        const target = to.slice(2);
+        const t = r.seats.find((s) => s.seatId === target && !s.isAi);
+        if (!t) return this.chatErr(seat, "對方不在房間裡");
+        this.chatPush({ ch: "dm", from: me, to: target, name: seat.name, text, at: Date.now() }, [me, target]);
+      } else {
+        const g = c.groups[to];
+        if (!g || !g.members.includes(me)) return this.chatErr(seat, "你不在這個群組裡");
+        this.chatPush({ ch: to, from: me, name: seat.name, text, at: Date.now() }, g.members.slice());
+      }
+      await this.save();
+      return;
+    }
+    if (kind === "chat_group") {
+      const ids = Array.isArray(msg.members) ? msg.members.filter((x) => typeof x === "string") : [];
+      const members = [...new Set([seat.seatId, ...ids])].filter((pid) => {
+        const s = r.seats.find((x) => x.seatId === pid);
+        return s && !s.isAi;
+      });
+      if (members.length < 2) return this.chatErr(seat, "群組至少要 2 位玩家");
+      const nameOf = (pid) => { const s = r.seats.find((x) => x.seatId === pid); return s ? s.name : ""; };
+      const name = String(msg.name || "").trim().slice(0, 12) || members.map(nameOf).filter(Boolean).join("、").slice(0, 12);
+      const g = { id: "g" + hex(6), name, members, by: seat.seatId };
+      c.groups[g.id] = g;
+      const sys = { ch: g.id, from: seat.seatId, name: seat.name, text: `${seat.name} 建立了群組「${name}」`, at: Date.now(), sys: true };
+      c.msgs.push(sys);
+      while (c.msgs.length > 200) c.msgs.shift();
+      for (const pid of members) this.sendToSeat(pid, { t: "chat_group", group: g, msg: sys });
+      await this.save();
+      return;
+    }
+    if (kind === "chat_leave") {
+      const g = c.groups[String(msg.id || "")];
+      if (!g || !g.members.includes(seat.seatId)) return;
+      const remain = g.members.filter((x) => x !== seat.seatId);
+      const sys = { ch: g.id, from: seat.seatId, name: seat.name, text: `${seat.name} 退出了群組`, at: Date.now(), sys: true };
+      if (remain.length < 2) {
+        const gone = { ...g, members: remain, gone: true };
+        delete c.groups[g.id];
+        this.sendToSeat(seat.seatId, { t: "chat_group", group: gone });
+        for (const pid of remain) this.sendToSeat(pid, { t: "chat_group", group: gone, msg: sys });
+      } else {
+        g.members = remain;
+        c.msgs.push(sys);
+        while (c.msgs.length > 200) c.msgs.shift();
+        this.sendToSeat(seat.seatId, { t: "chat_group", group: g });
+        for (const pid of remain) this.sendToSeat(pid, { t: "chat_group", group: g, msg: sys });
+      }
+      await this.save();
+    }
+  }
+
+  /* ══ 成就遙測與局終記錄 ═══════════════════════════════════════
+   * tele[engineId]：逐回合在 completeResolution 快照 hp／房間／freeGot，
+   * 交易在 settleTrade 計數、腎上腺素在 opAdren 記回合。局終把排名＋
+   * 旗標送 LobbyDO /game-result 評估（acct-store.js），新解鎖再以
+   * {t:'achv'} 推回座位（lbr-acct.js 的 got）。 */
+  teleFor(engineId) {
+    const tele = this.room.tele || (this.room.tele = {});
+    return tele[engineId] || (tele[engineId] = {
+      minHp: null, hp6: null, maxHp6: null, everShadow: false,
+      trades: 0, adrenRounds: [], airdrop: false, lastFreeGot: 0,
+    });
+  }
+
+  snapshotTele() {
+    if (!this.state) return;
+    for (const p of this.state.players) {
+      const t = this.teleFor(p.id);
+      if (!p.isShadow) {
+        t.minHp = t.minHp == null ? p.hp : Math.min(t.minHp, p.hp);
+        if (this.state.round >= 6) { t.hp6 = p.hp; t.maxHp6 = p.maxHp; }
+      } else {
+        t.everShadow = true;
+      }
+      const fg = (p.stats && p.stats.freeGot) || 0;
+      if (p.roomId === "202" && fg > (t.lastFreeGot || 0)) t.airdrop = true;
+      t.lastFreeGot = fg;
+    }
+  }
+
+  async recordResult() {
+    const r = this.room;
+    if (r.resultRecorded || !this.state || !this.state.result) return;
+    r.resultRecorded = true;
+    const st = this.state;
+    const reason = st.result.reason;
+    const kind = reason === "all_shadow" ? "all_shadow" : reason === "last_survivor" ? "sole_survivor" : "rounds";
+    const byId = new Map(st.players.map((p) => [p.id, p]));
+    const botRanks = st.result.ranking.filter((x) => x.isBot).map((x) => x.rank);
+    const minBotRank = botRanks.length ? Math.min(...botRanks) : null;
+    const players = [];
+    const trades = {};
+    const flags = {};
+    for (const x of st.result.ranking) {
+      const p = byId.get(x.id);
+      const seat = this.seatByEngineId(x.id);
+      const sub = seat && !seat.isAi ? seat.sub : null;
+      const prof = careerToClient(p ? p.career : null);
+      players.push({ sub, name: x.name, bot: !!x.isBot, prof, rank: x.rank, alive: !x.isShadow, hp: x.hp });
+      if (!sub) continue;
+      const t = (r.tele || {})[x.id] || {};
+      const stats = (p && p.stats) || {};
+      trades[sub] = t.trades || 0;
+      flags[sub] = {
+        flawless: t.hp6 != null && t.maxHp6 != null && t.hp6 >= t.maxHp6,
+        lastBreath: t.minHp === 1 && !x.isShadow,
+        revive: (stats.revives || 0) >= 1 && !x.isShadow,
+        selfSufficient: !x.isShadow && (stats.damageSupply || 0) === 0,
+        goldHeist: (x.goldBars || 0) >= 3,
+        airdrop: !!t.airdrop,
+        undying: (t.adrenRounds || []).filter((n) => n >= 1 && n <= 6).length >= 6,
+        flyer: (stats.flights || 0) >= 2,
+        vsAi: minBotRank != null && x.rank < minBotRank,
+      };
+    }
+    const game = {
+      id: `${r.code}-${r.createdAt}`, code: r.code, endedAt: Date.now(),
+      kind, rounds: st.round, trades, flags, players,
+    };
+    try {
+      const stub = this.env.LOBBY.get(this.env.LOBBY.idFromName("lobby"));
+      const res = await stub.fetch("https://lobby/game-result", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ game }),
+      });
+      const data = await res.json();
+      const unlocked = (data && data.unlocked) || {};
+      for (const [sub, list] of Object.entries(unlocked)) {
+        const seat = r.seats.find((s) => s.sub === sub && !s.isAi);
+        if (seat && list.length) this.sendToSeat(seat.seatId, { t: "achv", list });
+      }
+    } catch { /* 紀錄失敗不擋結算 */ }
   }
 
   async broadcast() {

@@ -72,6 +72,32 @@ export default {
         });
       }
 
+      /* 帳號／成就資料（Pages /api/me 專用）：HMAC-SHA256(body) 驗章，
+       * 密鑰與 ws-token 共用 WS_AUTH_SECRET；未設定密鑰時整支關閉。 */
+      if (path === "/api/lbr-data" && request.method === "POST") {
+        if (!env.WS_AUTH_SECRET) {
+          return json(request, { ok: false, error: "not configured" }, { status: 404 });
+        }
+        const raw = await request.text();
+        const sig = request.headers.get("x-lbr-sig") || "";
+        const key = await crypto.subtle.importKey(
+          "raw", new TextEncoder().encode(env.WS_AUTH_SECRET),
+          { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
+        );
+        const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(raw));
+        const hexSig = [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, "0")).join("");
+        if (sig !== hexSig) {
+          return json(request, { ok: false, error: "bad signature" }, { status: 401 });
+        }
+        const res = await lobbyStub(env).fetch("https://lobby/data", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: raw,
+        });
+        const data = await res.json();
+        return json(request, data, { status: res.status });
+      }
+
       /* 房間列表 */
       if (path === "/api/rooms" && request.method === "GET") {
         const res = await lobbyStub(env).fetch("https://lobby/list");
