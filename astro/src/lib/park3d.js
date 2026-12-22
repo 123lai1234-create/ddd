@@ -1665,10 +1665,13 @@ export function initPark3D() {
             [0.62, 0.95, 0.55], [-0.7, 1.0, 0.4], [0.3, 0.9, -0.75], [-0.35, 1.15, -0.6],
             [0.5, 1.62, 0.35], [-0.48, 1.7, 0.3], [0.15, 1.6, -0.55], [0.3, 2.25, 0.25], [-0.28, 2.3, -0.2],
         ];
+        const orns = [];
         ornSpots.forEach(([x, y, z], i) => {
             const o = new THREE.Mesh(sphere(0.075, 8, 8), new THREE.MeshBasicMaterial({ color: ornColors[i % 4] }));
             o.position.set(x, y, z);
+            o.userData.base = new THREE.Color(ornColors[i % 4]);
             g.add(o);
+            orns.push(o);
         });
         const star = new THREE.Mesh(cone(0.17, 0.36, 4), new THREE.MeshBasicMaterial({ color: 0xffd166 }));
         star.position.y = 2.95;
@@ -1677,6 +1680,33 @@ export function initPark3D() {
         glow.position.y = 2.95;
         g.add(glow);
         festGlowMats.push({ mat: glow.material, base: 0.6 });
+        // 粒子光帶：沿樹身螺旋的亮點（粒子聖誕樹的動態感；150 點、加色混合，成本低）
+        const sparkN = 150;
+        const sparkPos = new Float32Array(sparkN * 3);
+        const sparkCol = new Float32Array(sparkN * 3);
+        const sparkPalette = [new THREE.Color(0xffd166), new THREE.Color(0xff5252), new THREE.Color(0xfff3d6), new THREE.Color(0x6ec3ff)];
+        for (let i = 0; i < sparkN; i++) {
+            const t = i / sparkN;
+            const y = 0.72 + t * 2.05;
+            const r = 1.18 * (1 - (y - 0.6) / 2.7) + 0.05;
+            const a = t * Math.PI * 10 + 0.6;
+            sparkPos[i * 3] = Math.cos(a) * r;
+            sparkPos[i * 3 + 1] = y;
+            sparkPos[i * 3 + 2] = Math.sin(a) * r;
+            const c = sparkPalette[i % sparkPalette.length];
+            sparkCol[i * 3] = c.r;
+            sparkCol[i * 3 + 1] = c.g;
+            sparkCol[i * 3 + 2] = c.b;
+        }
+        const sparkGeo = new THREE.BufferGeometry();
+        sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
+        sparkGeo.setAttribute('color', new THREE.BufferAttribute(sparkCol, 3));
+        const sparkles = new THREE.Points(sparkGeo, new THREE.PointsMaterial({
+            size: 0.085, map: glowTex, vertexColors: true, transparent: true,
+            depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true,
+        }));
+        g.add(sparkles);
+        g.userData.xmas = { star, orns, sparkles };
         g.position.set(8.9, 0, 4.4);
         g.visible = false;
         scene.add(g);
@@ -2315,6 +2345,18 @@ export function initPark3D() {
             santaGroup.lookAt(_fDir2);
         }
         xmasTree.visible = isXmas;
+        if (isXmas) {
+            // 粒子光帶緩轉、樹頂星旋轉、吊飾呼吸閃爍；festClock 在 reduced-motion 時不推進 → 全靜態
+            const xu = xmasTree.userData.xmas;
+            if (xu) {
+                xu.sparkles.rotation.y = festClock * 0.45;
+                xu.star.rotation.y = festClock * 0.9;
+                for (let i = 0; i < xu.orns.length; i++) {
+                    const s = 0.72 + 0.28 * Math.sin(festClock * 2.2 + i * 1.93);
+                    xu.orns[i].material.color.copy(xu.orns[i].userData.base).multiplyScalar(s);
+                }
+            }
+        }
 
         changeSprite.visible = isMid && lastMoonAltDeg > 2 && lastSunAltDeg < 2;
         if (changeSprite.visible) {

@@ -253,7 +253,7 @@ const LUNAR_FESTIVAL_DATES = {
 
 /**
  * 依公曆年月日回傳節日 id（撞期依上方優先序）：
- * 'christmas'（12/24–25）| 'midautumn'（農曆八月十五）| 'halloween'（10/31）|
+ * 'christmas'（12/20–26 聖誕季）| 'midautumn'（農曆八月十五）| 'halloween'（10/31）|
  * 'newyear'（12/31–1/1）| 'cny'（春節窗口）| 'lanternfest'（元宵）|
  * 'dragonboat'（端午）| 'qixi'（七夕）| 'chongyang'（重陽）|
  * 'qingming'（清明節氣日）| 'dongzhi'（冬至節氣日）|
@@ -261,7 +261,7 @@ const LUNAR_FESTIVAL_DATES = {
  * 'fathersday'（8/8）| null（平日）
  */
 export function festivalOn(y, m, d) {
-    if (m === 12 && (d === 24 || d === 25)) return 'christmas';
+    if (m === 12 && d >= 20 && d <= 26) return 'christmas';
     if (m === 10 && d === 31) return 'halloween';
     if ((m === 12 && d === 31) || (m === 1 && d === 1)) return 'newyear';
     const row = LUNAR_FESTIVAL_DATES[y];
