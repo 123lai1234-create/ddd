@@ -745,6 +745,26 @@ async function fetchMetroByOperator(env, getter) {
   return per.some((x) => x !== null) ? per : null;
 }
 
+/* fetchMetroByOperator 的有界版本：每家只試一次、不等重試。
+   給「橋接失敗後直打 TDX」的備援路徑用——那條路徑前面已經花掉
+   橋接的 subrequest，必須把總 fetch 次數壓在單次 invocation
+   上限（免費版 50）之內，不能再用帶重試的版本（8 家 × 3 資料集
+   × 重試會衝到 40+ 次，再加 DB 存取就爆，a20771f 上線實測
+   502 Too many subrequests 的成因就是直打版 fetch 太多）。 */
+async function fetchMetroByOperatorOnce(env, getter) {
+  const per = [];
+  for (const op of METRO_OPERATORS) {
+    let rows = null;
+    try {
+      rows = await getter(env, op);
+    } catch {
+      rows = null;
+    }
+    per.push(rows);
+  }
+  return per.some((x) => x !== null) ? per : null;
+}
+
 /* per 陣列與 METRO_OPERATORS 同序；組裝前把營運者標到每一列上，
    下游所有站碼/線碼都用 metroKey(op, 原碼) 區分跨家重複。 */
 function tagMetroPer(per) {
@@ -816,12 +836,18 @@ function buildMetroStations(rows) {
 /* metro:network payload：{ stations: [{id,name,lng,lat,lines,ids}], lines: [{id,name,color,stations,path}] }
    線 id 是營運者:線碼（KRTC:R），ids 是該合併站的營運者:站碼群
    （metro/station 查首末班要用，前端不顯示）。 */
-/* 跟 LINE 機器人借捷運原始列：網站這組 TDX app 的捷運資料集被限流（429）
-   時的備援（比照台鐵誤點的 loadLiveboardViaBot）。機器人端
-   GET /api/rail/metro-raw 回 { per: { OP: {stations, stationOfLine, lines,
-   liveBoard} } }，原始列形狀跟 TDX 直打相同，下游組裝邏輯共用。
+/* 跟 LINE 機器人借捷運原始列（比照台鐵誤點的 loadLiveboardViaBot）。
+   機器人端 GET /api/rail/metro-raw 回 { per: { OP: {stations,
+   stationOfLine, lines, liveBoard} } }，一次回整包八家，原始列形狀
+   跟 TDX 直打相同，下游組裝邏輯共用；機器人端有自己的快取
+   （靜態 1 小時、看板 25 秒），Render 也沒有 subrequest 上限。
+   2026-12-22 起這條是捷運同步的「主路徑」而不是備援：Pages 單次
+   invocation 的 subrequest 上限是 50（免費版），本站自己循序抓
+   8 家 × 3~4 資料集再加失敗重試會直接撞上限（a20771f 上線實測
+   /api/rail/metro/network 502 Too many subrequests、快照永遠寫不
+   進去）；改成跟機器人借整包後，一次同步只花 1 次 subrequest。
    注意：機器人端 METRO_BRIDGE_OPS 必須同步含 KRTC/KLRT/TMRT，
-   否則備援路徑組不出全台路網、會退到離線備援（只有北部）。 */
+   否則這條路徑組不出全台路網、完整性門檻會擋下並退直打備援。 */
 async function loadMetroRawViaBot(env) {
   const secret = env.BOARDS_SECRET;
   if (!secret) throw new Error("bot metro bridge not configured");
@@ -846,30 +872,36 @@ function metroPerArrays(per, key) {
 }
 
 async function loadMetroNetwork(env) {
-  const stPer = await fetchMetroByOperator(env, (e, op) =>
+  // 主路徑：跟機器人借整包原始列（1 次 subrequest，見
+  // loadMetroRawViaBot 上方註解）。組不完整（機器人端某家抓失敗）
+  // 也會在 buildMetroNetwork 的完整性門檻 throw，一併落到備援。
+  try {
+    const per = await loadMetroRawViaBot(env);
+    return buildMetroNetwork(
+      metroPerArrays(per, "stations"),
+      metroPerArrays(per, "stationOfLine"),
+      metroPerArrays(per, "lines"),
+    );
+  } catch {
+    /* 橋接拿不到或組不完整 → 退直打 TDX（有界版本） */
+  }
+  // 備援：直打 TDX，但每家每資料集只試一次（fetchMetroByOperatorOnce），
+  // fetch 次數有上限：token 1 + 8 家 × 3 資料集 = 25，加上橋接 1 次
+  // 與快照層 DB 存取約 4 次，單次 invocation worst case 約 30 次，
+  // 不會再撞 50 的 subrequest 上限。
+  const stPer = await fetchMetroByOperatorOnce(env, (e, op) =>
     getMetroStationsRaw(e, op),
   );
-  const solPer = await fetchMetroByOperator(env, (e, op) =>
+  const solPer = await fetchMetroByOperatorOnce(env, (e, op) =>
     getMetroStationOfLineRaw(e, op),
   );
-  const linePer = await fetchMetroByOperator(env, (e, op) =>
+  const linePer = await fetchMetroByOperatorOnce(env, (e, op) =>
     getMetroLinesRaw(e, op),
   );
-  try {
-    return buildMetroNetwork(stPer, solPer, linePer);
-  } catch {
-    try {
-      const per = await loadMetroRawViaBot(env);
-      return buildMetroNetwork(
-        metroPerArrays(per, "stations"),
-        metroPerArrays(per, "stationOfLine"),
-        metroPerArrays(per, "lines"),
-      );
-    } catch {
-      // 最後墊底：離線組裝的備援路網（OSM 資料，只有北部），保證地圖永遠有線可畫。
-      return JSON.parse(JSON.stringify(METRO_NETWORK_BAKED));
-    }
-  }
+  // 組不完整就 throw：快照層會保留上一份好資料、不覆寫；冷啟動無
+  // 舊資料時由 handler 退離線備援路網。不在 loader 裡墊 baked，
+  // 避免把只有北部的舊路網寫進快照、蓋掉全台版好資料。
+  return buildMetroNetwork(stPer, solPer, linePer);
 }
 
 function buildMetroNetwork(stPer, solPer, linePer) {
@@ -1189,27 +1221,11 @@ function buildMetroTrains(byStation, adjacency, colorByLine) {
    trains[].station / prevStation 是合併站 id（前端用 id 查座標），
    顯示名看 stationName / prevStationName。 */
 async function loadMetroBoard(env) {
-  const stPer = await fetchMetroByOperator(env, (e, op) =>
-    getMetroStationsRaw(e, op),
-  );
-  const solPer = await fetchMetroByOperator(env, (e, op) =>
-    getMetroStationOfLineRaw(e, op),
-  );
-  const linePer = await fetchMetroByOperator(env, (e, op) =>
-    getMetroLinesRaw(e, op),
-  );
-  const boardPer = [];
-  for (const op of METRO_OPERATORS) {
-    let rows = await getMetroLiveBoardRaw(env, op);
-    if (rows === null) {
-      await new Promise((r) => setTimeout(r, 700));
-      rows = await getMetroLiveBoardRaw(env, op);
-    }
-    boardPer.push(rows);
-  }
+  // 主路徑同 loadMetroNetwork：跟機器人借整包（含 liveBoard，
+  // 機器人端快取 25 秒），1 次 subrequest 解決。舊版直打是
+  // 8 家 × 4 資料集再加看板重試、最壞 56 次 fetch，跟 network
+  // 一樣會撞 subrequest 上限。
   try {
-    return buildMetroBoard(stPer, solPer, linePer, boardPer);
-  } catch {
     const per = await loadMetroRawViaBot(env);
     return buildMetroBoard(
       metroPerArrays(per, "stations"),
@@ -1217,7 +1233,26 @@ async function loadMetroBoard(env) {
       metroPerArrays(per, "lines"),
       metroPerArrays(per, "liveBoard"),
     );
+  } catch {
+    /* 橋接拿不到或組不起來 → 退直打 TDX（有界版本） */
   }
+  // 備援：直打 TDX 有界版——每家每資料集只試一次、看板不重試：
+  // token 1 + 8 家 × 4 資料集 = 33，加上橋接 1 次與 DB 存取約
+  // 4 次，worst case 約 38 次，仍在上限內。
+  const stPer = await fetchMetroByOperatorOnce(env, (e, op) =>
+    getMetroStationsRaw(e, op),
+  );
+  const solPer = await fetchMetroByOperatorOnce(env, (e, op) =>
+    getMetroStationOfLineRaw(e, op),
+  );
+  const linePer = await fetchMetroByOperatorOnce(env, (e, op) =>
+    getMetroLinesRaw(e, op),
+  );
+  const boardPer = [];
+  for (const op of METRO_OPERATORS) {
+    boardPer.push(await getMetroLiveBoardRaw(env, op));
+  }
+  return buildMetroBoard(stPer, solPer, linePer, boardPer);
 }
 
 function buildMetroBoard(stPer, solPer, linePer, boardPer) {
@@ -1280,18 +1315,42 @@ async function loadMetroFirstLast(env) {
   return { rows: out };
 }
 
+/* 取捷運路網快照。同步全滅又沒有舊快照（冷啟動連續失敗）時，
+   getRailSnapshot 會 throw——這裡接住、改供離線備援路網（只有
+   北部），讓端點回 200 而不是 502：地圖至少有北部的線可畫，
+   中南部等上游恢復、下一次同步成功就自動補上。備援只在 handler
+   即時供出、不寫進快照，所以永遠不會蓋掉 DB 裡的全台版好資料。 */
+async function getMetroNetworkSnapshot(env, ctx) {
+  try {
+    const snap = await getRailSnapshot(
+      env,
+      ctx,
+      "metro:network4",
+      SNAPSHOT_TTL["metro:network4"],
+      () => loadMetroNetwork(env),
+    );
+    return { data: snap.data, degraded: false };
+  } catch {
+    return {
+      data: JSON.parse(JSON.stringify(METRO_NETWORK_BAKED)),
+      degraded: true,
+    };
+  }
+}
+
 async function handleMetroNetwork(env, ctx) {
-  const snap = await getRailSnapshot(
-    env,
-    ctx,
-    "metro:network4",
-    SNAPSHOT_TTL["metro:network4"],
-    () => loadMetroNetwork(env),
-  );
+  const snap = await getMetroNetworkSnapshot(env, ctx);
   return json(
-    { ok: true, stations: snap.data.stations, lines: snap.data.lines },
+    {
+      ok: true,
+      stations: snap.data.stations,
+      lines: snap.data.lines,
+      ...(snap.degraded ? { degraded: "offline-fallback" } : {}),
+    },
     200,
-    "public, max-age=300, s-maxage=86400",
+    snap.degraded
+      ? "public, max-age=60, s-maxage=60"
+      : "public, max-age=300, s-maxage=86400",
   );
 }
 
@@ -1339,13 +1398,7 @@ async function handleMetroStation(env, ctx, url) {
   if (!q) {
     return json({ ok: false, error: "missing_id" }, 400, "no-store");
   }
-  const net = await getRailSnapshot(
-    env,
-    ctx,
-    "metro:network4",
-    SNAPSHOT_TTL["metro:network4"],
-    () => loadMetroNetwork(env),
-  );
+  const net = await getMetroNetworkSnapshot(env, ctx);
   const group = (net.data.stations || []).find(
     (s) => s.id === q || (s.ids || []).includes(q),
   );
