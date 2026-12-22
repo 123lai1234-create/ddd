@@ -231,14 +231,14 @@
         showPixelGuest(pick);
     }
 
-    // 有 2D 立繪的 45 隻（圖鑑 chars51）；其餘 7 隻（物件組＋boy）只有像素圖
-    const FULL_ART = new Set(['arsonist', 'ashen', 'assassin', 'bartender', 'berserker', 'bodyguard', 'bomb', 'boss', 'butcher', 'chef', 'chemist', 'climber', 'courier', 'detective', 'diver', 'exorcist', 'fatty', 'fatty2', 'gambler', 'geneFreak', 'gourmet', 'hacker', 'herbalist', 'hunter', 'janitor', 'leader', 'lucky', 'medic', 'merc', 'miner', 'paramedic', 'qing', 'runner', 'scavenger', 'sentinel', 'shade', 'sniper', 'survivor', 'tamer', 'trucker', 'tycoon', 'vampire', 'veteran', 'witch', 'mediocre']);
+    // Q 版風格圖（Pixar 風站姿圖，52 隻全有）：chars51-q/<id>.webp
+    const Q_ART = new Set(PIXEL_GUESTS.map((g) => g[0]));
 
     function showPixelGuest(pick) {
         pixelEl.classList.remove('kawaii-walk');
-        if (FULL_ART.has(pick[0]) && Math.random() < 0.5) {
-            // 2D 立繪風格
-            pixelEl.style.backgroundImage = 'url("/3d-gallery/chars51/' + pick[0] + '-full.webp")';
+        if (Q_ART.has(pick[0]) && Math.random() < 0.5) {
+            // Q 版風格
+            pixelEl.style.backgroundImage = 'url("/3d-gallery/chars51-q/' + pick[0] + '.webp")';
             pixelEl.style.backgroundSize = 'contain';
             pixelEl.style.backgroundPosition = '50% 100%';
             pixelEl.style.imageRendering = 'auto';
