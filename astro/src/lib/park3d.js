@@ -2908,14 +2908,16 @@ export function initPark3D() {
         'shade', 'sniper', 'sock', 'survivor', 'tamer', 'tin', 'torch', 'trucker', 'tycoon', 'vampire',
         'veteran', 'witch',
     ];
+    /* 站位照 LAYOUT 設施座標挑空地（中央樹/噴泉與各設施之間），
+       不要放設施後方——2026-12-23 實站查核 5 隻只看得到 3 隻，2 隻被建築擋住，
+       使用者在手機上回報「沒有遊客」。 */
     const GUEST_SPOTS = [
-        [2.28, 2.72],
-        [-3.08, 1.78],
-        [1.78, -3.08],
-        [-2.72, -2.28],
-        [2.35, 7.45],
-        [6.35, 5.95],
-        [-5.65, 7.35],
+        [0.2, -3.6],
+        [-4.2, -0.8],
+        [4.5, -0.7],
+        [-1.6, 3.2],
+        [2.2, 3.1],
+        [-5.2, 3.3],
     ];
     const guests = [];
     {
@@ -2929,8 +2931,8 @@ export function initPark3D() {
             const j = Math.floor(Math.random() * (i + 1));
             [spots[i], spots[j]] = [spots[j], spots[i]];
         }
-        const shadowGeo = new THREE.CircleGeometry(0.34, 20);
-        const shadowMat = new THREE.MeshBasicMaterial({ color: INK, transparent: true, opacity: 0.16, depthWrite: false });
+        const shadowGeo = new THREE.CircleGeometry(0.52, 20);
+        const shadowMat = new THREE.MeshBasicMaterial({ color: INK, transparent: true, opacity: 0.2, depthWrite: false });
         for (let k = 0; k < 5; k++) {
             const [gx, gz] = spots[k];
             const tex = texLoader.load(`/games/handheld-51/sprites/${ids[k]}.png`, (t) => {
@@ -2940,7 +2942,7 @@ export function initPark3D() {
             tex.offset.set(0.25, 0);
             const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
             spr.center.set(0.5, 0);
-            spr.scale.set(1.12, 1.12, 1);
+            spr.scale.set(1.6, 1.6, 1);
             spr.position.set(gx, 0.03, gz);
             const shadow = new THREE.Mesh(shadowGeo, shadowMat);
             shadow.rotation.x = -Math.PI / 2;
