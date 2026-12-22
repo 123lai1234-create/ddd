@@ -193,6 +193,56 @@
     let camRadius = CHARACTERS[charIndex].radius;
     let camTargetY = CHARACTERS[charIndex].targetY;
 
+    /* ── 首頁限定：右下角隨機訪客（51 隻圖鑑角色）────────────────
+     * 只在首頁（body[data-page="index"]）：每次載入隨機抽一隻
+     * handheld-51 圖鑑角色，用正面待機像素圖暫代 3D 人偶顯示；
+     * 約 1/53 機率抽到柯基彩蛋 → 照舊走 3D。點按／拖曳／開面板的
+     * 行為不變；面板裡 🔄 換回 3D 角色時自動退出訪客模式。 */
+    const PIXEL_GUESTS = [
+        ['arsonist', '縱火犯'], ['ashen', '阿燼'], ['assassin', '刺客'], ['bartender', '飲品師'],
+        ['berserker', '狂戰士'], ['bodyguard', '保鑣'], ['bomb', '橡膠人'], ['boss', '黑社會老大'],
+        ['butcher', '屠夫'], ['chef', '廚師'], ['chemist', '化學家'], ['climber', '攀岩者'],
+        ['courier', '郵差'], ['detective', '私家偵探'], ['diver', '潛水員'], ['exorcist', '還魂師'],
+        ['fatty', '肥宅'], ['fatty2', '肥宅二號'], ['gambler', '賭徒'], ['geneFreak', '基因怪人'],
+        ['gourmet', '老饕'], ['hacker', '黑客'], ['herbalist', '草藥師'], ['hunter', '獵人'],
+        ['janitor', '清潔工'], ['leader', '團長'], ['lucky', '幸運兒'], ['medic', '醫官'],
+        ['merc', '雇傭兵'], ['miner', '礦工'], ['paramedic', '急救員'], ['qing', '晴'],
+        ['runner', '馬拉松跑者'], ['scavenger', '拾荒者'], ['sentinel', '哨兵'], ['shade', '暗影使者'],
+        ['sniper', '狙擊手'], ['survivor', '求生教官'], ['tamer', '馴獸師'], ['trucker', '貨車司機'],
+        ['tycoon', '富豪'], ['vampire', '吸血鬼'], ['veteran', '鐵血老兵'], ['witch', '女巫'],
+        ['mediocre', '庸才'], ['chair', '斷腿椅子'], ['locker', '空的鐵櫃'], ['quilt', '發霉棉被'],
+        ['sock', '一雙襪子'], ['tin', '過期罐頭'], ['torch', '壞掉的手電筒'], ['boy', '可愛男孩'],
+    ];
+    const isIndexPage = !!(document.body && document.body.dataset && document.body.dataset.page === 'index');
+    let pixelGuest = null;
+    const pixelEl = document.createElement('div');
+    pixelEl.id = 'kawaii-pixel';
+    pixelEl.hidden = true;
+    // sheet 是 4 欄×6 列的 64×64 格；正面待機在第 2 欄、第 6 列
+    pixelEl.style.backgroundSize = '400% 600%';
+    pixelEl.style.backgroundPosition = '33.333% 100%';
+    const kawaiiStage = document.getElementById('kawaii-stage');
+    if (kawaiiStage) kawaiiStage.appendChild(pixelEl);
+
+    function enterPixelGuest() {
+        if (Math.random() < 1 / (PIXEL_GUESTS.length + 1)) return; // 柯基彩蛋
+        const pick = PIXEL_GUESTS[Math.floor(Math.random() * PIXEL_GUESTS.length)];
+        pixelEl.style.backgroundImage = 'url("/games/handheld-51/sprites/' + pick[0] + '.png")';
+        pixelEl.hidden = false;
+        if (viewer) viewer.style.visibility = 'hidden';
+        const poster = document.getElementById('kawaii-poster');
+        if (poster) poster.hidden = true;
+        pixelGuest = { id: pick[0], name: pick[1] };
+        anchor.setAttribute('aria-label', pick[1] + '（今日訪客玩偶，可拖曳移動）');
+    }
+
+    function exitPixelGuest() {
+        if (!pixelGuest) return;
+        pixelGuest = null;
+        pixelEl.hidden = true;
+        if (viewer) viewer.style.visibility = '';
+    }
+
     /* ── 3D 延遲載入：首屏只有輕量 WebP，聊天／拖曳不等待 3D ───────
      * 頁面完成後先等 2.5 秒，再挑瀏覽器閒置時段載入；若使用者先碰到
      * 吉祥物（滑入、按下或鍵盤聚焦），立即開始載。載入期間換人偶只更新
@@ -209,6 +259,7 @@
     }
 
     function ensureViewerLoaded() {
+        if (pixelGuest) return Promise.resolve(); // 訪客模式不載 3D，省流量
         if (!viewer) return Promise.resolve();
         if (viewerReady) { syncViewerSrc(); return Promise.resolve(); }
         if (viewerLoadPromise) return viewerLoadPromise;
@@ -267,7 +318,7 @@
             viewer.setAttribute('alt', c.alt);
             viewer.setAttribute('camera-target', `0m ${c.targetY}m 0m`);
         } catch (_) {}
-        anchor.setAttribute('aria-label', `${c.name} 3D（可拖曳移動）`);
+        if (!pixelGuest) anchor.setAttribute('aria-label', `${c.name} 3D（可拖曳移動）`);
         try { localStorage.setItem(CHAR_STORE_KEY, c.id); } catch (_) {}
         baseTheta = 0;
         basePhi = 82;
@@ -497,6 +548,7 @@
         const idx = CHARACTERS.findIndex((c) => c.id === wanted);
         if (idx >= 0) charIndex = idx;
     } catch (_) {}
+    if (isIndexPage) enterPixelGuest(); // 先進訪客模式，擋下 applyCharacter 的 3D 載入
     applyCharacter(charIndex);
 
     function animateCameraTo(theta, phi, duration, onDone) {
@@ -558,6 +610,13 @@
     /* ── 點狗：依序播放「這隻角色」的反應（每隻一組，見 mascot-motions.js）── */
     let reactionIndex = 0;
     function playReaction() {
+        if (pixelGuest) {
+            pixelEl.classList.remove('kawaii-bounce');
+            void pixelEl.offsetWidth;
+            pixelEl.classList.add('kawaii-bounce');
+            setTimeout(() => pixelEl.classList.remove('kawaii-bounce'), 560);
+            return;
+        }
         if (!viewer) return;
         if (skelTriggerWave()) return; // 有骨架動畫：真的揮手（骨頭在動）
         if (motions) { motions.react(); return; }
@@ -676,7 +735,7 @@
 
     function onPointerDown(e) {
         if (e.target.closest('#chatbot-panel')) return;
-        const onViewer = !!e.target.closest('model-viewer');
+        const onViewer = !!e.target.closest('model-viewer, #kawaii-pixel');
         const onHandle = !!e.target.closest('#char-drag-handle');
         if (!onViewer && !onHandle) return; // 只有按人偶或拖標籤才移動
         if (e.button !== undefined && e.button !== 0) return;
@@ -791,6 +850,7 @@
         if (CHARACTERS.length > 1) {
             do { next = Math.floor(Math.random() * CHARACTERS.length); } while (next === charIndex);
         }
+        exitPixelGuest(); // 🔄 切回 3D 角色時離開訪客模式
         applyCharacter(next);
         ensureViewerLoaded(); // 尚未載 3D 時立即開始，並以剛選的角色為準
         bounceViewer();

@@ -5,7 +5,7 @@ import RailMap from '../components/RailMap.astro';
 
 /**
  * 不說樂園 — App 入口網站
- * 7 個遊樂設施，每個對應一個 app
+ * 9 個遊樂設施，每個對應一個 app／頁面
  */
 const rides = [
     {
@@ -70,6 +70,24 @@ const rides = [
         color: '#6a8c4f',
         softColor: '#7fb069',
         sub: '定序 · QC · 圖表',
+    },
+    {
+        id: 'teacups',
+        name: '手搖咖啡杯',
+        tag: 'Drink Shop',
+        url: '/games/drink-shop/',
+        color: '#a9713d',
+        softColor: '#d9a05b',
+        sub: '手搖飲 · 生存模擬',
+    },
+    {
+        id: 'pirate',
+        name: '遊戲海盜船',
+        tag: 'Games',
+        url: '/games',
+        color: '#37506b',
+        softColor: '#7f9bb3',
+        sub: '遊戲館 · 全部遊戲',
     },
 ];
 
@@ -142,7 +160,7 @@ const pickIndex = dayOfYear % rides.length;
         </header>
 
         <!-- Theme Park Map -->
-        <section class="park-map" aria-label="7 個 app 入口設施">
+        <section class="park-map" aria-label="9 個 app 入口設施">
             <div class="park-sky">
                 <div class="park-sun" aria-hidden="true">
                     <svg viewBox="0 0 60 60" width="60" height="60">
@@ -341,6 +359,32 @@ const pickIndex = dayOfYear % rides.length;
                                     <line x1="85" y1="100" x2="85" y2="114" stroke="currentColor" stroke-width="1" />
                                     <line x1="78" y1="107" x2="92" y2="107" stroke="currentColor" stroke-width="1" />
                                 </svg>
+                            )}
+                            {ride.id === 'teacups' && (
+                                <svg viewBox="0 0 200 170" class="ride-svg">
+                        <ellipse cx="100" cy="150" rx="78" ry="7" fill={ride.softColor} stroke="#3a2f2a" stroke-width="1.4" />
+                        <path d="M 55 70 L 145 70 L 138 128 Q 100 140 62 128 Z" fill="#faf6ec" stroke="#3a2f2a" stroke-width="1.8" stroke-linejoin="round" />
+                        <path d="M 59 94 L 141 94 L 138 128 Q 100 140 62 128 Z" fill={ride.softColor} stroke="#3a2f2a" stroke-width="1.2" stroke-linejoin="round" />
+                        <path d="M 145 74 Q 167 82 160 102 Q 154 117 141 113" fill="none" stroke="#3a2f2a" stroke-width="3" stroke-linecap="round" />
+                        <rect x="97" y="16" width="9" height="48" rx="4" fill={ride.color} stroke="#3a2f2a" stroke-width="1.4" transform="rotate(12 100 40)" />
+                        <circle cx="74" cy="116" r="5" fill="#3a2f2a" />
+                        <circle cx="100" cy="122" r="5" fill="#3a2f2a" />
+                        <circle cx="125" cy="115" r="5" fill="#3a2f2a" />
+                    </svg>
+                            )}
+                            {ride.id === 'pirate' && (
+                                <svg viewBox="0 0 200 170" class="ride-svg">
+                        <line x1="15" y1="152" x2="185" y2="152" stroke="#3a2f2a" stroke-width="1.4" stroke-linecap="round" />
+                        <path d="M 42 152 L 72 110 M 158 152 L 128 110" stroke="#3a2f2a" stroke-width="2.4" stroke-linecap="round" />
+                        <g transform="rotate(-4 100 108)">
+                            <path d="M 38 108 L 162 108 L 148 134 Q 100 146 52 134 Z" fill={ride.color} stroke="#3a2f2a" stroke-width="1.8" stroke-linejoin="round" />
+                            <rect x="46" y="98" width="108" height="10" fill={ride.softColor} stroke="#3a2f2a" stroke-width="1.4" />
+                            <line x1="100" y1="98" x2="100" y2="34" stroke="#3a2f2a" stroke-width="2.2" />
+                            <path d="M 100 40 L 100 84 L 134 84 Z" fill="#faf6ec" stroke="#3a2f2a" stroke-width="1.4" stroke-linejoin="round" />
+                            <path d="M 100 48 L 78 84 L 100 84 Z" fill={ride.softColor} stroke="#3a2f2a" stroke-width="1.2" stroke-linejoin="round" />
+                            <path d="M 100 34 L 118 39 L 100 45 Z" fill="#c44536" stroke="#3a2f2a" stroke-width="1" stroke-linejoin="round" />
+                        </g>
+                    </svg>
                             )}
                         </div>
                         <div class="ride-info">
@@ -2607,15 +2651,6 @@ html {
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-}
-
-/* 視角快跳＋自動導覽（原獨立樂園頁的功能，2026-12-21 融合進首頁樂園） */
-.park-map--3d .park-stage-views {
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-    justify-content: center;
-    pointer-events: auto;
 }
 
 .park-map--3d .park-stage-hint {

@@ -713,6 +713,164 @@ function buildLab(c) {
     };
 }
 
+/** 手搖咖啡杯：中央茶壺＋轉盤，四個杯子邊公轉邊自轉 */
+function buildTeacups(c) {
+    const g = new THREE.Group();
+    const base = part(cyl(1.62, 1.72, 0.16, 36), CREAM);
+    base.position.y = 0.08;
+    g.add(base);
+
+    const spin = new THREE.Group();
+    g.add(spin);
+    const platter = part(cyl(1.5, 1.5, 0.1, 36), c.soft);
+    platter.position.y = 0.21;
+    spin.add(platter);
+
+    // 中央茶壺：壺身（旋轉體）＋壺嘴＋壺蓋
+    const pot = part(
+        lathe(
+            [
+                [0, 0],
+                [0.34, 0],
+                [0.45, 0.18],
+                [0.47, 0.38],
+                [0.36, 0.58],
+                [0.2, 0.66],
+                [0, 0.68],
+            ],
+            24,
+        ),
+        c.color,
+    );
+    pot.position.y = 0.26;
+    spin.add(pot);
+    const spout = strut(V(0.34, 0.66, 0), V(0.64, 0.92, 0), 0.07, c.color);
+    spin.add(spout);
+    const lid = part(sphere(0.13, 12, 10), GOLD, { ink: 0.025 });
+    lid.position.y = 1.0;
+    spin.add(lid);
+
+    // 四個杯子：杯壁用「外上→過唇→內下」的剖面做出開口，裡面盛茶湯
+    const cupProfile = [
+        [0, 0],
+        [0.26, 0],
+        [0.31, 0.07],
+        [0.35, 0.36],
+        [0.37, 0.42],
+        [0.32, 0.42],
+        [0.29, 0.14],
+        [0, 0.12],
+    ];
+    const cupColors = [c.color, PAPER, c.soft, PAPER];
+    const cups = [];
+    for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+        const cupSpin = new THREE.Group();
+        cupSpin.position.set(Math.cos(a) * 1.02, 0.26, Math.sin(a) * 1.02);
+        const saucer = part(cyl(0.42, 0.3, 0.05, 24), PAPER, { ink: 0.02 });
+        saucer.position.y = 0.03;
+        cupSpin.add(saucer);
+        const cup = part(lathe(cupProfile, 22), cupColors[i]);
+        cup.position.y = 0.05;
+        cupSpin.add(cup);
+        const tea = part(cyl(0.29, 0.29, 0.03, 20), 0x9c6642, { ink: 0, cast: false });
+        tea.position.y = 0.4;
+        cupSpin.add(tea);
+        spin.add(cupSpin);
+        cups.push(cupSpin);
+    }
+    const rider = doll('pig', 0.85);
+    rider.position.set(0, 0.3, 0);
+    cups[0].add(rider);
+
+    return {
+        group: g,
+        height: 1.5,
+        radius: 1.72,
+        update(t) {
+            spin.rotation.y = t * 0.55;
+            for (let i = 0; i < cups.length; i++) cups[i].rotation.y = -t * 1.7 + i * 1.3;
+        },
+    };
+}
+
+/** 遊戲海盜船：兩側 A 架吊著船身，沿橫軸前後擺盪 */
+function buildPirate(c) {
+    const g = new THREE.Group();
+    const base = part(cyl(1.95, 2.05, 0.14, 36), CREAM);
+    base.position.y = 0.07;
+    g.add(base);
+
+    for (const zs of [-1.02, 1.02]) {
+        g.add(strut(V(-0.85, 0.1, zs), V(0, 2.25, zs), 0.07, c.color));
+        g.add(strut(V(0.85, 0.1, zs), V(0, 2.25, zs), 0.07, c.color));
+        g.add(strut(V(-0.85, 0.1, zs), V(0.85, 0.1, zs), 0.05, c.color));
+    }
+    const axle = part(cyl(0.06, 0.06, 2.3, 10), INK, { ink: 0 });
+    axle.rotation.x = Math.PI / 2;
+    axle.position.y = 2.25;
+    g.add(axle);
+
+    const swing = new THREE.Group();
+    swing.position.y = 2.25;
+    g.add(swing);
+    for (const zs of [-0.8, 0.8]) {
+        const arm = part(box(0.09, 1.15, 0.09), c.color);
+        arm.position.set(0, -0.55, zs);
+        swing.add(arm);
+    }
+
+    const ship = new THREE.Group();
+    ship.position.y = -1.12;
+    swing.add(ship);
+    const hull = part(box(2.9, 0.55, 0.95), c.color);
+    hull.position.y = 0.28;
+    ship.add(hull);
+    const bowL = part(box(0.62, 0.5, 0.9), c.color);
+    bowL.position.set(-1.6, 0.52, 0);
+    bowL.rotation.z = 0.5;
+    ship.add(bowL);
+    const bowR = part(box(0.62, 0.5, 0.9), c.color);
+    bowR.position.set(1.6, 0.52, 0);
+    bowR.rotation.z = -0.5;
+    ship.add(bowR);
+    const rail = part(box(3.0, 0.1, 1.02), c.soft);
+    rail.position.y = 0.6;
+    ship.add(rail);
+    const deck = part(box(2.7, 0.08, 0.8), WOOD);
+    deck.position.y = 0.66;
+    ship.add(deck);
+    const cabin = part(box(0.7, 0.5, 0.8), c.soft);
+    cabin.position.set(-1.05, 0.93, 0);
+    ship.add(cabin);
+    const mast = part(cyl(0.045, 0.055, 1.7, 8), WOOD, { ink: 0.02 });
+    mast.position.set(0.25, 1.5, 0);
+    ship.add(mast);
+    const yard = part(cyl(0.035, 0.035, 1.05, 8), WOOD, { ink: 0 });
+    yard.rotation.x = Math.PI / 2;
+    yard.position.set(0.25, 1.98, 0);
+    ship.add(yard);
+    const sail = part(box(0.04, 0.95, 0.78), PAPER, { ink: 0.025 });
+    sail.position.set(0.25, 1.46, 0);
+    ship.add(sail);
+    const flag = makeFlag(RED, 0.55, 0.3);
+    flag.position.set(0.25, 2.44, 0);
+    ship.add(flag);
+    const rider = doll('crystal', 0.95);
+    rider.position.set(0.78, 0.7, 0);
+    ship.add(rider);
+
+    return {
+        group: g,
+        height: 3.75,
+        radius: 1.95,
+        update(t) {
+            swing.rotation.z = Math.sin(t * 0.85) * 0.3;
+            flag.userData.wave(t);
+        },
+    };
+}
+
 const BUILDERS = {
     ferris: buildFerris,
     balloon: buildBalloon,
@@ -721,17 +879,22 @@ const BUILDERS = {
     tower: buildTower,
     castle: buildCastle,
     lab: buildLab,
+    teacups: buildTeacups,
+    pirate: buildPirate,
 };
 
-/* 島上的配置：高的放後面（-Z），矮的放前面，預設視角才不會互相擋住 */
+/* 島上的配置：高的放後面（-Z），矮的放前面，預設視角才不會互相擋住。
+   2026-12-22 新增咖啡杯／海盜船後，整體略往外擴（×1.1）、島也放大（×1.12）。 */
 const LAYOUT = {
-    ferris: { x: -5.0, z: -4.0, rot: 0.35, scale: 0.92 },
-    tower: { x: 0.2, z: -6.6, rot: 0, scale: 1 },
-    castle: { x: 5.0, z: -4.2, rot: -0.35, scale: 1 },
-    balloon: { x: -7.2, z: 1.0, rot: 0, scale: 1 },
-    coaster: { x: 6.6, z: 1.2, rot: 0, scale: 0.9 },
-    carousel: { x: -3.2, z: 5.2, rot: 0, scale: 1 },
-    lab: { x: 3.4, z: 5.2, rot: 0, scale: 1 },
+    ferris: { x: -5.5, z: -4.4, rot: 0.35, scale: 0.92 },
+    tower: { x: 0.2, z: -7.3, rot: 0, scale: 1 },
+    castle: { x: 5.5, z: -4.6, rot: -0.35, scale: 1 },
+    balloon: { x: -7.9, z: 1.1, rot: 0, scale: 1 },
+    coaster: { x: 7.3, z: 1.3, rot: 0, scale: 0.9 },
+    carousel: { x: -3.5, z: 5.7, rot: 0, scale: 1 },
+    lab: { x: 3.7, z: 5.7, rot: 0, scale: 1 },
+    teacups: { x: 0.3, z: 8.3, rot: 0, scale: 0.95 },
+    pirate: { x: 7.9, z: 4.3, rot: -0.55, scale: 0.85 },
 };
 
 /* ─── 島、廣場、樹 ───────────────────────────────────────────────── */
@@ -744,9 +907,9 @@ function buildIsland() {
                 // 剖面一定要由下往上、兩端收在軸上：LatheGeometry 的面朝向是
                 // 「phi 方向 × 剖面方向」，由上往下寫會讓頂面朝下、從上面看不到。
                 [0, -0.7],
-                [9.75, -0.62],
-                [9.95, -0.22],
-                [9.7, 0],
+                [10.92, -0.62],
+                [11.14, -0.22],
+                [10.86, 0],
                 [0, 0],
             ],
             64,
@@ -2686,6 +2849,61 @@ export function initPark3D() {
         world.add(post);
     }
 
+    /* ── 隨機訪客：每次載入從 51 隻角色隨機挑 5 隻進樂園玩 ──
+       用 handheld-51 圖鑑的正面待機格（sheet 256×384、第 6 列第 2 格，
+       UV repeat 1/4×1/6、offset x=0.25）。站位是手挑的空地（環島路與
+       設施旁），角色與站位各自洗牌，不擋設施本體與標籤。 */
+    const GUEST_IDS = [
+        'arsonist', 'ashen', 'assassin', 'bartender', 'berserker', 'bodyguard', 'bomb', 'boss', 'boy', 'butcher',
+        'chair', 'chef', 'chemist', 'climber', 'courier', 'detective', 'diver', 'exorcist', 'fatty', 'fatty2',
+        'gambler', 'geneFreak', 'gourmet', 'hacker', 'herbalist', 'hunter', 'janitor', 'leader', 'locker', 'lucky',
+        'medic', 'mediocre', 'merc', 'miner', 'paramedic', 'qing', 'quilt', 'runner', 'scavenger', 'sentinel',
+        'shade', 'sniper', 'sock', 'survivor', 'tamer', 'tin', 'torch', 'trucker', 'tycoon', 'vampire',
+        'veteran', 'witch',
+    ];
+    const GUEST_SPOTS = [
+        [2.28, 2.72],
+        [-3.08, 1.78],
+        [1.78, -3.08],
+        [-2.72, -2.28],
+        [2.35, 7.45],
+        [6.35, 5.95],
+        [-5.65, 7.35],
+    ];
+    const guests = [];
+    {
+        const ids = [...GUEST_IDS];
+        const spots = [...GUEST_SPOTS];
+        for (let i = ids.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [ids[i], ids[j]] = [ids[j], ids[i]];
+        }
+        for (let i = spots.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [spots[i], spots[j]] = [spots[j], spots[i]];
+        }
+        const shadowGeo = new THREE.CircleGeometry(0.34, 20);
+        const shadowMat = new THREE.MeshBasicMaterial({ color: INK, transparent: true, opacity: 0.16, depthWrite: false });
+        for (let k = 0; k < 5; k++) {
+            const [gx, gz] = spots[k];
+            const tex = texLoader.load(`/games/handheld-51/sprites/${ids[k]}.png`, (t) => {
+                t.colorSpace = THREE.SRGBColorSpace;
+            });
+            tex.repeat.set(0.25, 1 / 6);
+            tex.offset.set(0.25, 0);
+            const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+            spr.center.set(0.5, 0);
+            spr.scale.set(1.12, 1.12, 1);
+            spr.position.set(gx, 0.03, gz);
+            const shadow = new THREE.Mesh(shadowGeo, shadowMat);
+            shadow.rotation.x = -Math.PI / 2;
+            shadow.position.set(gx, 0.02, gz);
+            world.add(shadow);
+            world.add(spr);
+            guests.push({ spr, phase: Math.random() * Math.PI * 2 });
+        }
+    }
+
     /* ── 相機與控制 ── */
     const controls = new OrbitControls(camera, canvas);
     controls.enableDamping = true;
@@ -2709,7 +2927,7 @@ export function initPark3D() {
         const aspect = w / h;
         const vHalf = THREE.MathUtils.degToRad(camera.fov / 2);
         const hHalf = Math.atan(Math.tan(vHalf) * aspect);
-        const need = 10.9;
+        const need = 12.1;
         // 縱向要放得下「島的縱深 + 後排高設施」；0.86 是截圖調出來的係數
         return Math.min(66, Math.max(need / Math.tan(hHalf), (need * 0.86) / Math.tan(vHalf)));
     }
@@ -2820,8 +3038,6 @@ export function initPark3D() {
     if (btnSpin) {
         btnSpin.setAttribute('aria-pressed', String(spinWanted));
         btnSpin.addEventListener('click', () => {
-            if (tourOn) setTour(false);
-            camFlight = null;
             spinWanted = !spinWanted;
             controls.autoRotate = spinWanted;
             btnSpin.setAttribute('aria-pressed', String(spinWanted));
@@ -2830,8 +3046,6 @@ export function initPark3D() {
     let idleTimer = 0;
     controls.addEventListener('start', () => {
         controls.autoRotate = false;
-        camFlight = null;
-        if (tourOn) setTour(false);
         window.clearTimeout(idleTimer);
     });
     controls.addEventListener('end', () => {
@@ -2842,130 +3056,12 @@ export function initPark3D() {
     });
     if (btnReset) {
         btnReset.addEventListener('click', () => {
-            camFlight = null;
-            if (tourOn) setTour(false);
             controls.target.set(0, 2.6, 0);
             placeCamera(DEFAULT_AZ, DEFAULT_POLAR);
             if (reduced) renderOnce();
         });
     }
 
-    /* ── 視角快跳＋自動導覽（原獨立樂園頁的功能，
-       2026-12-21 融合進首頁樂園後該頁刪除；座標改用本場景的 LAYOUT） ── */
-    const PARK_VIEWS = {
-        entrance: { tgt: [0, 1.4, 3.6], az: 0, polar: 1.12, dist: 19 },
-        panorama: { tgt: [0, 1.2, 0], az: 0.65, polar: 0.55, dist: 0 }, // dist 0 = 依 fitDistance 推算
-        ferris: { tgt: [-5.0, 3.4, -4.0], az: -0.55, polar: 1.08, dist: 16 },
-        carousel: { tgt: [-3.2, 1.8, 5.2], az: 0.3, polar: 1.1, dist: 14 },
-        coaster: { tgt: [6.6, 2.4, 1.2], az: 0.55, polar: 1.05, dist: 16 },
-    };
-    const TOUR_SEQ = ['entrance', 'ferris', 'carousel', 'coaster', 'panorama'];
-    const TOUR_DWELL = 4.2; // 每站停留秒數（不含飛行 1.6 秒）
-    let camFlight = null; // { t, dur, from, to } — from/to: { tgt, az, polar, dist }
-    let tourOn = false;
-    let tourIdx = 0;
-    let tourWait = 0;
-
-    function camNow() {
-        return {
-            tgt: controls.target.clone(),
-            az: controls.getAzimuthalAngle(),
-            polar: controls.getPolarAngle(),
-            dist: camera.position.distanceTo(controls.target),
-        };
-    }
-    function applyCamState(st) {
-        controls.target.copy(st.tgt);
-        const s = Math.sin(st.polar);
-        camera.position.set(
-            st.tgt.x + st.dist * s * Math.sin(st.az),
-            st.tgt.y + st.dist * Math.cos(st.polar),
-            st.tgt.z + st.dist * s * Math.cos(st.az),
-        );
-    }
-    function angLerp(a, b, k) {
-        let d = (b - a) % (Math.PI * 2);
-        if (d > Math.PI) d -= Math.PI * 2;
-        if (d < -Math.PI) d += Math.PI * 2;
-        return a + d * k;
-    }
-    function flyToView(name) {
-        const v = PARK_VIEWS[name];
-        if (!v) return;
-        const to = {
-            tgt: new THREE.Vector3(v.tgt[0], v.tgt[1], v.tgt[2]),
-            az: v.az,
-            polar: v.polar,
-            dist: v.dist > 0 ? v.dist : THREE.MathUtils.clamp(fitDistance() * 1.15, 30, 68),
-        };
-        if (reduced) {
-            camFlight = null;
-            applyCamState(to);
-            renderOnce();
-            return;
-        }
-        camFlight = { t: 0, dur: 1.6, from: camNow(), to };
-        controls.autoRotate = false;
-    }
-    const btnTour = stage.querySelector('[data-park-tour]');
-    function setTour(on) {
-        tourOn = on;
-        if (btnTour) {
-            btnTour.setAttribute('aria-pressed', String(on));
-            btnTour.textContent = on ? '⏸ 停止導覽' : '▶ 自動導覽';
-        }
-        if (on) {
-            controls.autoRotate = false;
-            tourIdx = 0;
-            flyToView(TOUR_SEQ[0]);
-            tourWait = TOUR_DWELL;
-        } else {
-            camFlight = null;
-            controls.autoRotate = spinWanted;
-            if (reduced) renderOnce();
-        }
-    }
-    if (btnTour) {
-        btnTour.addEventListener('click', () => {
-            if (reduced) {
-                // 減動效模式沒有逐幀迴圈可推進導覽：改成每按一次跳下一站（瞬移）。
-                tourIdx = (tourIdx + 1) % TOUR_SEQ.length;
-                flyToView(TOUR_SEQ[tourIdx]);
-                return;
-            }
-            setTour(!tourOn);
-        });
-    }
-    stage.querySelectorAll('[data-park-view]').forEach((b) => {
-        b.addEventListener('click', () => {
-            if (tourOn) setTour(false);
-            flyToView(b.getAttribute('data-park-view'));
-        });
-    });
-    /* 在 step() 裡呼叫：推進鏡頭飛行補間；導覽模式下停留計時到就飛下一站。 */
-    function updateCamFlight(dt) {
-        if (tourOn && !camFlight) {
-            tourWait -= dt;
-            if (tourWait <= 0) {
-                tourIdx = (tourIdx + 1) % TOUR_SEQ.length;
-                flyToView(TOUR_SEQ[tourIdx]);
-                tourWait = TOUR_DWELL;
-            }
-        }
-        if (!camFlight) return;
-        camFlight.t += dt / camFlight.dur;
-        const raw = Math.min(1, camFlight.t);
-        const k = raw < 0.5 ? 4 * raw * raw * raw : 1 - Math.pow(-2 * raw + 2, 3) / 2;
-        const f = camFlight.from;
-        const to = camFlight.to;
-        applyCamState({
-            tgt: f.tgt.clone().lerp(to.tgt, k),
-            az: angLerp(f.az, to.az, k),
-            polar: f.polar + (to.polar - f.polar) * k,
-            dist: f.dist + (to.dist - f.dist) * k,
-        });
-        if (raw >= 1) camFlight = null;
-    }
     /* 減動效模式沒有 rAF 迴圈，change 事件排一個 rAF 再渲染。
        不能在 change handler 裡直接呼叫 renderOnce()：OrbitControls.update()
        是在 dispatchEvent 回來後才更新 _lastPosition，同步重入 update()
@@ -2988,7 +3084,6 @@ export function initPark3D() {
 
     function step(dt) {
         elapsed += dt;
-        updateCamFlight(dt);
         // 天空連續推進：即時模式每幀照真實時鐘重算太陽／月亮軌跡（預覽模式釘住不動）
         if (!skyFrozen) updateSky(new Date());
         updateFestivals(dt);
@@ -2999,6 +3094,13 @@ export function initPark3D() {
             const target = hovered === r ? 1 : 0;
             r.hover += (target - r.hover) * Math.min(1, dt * 10);
             r.holder.scale.setScalar(LAYOUT[r.id].scale * (1 + r.hover * 0.07));
+        }
+        // 隨機訪客：輕微彈跳＋左右微傾，像在樂園裡晃來晃去
+        if (!reduced) {
+            for (const gu of guests) {
+                gu.spr.position.y = 0.03 + Math.abs(Math.sin(elapsed * 2.3 + gu.phase)) * 0.07;
+                gu.spr.material.rotation = Math.sin(elapsed * 1.4 + gu.phase) * 0.045;
+            }
         }
         if (cloudGroup.visible) cloudGroup.rotation.y = elapsed * 0.008;
         if (rainPts.visible) {
