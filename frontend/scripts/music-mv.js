@@ -20,7 +20,7 @@
     const LS_OVERRIDES_KEY = "music_mv_overrides";
 
     // ── State ───────────────────────────────────────────────────
-    let mvMode = localStorage.getItem(LS_MODE_KEY) === "1";
+    let mvMode = localStorage.getItem(LS_MODE_KEY) !== "0";
     let player = null;        // YT.Player instance
     let apiReady = false;     // YT IFrame API ready
     let activeTrackKey = null;
