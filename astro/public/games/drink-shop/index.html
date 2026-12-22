@@ -198,6 +198,21 @@
     padding:10px;font-size:15.5px;line-height:1.8;text-align:left;margin-top:8px;
   }
   .endStats b{color:var(--red);}
+  /* 熟客圖鑑 */
+  #albumGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px;margin-top:10px;}
+  .albCell{background:#fff6e3;border:2.5px solid var(--ink);border-radius:10px;padding:6px 4px;font-size:11.5px;line-height:1.45;text-align:center;}
+  .albCell .thumb{width:48px;height:48px;margin:0 auto 3px;image-rendering:pixelated;background-repeat:no-repeat;background-size:192px 288px;}
+  .albCell.locked .thumb{filter:brightness(0);opacity:.5;}
+  .albCell .nm{font-weight:900;font-size:12.5px;}
+  .albCell .sec{color:#7a5b38;}
+  .albCell.locked .sec{color:#b09a76;}
+  /* 奧客 Fever */
+  #app.fever{box-shadow:inset 0 0 0 4px var(--gold), inset 0 0 34px rgba(232,168,18,.55);}
+  #feverTag{
+    position:absolute;top:8px;left:8px;background:var(--red);color:#fff;font-weight:900;font-size:14px;
+    padding:4px 10px;border:3px solid var(--ink);border-radius:9px;z-index:7;display:none;
+  }
+  .guest.aok .bubble{border-color:var(--red);background:#ffe9e4;}
   #mainRow{display:contents;}
   /* 橫式：場景與操作左右排 */
   @media (orientation:landscape) and (min-width:640px){
@@ -225,6 +240,7 @@
     <div id="menuBoard"><b>今日菜單</b>
       紅茶 $35<br>綠茶 $35<br>烏龍茶 $40<br>鮮奶茶 $55<br>加料 +$10
     </div>
+    <div id="feverTag">🔥 FEVER <span id="feverSec">10</span>s</div>
     <div id="counter"></div>
     <div id="coworker">
       <div id="coTag">雷同事・庸才</div>
@@ -261,8 +277,11 @@
       <p>👋 客人會排隊點單，看清楚訂單再動手：<b>選茶底 → 甜度 → 冰塊 → 加料 → 狂點搖杯 → 封膜 → 出杯</b>。</p>
       <p>✅ 做對又快：賺錢＋小費。❌ 做錯或讓客人等太久：客訴＋<b>理智下降</b>，理智歸零就崩潰打烊。</p>
       <p>📱 旁邊的雷同事「庸才」只會滑手機。受不了可以<b>丟飲料砸他</b>（成本 $15），砸中他會認真幫忙搖杯 15 秒；砸偏了會被他笑喔。</p>
+      <p>📖 把客人服務好（做對、又在他還有耐心時出杯）能解鎖熟客的<b>內心話</b>，還有 3 組<b>隱藏配方</b>等你撞出來。</p>
+      <p>😤 偶爾會來奧客出刁難單——做對了觸發 <b>FEVER 狂熱時間</b>：10 秒搖杯一鍵完成、自動封膜、小費雙倍、理智鎖定！</p>
       <p>⏰ 一班 3 分鐘，看你能賺多少！</p>
       <button class="gbtn primary bigBtn" id="startBtn">開始上班</button>
+      <button class="gbtn bigBtn" id="albumBtnStart">📖 熟客圖鑑 <span id="albumCount"></span></button>
       <p class="center" id="bestLine" style="font-size:13px;color:#7a5b38;"></p>
     </div>
   </div>
@@ -273,6 +292,18 @@
       <p class="center" id="endDesc" style="text-align:center;"></p>
       <div class="endStats" id="endStats"></div>
       <button class="gbtn primary bigBtn" id="againBtn">再開一班</button>
+      <button class="gbtn bigBtn" id="albumBtnEnd">📖 熟客圖鑑</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="albumOverlay" style="display:none;z-index:30;">
+    <div class="card">
+      <h2>📖 熟客圖鑑 <span id="albumProg" style="font-size:15px;"></span></h2>
+      <p class="center">把客人的飲料<b>做對、而且在他還有耐心時出杯</b>，就能解鎖他的內心話。</p>
+      <div id="albumGrid"></div>
+      <h2 style="font-size:17px;margin-top:14px;">🎁 隱藏配方</h2>
+      <div id="recipeList" style="text-align:left;font-size:13.5px;line-height:1.7;"></div>
+      <button class="gbtn primary bigBtn" id="albumClose">關閉</button>
     </div>
   </div>
 </div>
@@ -298,6 +329,73 @@ const LAZY_LINES = [
 ];
 const HELP_LINES = ["好啦好啦！這杯我來搖！","嗚哇！我搖我搖，別再丟了！","認真了啦！看我的搖杯功！"];
 const MISS_LINES = ["哈哈，你丟不準啦～","欸欸，飲料很貴欸。","丟到地板了，清潔阿姨會生氣喔。"];
+/* 熟客圖鑑：每位客人一句內心話（完美服務一次解鎖） */
+const SECRETS = {
+  boy:"其實我都偷偷把珍珠留到最後一口才吃。",
+  arsonist:"放心，我現在只燒熱水，不燒別的。",
+  ashen:"……這杯的溫度，剛好跟那天不一樣。",
+  assassin:"無糖去冰，跟我的作風一樣，乾淨俐落。",
+  bartender:"同行評同行：你這杯，搖得有功夫。",
+  berserker:"全糖！打仗之前就是要補滿能量！",
+  bodyguard:"我先喝一口確認沒問題，老闆你再喝。",
+  bomb:"我的手可以伸很長，但排隊我還是乖乖排。",
+  boss:"這條街的店我都罩，就你家的我自己買。",
+  butcher:"刀工講究，手搖也是，冰塊大小要均勻。",
+  chef:"甜度是靈魂，你抓得很準。",
+  chemist:"珍珠的澱粉糊化程度，今天很完美。",
+  climber:"爬到一半最想念的就是這一味。",
+  courier:"跑遍全城，還是你家這杯最準時好喝。",
+  detective:"我觀察你很久了——你從來沒做錯我的單。",
+  diver:"在海底待久了，就想喝點有陸地味道的。",
+  exorcist:"這杯有陽氣，喝了晚上不怕。",
+  fatty:"全糖正常冰，是我最後的倔強。",
+  fatty2:"一號說好喝，我就跟著買了，果然沒錯。",
+  gambler:"我賭你這杯一定好喝——看，我又贏了。",
+  geneFreak:"多長一隻手就是為了多拿一杯。",
+  gourmet:"茶香尾韻不錯。年輕人，你有天分。",
+  hacker:"你們的點餐系統我沒入侵，因為我想乖乖付錢。",
+  herbalist:"仙草是我採的等級，這家店識貨。",
+  hunter:"在山裡三天，回來第一件事就是來買這杯。",
+  janitor:"地板我拖的，拜託不要灑出來喔。",
+  leader:"全團的下午茶都我請，你算我熟客價喔。",
+  lucky:"我隨便點都中隱藏版，運氣好沒辦法。",
+  medic:"值完大夜班，這杯是我的點滴。",
+  merc:"付錢、拿飲料、走人。跟我的任務一樣俐落。",
+  miner:"在礦坑底下，就靠想著這杯撐下去。",
+  paramedic:"糖分補給完畢，我可以再出十趟。",
+  qing:"天氣好的日子，就是要喝你家的茶。",
+  runner:"跑完 42 公里，這杯比獎牌還值得。",
+  scavenger:"杯子喝完別丟，我回收……開玩笑的啦。",
+  sentinel:"站崗四小時，就等換班來買這杯。",
+  shade:"我站在陰影裡排隊，你居然還是看到我了。",
+  sniper:"我的單跟我的槍法一樣：不容許偏差。",
+  survivor:"野外求生第一課：先找到一家好喝的手搖店。",
+  tamer:"連獅子都聽話，你的珍珠比獅子還乖。",
+  trucker:"全台跑透透，你這家是我休息站名單第一名。",
+  tycoon:"把整間店買下來太誇張了，我買一杯就好。",
+  vampire:"紅茶，謝謝。顏色對了，什麼都對了。",
+  veteran:"準時、正確、好喝。這就是紀律。",
+  witch:"我加了一點魔法在你的茶桶裡——開玩笑的，別緊張。"
+};
+/* 隱藏配方：訂單剛好長這樣又做對，額外獎金 */
+const HIDDEN_RECIPES = [
+  { name:"店長的私房茶", tea:"milk",   sweet:"半糖", ice:"少冰",   tops:["珍珠"],       bonus:60, hint:"鮮奶茶、半糖少冰，加一份最經典的黑鑽石。" },
+  { name:"草原的秘密",   tea:"green",  sweet:"微糖", ice:"去冰",   tops:["仙草"],       bonus:60, hint:"綠茶要清爽，微糖去冰，配一味黑色的草。" },
+  { name:"黃金雙響",     tea:"oolong", sweet:"全糖", ice:"正常冰", tops:["布丁","椰果"], bonus:80, hint:"烏龍全糖正常冰，一次加兩種軟嫩的料。" }
+];
+/* 奧客台詞（訂單欄位照常，台詞只是刁難的皮） */
+const AOK_LINES = [
+  "珍珠要剛好 17 顆，數錯重做。",
+  "無糖，但要喝起來甜，你懂的。",
+  "冰塊要 3.5 顆，半顆也要算。",
+  "茶不能太茶，水不能太水。",
+  "我要微糖的微，是微微微微糖。",
+  "杯子要斜著封膜，看起來比較高級。",
+  "珍珠要 Q，但不能太 Q，太 Q 很假。",
+  "甜度正常就好，但我朋友說我不正常。",
+  "去冰去到剩一顆，那顆要最大的。",
+  "搖 100 下，少一下都不行。"
+];
 
 /* ================= 音效（WebAudio 合成） ================= */
 let AC = null;
@@ -338,7 +436,8 @@ const G = {
   running:false, timeLeft:SHIFT_LEN, money:0, cups:0, complaints:0, sanity:100,
   guests:[], spawnTimer:1.2, served:0,
   cup:null, step:-1,
-  helpLeft:0, throwCd:0, lineTimer:6, over:false
+  helpLeft:0, throwCd:0, lineTimer:6, over:false,
+  feverLeft:0, feverUsed:0
 };
 window.DS = G; // 測試/除錯用
 const STEPS = ["選茶底","選甜度","選冰塊","選加料","搖杯","封膜","出杯"];
@@ -377,7 +476,12 @@ function spawnGuest(){
   el.style.left = "-110px";
   scene.appendChild(el);
   const g = { id, name:NAMES[id], el, spr, order:makeOrder(), patience:patienceMax(), maxPatience:0,
-              state:"entering", walkFrame:0, front:false };
+              state:"entering", walkFrame:0, front:false, aok:false, aokLine:"" };
+  if(Math.random()<0.15){
+    g.aok = true;
+    g.aokLine = AOK_LINES[Math.floor(Math.random()*AOK_LINES.length)];
+    el.classList.add("aok");
+  }
   g.maxPatience = g.patience;
   G.guests.push(g);
   layoutGuests();
@@ -419,7 +523,8 @@ function updateBubble(){
     b=document.createElement("div"); b.className="bubble"; g.el.appendChild(b);
     g.el.querySelector(".patience").style.display="block";
   }
-  b.innerHTML = '<span class="who">'+g.name+' 想喝：</span><br>'+orderText(g.order);
+  b.innerHTML = '<span class="who">'+g.name+' 想喝：</span><br>'+orderText(g.order)
+              + (g.aok? '<small>😤 '+g.aokLine+'</small>' : "");
   bubbleFor=g;
 }
 
@@ -485,9 +590,12 @@ function renderStep(){
     shakeBar.style.width=c.shake+"%"; shakePct.textContent=Math.floor(c.shake)+"%";
     cupIcon.classList.add("shaking");
     const b=mk("💪 搖！搖！搖！", ()=>{
-      c.shake=Math.min(100, c.shake+9); SFX.shake();
+      c.shake=Math.min(100, c.shake + (G.feverLeft>0? 100:9)); SFX.shake();
       shakeBar.style.width=c.shake+"%"; shakePct.textContent=Math.floor(c.shake)+"%";
-      if(c.shake>=100){ G.step=5; renderStep(); }
+      if(c.shake>=100){
+        if(G.feverLeft>0){ c.sealed=true; G.step=6; } else G.step=5;
+        renderStep();
+      }
     }, "primary");
     b.id="shakeBtn";
   }else if(G.step===5){
@@ -506,10 +614,38 @@ function serve(){
              && c.tops.size===o.tops.length && o.tops.every(t=>c.tops.has(t));
   if(ok){
     const price = o.tea.p + o.tops.length*10;
-    const tip = Math.round(20 * (g.patience/g.maxPatience));
+    let tip = Math.round(20 * (g.patience/g.maxPatience));
+    if(G.feverLeft>0) tip *= 2;
     G.money += price + tip; G.cups++; G.served++;
     SFX.ding();
     toast("做對了！+$"+(price+tip)+(tip>0?"（小費 $"+tip+"）":""));
+    /* 熟客圖鑑：做對、且出杯時耐心 ≥30% 算完美服務 */
+    const regs = loadRegulars();
+    const rec = regs[g.id] || (regs[g.id] = {served:0, perfect:0, unlocked:false});
+    rec.served++;
+    if(g.patience/g.maxPatience >= 0.3){
+      rec.perfect++;
+      if(!rec.unlocked){
+        rec.unlocked = true;
+        setTimeout(()=>toast("📖 解鎖熟客："+g.name+" 的內心話！"), 2100);
+      }
+    }
+    /* 隱藏配方：這張單剛好是隱藏組合 */
+    const hr = HIDDEN_RECIPES.findIndex(r=> r.tea===o.tea.id && r.sweet===o.sweet && r.ice===o.ice
+               && r.tops.length===o.tops.length && r.tops.every(t=>o.tops.includes(t)));
+    if(hr>=0){
+      const found = regs.__recipes || (regs.__recipes = {});
+      G.money += HIDDEN_RECIPES[hr].bonus;
+      const first = !found[hr];
+      found[hr] = true;
+      setTimeout(()=>toast("🎁 隱藏配方「"+HIDDEN_RECIPES[hr].name+"」！+$"+HIDDEN_RECIPES[hr].bonus+(first?"（已記進圖鑑）":"")), 4300);
+    }
+    saveRegulars(regs);
+    /* 奧客單做對 → FEVER（一班最多 2 次） */
+    if(g.aok && G.feverUsed<2 && G.feverLeft<=0){
+      startFever();
+      setTimeout(()=>toast("🔥 FEVER TIME！10 秒小費雙倍！"), 2000);
+    }
     removeGuest(g,false);
   }else{
     G.complaints++; hurtSanity(12);
@@ -522,9 +658,53 @@ function serve(){
 }
 
 function hurtSanity(n){
+  if(G.feverLeft>0) return; // FEVER 中理智鎖定
   G.sanity = Math.max(0, G.sanity-n);
   syncTop();
   if(G.sanity<=0 && G.running) endShift(true);
+}
+
+/* ================= 熟客圖鑑 ================= */
+function loadRegulars(){
+  try{ return JSON.parse(localStorage.getItem("drinkshop_regulars_v1")||"{}"); }catch(e){ return {}; }
+}
+function saveRegulars(r){
+  try{ localStorage.setItem("drinkshop_regulars_v1", JSON.stringify(r)); }catch(e){}
+}
+function renderAlbum(){
+  const regs = loadRegulars();
+  let n = 0;
+  $("#albumGrid").innerHTML = GUEST_IDS.map(id=>{
+    const rec = regs[id];
+    const un = !!(rec && rec.unlocked);
+    if(un) n++;
+    return '<div class="albCell'+(un?"":" locked")+'"><div class="thumb" data-spr="'+id+'"></div>'
+         + '<div class="nm">'+(un? NAMES[id] : "？？？")+'</div>'
+         + '<div class="sec">'+(un? SECRETS[id] : "完美服務他一次來解鎖")+'</div></div>';
+  }).join("");
+  document.querySelectorAll("#albumGrid .thumb").forEach(el=>{
+    setSpr(el, el.getAttribute("data-spr"));
+    el.style.backgroundPosition = "-48px -240px"; /* 正面待機幀（半尺寸） */
+  });
+  $("#albumProg").textContent = "（"+n+"/"+GUEST_IDS.length+"）";
+  const cnt = $("#albumCount"); if(cnt) cnt.textContent = "（"+n+"/"+GUEST_IDS.length+"）";
+  const found = regs.__recipes || {};
+  $("#recipeList").innerHTML = HIDDEN_RECIPES.map((r,i)=> found[i]
+    ? "✅ <b>"+r.name+"</b>："+TEAS.find(t=>t.id===r.tea).n+"・"+r.sweet+"・"+r.ice+"＋"+r.tops.join("、")+"（獎金 $"+r.bonus+"）"
+    : "❓ 線索："+r.hint).join("<br>");
+}
+function openAlbum(){ renderAlbum(); $("#albumOverlay").style.display="flex"; }
+$("#albumBtnStart").addEventListener("click", openAlbum);
+$("#albumBtnEnd").addEventListener("click", openAlbum);
+$("#albumClose").addEventListener("click", ()=>{ $("#albumOverlay").style.display="none"; });
+
+/* ================= 奧客 Fever ================= */
+function startFever(){
+  G.feverLeft = 10; G.feverUsed++;
+  $("#app").classList.add("fever");
+  $("#feverTag").style.display = "block";
+  $("#feverSec").textContent = "10";
+  SFX.ding();
 }
 
 /* ================= 雷同事 ================= */
@@ -618,15 +798,26 @@ function tick(ts){
         }
         g.el.classList.toggle("angry", g.patience/g.maxPatience < 0.3);
         if(g.patience<=0){
-          G.complaints++; hurtSanity(10);
+          const pen = g.aok? 20:10;
+          G.complaints++; hurtSanity(pen);
           SFX.wrong();
-          toast(g.name+" 等太久，怒走！😡 理智 -10");
+          toast(g.name+" 等太久，怒走！😡 理智 -"+pen+(g.aok?"（奧客加倍）":""));
           removeGuest(g,true);
           syncTop(); renderStep();
         }
       }
     }
   });
+
+  // FEVER 倒數
+  if(G.feverLeft>0){
+    G.feverLeft = Math.max(0, G.feverLeft-0.1);
+    $("#feverSec").textContent = Math.ceil(G.feverLeft);
+    if(G.feverLeft<=0){
+      $("#app").classList.remove("fever");
+      $("#feverTag").style.display="none";
+    }
+  }
 
   // 雷同事
   if(G.helpLeft>0){
@@ -637,7 +828,10 @@ function tick(ts){
       G.cup.shake = Math.min(100, G.cup.shake + 4.5);
       shakeBar.style.width = G.cup.shake+"%"; shakePct.textContent = Math.floor(G.cup.shake)+"%";
       if(Math.random()<0.4) SFX.shake();
-      if(G.cup.shake>=100){ G.step=5; renderStep(); }
+      if(G.cup.shake>=100){
+        if(G.feverLeft>0){ G.cup.sealed=true; G.step=6; } else G.step=5;
+        renderStep();
+      }
     }
     // 忙碌動畫（正面走幀原地踏步）
     const f = Math.floor(ts/160)%4;
@@ -725,7 +919,10 @@ function startShift(){
   $("#startOverlay").style.display="none";
   $("#endOverlay").style.display="none";
   Object.assign(G,{running:true, timeLeft:SHIFT_LEN, money:0, cups:0, complaints:0, sanity:100,
-                   guests:[], spawnTimer:0.6, served:0, cup:null, step:-1, helpLeft:0, throwCd:0, lineTimer:5, over:false});
+                   guests:[], spawnTimer:0.6, served:0, cup:null, step:-1, helpLeft:0, throwCd:0, lineTimer:5, over:false,
+                   feverLeft:0, feverUsed:0});
+  $("#app").classList.remove("fever");
+  $("#feverTag").style.display="none";
   document.querySelectorAll(".guest").forEach(e=>e.remove());
   syncTop(); renderStep();
   coSay("唷，開店啦？我先坐一下。", 2.6);
@@ -737,6 +934,7 @@ $("#discardBtn").addEventListener("click", ()=>{ if(G.cup){ SFX.click(); discard
 
 const best0 = JSON.parse(localStorage.getItem("drinkshop_best")||"null");
 if(best0) $("#bestLine").textContent = "🏆 最佳班次紀錄：$"+best0.money+"（"+best0.cups+" 杯）";
+renderAlbum();
 syncTop(); renderStep();
 </script>
 </body>
