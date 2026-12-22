@@ -1613,35 +1613,6 @@ export async function onRequestGet(context) {
     if (sub === "network") return await handleNetwork(env, context);
     if (sub === "trains") return await handleTrains(env, context);
     if (sub === "station") return await handleStation(env, context, url);
-    if (sub === "metro/diag") {
-      const out = { bridge: null };
-      try {
-        const per = await loadMetroRawViaBot(env);
-        out.bridge = { ok: true, ops: {} };
-        for (const op of METRO_OPERATORS) {
-          const p = (per && per[op]) || {};
-          out.bridge.ops[op] = {
-            stations: Array.isArray(p.stations) ? p.stations.length : null,
-            stationOfLine: Array.isArray(p.stationOfLine) ? p.stationOfLine.length : null,
-            lines: Array.isArray(p.lines) ? p.lines.length : null,
-            liveBoard: Array.isArray(p.liveBoard) ? p.liveBoard.length : null,
-          };
-        }
-        try {
-          const net = buildMetroNetwork(
-            metroPerArrays(per, "stations"),
-            metroPerArrays(per, "stationOfLine"),
-            metroPerArrays(per, "lines"),
-          );
-          out.bridge.build = { ok: true, stations: net.stations.length, lines: net.lines.length, lineIds: net.lines.map((l) => l.id) };
-        } catch (e) {
-          out.bridge.build = { ok: false, error: String((e && e.message) || e) };
-        }
-      } catch (e) {
-        out.bridge = { ok: false, error: String((e && e.message) || e) };
-      }
-      return json(out, 200, "no-store");
-    }
     if (sub === "metro/network") return await handleMetroNetwork(env, context);
     if (sub === "metro/board") return await handleMetroBoard(env, context);
     if (sub === "metro/station")
