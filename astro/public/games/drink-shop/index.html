@@ -221,6 +221,34 @@
     #scene{flex:1.25;border-bottom:none;border-right:4px solid var(--ink);}
     #workbench{flex:1;justify-content:flex-end;overflow:auto;}
   }
+  /* 手機橫式（高度很矮）：不管寬度一律左右排＋全面縮小，
+     不然直式排版塞進 360px 高會把按鈕擠出畫面（使用者 2026-12-22 回報） */
+  @media (orientation:landscape) and (max-height:600px){
+    #app{max-width:100%;}
+    #mainRow{display:flex;flex:1;min-height:0;}
+    #scene{flex:1.2;border-bottom:none;border-right:4px solid var(--ink);min-height:0;}
+    #workbench{flex:1;justify-content:flex-start;overflow:auto;padding:6px calc(6px + var(--safe-b)) 6px 6px;}
+    #topbar{font-size:12px;padding:4px 6px;gap:4px;}
+    #topbar .shop{font-size:14px;}
+    .stat{padding:2px 6px;}
+    #sign{font-size:15px;top:4px;padding:2px 12px;}
+    #menuBoard{display:none;}
+    #counter{height:40px;}
+    .guest{transform:scale(.8);transform-origin:bottom left;}
+    /* 橫式場景窄，第一位客人的泡泡置中會被左邊切掉，改靠左對齊客人 */
+    .guest .bubble{left:-6px;transform:none;}
+    .guest .bubble::after{left:36px;}
+    #coworker{transform:scale(.8);transform-origin:bottom right;}
+    #cupPanel{min-height:52px;padding:5px 8px;}
+    #cupIcon{font-size:30px;}
+    #cupInfo{font-size:12px;}
+    .gbtn{min-height:44px;font-size:15px;padding:6px 4px;}
+    #subRow .gbtn{min-height:40px;}
+    #toast{top:64px;font-size:14px;}
+    .card{padding:14px 14px;}
+    .card h1{font-size:22px;}
+    .card p{font-size:13.5px;margin:6px 0;}
+  }
 </style>
 </head>
 <body>
@@ -275,6 +303,7 @@
       <h1>🥤 不說手搖</h1>
       <p class="center" style="font-weight:900;">一人手搖飲生存模擬</p>
       <p>👋 客人會排隊點單，看清楚訂單再動手：<b>選茶底 → 甜度 → 冰塊 → 加料 → 狂點搖杯 → 封膜 → 出杯</b>。</p>
+      <p>📳 搖杯步驟可以<b>真的搖手機</b>來搖（到搖杯步驟按「📳 用手機搖」開啟體感），不想搖也可以繼續用按的。</p>
       <p>✅ 做對又快：賺錢＋小費。❌ 做錯或讓客人等太久：客訴＋<b>理智下降</b>，理智歸零就崩潰打烊。</p>
       <p>📱 旁邊的雷同事「庸才」只會滑手機。受不了可以<b>丟飲料砸他</b>（成本 $15），砸中他會認真幫忙搖杯 15 秒；砸偏了會被他笑喔。</p>
       <p>📖 把客人服務好（做對、又在他還有耐心時出杯）能解鎖熟客的<b>內心話</b>，還有 3 組<b>隱藏配方</b>等你撞出來。</p>
@@ -529,6 +558,56 @@ function updateBubble(){
 }
 
 /* ================= 製作流程 ================= */
+/* 搖杯進度：按鈕連點、體感搖手機、同事幫忙都走同一條路加進度 */
+function addShake(amount){
+  const c = G.cup;
+  if(!c || G.step!==4) return;
+  c.shake = Math.min(100, c.shake + amount);
+  SFX.shake();
+  shakeBar.style.width = c.shake+"%"; shakePct.textContent = Math.floor(c.shake)+"%";
+  if(c.shake>=100){
+    if(G.feverLeft>0){ c.sealed=true; G.step=6; } else G.step=5;
+    renderStep();
+  }
+}
+
+/* 體感搖杯：真的搖手機（加速度變化夠大才算一下，節流 120ms）。
+   iOS 要使用者手勢授權，所以在搖杯步驟放一顆開啟鈕；開了就整場有效。 */
+let motionOn = false, lastMag = -1, lastMotionAt = 0;
+function onDeviceMotion(e){
+  const a = e.accelerationIncludingGravity; if(!a) return;
+  const mag = Math.abs(a.x||0) + Math.abs(a.y||0) + Math.abs(a.z||0);
+  if(lastMag < 0){ lastMag = mag; return; }
+  const delta = Math.abs(mag - lastMag); lastMag = mag;
+  const now = performance.now();
+  if(delta > 13 && now - lastMotionAt > 120){
+    lastMotionAt = now;
+    if(navigator.vibrate) navigator.vibrate(8);
+    addShake(G.feverLeft>0 ? 100 : 11);
+  }
+}
+function enableMotion(btn){
+  const start = ()=>{
+    window.addEventListener("devicemotion", onDeviceMotion);
+    motionOn = true;
+    if(btn){ btn.textContent = "📳 體感已開：搖手機！"; btn.classList.add("sel"); }
+    toast("體感搖杯已開啟，搖手機試試！📳");
+  };
+  if(typeof DeviceMotionEvent === "undefined"){ toast("這台裝置沒有體感感應，用按的搖吧"); return; }
+  if(typeof DeviceMotionEvent.requestPermission === "function"){
+    DeviceMotionEvent.requestPermission()
+      .then(r=>{ if(r==="granted"){ start(); } else {
+        /* iOS 拒絕授權時感應事件本來就不會來，掛著無害；其他回非 granted
+           的環境（少數瀏覽器）其實不需要授權，掛上才有機會生效 */
+        window.addEventListener("devicemotion", onDeviceMotion);
+        motionOn = true;
+        if(btn){ btn.textContent = "📳 體感已開：搖手機！"; btn.classList.add("sel"); }
+        toast("已嘗試開啟體感，搖搖看，沒反應就用按的");
+      }})
+      .catch(()=>{ window.addEventListener("devicemotion", onDeviceMotion); motionOn = true; });
+  }else{ start(); }
+}
+
 function newCup(){
   G.cup = { tea:null, sweet:null, ice:null, tops:new Set(), shake:0, sealed:false };
   G.step = 0;
@@ -589,15 +668,11 @@ function renderStep(){
     shakeWrap.style.display="flex";
     shakeBar.style.width=c.shake+"%"; shakePct.textContent=Math.floor(c.shake)+"%";
     cupIcon.classList.add("shaking");
-    const b=mk("💪 搖！搖！搖！", ()=>{
-      c.shake=Math.min(100, c.shake + (G.feverLeft>0? 100:9)); SFX.shake();
-      shakeBar.style.width=c.shake+"%"; shakePct.textContent=Math.floor(c.shake)+"%";
-      if(c.shake>=100){
-        if(G.feverLeft>0){ c.sealed=true; G.step=6; } else G.step=5;
-        renderStep();
-      }
-    }, "primary");
+    const b=mk("💪 搖！搖！搖！", ()=>{ addShake(G.feverLeft>0? 100:9); }, "primary");
     b.id="shakeBtn";
+    const mb=mk(motionOn? "📳 體感已開：搖手機！" : "📳 用手機搖", ()=>{ if(!motionOn) enableMotion(mb); });
+    mb.id="motionBtn";
+    if(motionOn) mb.classList.add("sel");
   }else if(G.step===5){
     mk("🔒 封膜", ()=>{ c.sealed=true; SFX.seal(); G.step=6; renderStep(); }, "primary");
   }else if(G.step===6){
