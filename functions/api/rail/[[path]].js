@@ -3,8 +3,8 @@
 // GET /api/rail/network 車站清單 + 路線折線（Station + StationOfLine）
 // GET /api/rail/trains 依當日時刻表推算的列車目前位置（＋TrainLiveBoard 誤點）
 // GET /api/rail/station?id=xxx 某站接下來的班次
-// GET /api/rail/metro/network 全台捷運路網（北捷/桃捷/新北/台中/高雄＋輕軌）（Station + StationOfLine + Line）
-// GET /api/rail/metro/board 全台捷運即時看板彙總（各站最近班次 + 推估行駛列車）
+// GET /api/rail/metro/network 北捷路網（Station + StationOfLine + Line）
+// GET /api/rail/metro/board 北捷即時看板彙總（各站最近班次 + 推估行駛列車）
 // GET /api/rail/metro/station?id=<站名或站碼> 某站班次（無即時資料退首末班）
 // GET /api/rail/bus/positions 雙北公車即時位置（A1 + A2 最近站牌 join）
 //
@@ -33,11 +33,8 @@ const SNAPSHOT_TTL = {
   "metro:network": 86400,
   "metro:network2": 86400,
   "metro:network3": 86400,
-  // 全台擴張（2026-12-22）：站碼/線碼改營運者命名空間（KRTC:R 等），
-  // payload 形狀與舊快照不相容 → 換新快照鍵，舊鍵留著不讀。
-  "metro:network4": 86400,
-  "metro:board2": 30,
-  "metro:firstlast2": 86400,
+  "metro:board": 30,
+  "metro:firstlast": 86400,
   "bus:positions": 25,
 };
 
@@ -629,14 +626,6 @@ const METRO_LINE_NAMES = {
   K: "安坑輕軌",
 };
 
-/* 全台擴張後線碼會跨家重複（北捷 R/O/G 與高雄紅/橘、台中綠同碼），
-   名字與顏色一律先查營運者專屬表，再退北捷舊表。 */
-const METRO_LINE_NAMES_BY_OP = {
-  KRTC: { R: "紅線", O: "橘線" },
-  KLRT: { C: "環狀輕軌" },
-  TMRT: { G: "綠線", 1: "綠線" },
-};
-
 const METRO_FALLBACK_COLORS = {
   BR: "#C48C31", // 文湖
   R: "#E3002C", // 淡水信義
@@ -649,51 +638,15 @@ const METRO_FALLBACK_COLORS = {
   K: "#B56576", // 安坑輕軌（新北捷運）
 };
 
-const METRO_FALLBACK_COLORS_BY_OP = {
-  KRTC: { R: "#E3002C", O: "#F8B61C" }, // 高雄紅線/橘線
-  KLRT: { C: "#7AC74F" }, // 高雄環狀輕軌
-  TMRT: { G: "#8DC63F", 1: "#8DC63F" }, // 台中綠線
-};
+/* 雙北＋桃園的捷運/輕軌營運者：TRTC 北捷、TYMC 桃捷、NTMC 新北捷運
+   （環狀線、淡海輕軌、安坑輕軌）。TDX 端點形狀三家一致（同為 Metro API），
+   差別只在誰有即時看板：抓不到的那家就只有路網＋首末班，不假裝有即時車。 */
+const METRO_OPERATORS = ["TRTC", "TYMC", "NTMC", "NTDLRT", "NTALRT"];
 
-/* 全台捷運/輕軌營運者（2026-12-22 使用者下令全台都要）：
-   TRTC 北捷、TYMC 桃捷、NTMC 新北捷運（環狀線）、NTDLRT 淡海輕軌、
-   NTALRT 安坑輕軌、KRTC 高雄捷運、KLRT 高雄輕軌、TMRT 台中捷運。
-   TDX 端點形狀各家一致（同為 Metro API），差別只在誰有即時看板：
-   抓不到的那家就只有路網＋首末班，不假裝有即時車。
-   站碼與線碼跨家會重複（高雄 R01 與北捷 R 碼、台中市政府站與台北
-   市政府站同名），所以內部一律用「營運者:原碼」命名空間，同名站
-   只在座標相近（轉乘站）時才合併成一個點。 */
-const METRO_OPERATORS = [
-  "TRTC",
-  "TYMC",
-  "NTMC",
-  "NTDLRT",
-  "NTALRT",
-  "KRTC",
-  "KLRT",
-  "TMRT",
-];
-
-function metroKey(op, id) {
-  return op + ":" + id;
-}
-
-function metroLineName(op, lineId) {
-  const byOp = METRO_LINE_NAMES_BY_OP[op];
-  if (byOp && byOp[lineId]) return byOp[lineId];
-  if (op === "TMRT") return "綠線"; // 台中目前只有綠線，LineID 寫法以 TDX 為準
-  if (op === "KLRT") return "環狀輕軌";
-  return METRO_LINE_NAMES[lineId] || lineId;
-}
-
-function metroColor(op, lineId, raw) {
+function metroColor(lineId, raw) {
   let c = raw ? String(raw).trim() : "";
   if (c && c[0] !== "#") c = "#" + c;
   if (/^#[0-9a-fA-F]{6}$/.test(c)) return c;
-  const byOp = METRO_FALLBACK_COLORS_BY_OP[op];
-  if (byOp && byOp[lineId]) return byOp[lineId];
-  if (op === "TMRT") return "#8DC63F";
-  if (op === "KLRT") return "#7AC74F";
   return METRO_FALLBACK_COLORS[lineId] || "#3a2f2a";
 }
 
@@ -720,9 +673,9 @@ async function getMetroLinesRaw(env, op) {
   }
 }
 
-/* 各家各抓各的：一家上游失敗只少那一家，全滅才回 null 讓上層退避。 */
+/* 三家各抓各的：一家上游失敗只少那一家，全滅才回 null 讓上層退避。 */
 async function fetchMetroByOperator(env, getter) {
-  // 循序抓、失敗隔 700ms 重試一次：多家同時併發打 TDX 會被限流（429），
+  // 循序抓、失敗隔 700ms 重試一次：三家同時併發打 TDX 會被限流（429），
   // 2026-12-21 實證併發版只活一家、還把殘缺路網寫進快照蓋掉好資料。
   const per = [];
   for (const op of METRO_OPERATORS) {
@@ -745,16 +698,6 @@ async function fetchMetroByOperator(env, getter) {
   return per.some((x) => x !== null) ? per : null;
 }
 
-/* per 陣列與 METRO_OPERATORS 同序；組裝前把營運者標到每一列上，
-   下游所有站碼/線碼都用 metroKey(op, 原碼) 區分跨家重複。 */
-function tagMetroPer(per) {
-  return (per || []).map((rows, i) =>
-    Array.isArray(rows)
-      ? rows.map((r) => ({ ...r, _op: METRO_OPERATORS[i] }))
-      : null,
-  );
-}
-
 function mergeMetroRows(per, keyOf) {
   const seen = new Set();
   const out = [];
@@ -771,57 +714,46 @@ function mergeMetroRows(per, keyOf) {
   return out;
 }
 
-/* 營運者:站碼 → {key, op, rawId, name, lng, lat}；同名且座標相近的站
-   （轉乘站，跨營運者也算）合併成一個點；同名但相距很遠（台北市政府
-   vs 台中市政府）是不同站，各自成點、id 加營運者後綴區分。
-   合併點 id 前端點站時原樣傳回來查班次。 */
+/* 站碼 → {id, name, lng, lat}；同名站（轉乘）另外依站名合併成一個點，
+   合併點的 id 直接用站名，前端點站時把站名當 id 傳回來查班次。 */
 function buildMetroStations(rows) {
   const byId = new Map();
   for (const s of rows || []) {
     const pos = s.StationPosition || {};
     if (!s.StationID || pos.PositionLon == null || pos.PositionLat == null)
       continue;
-    const key = metroKey(s._op, String(s.StationID));
-    byId.set(key, {
-      key,
-      op: s._op,
-      rawId: String(s.StationID),
+    byId.set(String(s.StationID), {
+      id: String(s.StationID),
       name: nameZh(s.StationName, String(s.StationID)),
       lng: pos.PositionLon,
       lat: pos.PositionLat,
     });
   }
-  const groups = [];
-  const groupOf = new Map(); // 營運者:站碼 -> 合併點
+  const byName = new Map();
   for (const s of byId.values()) {
-    let g = groups.find(
-      (x) =>
-        x.name === s.name &&
-        Math.abs(x.lng - s.lng) < 0.02 &&
-        Math.abs(x.lat - s.lat) < 0.02,
-    );
+    let g = byName.get(s.name);
     if (!g) {
-      const sameName = groups.some((x) => x.name === s.name);
-      let id = sameName ? s.name + "@" + s.op : s.name;
-      if (groups.some((x) => x.id === id)) id = id + "@" + s.rawId;
-      g = { id, name: s.name, lng: s.lng, lat: s.lat, ids: [], lines: [] };
-      groups.push(g);
+      g = {
+        id: s.name,
+        name: s.name,
+        lng: s.lng,
+        lat: s.lat,
+        ids: [],
+        lines: [],
+      };
+      byName.set(s.name, g);
     }
-    g.ids.push(s.key);
-    groupOf.set(s.key, g);
+    g.ids.push(s.id);
   }
-  return { byId, groups, groupOf };
+  return { byId, byName };
 }
 
 /* metro:network payload：{ stations: [{id,name,lng,lat,lines,ids}], lines: [{id,name,color,stations,path}] }
-   線 id 是營運者:線碼（KRTC:R），ids 是該合併站的營運者:站碼群
-   （metro/station 查首末班要用，前端不顯示）。 */
+   ids 是該合併站的原始站碼群（metro/station 查首末班要用，前端不顯示）。 */
 /* 跟 LINE 機器人借捷運原始列：網站這組 TDX app 的捷運資料集被限流（429）
    時的備援（比照台鐵誤點的 loadLiveboardViaBot）。機器人端
    GET /api/rail/metro-raw 回 { per: { OP: {stations, stationOfLine, lines,
-   liveBoard} } }，原始列形狀跟 TDX 直打相同，下游組裝邏輯共用。
-   注意：機器人端 METRO_BRIDGE_OPS 必須同步含 KRTC/KLRT/TMRT，
-   否則備援路徑組不出全台路網、會退到離線備援（只有北部）。 */
+   liveBoard} } }，原始列形狀跟 TDX 直打相同，下游組裝邏輯共用。 */
 async function loadMetroRawViaBot(env) {
   const secret = env.BOARDS_SECRET;
   if (!secret) throw new Error("bot metro bridge not configured");
@@ -866,7 +798,7 @@ async function loadMetroNetwork(env) {
         metroPerArrays(per, "lines"),
       );
     } catch {
-      // 最後墊底：離線組裝的備援路網（OSM 資料，只有北部），保證地圖永遠有線可畫。
+      // 最後墊底：離線組裝的備援路網（OSM 資料），保證地圖永遠有線可畫。
       return JSON.parse(JSON.stringify(METRO_NETWORK_BAKED));
     }
   }
@@ -874,85 +806,69 @@ async function loadMetroNetwork(env) {
 
 function buildMetroNetwork(stPer, solPer, linePer) {
   if (!stPer && !solPer) throw new Error("tdx metro network unavailable");
-  const stationRows = mergeMetroRows(tagMetroPer(stPer), (s) =>
-    metroKey(s._op, String(s.StationID || "")),
-  );
-  const solRows = mergeMetroRows(tagMetroPer(solPer), null);
-  const lineRows = mergeMetroRows(tagMetroPer(linePer), (l) =>
-    metroKey(l._op, String(l.LineID || "")),
-  );
-  const { byId, groups, groupOf } = buildMetroStations(stationRows);
+  // 車站跨家同碼極罕見（同站同碼），先到先留；路線列直接併（lineId 跨家不重複）。
+  const stationRows = mergeMetroRows(stPer, (s) => String(s.StationID || ""));
+  const solRows = mergeMetroRows(solPer, null);
+  const lineRows = mergeMetroRows(linePer, (l) => String(l.LineID || ""));
+  const { byId, byName } = buildMetroStations(stationRows);
 
   const lineMeta = new Map();
   for (const l of lineRows || []) {
     if (!l.LineID) continue;
-    lineMeta.set(metroKey(l._op, String(l.LineID)), {
-      name: nameZh(l.LineName, ""),
+    lineMeta.set(String(l.LineID), {
+      name: nameZh(l.LineName, String(l.LineID)),
       color: l.LineColor,
     });
   }
 
-  // 同一條線若有多筆 StationOfLine（方向分列），取站數最多的那筆建折線。
+  // 同一 LineID 若有多筆 StationOfLine（方向分列），取站數最多的那筆建折線。
   const bestRowByLine = new Map();
   for (const row of solRows || []) {
-    if (!row.LineID) continue;
-    const lineKey = metroKey(row._op, String(row.LineID));
-    const prev = bestRowByLine.get(lineKey);
+    const lineId = String(row.LineID || "");
+    if (!lineId) continue;
+    const prev = bestRowByLine.get(lineId);
     if (!prev || (row.Stations || []).length > (prev.Stations || []).length) {
-      bestRowByLine.set(lineKey, row);
+      bestRowByLine.set(lineId, row);
     }
   }
 
   const lines = [];
-  for (const [lineKey, row] of bestRowByLine) {
+  for (const [lineId, row] of bestRowByLine) {
     const stops = (row.Stations || [])
       .slice()
       .sort((a, b) => (a.Sequence || 0) - (b.Sequence || 0));
     const path = [];
     const names = [];
     for (const st of stops) {
-      const s = byId.get(metroKey(row._op, String(st.StationID)));
+      const s = byId.get(String(st.StationID));
       if (!s) continue;
       path.push([s.lng, s.lat]);
       names.push(s.name);
-      const g = groupOf.get(s.key);
-      if (g && !g.lines.includes(lineKey)) g.lines.push(lineKey);
+      const g = byName.get(s.name);
+      if (g && !g.lines.includes(lineId)) g.lines.push(lineId);
     }
     if (path.length < 2) continue;
-    const meta = lineMeta.get(lineKey) || {};
+    const meta = lineMeta.get(lineId) || {};
     lines.push({
-      id: lineKey,
-      name:
-        meta.name ||
-        nameZh(row.LineName, "") ||
-        metroLineName(row._op, String(row.LineID)),
-      color: metroColor(row._op, String(row.LineID), meta.color),
+      id: lineId,
+      name: meta.name || nameZh(row.LineName, "") || METRO_LINE_NAMES[lineId] || lineId,
+      color: metroColor(lineId, meta.color),
       stations: names,
       path,
     });
   }
 
-  // 完整性門檻：全台路網至少 10 條線、200 個合併站，且高雄（KRTC）與
-  // 台中（TMRT）都要在——少了中南部視同同步失敗 → throw，讓快照層退避
-  // 並保留上一份好資料，不要把殘缺路網寫進快照蓋掉全台版
-  // （2026-12-21 只剩機場線 22 站蓋掉好路網的教訓）。
-  const hasKrtc = lines.some((l) => l.id.startsWith("KRTC:"));
-  const hasTmrt = lines.some((l) => l.id.startsWith("TMRT:"));
-  if (lines.length < 10 || groups.length < 200 || !hasKrtc || !hasTmrt) {
+  // 完整性門檻：三家路網至少要有 8 條線、90 個合併站（北捷一家就超過）。
+  // 不達標視同同步失敗 → throw，讓快照層退避並保留上一份好資料，
+  // 不要像 2026-12-21 那次只剩機場線 22 站還把好路網蓋掉。
+  if (lines.length < 8 || byName.size < 90) {
     throw new Error(
-      "metro network incomplete: " +
-        groups.length +
-        " stations/" +
-        lines.length +
-        " lines krtc=" +
-        hasKrtc +
-        " tmrt=" +
-        hasTmrt,
+      "metro network incomplete: " + byName.size + " stations/" + lines.length + " lines",
     );
   }
 
   const lineNameById = new Map(lines.map((l) => [l.id, l.name]));
-  const stations = groups.map((g) => ({
+  const stations = [...byName.values()].map((g) => ({
     id: g.id,
     name: g.name,
     lng: g.lng,
@@ -977,32 +893,28 @@ async function getMetroLiveBoardRaw(env, op) {
   }
 }
 
-/* LiveBoard 全表依合併站 id 分組：每站每個方向（終點）只留最近一班。
-   同名不同城的站 id 不同（市政府 vs 市政府@TMRT），不會互撞。 */
-function groupMetroBoard(boardRows, byId, groupOf) {
-  const byStation = new Map(); // 合併站 id -> {name, dirs: Map}
+/* LiveBoard 全表依「站名」分組：每站每個方向（終點）只留最近一班。 */
+function groupMetroBoard(boardRows, byId) {
+  const byStation = new Map(); // name -> Map(destKey -> entry)
   for (const r of boardRows) {
-    const st = byId.get(metroKey(r._op, String(r.StationID || "")));
+    const st = byId.get(String(r.StationID || ""));
     if (!st) continue;
-    const g = groupOf.get(st.key);
-    if (!g) continue;
     const destName = nameZh(r.DestinationStationName, "");
     const headSign = r.TripHeadSign || (destName ? "往" + destName : "");
-    const lineKey = metroKey(r._op, String(r.LineID || ""));
-    const key = lineKey + "|" + (destName || headSign);
-    let entry = byStation.get(g.id);
-    if (!entry) {
-      entry = { name: g.name, dirs: new Map() };
-      byStation.set(g.id, entry);
+    const key = String(r.LineID || "") + "|" + (destName || headSign);
+    let dirs = byStation.get(st.name);
+    if (!dirs) {
+      dirs = new Map();
+      byStation.set(st.name, dirs);
     }
     const est = typeof r.EstimateTime === "number" ? r.EstimateTime : null;
-    const prev = entry.dirs.get(key);
+    const prev = dirs.get(key);
     if (
       !prev ||
       (est != null && (prev.estimateMin == null || est < prev.estimateMin))
     ) {
-      entry.dirs.set(key, {
-        lineId: lineKey,
+      dirs.set(key, {
+        lineId: String(r.LineID || ""),
         headSign,
         destName,
         estimateMin: est,
@@ -1013,10 +925,9 @@ function groupMetroBoard(boardRows, byId, groupOf) {
 }
 
 function boardStationsList(byStation) {
-  return [...byStation.entries()].map(([id, entry]) => ({
-    id,
-    name: entry.name,
-    next: [...entry.dirs.values()].sort((a, b) => {
+  return [...byStation.entries()].map(([name, dirs]) => ({
+    name,
+    next: [...dirs.values()].sort((a, b) => {
       const x = a.estimateMin == null ? 9999 : a.estimateMin;
       const y = b.estimateMin == null ? 9999 : b.estimateMin;
       return x - y;
@@ -1030,40 +941,34 @@ function boardStationsList(byStation) {
    所以把同線同方向的看板條目依「到終點的站距」串成鏈：分鐘數隨站距
    遞減、每站增加約 0.5–4.5 分的，就是同一班車。鏈頭（最先抵達的那站）
    就是這班車現在正要進的站，前一站用鄰接圖找（支援中和新蘆線分岔）。
-   這是看板推估、不是真 GPS，精度就是「在哪兩站之間」。
-   圖的節點是合併站 id（同名不同城分開），終點站名在該線圖內反查 id。 */
+   這是看板推估、不是真 GPS，精度就是「在哪兩站之間」。 */
 
-/* 每線的合併站鄰接圖：所有 StationOfLine 列（含兩方向與分岔支線）相鄰站連邊。 */
-function buildMetroAdjacency(solRows, byId, groupOf) {
-  const byLine = new Map(); // 營運者:線碼 -> Map(合併站 id -> Set(合併站 id))
-  const nameByNode = new Map(); // 合併站 id -> 站名
+/* 每線的站名鄰接圖：所有 StationOfLine 列（含兩方向與分岔支線）相鄰站連邊。 */
+function buildMetroAdjacency(solRows, byId) {
+  const byLine = new Map(); // lineId -> Map(name -> Set(name))
   for (const row of solRows || []) {
-    if (!row.LineID) continue;
-    const lineKey = metroKey(row._op, String(row.LineID));
+    const lineId = String(row.LineID || "");
+    if (!lineId) continue;
     const stops = (row.Stations || [])
       .slice()
       .sort((a, b) => (a.Sequence || 0) - (b.Sequence || 0));
-    const ids = [];
+    const names = [];
     for (const st of stops) {
-      const s = byId.get(metroKey(row._op, String(st.StationID)));
-      if (!s) continue;
-      const g = groupOf.get(s.key);
-      if (!g) continue;
-      ids.push(g.id);
-      nameByNode.set(g.id, g.name);
+      const s = byId.get(String(st.StationID));
+      if (s) names.push(s.name);
     }
-    let graph = byLine.get(lineKey);
-    if (!graph) {
-      graph = new Map();
-      byLine.set(lineKey, graph);
+    let g = byLine.get(lineId);
+    if (!g) {
+      g = new Map();
+      byLine.set(lineId, g);
     }
-    for (let i = 0; i < ids.length; i++) {
-      if (!graph.has(ids[i])) graph.set(ids[i], new Set());
-      if (i > 0) graph.get(ids[i]).add(ids[i - 1]);
-      if (i < ids.length - 1) graph.get(ids[i]).add(ids[i + 1]);
+    for (let i = 0; i < names.length; i++) {
+      if (!g.has(names[i])) g.set(names[i], new Set());
+      if (i > 0) g.get(names[i]).add(names[i - 1]);
+      if (i < names.length - 1) g.get(names[i]).add(names[i + 1]);
     }
   }
-  return { byLine, nameByNode };
+  return byLine;
 }
 
 function bfsDist(graph, from, to) {
@@ -1084,12 +989,11 @@ function bfsDist(graph, from, to) {
   return null;
 }
 
-function buildMetroTrains(byStation, adjacency, colorByLine) {
-  const { byLine: adjacencyByLine, nameByNode } = adjacency;
-  // 依 (營運者:線碼, destName) 重新分組看板條目。
+function buildMetroTrains(byStation, adjacencyByLine, colorByLine) {
+  // 依 (lineId, destName) 重新分組看板條目。
   const groups = new Map();
-  for (const [stationId, entry] of byStation) {
-    for (const e of entry.dirs.values()) {
+  for (const [stationName, dirs] of byStation) {
+    for (const e of dirs.values()) {
       if (e.estimateMin == null || !e.destName) continue;
       const key = e.lineId + "|" + e.destName;
       let g = groups.get(key);
@@ -1102,32 +1006,19 @@ function buildMetroTrains(byStation, adjacency, colorByLine) {
         };
         groups.set(key, g);
       }
-      g.entries.push({
-        station: stationId,
-        stationName: entry.name,
-        est: e.estimateMin,
-      });
+      g.entries.push({ station: stationName, est: e.estimateMin });
     }
   }
 
   const trains = [];
   for (const g of groups.values()) {
     const graph = adjacencyByLine.get(g.lineId);
-    if (!graph) continue;
-    // 終點站名 → 該線圖內的合併站 id（同名站在同線內只會有一站）。
-    let destId = null;
-    for (const nodeId of graph.keys()) {
-      if (nameByNode.get(nodeId) === g.destName) {
-        destId = nodeId;
-        break;
-      }
-    }
-    if (!destId) continue;
+    if (!graph || !graph.has(g.destName)) continue;
     const entries = [];
     for (const e of g.entries) {
-      const d = bfsDist(graph, e.station, destId);
+      const d = bfsDist(graph, e.station, g.destName);
       if (d == null) continue;
-      entries.push({ ...e, dist: d });
+      entries.push({ station: e.station, est: e.est, dist: d });
     }
     // 離終點最遠的先處理（列車最先抵達它），同站距取分鐘小者。
     entries.sort((a, b) => b.dist - a.dist || a.est - b.est);
@@ -1153,14 +1044,12 @@ function buildMetroTrains(byStation, adjacency, colorByLine) {
       else chains.push({ stops: [e] });
     }
 
-    const op = g.lineId.split(":")[0];
-    const rawLineId = g.lineId.slice(op.length + 1);
     for (const ch of chains.slice(0, 8)) {
       const head = ch.stops[0]; // 最先抵達的站＝列車正在接近的站
       // 前一站：鄰居中「到終點站距 = head.dist + 1」者（分岔匯流也唯一）。
       let prevStation = null;
       for (const nb of graph.get(head.station) || []) {
-        if (bfsDist(graph, nb, destId) === head.dist + 1) {
+        if (bfsDist(graph, nb, g.destName) === head.dist + 1) {
           prevStation = nb;
           break;
         }
@@ -1169,25 +1058,22 @@ function buildMetroTrains(byStation, adjacency, colorByLine) {
         lineId: g.lineId,
         color:
           colorByLine.get(g.lineId) ||
-          metroColor(op, rawLineId, null),
+          METRO_FALLBACK_COLORS[g.lineId] ||
+          "#3a2f2a",
         destName: g.destName,
         headSign: g.headSign || "往" + g.destName,
         station: head.station,
-        stationName: head.stationName,
         estimateMin: head.est,
         prevStation,
-        prevStationName: prevStation ? nameByNode.get(prevStation) : null,
       });
-      if (trains.length >= 160) break;
+      if (trains.length >= 80) break;
     }
-    if (trains.length >= 160) break;
+    if (trains.length >= 80) break;
   }
   return trains;
 }
 
-/* metro:board payload：{ liveStationCount, stations: [{id,name,next}], trains: [...] }
-   trains[].station / prevStation 是合併站 id（前端用 id 查座標），
-   顯示名看 stationName / prevStationName。 */
+/* metro:board payload：{ liveStationCount, stations: [{name, next}], trains: [...] } */
 async function loadMetroBoard(env) {
   const stPer = await fetchMetroByOperator(env, (e, op) =>
     getMetroStationsRaw(e, op),
@@ -1221,40 +1107,38 @@ async function loadMetroBoard(env) {
 }
 
 function buildMetroBoard(stPer, solPer, linePer, boardPer) {
-  const stationRows = mergeMetroRows(tagMetroPer(stPer), (s) =>
-    metroKey(s._op, String(s.StationID || "")),
-  );
-  const solRows = mergeMetroRows(tagMetroPer(solPer), null);
-  const lineRows = mergeMetroRows(tagMetroPer(linePer), (l) =>
-    metroKey(l._op, String(l.LineID || "")),
-  );
-  // 各家看板全滅 → 整份同步失敗（退避＋供舊快照），絕不把好資料洗成 0 站。
+  const stationRows = mergeMetroRows(stPer, (s) => String(s.StationID || ""));
+  const solRows = mergeMetroRows(solPer, null);
+  const lineRows = mergeMetroRows(linePer, (l) => String(l.LineID || ""));
+  // 三家看板全滅 → 整份同步失敗（退避＋供舊快照），絕不把好資料洗成 0 站。
   // 這正是舊架構「捷運 0 站有車進站中」的成因：429 被吞成空看板還照樣回給前端。
   // 只滅一家（例如該家在 TDX 沒有 LiveBoard 資料集）→ 那家沒即時車、照實呈現。
   if (boardPer.every((x) => x === null)) {
     throw new Error("tdx metro liveboard unavailable");
   }
-  const boardRows = mergeMetroRows(tagMetroPer(boardPer), null);
-  const { byId, groupOf } = buildMetroStations(stationRows);
-  const byStation = groupMetroBoard(boardRows, byId, groupOf);
+  const boardRows = mergeMetroRows(
+    boardPer.map((x) => x || []),
+    null,
+  );
+  const { byId } = buildMetroStations(stationRows);
+  const byStation = groupMetroBoard(boardRows, byId);
   const stations = boardStationsList(byStation);
 
   const colorByLine = new Map();
   for (const l of lineRows || []) {
     if (!l.LineID) continue;
     colorByLine.set(
-      metroKey(l._op, String(l.LineID)),
-      metroColor(l._op, String(l.LineID), l.LineColor),
+      String(l.LineID),
+      metroColor(String(l.LineID), l.LineColor),
     );
   }
-  const adjacency = buildMetroAdjacency(solRows, byId, groupOf);
+  const adjacency = buildMetroAdjacency(solRows, byId);
   const trains = buildMetroTrains(byStation, adjacency, colorByLine);
 
   return { liveStationCount: stations.length, stations, trains };
 }
 
-/* metro:firstlast payload：{ rows: [{stationId, lineId, destName, headSign, first, last, serviceDay}] }
-   stationId / lineId 都是營運者命名空間（KRTC:R01 / KRTC:R）。 */
+/* metro:firstlast payload：{ rows: [{stationId, lineId, destName, headSign, first, last, serviceDay}] } */
 async function loadMetroFirstLast(env) {
   const per = await fetchMetroByOperator(env, (e, op) =>
     cachedJson("tdx/metro/first-last/" + op, 86400, () =>
@@ -1262,14 +1146,14 @@ async function loadMetroFirstLast(env) {
     ),
   );
   if (!per) throw new Error("tdx metro firstlast unavailable");
-  const rows = mergeMetroRows(tagMetroPer(per), null);
+  const rows = mergeMetroRows(per, null);
   const out = [];
   for (const r of rows || []) {
     if (!r.StationID || !r.FirstTrainTime || !r.LastTrainTime) continue;
     const destName = nameZh(r.DestinationStationName, "");
     out.push({
-      stationId: metroKey(r._op, String(r.StationID)),
-      lineId: metroKey(r._op, String(r.LineID || "")),
+      stationId: String(r.StationID),
+      lineId: String(r.LineID || ""),
       destName,
       headSign: r.TripHeadSign || (destName ? "往" + destName : ""),
       first: String(r.FirstTrainTime).slice(0, 5),
@@ -1284,8 +1168,8 @@ async function handleMetroNetwork(env, ctx) {
   const snap = await getRailSnapshot(
     env,
     ctx,
-    "metro:network4",
-    SNAPSHOT_TTL["metro:network4"],
+    "metro:network3",
+    SNAPSHOT_TTL["metro:network3"],
     () => loadMetroNetwork(env),
   );
   return json(
@@ -1299,8 +1183,8 @@ async function handleMetroBoard(env, ctx) {
   const snap = await getRailSnapshot(
     env,
     ctx,
-    "metro:board2",
-    SNAPSHOT_TTL["metro:board2"],
+    "metro:board",
+    SNAPSHOT_TTL["metro:board"],
     () => loadMetroBoard(env),
   );
   return json(
@@ -1342,8 +1226,8 @@ async function handleMetroStation(env, ctx, url) {
   const net = await getRailSnapshot(
     env,
     ctx,
-    "metro:network4",
-    SNAPSHOT_TTL["metro:network4"],
+    "metro:network3",
+    SNAPSHOT_TTL["metro:network3"],
     () => loadMetroNetwork(env),
   );
   const group = (net.data.stations || []).find(
@@ -1356,13 +1240,11 @@ async function handleMetroStation(env, ctx, url) {
   const board = await getRailSnapshot(
     env,
     ctx,
-    "metro:board2",
-    SNAPSHOT_TTL["metro:board2"],
+    "metro:board",
+    SNAPSHOT_TTL["metro:board"],
     () => loadMetroBoard(env),
   );
-  const mine = (board.data.stations || []).find(
-    (s) => s.id === group.id || s.name === group.name,
-  );
+  const mine = (board.data.stations || []).find((s) => s.name === group.name);
   if (mine && mine.next.length) {
     return json(
       { ok: true, station: group.name, next: mine.next },
@@ -1375,8 +1257,8 @@ async function handleMetroStation(env, ctx, url) {
   const fl = await getRailSnapshot(
     env,
     ctx,
-    "metro:firstlast2",
-    SNAPSHOT_TTL["metro:firstlast2"],
+    "metro:firstlast",
+    SNAPSHOT_TTL["metro:firstlast"],
     () => loadMetroFirstLast(env),
   );
   const wdKey = WEEKDAY_KEYS[taipeiWeekdayIdx()];
@@ -1550,8 +1432,7 @@ export async function onRequestGet(context) {
             "metro:network",
             "metro:network2",
             "metro:network3",
-            "metro:network4",
-            "metro:board2",
+            "metro:board",
           ]),
         },
         200,
