@@ -13,7 +13,7 @@
 'use strict';
 if(window.LBRHeli)return;
 const NS='http://www.w3.org/2000/svg';
-const DIR='/games/lockdown-survival/sprite/heli/';
+const DIR='/sprite/heli/';
 const URL_BODY=DIR+'heli_body.046fb66b.webp',URL_ROTOR=DIR+'heli_rotor.8edfc529.webp',URL_FAN=DIR+'heli_fan.b8c322a5.webp',URL_DUST=DIR+'heli_dust.560d2bba.webp';
 // body: 名稱 → [欄, 列, 重心x, 重心y, 最低點y, 旋翼軸x, 旋翼軸y, 原圖機頭方向, 原圖前傾度數]（格子 256×256）
 const META={body:{lvl:[0,0,144.7,139.7,204,109.8,83.4,-1,0],t1:[1,0,147.3,134.2,201,119.3,75.9,-1,0],t2:[2,0,127.8,131.8,207,127.7,74.4,0,0],t3:[3,0,109.5,133.4,197,133.7,75.4,1,0],
@@ -119,7 +119,8 @@ function applyExt(dt){
   svg.setAttribute('viewBox',want);
   svg.style.width=+wantPct.toFixed(4)+unit;svg.style.height='auto';
   myPct=parseFloat(svg.style.width);myUnit=unit;myBase=basePct;vbSet=on?want:'';
-  if(P){try{const q=P.matrixTransform(svg.getScreenCTM());wrap.scrollLeft+=q.x-px;wrap.scrollTop+=q.y-py;}catch(e){}}
+  if(P){try{const q=P.matrixTransform(svg.getScreenCTM());wrap.scrollLeft+=q.x-px;const t0=wrap.scrollTop;wrap.scrollTop+=q.y-py;
+    const rest=(q.y-py)-(wrap.scrollTop-t0);if(Math.abs(rest)>.5&&typeof window.__LBR_PAGE_VBY__==='function')window.__LBR_PAGE_VBY__(rest);}catch(e){}}   // 2026-12-18 頁面捲動模式：地圖本身不上下捲，改捲外層頁面
   try{window.dispatchEvent(new Event('resize'));}catch(e){}   // 讓 🎯聚焦 的跟隨重新量版面
 }
 
@@ -176,6 +177,8 @@ function moveRoomLabel(){
     const layer=document.querySelector('.layer-lbr_room_text');if(!layer)return;
     const t=[...layer.querySelectorAll('text')].find(e=>e.textContent.trim()==='202');if(!t)return;
     const tb=t.getBBox(),tcx=tb.x+tb.width/2,tcy=tb.y+tb.height/2;
+    // 2026-12-20：地圖 iframe 被隱藏時（例如分頁切到別處）量到的大小是 0，算出的位移會把「202」「停機坪」推到畫面外 → 等看得到再搬
+    if(!tb.width){clearTimeout(moveRoomLabel.tm);moveRoomLabel.tm=setTimeout(()=>{moveRoomLabel();moveFuncLabel();},400);return;}
     const pl=[...layer.querySelectorAll('polyline')].find(p=>{const b=p.getBBox();return tcx>=b.x&&tcx<=b.x+b.width&&tcy>=b.y&&tcy<=b.y+b.height;});
     const bb=pl?pl.getBBox():tb,sp=labelSpot();
     const dx=sp.l+bb.width/2-(bb.x+bb.width/2),dy=sp.cy-(bb.y+bb.height/2),tr=`translate(${dx.toFixed(1)} ${dy.toFixed(1)})`;
@@ -189,6 +192,7 @@ function moveFuncLabel(){
   try{
     const g=document.querySelector('#funcRoomLayer [data-func-room="202"]');if(!g)return;
     g.removeAttribute('transform');const b=g.getBBox(),sp=labelSpot();
+    if(!b.width){clearTimeout(moveFuncLabel.tm);moveFuncLabel.tm=setTimeout(moveFuncLabel,400);return;}   // 隱藏中量不到：稍後再搬
     const left=sp.l+(moveRoomLabel.w||130)+40,cx=Math.max(left+b.width/2,(left+sp.r)/2);
     const dx=cx-(b.x+b.width/2),dy=sp.cy-(b.y+b.height/2);
     g.setAttribute('transform',`translate(${dx.toFixed(1)} ${dy.toFixed(1)})`);

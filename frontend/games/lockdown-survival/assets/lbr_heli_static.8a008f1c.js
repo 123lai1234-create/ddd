@@ -29,13 +29,16 @@ const L=mk('g',{id:'lbrHeli','pointer-events':'none'});old.after(L);old.style.di
 mk('image',{href:IMG,x:PAD_X+(M.ox-M.cx)*S,y:ay+(M.oy-M.cy)*S,width:M.w*S,height:M.h*S,preserveAspectRatio:'none'},L);
 // 202 房號與「停機坪」：移到尾桁下方的空位
 const spot={l:PAD_X+(172-M.cx)*S,r:PAD_X+(232-M.cx)*S,cy:Y1-225};let roomW=130;
-try{const layer=document.querySelector('.layer-lbr_room_text'),t=[...layer.querySelectorAll('text')].find(e=>e.textContent.trim()==='202');
+// 2026-12-20：地圖被隱藏時量到的大小是 0，會把「202」「停機坪」推到畫面外 → 等看得到再搬
+function moveRoom(){try{const layer=document.querySelector('.layer-lbr_room_text'),t=[...layer.querySelectorAll('text')].find(e=>e.textContent.trim()==='202');
   if(t){const tb=t.getBBox(),tcx=tb.x+tb.width/2,tcy=tb.y+tb.height/2;
+    if(!tb.width){clearTimeout(moveRoom.tm);moveRoom.tm=setTimeout(()=>{moveRoom();moveFunc();},400);return;}
     const pl=[...layer.querySelectorAll('polyline')].find(p=>{const b=p.getBBox();return tcx>=b.x&&tcx<=b.x+b.width&&tcy>=b.y&&tcy<=b.y+b.height;});
     const bb=pl?pl.getBBox():tb,dx=spot.l-bb.x,dy=spot.cy-(bb.y+bb.height/2),tr='translate('+dx.toFixed(1)+' '+dy.toFixed(1)+')';
     t.setAttribute('transform',tr);if(pl)pl.setAttribute('transform',tr);roomW=bb.width;
-    const boxes=document.getElementById('labelBoxes');if(boxes&&pl)[...boxes.querySelectorAll('rect')].forEach(r=>{if(Math.abs(+r.getAttribute('x')-bb.x)<2&&Math.abs(+r.getAttribute('y')-bb.y)<2)r.setAttribute('transform',tr);});}}catch(e){}
-function moveFunc(){try{const g=document.querySelector('#funcRoomLayer [data-func-room="202"]');if(!g)return;g.removeAttribute('transform');const b=g.getBBox(),left=spot.l+roomW+40,cx=Math.max(left+b.width/2,(left+spot.r)/2),dx=cx-(b.x+b.width/2),dy=spot.cy-(b.y+b.height/2);
+    const boxes=document.getElementById('labelBoxes');if(boxes&&pl)[...boxes.querySelectorAll('rect')].forEach(r=>{if(Math.abs(+r.getAttribute('x')-bb.x)<2&&Math.abs(+r.getAttribute('y')-bb.y)<2)r.setAttribute('transform',tr);});}}catch(e){}}
+moveRoom();
+function moveFunc(){try{const g=document.querySelector('#funcRoomLayer [data-func-room="202"]');if(!g)return;g.removeAttribute('transform');const b=g.getBBox();if(!b.width){clearTimeout(moveFunc.tm);moveFunc.tm=setTimeout(moveFunc,400);return;}const left=spot.l+roomW+40,cx=Math.max(left+b.width/2,(left+spot.r)/2),dx=cx-(b.x+b.width/2),dy=spot.cy-(b.y+b.height/2);
   g.setAttribute('transform','translate('+dx.toFixed(1)+' '+dy.toFixed(1)+')');const fb=window.__LBR_FUNC_BLOCKS__;if(fb&&fb['202'])fb['202']={x:b.x+dx,y:b.y+dy,w:b.width,h:b.height};}catch(e){}}
 if(typeof buildFuncLayer==='function'){const ob=buildFuncLayer;window.buildFuncLayer=function(){const r=ob.apply(this,arguments);moveFunc();return r;};}
 moveFunc();

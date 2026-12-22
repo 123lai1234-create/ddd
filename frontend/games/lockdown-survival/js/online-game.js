@@ -2392,7 +2392,7 @@
             html += `<div class="ls-box"><h4>🧬 操作室：重配基因（合計須為 ${total}，目前 ${now}）</h4>`;
             for (const [k, label] of [['might', '武力'], ['weight', '負重'], ['speed', '速度']]) {
                 html += `<div class="ls-row" style="align-items:center;gap:8px;margin-top:4px"><span style="min-width:3em">${label}</span>
-                    <button class="ls-btn sm ghost" data-realloc-down="${k}">−</button><b>${g[k]}</b><button class="ls-btn sm ghost" data-realloc="${k}">＋</button></div>`;
+                    <button class="ls-btn sm ghost" data-realloc-down="${k}" aria-label="減少一點" title="減少一點">−</button><b>${g[k]}</b><button class="ls-btn sm ghost" data-realloc="${k}" aria-label="增加一點" title="增加一點">＋</button></div>`;
             }
             html += '<p class="ls-cost" style="margin-top:6px">送出行動時生效；合計不等於原總點數時不會套用。</p></div>';
         }

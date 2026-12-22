@@ -5,7 +5,8 @@
    1) 按「↩起點」或點起始房間：放大聚焦到起始位置，起始黃框微亮閃爍三下（減少動態效果：只柔和亮一次）。
    2) 點房間讓人物移動：放大並以人物為中心跟隨。地圖按鈕列「🎯聚焦」可開關，記在本機 lbrMapFollow（預設開）。
    3) window.__LBR_FOCUS_DOG__()：放大並跟隨馴獸師的雪橇犬（派遣獵犬後由外層呼叫）；以狗的邏輯位置為準（不量精靈圖外框，避免爬梯時鏡頭左右晃），滾輪捲地圖就停止跟隨。
-   4) 2026-12-11：每次聚焦前先把外層頁面捲到地圖（pageFit），放大後地圖框對齊頂部列下緣、涵蓋整個畫面；{page:false} 可關閉。 */
+   4) 2026-12-11：每次聚焦前先把外層頁面捲到地圖（pageFit），放大後地圖框對齊頂部列下緣、涵蓋整個畫面；{page:false} 可關閉。
+   5) 2026-12-18：頁面捲動模式（lbr_mappage.*.js，地圖框＝整張地圖高）下，垂直方向的聚焦／跟隨改捲外層頁面。 */
 (function(){
 'use strict';
 const CFG=window.__LBR_FOCUS_CFG__||{},USE_START=CFG.start!==false;
@@ -48,13 +49,29 @@ function pageFit(){if(CFG.page===false)return;const B=outerBand();if(!B||inFixed
   if(fr.height>=band-4)dy=fr.top-B.top;else if(fr.top<B.top)dy=fr.top-B.top;else if(fr.bottom>B.bot)dy=fr.bottom-B.bot;
   if(Math.abs(dy)>=2){try{B.pw.scrollBy({top:dy,left:0,behavior:'instant'});}catch(e){B.pw.scrollBy(0,dy);}}}
 window.__LBR_PAGE_FIT__=pageFit;
+// 2026-12-18 頁面捲動模式（lbr_mappage 設 __LBR_PAGE_SCROLL__）：地圖框＝整張地圖高，地圖本身不上下捲，
+// 垂直方向的聚焦／跟隨改捲外層頁面；可捲範圍限制在地圖框涵蓋可視範圍（頂部列～底部分頁列）之內。
+function feTop(){try{const f=window.frameElement;return f?f.getBoundingClientRect().top+f.clientTop:0;}catch(e){return 0;}}
+function pageV(){if(!window.__LBR_PAGE_SCROLL__||CFG.page===false)return null;const B=outerBand();if(!B||inFixed(B.fe))return null;
+  try{if(typeof window.__LBR_FIT_FRAME__==='function')window.__LBR_FIT_FRAME__();}catch(e){}
+  const fr=B.fe.getBoundingClientRect(),sy=B.pw.pageYOffset,ftop=sy+fr.top+B.fe.clientTop,band=B.bot-B.top,de=B.fe.ownerDocument.documentElement;
+  const dmax=Math.max(0,de.scrollHeight-B.pw.innerHeight);let lo=sy,hi=sy;
+  if(fr.height>band+2){lo=sy+fr.top-B.top;hi=sy+fr.bottom-B.bot;}   // 地圖框比可視範圍矮：整張都看得到，不必上下動
+  lo=Math.max(0,Math.min(dmax,lo));hi=Math.max(lo,Math.min(dmax,hi));
+  return {pw:B.pw,sy:sy,ftop:ftop,mid:(B.top+B.bot)/2,lo:lo,hi:hi,h:band};}
+function vClamp(V,t){return Math.max(V.lo,Math.min(V.hi,t));}
+function vSet(V,t,smooth){try{V.pw.scrollTo({top:t,left:V.pw.pageXOffset,behavior:smooth?'smooth':'instant'});}catch(e){V.pw.scrollTo(V.pw.pageXOffset,t);}}
 // 地圖在手機上可能有一部分被外層頂部列／底部分頁擋住或捲出畫面：以「看得到的那一塊」的中心為準
 function viewBand(){const wr=wrap.getBoundingClientRect();let top=wr.top+wrap.clientTop,bot=top+wrap.clientHeight;
   const B=outerBand();if(B){const fr=B.fe.getBoundingClientRect();const t2=Math.max(top,B.top-fr.top),b2=Math.min(bot,B.bot-fr.top);if(b2-t2>=80){top=t2;bot=b2;}}
   return {mid:(top+bot)/2-(wr.top+wrap.clientTop)};}
 function targetOf(p){const wr=wrap.getBoundingClientRect();const mx=Math.max(0,wrap.scrollWidth-wrap.clientWidth),my=Math.max(0,wrap.scrollHeight-wrap.clientHeight);
-  return {l:Math.max(0,Math.min(mx,wrap.scrollLeft+(p.x-wr.left-wrap.clientLeft)-wrap.clientWidth/2)),t:Math.max(0,Math.min(my,wrap.scrollTop+(p.y-wr.top-wrap.clientTop)-viewBand().mid))};}
-function centerOn(p,smooth){if(!p||on)return;const t=targetOf(p);wrap.scrollTo({left:t.l,top:t.t,behavior:(smooth&&!reduce())?'smooth':'auto'});}
+  const l=Math.max(0,Math.min(mx,wrap.scrollLeft+(p.x-wr.left-wrap.clientLeft)-wrap.clientWidth/2)),V=pageV();
+  if(V)return {l:l,t:vClamp(V,V.ftop+p.y-V.mid),V:V};
+  return {l:l,t:Math.max(0,Math.min(my,wrap.scrollTop+(p.y-wr.top-wrap.clientTop)-viewBand().mid))};}
+function centerOn(p,smooth){if(!p||on)return;const t=targetOf(p),sm=smooth&&!reduce();
+  if(t.V){wrap.scrollTo({left:t.l,behavior:sm?'smooth':'auto'});vSet(t.V,t.t,sm);return;}
+  wrap.scrollTo({left:t.l,top:t.t,behavior:sm?'smooth':'auto'});}
 let flashT=0;
 function flashStart(id){
   clearTimeout(flashT);const old=document.getElementById('lbrStartFlash');if(old)old.remove();svg.classList.remove('lbr-start-flash');
@@ -72,9 +89,10 @@ function zoomIn(getPt,cb){
   const zb=document.getElementById('zoomInBtn');
   pageFit();
   if(zoomF()>=FOCUS_ZOOM-.1||!zb){cb();return;}
-  const wr=wrap.getBoundingClientRect(),p0=getPt(),rx=p0?p0.x-wr.left:wrap.clientWidth/2,ry=p0?p0.y-wr.top:wrap.clientHeight/2;
+  const wr=wrap.getBoundingClientRect(),p0=getPt(),rx=p0?p0.x-wr.left:wrap.clientWidth/2,ry=p0?p0.y-wr.top:wrap.clientHeight/2,ryO=wr.top+ry+feTop();
   let n=Math.max(0,FOCUS_ZOOM-Math.round(zoomF()));while(n-->0&&!zb.disabled)zb.click();
-  const anchor=function(){const p=getPt();if(!p)return;const w2=wrap.getBoundingClientRect();wrap.scrollLeft+=(p.x-w2.left)-rx;wrap.scrollTop+=(p.y-w2.top)-ry;};
+  const anchor=function(){const p=getPt();if(!p)return;const w2=wrap.getBoundingClientRect();wrap.scrollLeft+=(p.x-w2.left)-rx;
+    const V=pageV();if(V)vSet(V,vClamp(V,V.sy+(p.y+feTop())-ryO));else wrap.scrollTop+=(p.y-w2.top)-ry;};
   anchor();
   // 等外層把地圖框高度調好再置中：iframe 一被調整大小（resize）就立刻置中；
   // 高度沒變（已到上限）時，同源外層幾幀內就處理完訊息，不必再等；最多 140ms 當保險。
@@ -93,8 +111,9 @@ let fRaf=0,followDirty=false;
 // 手動按「＋放大／－縮小」：地圖本身會把畫面跳回左上角，聚焦開啟時改成以人物為錨點（人物留在原本的螢幕位置），
 // 跟隨中則通知跟隨重新量版面；外層調整地圖框大小（resize）時也重新量。
 (function(){const zp=document.getElementById('zoomPair');if(!zp)return;let pre=null;
-  zp.addEventListener('click',function(e){pre=null;if(!follow||!e.target.closest('#zoomInBtn,#zoomOutBtn'))return;const p=charPoint();if(!p)return;const w=wrap.getBoundingClientRect();pre={x:p.x-w.left,y:p.y-w.top};},true);
-  zp.addEventListener('click',function(){if(!pre)return;const p=charPoint();if(p){const w=wrap.getBoundingClientRect();wrap.scrollLeft+=(p.x-w.left)-pre.x;wrap.scrollTop+=(p.y-w.top)-pre.y;}pre=null;followDirty=true;});
+  zp.addEventListener('click',function(e){pre=null;if(!follow||!e.target.closest('#zoomInBtn,#zoomOutBtn'))return;const p=charPoint();if(!p)return;const w=wrap.getBoundingClientRect();pre={x:p.x-w.left,y:p.y-w.top,o:p.y+feTop()};},true);
+  zp.addEventListener('click',function(){if(!pre)return;const p=charPoint();if(p){const w=wrap.getBoundingClientRect();wrap.scrollLeft+=(p.x-w.left)-pre.x;
+    const V=pageV();if(V)vSet(V,vClamp(V,V.sy+(p.y+feTop())-pre.o));else wrap.scrollTop+=(p.y-w.top)-pre.y;}pre=null;followDirty=true;});
   window.addEventListener('resize',function(){followDirty=true;});
 })();
 function isMoving(){try{return !!moving;}catch(e){return false;}}
@@ -104,15 +123,18 @@ function followRun(toStart,force){
   if(fRaf)cancelAnimationFrame(fRaf);
   if(!svg.getScreenCTM()){if(toStart)focusStart();return;}
   // 量一次版面；手動放大／縮小或外層調整地圖框大小後（followDirty）重新量
-  let m,ox,oy,sl,st,cw,midY,mx,my,zx,zy;
-  const measure=function(){m=svg.getScreenCTM();const wr=wrap.getBoundingClientRect(),bx=wr.left+wrap.clientLeft,by=wr.top+wrap.clientTop;
-    sl=wrap.scrollLeft;st=wrap.scrollTop;ox=sl-bx;oy=st-by;   // 內容座標＝螢幕座標−容器位置＋量測時的捲動量
-    cw=wrap.clientWidth;midY=viewBand().mid;mx=Math.max(0,wrap.scrollWidth-cw);my=Math.max(0,wrap.scrollHeight-wrap.clientHeight);
-    zx=cw*.15;zy=Math.min(midY,wrap.clientHeight-midY)*.3;};
+  let m,ox,oy,sl,st,cw,midY,mx,lo,hi,vh,zx,zy,V=null,lastV=0;
+  const setV=function(t){if(V){vSet(V,t);lastV=V.pw.pageYOffset;}else wrap.scrollTop=t;};
+  const measure=function(){m=svg.getScreenCTM();V=pageV();const wr=wrap.getBoundingClientRect(),bx=wr.left+wrap.clientLeft,by=wr.top+wrap.clientTop;
+    sl=wrap.scrollLeft;ox=sl-bx;   // 內容座標＝螢幕座標−容器位置＋量測時的捲動量
+    cw=wrap.clientWidth;mx=Math.max(0,wrap.scrollWidth-cw);zx=cw*.15;
+    if(V){st=lastV=V.sy;oy=V.ftop;midY=V.mid;lo=V.lo;hi=V.hi;vh=V.h;zy=vh*.15;}   // 頁面捲動模式：垂直用外層頁面座標
+    else{st=wrap.scrollTop;oy=st-by;midY=viewBand().mid;lo=0;hi=Math.max(0,wrap.scrollHeight-wrap.clientHeight);vh=wrap.clientHeight;zy=Math.min(midY,vh-midY)*.3;}};
   measure();followDirty=false;
   const t0=performance.now();let seen=false,endAt=0,chasing=!!force,prevT=0;
   const step=function(now){
     fRaf=0;if(on)return;   // 玩家自己拖地圖：停止跟隨
+    if(V&&Math.abs(V.pw.pageYOffset-lastV)>3)return;   // 玩家自己捲動了頁面：停止跟隨，不和玩家互相拉扯
     const mv=isMoving();if(mv)seen=true;
     if(followDirty){followDirty=false;measure();if(!m)return;}
     if(!seen&&!chasing&&now-t0>400){if(toStart)focusStart();return;}   // 沒有開始移動（步數不足、行動已鎖定等）
@@ -120,16 +142,16 @@ function followRun(toStart,force){
     if(!seen&&!chasing&&now-t0>400)return;
     if(lastXY){
       const x=lastXY.x,y=-lastXY.y,cx=m.a*x+m.c*y+m.e+ox,cy=m.b*x+m.d*y+m.f+oy;
-      const tl=Math.max(0,Math.min(mx,cx-cw/2)),tt=Math.max(0,Math.min(my,cy-midY));
+      const tl=Math.max(0,Math.min(mx,cx-cw/2)),tt=Math.max(lo,Math.min(hi,cy-midY));
       const dx=tl-sl,dy=tt-st;
       if(!chasing&&(Math.abs(dx)>zx||Math.abs(dy)>zy))chasing=true;
       if(chasing){
-        if(reduce()){sl=tl;st=tt;wrap.scrollLeft=sl;wrap.scrollTop=st;chasing=false;}
+        if(reduce()){sl=tl;st=tt;wrap.scrollLeft=sl;setV(st);chasing=false;}
         else{
           // 2026-12-11：依實際幀間隔換算（手機掉幀時不會越跟越慢）；人物離中心越遠拉得越快（直升機飛行速度快，原本固定 12% 會被甩出畫面）
-          const dt=prevT?Math.min(64,now-prevT):16.7,far=Math.max(Math.abs(dx)/cw,Math.abs(dy)/(wrap.clientHeight||cw)),base=far>.25?.3:far>.12?.2:.12,k=1-Math.pow(1-base,dt/16.7);
+          const dt=prevT?Math.min(64,now-prevT):16.7,far=Math.max(Math.abs(dx)/cw,Math.abs(dy)/(vh||cw)),base=far>.25?.3:far>.12?.2:.12,k=1-Math.pow(1-base,dt/16.7);
           const nl=Math.round(sl+dx*k),nt=Math.round(st+dy*k);
-          if(nl!==Math.round(sl))wrap.scrollLeft=nl;if(nt!==Math.round(st))wrap.scrollTop=nt;sl+=dx*k;st+=dy*k;
+          if(nl!==Math.round(sl))wrap.scrollLeft=nl;if(nt!==Math.round(st))setV(nt);sl+=dx*k;st+=dy*k;
           if(Math.abs(tl-sl)<cw*.03&&Math.abs(tt-st)<cw*.03)chasing=false;}
       }
     }
@@ -163,9 +185,10 @@ window.__LBR_FOCUS_DOG__=function(){
     const step=function(now){
       dRaf=0;if(on)return;
       const p=getPt();if(!p)return;
-      const t=targetOf(p),dl=t.l-wrap.scrollLeft,dt=t.t-wrap.scrollTop;
-      if(reduce()){wrap.scrollLeft=t.l;wrap.scrollTop=t.t;}
-      else{const k=now-t0<300?.25:.14;if(Math.abs(dl)>=1)wrap.scrollLeft+=Math.round(dl*k)||Math.sign(dl);if(Math.abs(dt)>=1)wrap.scrollTop+=Math.round(dt*k)||Math.sign(dt);}
+      const t=targetOf(p),V=t.V,cur=V?V.sy:wrap.scrollTop,dl=t.l-wrap.scrollLeft,dt=t.t-cur;
+      const vt=function(y){if(V)vSet(V,y);else wrap.scrollTop=y;};
+      if(reduce()){wrap.scrollLeft=t.l;vt(t.t);}
+      else{const k=now-t0<300?.25:.14;if(Math.abs(dl)>=1)wrap.scrollLeft+=Math.round(dl*k)||Math.sign(dl);if(Math.abs(dt)>=1)vt(cur+(Math.round(dt*k)||Math.sign(dt)));}
       const mv=!last||Math.abs(p.x-last.x)+Math.abs(p.y-last.y)>.5;last=p;
       if(mv)stillT=now;
       // 狗出發前要等人物停下約半秒：前 1.2 秒不判定「已停止」

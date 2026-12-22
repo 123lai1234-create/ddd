@@ -401,6 +401,11 @@ body.lbrMobile .gToast{bottom:calc(84px + env(safe-area-inset-bottom))!important
 .hFrame{width:100%;height:min(80vh,760px);border:1px solid #444;border-radius:8px;background:#171717;display:block}
 .gRow .sw{font-size:12px;padding:3px 8px}
 #gPayBox .btn.on{border-color:var(--ok);background:rgba(74,222,128,.25)}
+/* 12/19 繳水糧／道具階段：身上有該卡時，按鈕用卡牌圖樣取代 emoji */
+.btn.cBtn{display:flex;align-items:center;justify-content:center;gap:10px;height:auto;min-height:46px;padding:6px 8px;line-height:1.25;white-space:normal}
+.cBtn .cIco{flex:none;height:64px;width:auto;aspect-ratio:747/1154;border-radius:5px;box-shadow:0 0 6px rgba(0,0,0,.6)}
+.cBtn:disabled .cIco{filter:grayscale(1);opacity:.5}
+#gPayBox .btn{height:auto;min-height:46px}#gUseBody .btn2{align-items:center}
 .gList{display:grid;gap:6px}
 .gRow{display:grid;grid-template-columns:30px 26px minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.12)}
 .gRow.me{background:rgba(var(--cy),.16)}
@@ -428,6 +433,30 @@ body.lbrMobile .gToast{bottom:calc(84px + env(safe-area-inset-bottom))!important
 .rep table{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}
 .rep td,.rep th{padding:3px 5px;border-bottom:1px solid rgba(255,255,255,.12);text-align:center}
 .rep details{margin:6px 0}.rep summary{cursor:pointer;font-weight:800}
+/* 👤 帳號登入／🏅 成就（lbr-acct） */
+.acctBox{margin:4px 0 10px;text-align:center}
+.acctG{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:46px;border-radius:12px;border:0;background:#fff;color:#1f1f1f;font:800 15px/1 inherit;font-family:inherit;cursor:pointer;box-shadow:0 0 12px rgba(255,255,255,.35)}
+.acctG .gIco{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:conic-gradient(#ea4335 0 25%,#fbbc05 0 50%,#34a853 0 75%,#4285f4 0);color:#fff;font:900 14px/1 Arial,sans-serif}
+.acctL{margin-top:8px;height:36px;padding:0 16px;border-radius:10px;border:0;background:#06c755;color:#fff;font:800 13px/1 inherit;font-family:inherit;cursor:pointer}
+.acctHint{margin-top:8px;font-size:12px;opacity:.8;text-wrap:balance}
+#acctIn{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:12px;background:rgba(10,4,22,.78);border:1px solid rgba(var(--cy),.45)}
+#acctIn button,.achvFoot button{height:32px;padding:0 12px;border-radius:9px;border:1px solid rgba(var(--cy),.7);background:rgba(255,255,255,.06);color:#fff;font:800 13px/1 inherit;font-family:inherit;cursor:pointer}
+.acctWho small{margin-left:4px;opacity:.7;font-size:11px}
+.acctMsg{font-size:12px;margin-top:6px}.acctMsg:not(:empty){display:inline-block;padding:4px 10px;border-radius:8px;background:rgba(10,4,22,.78)}.acctHint{display:inline-block;padding:3px 8px;border-radius:8px;background:rgba(10,4,22,.6)}.acctMsg.err{color:#ff8a8a}
+.achvHead{text-align:left}.achvHead h3{margin:0 0 4px}
+.achvStats{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}.achvStats span{padding:4px 8px;border-radius:8px;background:rgba(255,255,255,.08);font-size:12px}
+.achvCat{margin:12px 0 6px;text-align:left;font-weight:900;letter-spacing:1px}
+.achvGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.achvCard{display:flex;gap:8px;align-items:flex-start;text-align:left;padding:8px;border-radius:12px;border:2px solid var(--md,#888);background:rgba(255,255,255,.05);font-size:12px;line-height:1.35}
+.achvCard .ai{font-size:26px;line-height:1;filter:drop-shadow(0 0 6px var(--md))}
+.achvCard b{display:block;font-size:13px}.achvCard .at{color:#ffe07a;margin-top:2px}.achvCard .pg{opacity:.75;margin-top:2px}
+.achvCard.off{border-style:dashed;opacity:.5;filter:grayscale(1)}
+.achvCard.t1{--md:#cd7f32}.achvCard.t2{--md:#d7dde6}.achvCard.t3{--md:#ffd24a}
+.achvPros{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}
+.achvPro{padding:6px 2px;border-radius:10px;border:2px solid #cd7f32;font-size:11px;text-align:center}.achvPro i{display:block;font-style:normal;font-size:22px}.achvPro.off{border-style:dashed;opacity:.45;filter:grayscale(1)}
+.achvGames{width:100%;border-collapse:collapse;font-size:12px}.achvGames td,.achvGames th{padding:5px 4px;border-bottom:1px solid rgba(255,255,255,.12);text-align:left}.achvGames tr[data-g]{cursor:pointer}
+.achvFoot{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}.achvFoot .danger{border-color:#ff6b6b;color:#ffb3b3}
+.achvNew .achvCard{animation:achvIn .5s ease-out both}@keyframes achvIn{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
 </style>
 <script src="/games/lockdown-survival/assets/lbr_codex.js"></script>
 <script>
@@ -450,6 +479,7 @@ body.lbrMobile .gToast{bottom:calc(84px + env(safe-area-inset-bottom))!important
   fix(C);
 })();
 </script>
+
 <style id="lbr-mobile-font">
 /* 本站加層（階段二驗收要求）：手機上放大操作按鈕與說明字，
  * 只改字級與按鈕高度，不動原版邏輯與版面結構。 */
@@ -470,6 +500,16 @@ body.lbrMobile .gToast{bottom:calc(84px + env(safe-area-inset-bottom))!important
 <section id="vEntry" class="screen">
   <img class="entryLogo" src="/games/lockdown-survival/assets/logo_round.084bacc6.webp" alt="LBR">
   <h2>🌐 LBR 線上版</h2>
+  <!-- 👤 帳號登入（Google 為主、LINE 為輔）：登入後的對局記錄🏅成就；不登入也能用暱稱直接玩（lbr-acct） -->
+  <div id="acctBox" class="acctBox hide">
+    <div id="acctOut">
+      <button type="button" class="acctG" id="bLoginG"><span class="gIco">G</span>使用 Google 帳號登入</button>
+      <button type="button" class="acctL" id="bLoginL">LINE 登入</button>
+      <div class="acctHint">登入後的對局會記錄 🏅 成就；不登入也能用暱稱直接玩（不記錄成就）。<br><a href="/privacy" target="_blank" style="color:inherit">隱私權政策</a>・<a href="/terms" target="_blank" style="color:inherit">服務條款</a></div>
+    </div>
+    <div id="acctIn" class="hide"><span class="acctWho">🏅 <b id="acctName"></b><small id="acctVia"></small></span><button type="button" id="bMyAchv">我的成就</button><button type="button" id="bLogout">登出</button></div>
+    <div class="acctMsg" id="acctMsg"></div>
+  </div>
   <div class="row"><label for="iName">暱稱</label><input id="iName" maxlength="12" placeholder="請輸入暱稱" autocomplete="nickname"></div>
 
   <div class="rooms">
@@ -505,6 +545,8 @@ body.lbrMobile .gToast{bottom:calc(84px + env(safe-area-inset-bottom))!important
     <div class="listHead"><span>玩家</span><small id="oCount"></small></div>
     <div class="seats" id="oSeats"></div>
   </div>
+
+  <div class="glass" id="chatSlot"></div>
 
   <div class="actions">
     <div class="status" id="sLobby" style="text-align:center"></div>
@@ -719,7 +761,7 @@ body.lbrMobile .gToast{bottom:calc(84px + env(safe-area-inset-bottom))!important
 
   function status(id, t, bad) { const el = $(id); el.textContent = t || ''; el.classList.toggle('err', !!bad); }
   let curView = '';
-  function view(v) { for (const id of ['vEntry', 'vLobby', 'vSetup', 'vPlay', 'vWatch']) show($(id), id === v); show($('homeBtn'), v === 'vPlay'); show($('tipBtn'), v === 'vPlay'); applyTips(); show($('turnBtn'), v === 'vPlay'); applyTurnBtn(); if (v !== 'vPlay') show($('turnPop'), false); if (v !== curView) { curView = v; scrollTo(0, 0); } }   // 同一個畫面重畫時不跳回最上方
+  function view(v) { for (const id of ['vEntry', 'vLobby', 'vSetup', 'vPlay', 'vWatch']) show($(id), id === v); show($('homeBtn'), v === 'vPlay'); show($('tipBtn'), v === 'vPlay'); applyTips(); show($('turnBtn'), v === 'vPlay'); applyTurnBtn(); if (v !== 'vPlay') show($('turnPop'), false); if (v !== curView) { curView = v; scrollTo(0, 0); } try { window.lbrChat && window.lbrChat.view(v); } catch (e) {} }   // 同一個畫面重畫時不跳回最上方
   document.body.classList.add('pro');
 
   const needName = () => { const n = $('iName').value.trim(); if (!n) { status('sEntry', '請先輸入暱稱。', true); $('iName').focus(); } return n; };
@@ -822,6 +864,7 @@ body.lbrMobile .gToast{bottom:calc(84px + env(safe-area-inset-bottom))!important
 
   function quit(msg) {
     closedByUs = true; clearTimeout(timer); try { ws && ws.close(); } catch {}
+    try { window.lbrChat && window.lbrChat.reset(); } catch (e) {}
     wMapUnmount(); room = null; me = null; watching = false; document.body.classList.remove('watching'); history.replaceState(null, '', '/games/lockdown-survival/online.html');
     view('vEntry'); status('sEntry', msg, !!msg); loadRooms();
   }
@@ -870,9 +913,11 @@ body.lbrMobile .gToast{bottom:calc(84px + env(safe-area-inset-bottom))!important
     sock.onmessage = (e) => {
       if (e.data === 'pong') return;
       const m = JSON.parse(e.data);
-      if (m.t === 'welcome') { if (m.watch) return; me = m.pid; localStorage.setItem(KEY(code), JSON.stringify({ pid: m.pid, token: m.token })); }
+      if (m.t === 'welcome') { if (m.watch) return; me = m.pid; localStorage.setItem(KEY(code), JSON.stringify({ pid: m.pid, token: m.token })); try { window.lbrAcct && window.lbrAcct.seat(code, !!m.acct); } catch (e) {} }
+      else if (m.t === 'achv') { try { window.lbrAcct && window.lbrAcct.got(m); } catch (e) { console.error(e); } }   // 🏅 局終：新拿到的成就
       else if (m.t === 'room' && watching) { if (m.watch) renderWatch(m); }   // 觀戰者只吃伺服器的觀戰版資料
-      else if (m.t === 'room') render(m);
+      else if (m.t === 'room') { render(m); try { window.lbrAcct && window.lbrAcct.room(m, code); } catch (e) {} }
+      else if (m.t.slice(0, 4) === 'chat') { try { window.lbrChat && window.lbrChat.msg(m, me, send); } catch (e) { console.error(e); } }   // 💬 聊天（檔案最後的 lbr-chat）
       else if (m.t === 'kicked') { localStorage.removeItem(KEY(code)); quit('你被房主移出房間。'); }
       else if (m.t === 'deleted') { if (!watching) localStorage.removeItem(KEY(code)); quit('這個房間已被刪除。'); }
       else if (m.t === 'error') {
@@ -971,6 +1016,7 @@ body.lbrMobile .gToast{bottom:calc(84px + env(safe-area-inset-bottom))!important
   // ---- 彈出視窗 ----
   function openPop(html) { $('oPopBox').innerHTML = '<button class="xTop" data-close aria-label="關閉">✕</button>' + html + '<button class="btn x" data-close>關閉</button>'; $('oPopBox').scrollTop = 0; show($('oPop'), true); }
   function closePop() { show($('oPop'), false); }
+  window.lbrOpenPop = openPop;   // 👤 帳號／成就視窗（lbr-acct）共用
   $('oPop').addEventListener('click', (e) => { if (e.target === $('oPop') || e.target.closest('[data-close]')) closePop(); });
   function showProf(k) {
     const p = PROF[k]; if (!p) return;
@@ -1108,7 +1154,7 @@ body.lbrMobile .gToast{bottom:calc(84px + env(safe-area-inset-bottom))!important
 
   // ---- 起始位置（地圖選房同 player.html：地圖核心的 __LBR_START_PICK__ 模式）----
   const MAP_URL = '/games/lockdown-survival/assets/lbr_map.568f8a48.html', MAP_ADDON_URL = '/games/lockdown-survival/assets/lbr_map_player.ed2b22d9.html'; // 同 player.html
-  const HELI_STATIC_TAG = '<script src="/games/lockdown-survival/assets/lbr_heli_static.54c3729b.js"><\/script>'; // 🚁 靜態直升機（同 player.html 的 HELI_STATIC_TAG）
+  const HELI_STATIC_TAG = '<script src="/games/lockdown-survival/assets/lbr_heli_static.8a008f1c.js"><\/script>'; // 🚁 靜態直升機（同 player.html 的 HELI_STATIC_TAG）
   // 🧬 基因庫（201）新背景：本局有基因怪人 → 最右邊的缸是破的；沒有 → 缸裡漂浮著基因怪人。
   // 基因怪人本人在起始位置步驟第一次看到地圖時播放破缸動畫（點一下才開始，地圖聚焦 201），播過記在 localStorage。
   const hasGene = () => (room && room.watch ? !!room.gene : ((room && room.players) || []).some((p) => p.prof === 'gene_freak'));   // 👀 觀戰者沒有職業資料，伺服器只給 gene 旗標
@@ -1186,9 +1232,7 @@ body.lbrMobile .gToast{bottom:calc(84px + env(safe-area-inset-bottom))!important
   // ---- 行動地圖：沿用 player.html 的地圖（地圖核心＋玩家附加檔＋手勢橋＋聚焦＋直升機）----
   const G_MAP_CSS=`<style id="playerMapOverrides">#status{display:none!important}#startRoomSelect,#stepsInput,#playerRoleSelect{display:none!important}#startRoomSelect+*,#stepsInput+*,#playerRoleSelect+*{display:none!important}#side,body.lbr-gm-integrated #side{display:none!important}#layout{height:auto!important;display:block!important;min-height:0!important}#mapWrap{height:auto!important;min-height:0;flex:none!important;overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior:contain;overscroll-behavior-y:none;-webkit-overflow-scrolling:touch;touch-action:none!important;scrollbar-width:auto;max-height:none!important}#map{display:block!important;height:auto!important;max-width:none!important;touch-action:none!important}#mapWrap::-webkit-scrollbar{height:8px!important;display:block!important}#mapWrap::-webkit-scrollbar-track{background:#333!important}#mapWrap::-webkit-scrollbar-thumb{background:#aaa!important;border-radius:8px!important}#mapWrap::-webkit-scrollbar-thumb:hover{background:#ddd!important}#zoomCycleBtn{display:inline-block!important;white-space:nowrap}</style>`;
   const G_TOUCH=`<script id="playerMapOuterScrollBridge">(function(){
-/* 🧪 體驗版地圖手勢：地圖固定在一個畫面高度內。
-   單指拖曳只移動地圖本身（放大後可上下左右移動），不再帶動外層頁面，避免 iOS 上兩套捲動互搶造成抖動、黏住與誤觸長按。
-   要捲動頁面請按地圖以外的地方。雙指縮放仍交給地圖本體。 */
+/* 地圖按鈕列（同 player.html 新版介面）。2026-12-18：地圖框高度＝整張地圖，單指上下滑＝捲動整個頁面、左右滑＝移動地圖、雙指＝縮放（見 lbr_mappage）。 */
 const wrap=document.getElementById('mapWrap');if(!wrap)return;
 (function(){const st=document.createElement('style');st.textContent='#bar{min-height:0!important;height:auto!important;display:grid!important;grid-template-columns:repeat(12,1fr)!important;grid-template-rows:none!important;grid-auto-rows:auto!important;gap:5px!important;padding:5px 5px 6px!important;align-items:stretch!important}#bar>#status{grid-column:1/-1!important;display:flex!important;flex-direction:row!important;gap:12px!important;font-size:12px!important;line-height:1.25!important;min-height:0!important;margin:0!important;padding:0 2px!important}#bar button{grid-column:span 3!important;font-size:14px!important;padding:8px 2px!important;min-height:0!important;height:auto!important;min-width:0!important;width:auto!important;white-space:nowrap!important;margin:0!important}#bar>#status{grid-row:auto!important}#bar #resetPlayerBtn,#bar #resetBtn,#bar #funcLayerBtn,#bar #eventLayerBtn,#bar #zoomOutBtn,#bar #zoomInBtn,#bar #dmMapInfo{grid-area:auto!important;grid-column:span 3!important;font-size:14px!important;padding:8px 2px!important}#bar #zoomOutBtn,#bar #zoomInBtn,#bar #dmMapInfo{grid-column:span 3!important}#bar #historyGasToggleBtn,#bar #historyExportBtn{display:none!important}#bar #iconPair,#bar #zoomPair{display:contents!important}#dmMapInfo.on{background:#00bcd4!important;color:#000!important;border-color:#00e5ff!important}';document.head.appendChild(st);
 const bar=document.getElementById('bar');if(bar&&!document.getElementById('dmMapInfo')){const b=document.createElement('button');b.id='dmMapInfo';b.type='button';b.textContent='ⓘ解說';b.title='按下後點房間看說明';b.onclick=function(){window.__LBR_DM_INFO_MODE__=!window.__LBR_DM_INFO_MODE__;b.classList.toggle('on',!!window.__LBR_DM_INFO_MODE__);window.parent.postMessage({type:'LBR_DM_INFO_MODE',on:!!window.__LBR_DM_INFO_MODE__},'*');};bar.appendChild(b);}
@@ -1196,37 +1240,7 @@ const SHORT={'返回起始位置':'↩起點','⛶地圖置中':'⛶置中','隱
 function shorten(){for(const e of bar.querySelectorAll('button')){const t=(e.textContent||'').trim();if(SHORT[t]&&SHORT[t]!==t)e.textContent=SHORT[t];}}
 shorten();new MutationObserver(shorten).observe(bar,{subtree:true,childList:true,characterData:true});
 try{window.parent.__LBR_MAPBAR_H__=Math.ceil(bar.getBoundingClientRect().height)+2;}catch(e){}})();
-window.__LBR_TOUCH_AXIS_OWNER__=true;window.__LBR_TOUCH_AXIS__='';
-function fit(){try{const top=wrap.getBoundingClientRect().top;wrap.style.setProperty('max-height',Math.max(160,window.innerHeight-top-2)+'px','important');wrap.style.setProperty('overflow','hidden','important');}catch(e){}}
-fit();window.addEventListener('resize',fit);new ResizeObserver(fit).observe(document.body);
-let on=false,moved=false,sx=0,sy=0,l0=0,t0=0,lx=0,ly=0,lt=0,vx=0,vy=0,inertia=0,tapRoom='';
-function stop(){if(inertia){cancelAnimationFrame(inertia);inertia=0;}}
-function glide(){let x=vx,y=vy,prev=performance.now();const step=now=>{const dt=Math.min(32,now-prev);prev=now;const k=Math.pow(.94,dt/16);x*=k;y*=k;if(Math.abs(x)<.2&&Math.abs(y)<.2){inertia=0;return;}wrap.scrollLeft+=x*dt/16;wrap.scrollTop+=y*dt/16;inertia=requestAnimationFrame(step);};if(Math.abs(x)>.8||Math.abs(y)>.8)inertia=requestAnimationFrame(step);}
-wrap.addEventListener('touchstart',function(e){
-  stop();window.__LBR_TOUCH_AXIS__='';
-  if(!e.touches||e.touches.length!==1){on=false;return;}
-  const t=e.touches[0];on=true;moved=false;sx=lx=t.clientX;sy=ly=t.clientY;l0=wrap.scrollLeft;t0=wrap.scrollTop;lt=performance.now();vx=vy=0;
-  const el=document.elementFromPoint(t.clientX,t.clientY);tapRoom=(el&&el.dataset&&el.dataset.room)||'';
-},{capture:true,passive:true});
-wrap.addEventListener('touchmove',function(e){
-  if(!on||!e.touches||e.touches.length!==1)return;
-  const t=e.touches[0],dx=t.clientX-sx,dy=t.clientY-sy;
-  if(!moved){if(Math.hypot(dx,dy)<8){e.preventDefault();return;}moved=true;window.__LBR_TOUCH_AXIS__='v';}
-  e.preventDefault();   // 不擋事件傳遞：地圖本體的長按計時器要收到移動才會取消
-  wrap.scrollLeft=l0-dx;wrap.scrollTop=t0-dy;
-  const now=performance.now(),dt=Math.max(1,now-lt);vx=vx*.5+((lx-t.clientX)/dt*16)*.5;vy=vy*.5+((ly-t.clientY)/dt*16)*.5;lx=t.clientX;ly=t.clientY;lt=now;
-},{capture:true,passive:false});
-wrap.addEventListener('touchend',function(e){
-  const wasMove=moved;on=false;
-  if(wasMove){glide();return;}
-  if(window.__LBR_DM_INFO_MODE__&&tapRoom){
-    e.preventDefault();
-    try{suppressMapClickUntil=Date.now()+900;}catch(_){}
-    try{if(window.__LBR_START_PICK_SUPPRESS__)window.__LBR_START_PICK_SUPPRESS__(900);}catch(_){}
-    window.parent.postMessage({type:'LBR_DM_ROOM_TAP',room:tapRoom},'*');
-  }
-},{capture:true,passive:false});
-wrap.addEventListener('touchcancel',function(){on=false;},{capture:true,passive:true});
+// 2026-12-18：手勢（上下滑＝捲動頁面、左右滑＝移動地圖、雙指＝縮放）與地圖框高度改由共用的 /assets/lbr_mappage.<hash>.js 處理（G_MAPPAGE_TAG，同 player.html）
 // 滑鼠點擊（電腦）也支援解說模式
 wrap.addEventListener('click',function(e){if(!window.__LBR_DM_INFO_MODE__)return;const r=e.target&&e.target.dataset&&e.target.dataset.room;if(!r)return;e.preventDefault();e.stopPropagation();window.parent.postMessage({type:'LBR_DM_ROOM_TAP',room:r},'*');},true);
 })();<\/script>`;
@@ -1235,21 +1249,25 @@ wrap.addEventListener('click',function(e){if(!window.__LBR_DM_INFO_MODE__)return
   const G_WHEEL_LIMIT = `<script id="lbrWheelLimit">(function(){var w=document.getElementById('mapWrap'),svg=document.getElementById('map');if(!w||!svg)return;
 var VB=svg.getAttribute('viewBox');function fix(){if(svg.getAttribute('viewBox')!==VB)svg.setAttribute('viewBox',VB);}
 function zoomed(){return svg.getBoundingClientRect().width>w.clientWidth+2||svg.getBoundingClientRect().height>w.clientHeight+2;}
-var acc=0;function keep(fx,fy,cx,cy){var r=svg.getBoundingClientRect();w.scrollLeft+=r.left+fx*r.width-cx;w.scrollTop+=r.top+fy*r.height-cy;}
+var acc=0;function feT(){try{return window.frameElement?window.frameElement.getBoundingClientRect().top:0;}catch(e){return 0;}}
+function vby(d){var b=w.scrollTop;w.scrollTop+=d;var rest=d-(w.scrollTop-b);if(Math.abs(rest)>.5&&window.__LBR_PAGE_VBY__)window.__LBR_PAGE_VBY__(rest);}   // 12/18 頁面捲動模式：地圖本身不上下捲 → 捲外層頁面
+function keep(fx,fy,cx,cy){var r=svg.getBoundingClientRect();w.scrollLeft+=r.left+fx*r.width-cx;vby(r.top+fy*r.height+feT()-cy);}
 w.addEventListener('wheel',function(e){if(window.__LBR_START_PICK__)return;e.stopPropagation();e.preventDefault();fix();
  var u=e.deltaMode===1?16:e.deltaMode===2?100:1;acc+=e.deltaY*u;var now=Date.now();if(Math.abs(acc)<40||now-(w.__zt||0)<180)return;w.__zt=now;
  var b=document.getElementById(acc<0?'zoomInBtn':'zoomOutBtn');acc=0;if(!b||b.disabled)return;
- var r=svg.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height,cx=e.clientX,cy=e.clientY;b.click();
+ var r=svg.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height,cx=e.clientX,cy=e.clientY+feT();b.click();
  requestAnimationFrame(function(){keep(fx,fy,cx,cy);});setTimeout(function(){keep(fx,fy,cx,cy);},200);
 },{capture:true,passive:false});
 var dg=null;
-w.addEventListener('mousedown',function(e){if(e.button!==0||window.__LBR_START_PICK__)return;e.stopPropagation();dg={x:e.clientX,y:e.clientY,l:w.scrollLeft,t:w.scrollTop,m:false};},true);
-addEventListener('mousemove',function(e){if(!dg)return;var dx=e.clientX-dg.x,dy=e.clientY-dg.y;if(!dg.m&&Math.hypot(dx,dy)<6)return;dg.m=true;w.scrollLeft=dg.l-dx;w.scrollTop=dg.t-dy;});
+w.addEventListener('mousedown',function(e){if(e.button!==0||window.__LBR_START_PICK__)return;e.stopPropagation();dg={x:e.clientX,y:e.clientY,l:w.scrollLeft,t:w.scrollTop,m:false,sy:e.screenY};},true);
+addEventListener('mousemove',function(e){if(!dg)return;var dx=e.clientX-dg.x,dy=e.clientY-dg.y;if(!dg.m&&Math.hypot(dx,dy)<6)return;dg.m=true;w.scrollLeft=dg.l-dx;
+ if(window.__LBR_PAGE_SCROLL__){var d=dg.sy-e.screenY;dg.sy=e.screenY;if(d&&window.__LBR_PAGE_VBY__)window.__LBR_PAGE_VBY__(d);}else w.scrollTop=dg.t-dy;});
 addEventListener('mouseup',function(){if(dg&&dg.m)w.__nc=Date.now()+300;dg=null;});
 w.addEventListener('click',function(e){if(Date.now()<(w.__nc||0)){e.stopPropagation();e.preventDefault();}},true);
 fix();})();<\/script>`;
-  const G_MAPFOCUS_TAG = '<script>window.__LBR_FOCUS_CFG__={top:"#topBtns",tabs:"body.lbrMobile #gTabs"};<\/script><script src="/games/lockdown-survival/assets/lbr_mapfocus.a5414a7c.js"><\/script>'; // 同 player.html MAPFOCUS_JS；12/17：所有聚焦（聚焦開關、點房間跟隨、起點、派遣獵犬）都先把外層頁面捲到地圖（手機上方卡片太高，聚焦動畫會在畫面外）
-  const G_HELI_TAG = '<script src="/games/lockdown-survival/assets/lbr_heli.88483f1f.js"><\/script>'; // 同 player.html HELI_JS
+  const G_MAPFOCUS_TAG = '<script>window.__LBR_FOCUS_CFG__={top:"#topBtns",tabs:"body.lbrMobile #gTabs"};<\/script><script src="/games/lockdown-survival/assets/lbr_mapfocus.377fc996.js"><\/script>'; // 同 player.html MAPFOCUS_JS；12/17：所有聚焦（聚焦開關、點房間跟隨、起點、派遣獵犬）都先把外層頁面捲到地圖（手機上方卡片太高，聚焦動畫會在畫面外）
+  const G_HELI_TAG = '<script src="/games/lockdown-survival/assets/lbr_heli.0557bb81.js"><\/script>'; // 同 player.html HELI_JS
+  const G_MAPPAGE_TAG = '<script src="/games/lockdown-survival/assets/lbr_mappage.113145ed.js"><\/script>'; // 同 player.html MAPPAGE_TAG：地圖框＝整張地圖高，上下滑捲頁面、左右滑移地圖、雙指縮放
   let gMapOn = false, gMapState = null, gMapPath = '';
   function gMapWin() { const f = $('gMapFrame'); return gMapOn && f.contentWindow ? f.contentWindow : null; }
   // 🚀 火箭筒：可轟炸的房間（同 gm.html bombRooms：地圖上所有三碼房號）與地圖選房
@@ -1343,7 +1361,7 @@ fix();})();<\/script>`;
     loadMap().then((src) => {
       if (!gMapOn) return;
       f.onload = () => { gMapSync(); gMapPro(); gMapPushEvents(); [300, 1000, 2500].forEach((ms) => setTimeout(gMapPro, ms)); };
-      f.srcdoc = src.replace('</head>', G_MAP_CSS + '</head>').replace('</body>', G_TOUCH + G_WHEEL_LIMIT + G_MAPFOCUS_TAG + G_HELI_TAG + G_LOGO_TAP + geneTag(false) + '</body>');
+      f.srcdoc = src.replace('</head>', G_MAP_CSS + '</head>').replace('</body>', G_TOUCH + G_MAPPAGE_TAG + G_WHEEL_LIMIT + G_MAPFOCUS_TAG + G_HELI_TAG + G_LOGO_TAP + geneTag(false) + '</body>');
     }).catch(() => { $('gMsg').textContent = '地圖載入失敗，請用房間按鈕設定路線。'; });
   }
   // 🎬 事件動畫（同 player.html eventsForDay）：地圖顯示上一輪結算的戰鬥／亂鬥／暗影／轟炸／手術
@@ -1359,6 +1377,7 @@ fix();})();<\/script>`;
   let gMapZoom = 1;
   function gMapSize() {
     const f = $('gMapFrame'); if (!f) return;
+    try { const fit = gMapOn && f.contentWindow && f.contentWindow.__LBR_FIT_FRAME__; if (typeof fit === 'function') { fit(); return; } } catch (e) {}   // 12/18：地圖框＝整張地圖高（lbr_mappage 自己量）
     const bar = window.__LBR_MAPBAR_H__ || 64, w0 = Math.max(240, f.parentElement.clientWidth || 300), base = w0 / 1.384;
     const band = innerHeight - (gMode === 'mobile' ? 50 + 84 : 40);   // 手機：扣掉頂部按鈕列與底部分頁列
     const h = gMapZoom > 1 ? Math.min(bar + base * gMapZoom, Math.max(bar + base, band)) : Math.min(innerHeight * 0.8, bar + base);
@@ -1371,7 +1390,7 @@ fix();})();<\/script>`;
     if (d.type === 'LBR_PLAYER_MAP_EVENTS_REQUEST') { gMapPushEvents(); return; }
     if (d.type === 'LBR_PLAYER_MAP_ZOOM' || d.type === 'LBR_PLAYER_MAP_ZOOM_RESET') {
       gMapZoom = d.type === 'LBR_PLAYER_MAP_ZOOM' ? Math.max(2, Math.min(4, Number(d.factor) || 2)) : 1; gMapSize();
-      if (gMapZoom > 1) { try { const pf = f.contentWindow.__LBR_PAGE_FIT__; if (typeof pf === 'function') setTimeout(pf, 30); } catch (e) {} }   // 放大後地圖框對齊頂部列下緣（同聚焦）
+      if (gMapZoom > 1) { try { const pf = f.contentWindow.__LBR_PAGE_FIT__; if (typeof pf === 'function' && !f.contentWindow.__LBR_PAGE_SCROLL__) setTimeout(pf, 30); } catch (e) {} }   // 放大後地圖框對齊頂部列下緣（同聚焦）；12/18 頁面捲動模式下不跳（會把畫面拉回地圖最上面）
       return;
     }
     if (!st || !gPlan) return;
@@ -1499,8 +1518,11 @@ fix();})();<\/script>`;
   const ITEM = {}; ((window.LBR_CODEX && window.LBR_CODEX.items) || []).forEach((x) => { ITEM[x.key] = x; });
   const iname = (k) => (ITEM[k] ? ITEM[k].name : k);
   const cardHTML = (k, cls, attr) => '<button type="button" class="card ' + (cls || '') + '" data-ik="' + k + '" ' + (attr || '') + ' title="' + esc(iname(k) + (ITEM[k] ? '：' + ITEM[k].s : '')) + '"><img src="/games/lockdown-survival/item_card/item_card_' + k + '.webp" alt="" loading="lazy"><span>' + esc(iname(k)) + '</span></button>';
+  // 12/19 繳水糧／道具階段按鈕：身上有該卡 → 卡牌圖樣；沒有 → 保留 emoji
+  const cIco = (k) => '<img class="cIco" src="/games/lockdown-survival/item_card/item_card_' + k + '.webp" alt="">';
+  const setHTML = (el, h) => { if (el && el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; } };
   // 負重（同 src/items.js weightOf／capacityOf）
-  const wOf = (cards, prof) => cards.filter((k) => !(prof === 'bartender' && k === 'wine') && !(prof === 'mercenary' && ['knife', 'bayonet', 'pistol', 'shotgun'].includes(k))).length;
+  const wOf = (cards, prof) => cards.filter((k) => !(prof === 'bartender' && (k === 'wine' || k === 'fine_wine')) && !(prof === 'mercenary' && ['knife', 'bayonet', 'pistol', 'shotgun'].includes(k))).length;
   const capOf = (cards, wgt, prof) => ((Number(wgt) || 0) + (prof === 'truck_driver' ? 5 : prof === 'beast_tamer' ? 1 : 0) >= 1 && cards.includes('dimension_pocket') ? Infinity : (Number(wgt) || 0) + (prof === 'truck_driver' ? 5 : prof === 'beast_tamer' ? 1 : 0));
   let gKeepSel = null, gKeepKey = '', gDiceSeen = 0;
   const DICE = { 1: '丟失所有道具', 2: '無事發生', 3: '武力永久 +', 4: '速度永久 +', 5: '負重永久 +', 6: '生命 +' };
@@ -1562,7 +1584,7 @@ fix();})();<\/script>`;
   ];
   function repNoGM(h) { REP_NO_GM.forEach(([a, b]) => { h = h.split(a).join(b); }); return h; }
   // 🗺️ 戰報路線地圖：同 GM 端歷史地圖／戰報匯出（地圖核心＋GM 附加檔，LBR_HISTORY_MAP_STATE 傳路線、毒氣、事件）
-  const MAP_GM_URL = '/games/lockdown-survival/assets/lbr_map_gm.51a49dd7.html';   // 同 gm.html 的 LBR_MAP_GM_URL
+  const MAP_GM_URL = '/games/lockdown-survival/assets/lbr_map_gm.f7c175dc.html';   // 同 gm.html 的 LBR_MAP_GM_URL
   const HIST_ROOM_CSS = "<style id=\"gm-room-info-and-function-layer-css\">\n#funcRoomLayer{pointer-events:none}\n.funcLabel{fill:#ffd54f;font-weight:bold;paint-order:stroke;stroke:#111;stroke-width:10px;stroke-linejoin:round;text-anchor:middle;pointer-events:none}\n.heliH{font-family:Arial,'Segoe UI Symbol','Noto Sans Symbols','Apple Symbols',sans-serif;font-weight:900;fill:#fff59d;paint-order:stroke;stroke:#ff8f00;stroke-width:6px;animation:lbrHeliGlow 1.2s ease-in-out infinite alternate}\n@keyframes lbrHeliGlow{from{opacity:.7;filter:drop-shadow(0 0 4px #ffd600)}to{opacity:1;filter:drop-shadow(0 0 14px #ffea00) drop-shadow(0 0 28px #ffab00)}}\n#roomInfoOverlay{position:fixed;inset:0;z-index:100000;display:none;align-items:center;justify-content:center;padding:12px;background:rgba(0,0,0,.72)}\n#roomInfoOverlay.show{display:flex}\n#roomInfoDialog{width:min(560px,100%);max-height:85vh;max-height:85dvh;display:flex;flex-direction:column;box-sizing:border-box;background:#171717;border:3px solid #00e676;border-radius:14px;padding:20px 14px 16px;box-shadow:0 0 28px rgba(0,230,118,.32);color:#fff;font-family:inherit}\n#roomInfoTitle{flex:0 0 auto;text-align:center;font-size:24px;font-weight:900;color:#00e676;text-shadow:0 0 8px rgba(0,230,118,.35);margin-bottom:12px;line-height:1.35}\n#roomInfoBody{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;text-align:left;padding:0 6px}\n#roomInfoBody .ri-line{font-size:19px;font-weight:900;color:#fff;line-height:1.65;margin:0 0 8px;word-break:break-word}\n#roomInfoBody .ri-y{color:#ffd54f}\n#roomInfoBody .ri-gap{height:8px}\n#roomInfoDialog .ri-btnrow{flex:0 0 auto;text-align:center;margin-top:14px}\n#roomInfoClose{font-size:18px;font-weight:900;padding:9px 28px;background:#00a854;border:1px solid #00e676;color:#fff;border-radius:8px;cursor:pointer}\n#bar{display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:6px!important;height:auto!important;min-height:0!important;padding:8px 10px!important;box-sizing:border-box!important}\n#bar .lbr-history-control-row{display:grid!important;gap:6px!important;width:100%!important;min-width:0!important;}\n#bar .lbr-history-control-row.row-1,#bar .lbr-history-control-row.row-2{grid-template-columns:repeat(3,minmax(0,1fr))!important}\n#bar .lbr-history-control-row button{width:100%!important;min-width:0!important;max-width:none!important;height:34px!important;margin:0!important;padding:4px 6px!important;box-sizing:border-box!important;display:flex;align-items:center!important;justify-content:center!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:13px!important}\n#tip{display:none!important}\nbody.lbr-gm-integrated{display:flex!important;flex-direction:column!important}\nbody.lbr-gm-integrated>#bar{flex:0 0 auto!important}\nbody.lbr-gm-integrated>#layout{flex:1 1 0!important;height:auto!important;min-height:0!important}\nbody.lbr-gm-integrated>.card{display:none!important}\nimg.emoji,img.twemoji,img.emojione,img.joypixels,img.wp-smiley,img[class*='emoji' i],img[src*='twemoji' i],img[src*='emoji' i],svg.emoji,svg.twemoji,svg[class*='emoji' i],img,#bar svg,#status svg{width:1em!important;height:1em!important;min-width:0!important;max-width:1em!important;min-height:0!important;max-height:1em!important;margin:0 .05em!important;vertical-align:-.15em!important;display:inline-block!important;object-fit:contain!important}\n</style>";
   const HIST_VIEW_CSS = `<style id="lbr-history-view-only">
     #status,#resetPlayerBtn,#token{display:none !important;}
@@ -2420,7 +2442,7 @@ w.addEventListener('wheel',function(e){e.stopPropagation();e.preventDefault();va
     if (ss) {
       const isHeli = ss.room === '202', ITEMS_ROOM = { '101': '水塔', B107: '武器庫', B206: '金庫', B301: '藥房', B501: '大倉庫', B503: '垃圾場', B505: '糧倉', B601: '酒窖', B701: '停屍間', '202': '停機坪' };
       $('gDrawTitle').textContent = '🃏 ' + ss.room + ' ' + (ITEMS_ROOM[ss.room] || '');
-      $('gDrawInfo').innerHTML = isHeli ? '<span class="tip">空投物資任選其一（先到先得）；其他玩家丟在這裡的道具不限數量，負重夠都能拿。</span>' : '<span class="tip">一張一張抽，看到結果再決定要不要繼續；可以抽超過負重，但帶走的不能超過負重。</span>這間房還剩 <b>' + ss.left + '</b> 張，你已抽 <b>' + ss.used + ' / ' + ss.max + '</b> 張。' + (ss.keepNonTrash ? '<br>垃圾場：一次抽到 2 張以上非垃圾卡，只能挑 2 張帶走。' : '');
+      $('gDrawInfo').innerHTML = isHeli ? '<span class="tip">空投物資任選其一（先到先得）；其他玩家丟在這裡的道具不限數量，負重夠都能拿。</span>' : '<span class="tip">一張一張抽，看到結果再決定要不要繼續；可以抽超過負重，但帶走的不能超過負重。</span>這間房還剩 <b>' + ss.left + '</b> 張，你已抽 <b>' + ss.used + ' / ' + ss.max + '</b> 張。' + (ss.keepNonTrash ? '<br>垃圾場：從垃圾場抽到的非垃圾卡，本輪最多帶走 2 張（循環回收裝置抽到的不算）。' : '');
       show($('gDrawBtn'), !isHeli); $('gDrawBtn').disabled = ss.used >= ss.max || !ss.left || !!ss.goldOpen;
       $('gDrawBtn').textContent = ss.used >= ss.max ? '已抽滿' : !ss.left ? '沒有卡了' : '抽一張・' + (ss.used + 1) + ' / ' + ss.max;
       let ex = '';
@@ -2448,9 +2470,10 @@ w.addEventListener('wheel',function(e){e.stopPropagation();e.preventDefault();va
       // 要帶走的：身上的＋這次拿到的（預設全選）
       const pool = [...you.hand.map((k) => ({ k, isNew: false })), ...ss.drawn.map((k) => ({ k, isNew: true }))];
       const key = JSON.stringify(pool);
-      if (key !== gKeepKey) { const old = gKeepSel; gKeepKey = key; gKeepSel = pool.map((x, i) => (old && old[i] !== undefined ? old[i] : true)); }
+      const noWine = (k) => you.prof === 'monk' && (k === 'wine' || k === 'fine_wine');   // 修士不能持有酒（含美酒）：預設不帶、也不能選
+      if (key !== gKeepKey) { const old = gKeepSel; gKeepKey = key; gKeepSel = pool.map((x, i) => (noWine(x.k) ? false : old && old[i] !== undefined ? old[i] : true)); }
       $('gKeep').innerHTML = pool.map((x, i) => cardHTML(x.k, (gKeepSel[i] ? 'on' : 'off') + (x.isNew ? ' new' : ''), 'data-i="' + i + '"')).join('') || '<div class="hint">沒有道具。</div>';
-      $('gKeep').querySelectorAll('[data-i]').forEach((b) => b.onclick = () => { const i = Number(b.dataset.i); gKeepSel[i] = !gKeepSel[i]; renderPlay(room); });
+      $('gKeep').querySelectorAll('[data-i]').forEach((b) => b.onclick = () => { const i = Number(b.dataset.i); if (noWine(pool[i].k)) { const t = $('gToast'); t.textContent = '⚠️ 修士不能持有酒（含美酒）。'; show(t, true); clearTimeout(t.tm); t.tm = setTimeout(() => show(t, false), 4000); return; } gKeepSel[i] = !gKeepSel[i]; renderPlay(room); });
       const keep = pool.filter((x, i) => gKeepSel[i]).map((x) => x.k), w = wOf(keep, you.prof), cap = capOf(keep, you.wgt, you.prof);
       $('gKeepW').textContent = '帶走 ' + keep.length + ' 張・負重 ' + w + ' / ' + (cap === Infinity ? '∞' : cap) + (w > cap ? '（超過負重，請留下一些）' : '');
       $('gKeepW').classList.toggle('bad', w > cap); $('gKeepOk').disabled = w > cap || !!ss.goldOpen;
@@ -2486,7 +2509,11 @@ w.addEventListener('wheel',function(e){e.stopPropagation();e.preventDefault();va
         : (myTurnSeq ? '' : '還沒輪到你。') + (you.dining ? '<b>🍽️ 你在 B204 餐廳：不繳也不扣生命。</b>其他玩家看不出誰在餐廳，照樣按「完成」即可；想佯裝不在餐廳也可以繳（會用掉道具）。<br>' : '') + '身上：水 ' + h.filter((k) => k === 'water').length + '、糧 ' + h.filter((k) => k === 'food').length + (kit ? '、生存補給 ' + h.filter((k) => k === 'survival_kit').length + '（會先用掉 1 個生存補給，水糧都算繳了）' : '') + '。';
       show($('gPayBox'), owes && !g.ready[my]); show($('gPayOk'), owes && !g.ready[my]);
       $('gPayW').classList.toggle('on', !!pay.water); $('gPayR').classList.toggle('on', !!pay.rice);
-      $('gPayW').textContent = (pay.water ? '✔ ' : '') + '💧 繳水'; $('gPayR').textContent = (pay.rice ? '✔ ' : '') + '🍚 繳糧';
+      // 有生存補給時會先用掉它（水糧都算繳了），所以兩顆按鈕都顯示生存補給卡
+      const wK = kit ? 'survival_kit' : 'water', rK = kit ? 'survival_kit' : 'food';
+      $('gPayW').classList.toggle('cBtn', hasW); $('gPayR').classList.toggle('cBtn', hasR);
+      setHTML($('gPayW'), (hasW ? cIco(wK) + '<span>' : '<span>💧 ') + (pay.water ? '✔ ' : '') + '繳水</span>');
+      setHTML($('gPayR'), (hasR ? cIco(rK) + '<span>' : '<span>🍚 ') + (pay.rice ? '✔ ' : '') + '繳糧</span>');
       $('gPayW').disabled = !myTurnSeq || !hasW; $('gPayR').disabled = !myTurnSeq || !hasR; $('gPayOk').disabled = !myTurnSeq;
       $('gPayW').onclick = () => send(kit ? { t: 'g_pay', water: !pay.water, rice: !pay.water } : { t: 'g_pay', water: !pay.water, rice: !!pay.rice });
       $('gPayR').onclick = () => send(kit ? { t: 'g_pay', water: !pay.rice, rice: !pay.rice } : { t: 'g_pay', water: !!pay.water, rice: !pay.rice });
@@ -2500,14 +2527,14 @@ w.addEventListener('wheel',function(e){e.stopPropagation();e.preventDefault();va
       $('gUseInfo').innerHTML = !inList ? '你目前是暗影，不能使用道具。' : (myTurnSeq || rd ? '' : '還沒輪到你。') + '<span class="tip">水糧已在結算時使用。藥片每片 +2 生命（最多 10）；腎上腺素下一輪速度 10、每層生命最低保留 1；酒一瓶一瓶喝，擲骰決定效果。</span>' + (g.round === 6 ? '<br>第 6 輪：身上每根金條在總結時算 1 點生命。' : '');
       let b = '';
       if (myTurnSeq) {
-        if (n('pill')) b += '<div class="btn2" style="margin:6px 0"><select id="gPillN">' + Array.from({ length: n('pill') }, (_, i) => '<option value="' + (i + 1) + '">' + (i + 1) + ' 片（+' + (i + 1) * 2 + '）</option>').join('') + '</select><button class="btn" id="gPillGo">💊 使用藥片</button></div>';
-        if (n('adrenaline') && !u.adren) b += '<button class="btn" id="gAdrGo" style="margin:6px 0">⚡ 使用腎上腺素・剩 ' + n('adrenaline') + '</button>';
+        if (n('pill')) b += '<div class="btn2" style="margin:6px 0"><select id="gPillN">' + Array.from({ length: n('pill') }, (_, i) => '<option value="' + (i + 1) + '">' + (i + 1) + ' 片（+' + (i + 1) * 2 + '）</option>').join('') + '</select><button class="btn cBtn" id="gPillGo">' + cIco('pill') + '<span>使用藥片</span></button></div>';
+        if (n('adrenaline') && !u.adren) b += '<button class="btn cBtn" id="gAdrGo" style="margin:6px 0">' + cIco('adrenaline') + '<span>使用腎上腺素・剩 ' + n('adrenaline') + '</span></button>';
         if (you.prof === 'bartender' && (n('wine') || n('fine_wine'))) {
           const FN = { 1: '1 丟失所有道具', 2: '2 無事發生', 3: '3 武力 +', 4: '4 速度 +', 5: '5 負重 +', 6: '6 生命 +' };
           b += '<div class="skBox" style="margin:6px 0"><h3>🍸 舉杯共飲</h3><div class="hint tip">選 3 種效果（骰 1–2／3–4／5–6 依序對應），再選誰喝。</div><div class="btn2" style="flex-wrap:wrap">' + [1, 2, 3, 4, 5, 6].map((f) => '<button type="button" class="btn skK' + (gBart.faces.includes(f) ? ' on' : '') + '" data-bf="' + f + '">' + (gBart.faces.includes(f) ? '✔ ' : '') + FN[f] + '</button>').join('') + '</div>'
             + '<select id="gBartTo" style="margin-top:6px"><option value="">自己喝</option>' + (room.players || []).filter((p) => p.no !== my).map((p) => '<option value="' + p.no + '"' + (String(gBart.to) === String(p.no) ? ' selected' : '') + '>給 ' + esc(skName(p.no)) + ' 喝</option>').join('') + '</select>'
-            + ['wine', 'fine_wine'].filter((k) => n(k)).map((k) => '<button class="btn main" data-bwine="' + k + '" style="margin:6px 0"' + (gBart.faces.length === 3 ? '' : ' disabled') + '>🍸 用一瓶' + iname(k) + '・剩 ' + n(k) + '</button>').join('') + '</div>';
-        } else if (you.prof !== 'monk') for (const k of ['wine', 'fine_wine']) if (n(k)) b += '<button class="btn" data-wine="' + k + '" style="margin:6px 0">🍷 喝一瓶' + iname(k) + '・剩 ' + n(k) + '</button>';
+            + ['wine', 'fine_wine'].filter((k) => n(k)).map((k) => '<button class="btn main cBtn" data-bwine="' + k + '" style="margin:6px 0"' + (gBart.faces.length === 3 ? '' : ' disabled') + '>' + cIco(k) + '<span>用一瓶' + iname(k) + '・剩 ' + n(k) + '</span></button>').join('') + '</div>';
+        } else if (you.prof !== 'monk') for (const k of ['wine', 'fine_wine']) if (n(k)) b += '<button class="btn cBtn" data-wine="' + k + '" style="margin:6px 0">' + cIco(k) + '<span>喝一瓶' + iname(k) + '・剩 ' + n(k) + '</span></button>';
         if (!b) b = '<div class="hint">你沒有可以在這個階段使用的道具。</div>';
       }
       const used = [];
@@ -2516,7 +2543,7 @@ w.addEventListener('wheel',function(e){e.stopPropagation();e.preventDefault();va
       b += used.length ? '<div class="hint" style="text-align:left">已使用：' + used.join('、') + '</div>' : '';
       (u.dice || []).forEach((x, i) => { b += '<div class="dice"><b class="' + (i >= gDiceSeen ? 'roll' : '') + '">🎲' + x.face + '</b>' + esc(iname(x.key)) + '：' + DICE[x.face] + (x.face >= 3 && x.face <= 5 ? (x.key === 'fine_wine' ? 2 : 1) : x.face === 6 ? (x.key === 'fine_wine' ? 4 : 2) : '') + '</div>'; });
       gDiceSeen = (u.dice || []).length;
-      $('gUseBody').innerHTML = b;
+      setHTML($('gUseBody'), b);   // 內容沒變就不重畫（卡圖不閃、藥片選單不跳回）
       if ($('gPillGo')) $('gPillGo').onclick = () => send({ t: 'g_pill', n: Number($('gPillN').value) });
       if ($('gAdrGo')) $('gAdrGo').onclick = () => send({ t: 'g_adren' });
       $('gUseBody').querySelectorAll('[data-wine]').forEach((x) => x.onclick = () => send({ t: 'g_wine', key: x.dataset.wine }));
@@ -2683,7 +2710,7 @@ w.addEventListener('wheel',function(e){e.stopPropagation();e.preventDefault();va
 
   // 12/15：iOS Safari 會把分頁整個留在記憶體裡，玩家切回來時跑的還是幾小時前載入的舊版頁面（斷線後自動重連，看起來一切正常）。
   // 回到頁面、重新連線時檢查伺服器上的版本，不同就重新整理（網址帶房號＋存過座位，會自動回到房間）。
-  const BUILD = '3071305e';   // tools/build.mjs 換成 online.html 內容的 md5 前 8 碼
+  const BUILD = 'd24a73bd';   // tools/build.mjs 換成 online.html 內容的 md5 前 8 碼
   let freshAt = 0;
   async function checkFresh() {
     if (BUILD.startsWith('__') || Date.now() - freshAt < 20000) return; freshAt = Date.now();
@@ -2964,6 +2991,308 @@ w.addEventListener('wheel',function(e){e.stopPropagation();e.preventDefault();va
   }
   const prev = window.lbrOnRoom;
   window.lbrOnRoom = function (r, me, send) { if (prev) prev(r, me, send); try { onRoom(r, me); } catch (e) { console.error(e); } };
+})();
+</script>
+<script id="lbr-chat">
+// 💬 聊天（12/21）：等待室裡直接顯示聊天框；初始設定與遊戲中用左下角 💬 按鈕打開。
+// 頻道：📢 全員／私聊（點＋選玩家）／小群組（＋ → 建立群組）。伺服器只把訊息送給看得到的人（room.js 的 chat）。
+// 🔇 靜音：只在自己畫面隱藏某位玩家的訊息（記在 localStorage lbrChatMute）。觀戰者沒有聊天。
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  document.head.insertAdjacentHTML('beforeend', `<style id="lbr-chat-css">
+#chatFab{position:fixed;left:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:965;width:50px;height:50px;border-radius:50%;border:2px solid rgb(var(--cy));background:rgba(8,20,36,.92);color:#fff;font-size:24px;cursor:pointer;box-shadow:0 0 12px rgba(var(--cy),.45);display:flex;align-items:center;justify-content:center;padding:0}
+body.lbrMobile:has(#vPlay:not(.hide)) #chatFab{bottom:calc(66px + env(safe-area-inset-bottom))}
+#chatFab b{position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#ff2bd6;color:#fff;font-size:12px;line-height:20px;font-weight:900}
+#chatFab.ping{animation:chPing .9s ease 2}@keyframes chPing{50%{transform:scale(1.15);box-shadow:0 0 22px rgba(255,43,214,.9)}}
+#chatPeek{position:fixed;left:70px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:965;max-width:min(300px,calc(100vw - 90px));padding:7px 11px;border-radius:12px;background:rgba(10,4,22,.94);border:1px solid rgba(var(--cy),.5);font-size:13px;line-height:1.35;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.lbrMobile:has(#vPlay:not(.hide)) #chatPeek{bottom:calc(72px + env(safe-area-inset-bottom))}
+#chatPanel{display:flex;flex-direction:column;text-align:left}
+#chatPanel.float{position:fixed;left:10px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:990;width:min(400px,calc(100vw - 20px));height:min(520px,calc(100dvh - 150px));background:#0c0618;isolation:isolate;border:1.5px solid rgba(var(--cy),.6);border-radius:16px;padding:8px;box-shadow:0 6px 30px rgba(0,0,0,.7)}
+body.lbrMobile:has(#vPlay:not(.hide)) #chatPanel.float{bottom:calc(126px + env(safe-area-inset-bottom));height:min(520px,calc(100dvh - 200px))}
+#chatPanel.inline{height:300px}
+#chatSlot{padding:10px}
+.chHead{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+#chTabs{flex:1;display:flex;gap:5px;overflow-x:auto;scrollbar-width:none}#chTabs::-webkit-scrollbar{display:none}
+#chTabs button,.chHead>button{flex:none;position:relative;padding:5px 10px;border-radius:14px;border:1.5px solid #4a4466;background:rgba(0,0,0,.35);color:#ddd;font:inherit;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap}
+#chTabs button.on{border-color:rgb(var(--cy));color:#fff;background:rgba(var(--cy),.18)}
+#chTabs button i{font-style:normal;margin-left:4px;padding:0 5px;border-radius:8px;background:#ff2bd6;color:#fff;font-size:11px}
+.chHead>#chAdd{border-color:rgb(var(--mg));color:#ffc4f3}
+#chList{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:5px;padding:4px 2px;min-height:0}
+.chM{max-width:85%;align-self:flex-start;padding:5px 9px;border-radius:12px;background:rgba(255,255,255,.08);font-size:14px;line-height:1.4;word-break:break-word;white-space:pre-wrap}
+.chM.me{align-self:flex-end;background:rgba(var(--cy),.2)}
+.chM .who{display:block;font-size:11.5px;font-weight:900;color:#9ee8ff;white-space:normal}
+.chM .who small{color:#888;font-weight:400;margin-left:5px}
+.chM.sys{align-self:center;background:none;color:#999;font-size:12px}
+.chEmpty{color:#888;font-size:13px;text-align:center;margin:auto 0}
+.chIn{display:flex;gap:6px;margin-top:6px}
+#chatPanel .chIn input{flex:1;width:auto;min-width:0;height:42px;padding:0 11px;border-radius:12px;border:1.5px solid #4a4466;background:rgba(0,0,0,.45);backdrop-filter:none;box-shadow:none;text-shadow:none;text-align:left;text-align-last:left;color:#fff;font:inherit;font-size:15px;font-weight:400}
+#chatPanel .chIn input:focus{border-color:rgb(var(--cy))}
+#chatPanel .chIn input::placeholder{color:#888;font-weight:400}
+.chIn button{padding:0 14px;border-radius:12px;border:none;background:rgb(var(--cy));color:#001;font:inherit;font-weight:900;cursor:pointer}
+#chSheet{border:1px solid #4a4466;border-radius:12px;padding:8px;margin-bottom:6px;max-height:60%;overflow-y:auto;background:rgba(0,0,0,.4);font-size:13.5px}
+#chSheet h4{margin:4px 0 6px;font-size:13px;color:#ffc4f3}
+.chP{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.chP .nm{flex:1}.chP .off{color:#777;font-size:11px}
+.chP input[type=checkbox]{width:18px;height:18px;margin:0;box-shadow:none;accent-color:rgb(var(--cy))}
+.chP button,#chSheet .chBtn{padding:4px 10px;border-radius:10px;border:1.5px solid #4a4466;background:rgba(0,0,0,.35);color:#eee;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
+.chP button.mute{border-color:#ff6b8b;color:#ff9db1}
+#chSheet .chBtn.main{border-color:rgb(var(--cy));color:#fff;background:rgba(var(--cy),.2)}
+#chSheet input[type=text]{width:100%;height:36px;margin:6px 0;padding:0 9px;text-align:left;text-align-last:left;font-size:14px;font-weight:400;box-shadow:none;backdrop-filter:none;border-radius:10px;border:1.5px solid #4a4466;background:rgba(0,0,0,.45);color:#fff;font:inherit}
+.chErr{color:#ff9db1;font-size:12.5px;margin-top:4px}
+</style>`);
+  document.body.insertAdjacentHTML('beforeend', `<button type="button" id="chatFab" class="hide" aria-label="聊天">💬<b id="chatBadge" class="hide"></b></button><div id="chatPeek" class="hide"></div>
+<div id="chatPanel" class="hide"><div class="chHead"><div id="chTabs"></div><button type="button" id="chAdd" title="私聊／建立群組／靜音">＋</button><button type="button" id="chClose" title="收起">✕</button></div>
+<div id="chSheet" class="hide"></div><div id="chList"></div><div class="chErr hide" id="chErr"></div>
+<div class="chIn"><input id="chText" maxlength="200" placeholder="輸入訊息…" autocomplete="off" enterkeyhint="send"><button type="button" id="chSend">送出</button></div></div>`);
+  const panel = $('chatPanel'), fab = $('chatFab'), peek = $('chatPeek');
+  let me = null, send = null, room = null, curView = '', open = false;
+  let lastK = '', msgs = {}, groups = {}, unread = {}, cur = 'all', opened = [], muted = new Set(), muteKey = '', sheet = '', sheetBuilt = '';
+  const reset = () => { me = null; send = null; room = null; msgs = {}; groups = {}; unread = {}; cur = 'all'; opened = []; open = false; sheet = ''; muteKey = ''; muted = new Set(); place(); };
+  const pl = (pid) => room && room.players.find((p) => p.pid === pid);
+  const nameOf = (pid, fb) => { const p = pl(pid); return p ? p.name : fb || '（已離開）'; };
+  const keyOf = (m) => m.ch === 'all' ? 'all' : m.ch === 'dm' ? 'p:' + (m.from === me ? m.to : m.from) : m.ch;
+  const chName = (k) => k === 'all' ? '📢 全員' : k.startsWith('p:') ? '👤 ' + nameOf(k.slice(2)) : '👥 ' + ((groups[k] && groups[k].name) || '群組');
+  const loadMute = () => { if (!room || muteKey === room.code) return; muteKey = room.code; try { muted = new Set(JSON.parse(localStorage.getItem('lbrChatMute:' + room.code) || '[]')); } catch (e) { muted = new Set(); } };
+  const saveMute = () => { try { localStorage.setItem('lbrChatMute:' + muteKey, JSON.stringify([...muted])); } catch (e) {} };
+  const visible = (m) => m.sys || m.from === me || !muted.has(m.from);
+  const totalUnread = () => Object.values(unread).reduce((a, b) => a + b, 0);
+  const isInline = () => curView === 'vLobby';
+  const showing = () => !!me && (isInline() || open);
+
+  function add(m, live) {
+    const k = keyOf(m);
+    (msgs[k] ||= []).push(m); if (msgs[k].length > 200) msgs[k].shift();
+    if (k !== 'all' && !opened.includes(k)) opened.push(k);
+    if (!live || m.from === me || !visible(m)) return;
+    if (!(showing() && cur === k)) {
+      unread[k] = (unread[k] || 0) + 1;
+      if (!isInline() && !m.sys) { lastK = k; peek.textContent = (k === 'all' ? '' : k.startsWith('p:') ? '👤 ' : chName(k) + '｜') + nameOf(m.from, m.name) + '：' + m.text; peek.classList.remove('hide'); clearTimeout(peek.tm); peek.tm = setTimeout(() => peek.classList.add('hide'), 4000); fab.classList.remove('ping'); void fab.offsetWidth; fab.classList.add('ping'); }
+    }
+  }
+  function tabs() {
+    const ks = ['all', ...opened.filter((k) => k.startsWith('p:') ? pl(k.slice(2)) || (msgs[k] || []).length : groups[k])];
+    if (!ks.includes(cur)) cur = 'all';
+    $('chTabs').innerHTML = ks.map((k) => `<button type="button" data-k="${esc(k)}" class="${k === cur ? 'on' : ''}">${esc(chName(k))}${unread[k] ? '<i>' + unread[k] + '</i>' : ''}</button>`).join('');
+    const n = totalUnread(); $('chatBadge').textContent = n > 99 ? '99+' : n; $('chatBadge').classList.toggle('hide', !n);
+  }
+  function list() {
+    const L = $('chList'), atEnd = L.scrollHeight - L.scrollTop - L.clientHeight < 40;
+    const a = (msgs[cur] || []).filter(visible);
+    const hint = cur === 'all' ? '在這裡說的話，房間裡所有玩家都看得到。按「＋」可以私聊或建立群組。' : cur.startsWith('p:') ? '只有你和 ' + nameOf(cur.slice(2)) + ' 看得到。' : '只有群組成員看得到：' + ((groups[cur] && groups[cur].members) || []).map((x) => nameOf(x)).join('、');
+    const tm = (t) => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+    L.innerHTML = (a.length ? '' : '<div class="chEmpty">' + esc(hint) + '</div>') + a.map((m) => m.sys ? `<div class="chM sys">${esc(m.text)}・${tm(m.at)}</div>`
+      : `<div class="chM ${m.from === me ? 'me' : ''}">${m.from === me ? '' : `<span class="who">${(pl(m.from) ? pl(m.from).no + ' ' : '')}${esc(nameOf(m.from, m.name))}<small>${tm(m.at)}</small></span>`}${esc(m.text)}</div>`).join('');
+    if (atEnd || L.dataset.k !== cur) L.scrollTop = L.scrollHeight;
+    L.dataset.k = cur;
+  }
+  function sheetHTML() {
+    const others = room ? room.players.filter((p) => p.pid !== me && !p.bot) : [];
+    let h = '';
+    if (groups[cur]) h += `<h4>目前群組：${esc(groups[cur].name)}</h4><div style="margin-bottom:8px;color:#bbb">${groups[cur].members.map((x) => esc(nameOf(x))).join('、')}</div><button type="button" class="chBtn" data-leave="${esc(cur)}">🚪 退出這個群組</button><hr style="border-color:#333">`;
+    h += '<h4>👤 私聊／🔇 靜音</h4>';
+    h += others.length ? others.map((p) => `<div class="chP"><span class="nm">${p.no} ${esc(p.name)} ${p.online ? '' : '<span class="off">離線</span>'}</span><button type="button" data-dm="${p.pid}">私聊</button><button type="button" data-mute="${p.pid}" class="${muted.has(p.pid) ? 'mute' : ''}">${muted.has(p.pid) ? '🔇 已靜音' : '🔈 靜音'}</button></div>`).join('') : '<div style="color:#888">目前沒有其他真人玩家（AI 不會聊天）。</div>';
+    if (others.length >= 2) {
+      h += '<h4 style="margin-top:12px">👥 建立群組</h4>' + others.map((p) => `<label class="chP"><input type="checkbox" value="${p.pid}"><span class="nm">${p.no} ${esc(p.name)}</span></label>`).join('')
+        + '<input type="text" id="chGName" maxlength="12" placeholder="群組名稱（可不填）"><button type="button" class="chBtn main" id="chGMake">建立群組</button>';
+    }
+    return h;
+  }
+  function render() {
+    if (!me) return;
+    loadMute(); if (showing()) delete unread[cur];
+    tabs(); list();
+    $('chSheet').classList.toggle('hide', !sheet);
+    if (sheet && sheetBuilt !== cur) { $('chSheet').innerHTML = sheetHTML(); sheetBuilt = cur; }   // 房間更新時不重畫（勾選到一半的群組成員不會被清掉）
+    if (!sheet) sheetBuilt = '';
+    $('chAdd').textContent = sheet ? '－' : '＋';
+  }
+  function place() {
+    const inl = !!me && isInline(), flt = !!me && !inl && (curView === 'vSetup' || curView === 'vPlay');
+    const slot = $('chatSlot');
+    if (inl && panel.parentNode !== slot) slot.appendChild(panel);
+    if (!inl && panel.parentNode !== document.body) document.body.appendChild(panel);
+    panel.classList.toggle('inline', inl); panel.classList.toggle('float', !inl);
+    panel.classList.toggle('hide', !(inl || (flt && open)));
+    $('chClose').classList.toggle('hide', inl);
+    fab.classList.toggle('hide', !flt || open);
+    if (!flt || open) peek.classList.add('hide');
+    render();
+  }
+  function err(t) { const e = $('chErr'); e.textContent = t; e.classList.remove('hide'); clearTimeout(e.tm); e.tm = setTimeout(() => e.classList.add('hide'), 4000); }
+  function go() {
+    const t = $('chText').value.trim(); if (!t || !send) return;
+    send({ t: 'chat', to: cur === 'all' ? 'all' : cur, text: t }); $('chText').value = '';
+  }
+  $('chSend').onclick = () => { go(); $('chText').focus(); };
+  $('chText').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); go(); } });
+  fab.onclick = () => { if (!unread[cur] && unread[lastK]) cur = lastK; open = true; peek.classList.add('hide'); place(); if (matchMedia('(pointer: fine)').matches) $('chText').focus(); };
+  peek.onclick = () => fab.onclick();
+  $('chClose').onclick = () => { open = false; sheet = ''; place(); };
+  $('chAdd').onclick = () => { sheet = sheet ? '' : 'menu'; render(); };
+  $('chTabs').onclick = (e) => { const b = e.target.closest('[data-k]'); if (!b) return; cur = b.dataset.k; sheet = ''; render(); };
+  $('chSheet').onclick = (e) => {
+    const t = e.target;
+    if (t.dataset.dm) { const k = 'p:' + t.dataset.dm; if (!opened.includes(k)) opened.push(k); cur = k; sheet = ''; render(); $('chText').focus(); }
+    else if (t.dataset.mute) { muted.has(t.dataset.mute) ? muted.delete(t.dataset.mute) : muted.add(t.dataset.mute); saveMute(); for (const k in unread) if (k === 'p:' + t.dataset.mute) delete unread[k]; sheetBuilt = ''; render(); }
+    else if (t.dataset.leave) { if (confirm('退出群組「' + (groups[t.dataset.leave] || {}).name + '」？')) send({ t: 'chat_leave', id: t.dataset.leave }); }
+    else if (t.id === 'chGMake') {
+      const ids = [...$('chSheet').querySelectorAll('input[type=checkbox]:checked')].map((x) => x.value);
+      if (!ids.length) return err('請勾選至少 1 位玩家。');
+      send({ t: 'chat_group', members: ids, name: $('chGName').value.trim() }); want = true;
+    }
+  };
+  let want = false;   // 自己剛建立的群組 → 直接切過去
+  window.lbrChat = {
+    msg(m, pid, snd) {
+      if (pid) me = pid; if (snd) send = snd;
+      if (m.t === 'chat_hist') { msgs = {}; groups = {}; unread = {}; for (const g of m.groups || []) groups[g.id] = g; for (const x of m.msgs || []) add(x, false); }
+      else if (m.t === 'chat') add(m.msg, true);
+      else if (m.t === 'chat_err') err(m.message);
+      else if (m.t === 'chat_group') {
+        const g = m.group;
+        if (g.gone || !g.members.includes(me)) { delete groups[g.id]; delete msgs[g.id]; delete unread[g.id]; opened = opened.filter((k) => k !== g.id); if (cur === g.id) cur = 'all'; sheet = ''; }
+        else { const isNew = !groups[g.id]; groups[g.id] = g; if (m.msg) add(m.msg, true); if (isNew && want && g.by === me) { cur = g.id; sheet = ''; want = false; } }
+      }
+      render();
+    },
+    view(v) { curView = v; if (v !== 'vSetup' && v !== 'vPlay') open = false; place(); },
+    reset,
+  };
+  const prev = window.lbrOnRoom;
+  window.lbrOnRoom = function (r, pid, snd) {
+    try { if (prev) prev(r, pid, snd); } finally {
+      if (pid) { room = r; me = pid; send = snd; render(); }
+    }
+  };
+})();
+</script>
+<script id="lbr-acct">
+// 👤 帳號登入（Google 為主、LINE 為輔）＋🏅 成就（12/21）。伺服器：src/acct.js、src/achv.js。
+// 沒設定 D1 或登入金鑰時 /api/me 的 enabled 全是 false → 登入區不顯示，訪客照常可玩。
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const show = (el, on) => el && el.classList.toggle('hide', !on);
+  const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const PROF = () => Object.fromEntries(((window.LBR_CODEX && window.LBR_CODEX.pros) || []).map((p) => [p.key, p]));
+  const TIER = { 1: '銅', 2: '銀', 3: '金' };
+  const fmt = (t) => { try { return new Date(t).toLocaleString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }); } catch (e) { return ''; } };
+  const pop = (h) => window.lbrOpenPop && window.lbrOpenPop(h);
+  const rankN = (r) => (r === '👑' ? 1 : Number(r) || 99);
+  let ME = null;                 // /api/me 的回應
+  const seatAcct = {};           // 房號 → 這個座位有沒有登入帳號（welcome 的 acct）
+  const msg = (t, bad) => { const el = $('acctMsg'); if (el) { el.textContent = t || ''; el.classList.toggle('err', !!bad); } };
+
+  async function load() {
+    try { ME = await fetch('/api/me', { credentials: 'same-origin' }).then((r) => r.json()); } catch (e) { ME = null; }
+    paint();
+    return ME;
+  }
+  function paint() {
+    const en = (ME && ME.enabled) || {}, u = ME && ME.user;
+    show($('acctBox'), !!(en.google || en.line || u));
+    show($('acctOut'), !u); show($('acctIn'), !!u);
+    show($('bLoginG'), !!en.google); show($('bLoginL'), !!en.line);
+    if (u) {
+      $('acctName').textContent = u.name || '玩家';
+      $('acctVia').textContent = u.provider === 'line' ? 'LINE' : 'Google';
+      const n = $('iName'); if (n && !n.value.trim() && u.name) n.value = u.name;   // 暱稱沒填 → 帶入帳號暱稱（進房前仍可改）
+    }
+  }
+  const back = () => { const q = new URLSearchParams(location.search); q.delete('login'); const s = q.toString(); return '/online' + (s ? '?' + s : ''); };
+  $('bLoginG').onclick = () => { location.href = '/api/auth/google/start?back=' + encodeURIComponent(back()); };
+  $('bLoginL').onclick = () => { location.href = '/api/auth/line/start?back=' + encodeURIComponent(back()); };
+  $('bLogout').onclick = async () => { await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {}); msg('已登出。之後的對局不會記錄成就。'); load(); };
+  $('bMyAchv').onclick = () => openPanel();
+
+  // 登入回來（?login=ok／fail）：顯示結果並把參數拿掉
+  (() => {
+    const q = new URLSearchParams(location.search), r = q.get('login');
+    if (!r) return;
+    q.delete('login'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : ''));
+    if (r === 'ok') msg('✅ 登入成功！之後的對局會記錄成就。'); else msg('登入沒有完成（取消或驗證失敗），可以再試一次，或直接用暱稱進入。', true);
+  })();
+
+  function card(a, got, stats) {
+    const prog = !got && a.goal ? (() => { const [k, n] = a.goal; const v = k === 'proWinKinds' ? Object.keys((stats && stats.proWin) || {}).length : (stats && stats[k]) || 0; return '<div class="pg">進度 ' + Math.min(v, n) + '／' + n + '</div>'; })() : '';
+    return '<div class="achvCard t' + a.tier + (got ? '' : ' off') + '"><span class="ai">' + a.icon + '</span><div><b>' + esc(a.name) + (a.group && a.group !== 'pro' ? '（' + TIER[a.tier] + '）' : '') + '</b>' + esc(a.desc)
+      + (got ? '<div class="at">🕘 ' + esc(fmt(got.at)) + (got.room ? '・房 ' + esc(got.room) : '') + '</div>' : prog) + '</div></div>';
+  }
+  async function openPanel() {
+    const d = await load();
+    if (!d || !d.user) { pop('<h3>🏅 我的成就</h3><div class="hint">請先在封面登入。</div>'); return; }
+    const got = Object.fromEntries((d.achv || []).map((x) => [x.id, x])), st = d.stats || {}, defs = d.defs || [], P = PROF();
+    const normal = defs.filter((a) => a.group !== 'pro');
+    const pros = defs.filter((a) => a.group === 'pro');
+    let h = '<div class="achvHead"><h3>🏅 ' + esc(d.user.name || '玩家') + ' 的成就</h3><div class="hint" style="text-align:left">已獲得 ' + defs.filter((a) => got[a.id]).length + '／' + defs.length + ' 個成就（' + (d.user.provider === 'line' ? 'LINE' : 'Google') + ' 帳號）</div></div>'
+      + '<div class="achvStats"><span>完成 ' + (st.games || 0) + ' 局</span><span>第 1 名 ' + (st.wins || 0) + ' 次</span><span>前 3 名 ' + (st.top3 || 0) + ' 次</span><span>交易 ' + (st.trades || 0) + ' 次</span></div>';
+    for (const cat of ['單局', '累計', '職業']) {
+      const list = normal.filter((a) => a.cat === cat); if (!list.length) continue;
+      h += '<div class="achvCat">' + cat + '</div><div class="achvGrid">' + list.map((a) => card(a, got[a.id], st)).join('') + '</div>';
+    }
+    h += '<div class="achvCat">🎭 職業初體驗（' + pros.filter((a) => got[a.id]).length + '／' + pros.length + '）</div><div class="achvPros">'
+      + pros.map((a) => { const p = P[a.pro] || {}; const g = got[a.id]; return '<div class="achvPro' + (g ? '' : ' off') + '" title="' + esc((p.name || a.pro) + (g ? '：' + fmt(g.at) : '：還沒玩過')) + '"><i>' + (p.icon || '🎭') + '</i>' + esc(p.name || a.pro) + '</div>'; }).join('') + '</div>';
+    const games = d.games || [];
+    h += '<div class="achvCat">📜 最近的對局（摘要戰報）</div>' + (games.length ? '<table class="achvGames"><tr><th>時間</th><th>房號</th><th>職業</th><th>名次</th></tr>'
+      + games.map((x) => '<tr data-g="' + esc(x.id) + '"><td>' + esc(fmt(x.ended_at)) + '</td><td>' + esc(x.room) + '</td><td>' + esc((P[x.prof] || {}).name || x.prof || '-') + '</td><td>' + esc(x.rank ?? '-') + '</td></tr>').join('') + '</table><div id="achvGame"></div>'
+      : '<div class="hint">登入後玩完的對局會出現在這裡。</div>');
+    h += '<div class="achvFoot"><button type="button" id="achvRename">✏️ 改帳號暱稱</button><button type="button" id="achvOut">登出</button><button type="button" class="danger" id="achvDel">刪除帳號與成就</button></div>';
+    pop(h);
+    document.querySelectorAll('.achvGames tr[data-g]').forEach((tr) => { tr.onclick = () => showGame(tr.dataset.g); });
+    $('achvOut').onclick = async () => { await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {}); await load(); pop('<h3>已登出</h3><div class="hint">之後的對局不會記錄成就。</div>'); };
+    $('achvRename').onclick = () => {
+      $('achvRename').parentNode.insertAdjacentHTML('beforebegin', '<div style="display:flex;gap:6px;margin-top:10px"><input id="achvNewName" maxlength="12" value="' + esc(d.user.name || '') + '" style="flex:1"><button type="button" id="achvNameOk" style="height:36px;padding:0 12px;border-radius:9px">儲存</button></div>');
+      $('achvRename').disabled = true;
+      $('achvNameOk').onclick = async () => {
+        const r = await fetch('/api/me/name', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: $('achvNewName').value }) }).then((x) => x.json()).catch(() => ({}));
+        if (r.ok) openPanel(); else $('achvNameOk').textContent = r.message || '失敗';
+      };
+    };
+    let delArm = false;
+    $('achvDel').onclick = async () => {
+      if (!delArm) { delArm = true; $('achvDel').textContent = '再按一次：確定永久刪除'; return; }
+      const r = await fetch('/api/me/delete', { method: 'POST' }).then((x) => x.json()).catch(() => ({}));
+      await load();
+      pop(r.ok ? '<h3>帳號已刪除</h3><div class="hint">你的帳號、成就與戰績都已刪除。</div>' : '<h3>刪除失敗</h3><div class="hint">請稍後再試。</div>');
+    };
+  }
+  async function showGame(id) {
+    const el = $('achvGame'); if (!el) return;
+    el.innerHTML = '<div class="hint">讀取中…</div>';
+    const r = await fetch('/api/me/games/' + id).then((x) => x.json()).catch(() => ({}));
+    if (!r.ok) { el.innerHTML = '<div class="hint">' + esc(r.message || '讀取失敗') + '</div>'; return; }
+    const s = r.summary, P = PROF();
+    const kind = s.kind === 'all_shadow' ? '全員成為暗影，提前結束' : s.kind === 'sole_survivor' ? '只剩一人存活，獨贏' : '玩滿 ' + s.rounds + ' 輪';
+    el.innerHTML = '<div class="achvCat">房 ' + esc(s.code) + '・' + esc(fmt(s.endedAt)) + '・' + kind + '</div><table class="achvGames"><tr><th>名次</th><th>玩家</th><th>職業</th><th>生命</th></tr>'
+      + s.players.slice().sort((a, b) => rankN(a.rank) - rankN(b.rank))
+        .map((p) => '<tr><td>' + esc(p.rank ?? '-') + '</td><td>' + esc(p.name) + (p.bot ? ' 🤖' : '') + '</td><td>' + esc((P[p.prof] || {}).name || p.prof || '-') + '</td><td>' + (p.alive ? esc(p.hp ?? '-') : '暗影') + '</td></tr>').join('') + '</table>';
+  }
+
+  // 局終：伺服器送來這一局新拿到的成就
+  function got(m) {
+    const list = m.list || [];
+    if (!list.length) return;
+    const go = () => {
+      const defs = Object.fromEntries(((ME && ME.defs) || []).map((a) => [a.id, a])), P = PROF();
+      pop('<h3>🏅 獲得新成就！</h3><div class="achvGrid achvNew">' + list.map((x) => {
+        const a = defs[x.id] || { id: x.id, icon: '🏅', name: x.id, desc: '', tier: 1 };
+        return card(a.pro ? Object.assign({}, a, { name: a.name + '：' + ((P[a.pro] || {}).name || a.pro) }) : a, x, null);
+      }).join('') + '</div><button type="button" class="btn" id="achvSee" style="margin-top:10px">查看我的成就</button>');
+      const b = $('achvSee'); if (b) b.onclick = () => openPanel();
+    };
+    setTimeout(() => (ME && ME.defs ? go() : load().then(go)), 1500);   // 等排名畫面先出來
+  }
+  // 遊戲結束時，訪客座位提示一次：登入後的對局才會記錄成就
+  function room(m, code) {
+    if (!m || !m.game || m.game.stage !== 'final' || seatAcct[code] !== false) return;
+    const en = (ME && ME.enabled) || {}; if (!en.google && !en.line) return;
+    const k = 'lbrAcctHint:' + code; try { if (localStorage.getItem(k)) return; localStorage.setItem(k, '1'); } catch (e) {}
+    const t = $('gToast'); if (!t) return;
+    t.textContent = '🏅 這局是訪客身分，沒有記錄成就。回到封面登入 Google 或 LINE，之後的對局就會記錄。';
+    show(t, true); clearTimeout(t.tm); t.tm = setTimeout(() => show(t, false), 8000);
+  }
+  window.lbrAcct = { seat: (code, acct) => { seatAcct[code] = acct; }, got, room, load, openPanel };
+  load();
 })();
 </script>
 </body>

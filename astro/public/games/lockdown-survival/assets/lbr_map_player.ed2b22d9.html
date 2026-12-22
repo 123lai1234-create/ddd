@@ -1,0 +1,313 @@
+<!-- LBR 地圖附加：玩家端（角色精靈圖動畫）。由 player.html 插到地圖核心的 LBR_MAP_PRE 位置。 -->
+<!--@pre-->
+<script id="lbrCharacterModule">
+/* ============================================================
+   LBR 角色系統（取代原本的 token）
+   - 生存玩家／擁有繩索／施打腎上腺素 → 生存者；暗影玩家 → 暗影
+   - 職業版：LBRChar.setPro(職業key) 把生存者換成該職業的精靈圖，一般狀態的背光改用職業色碼
+   - 地圖移動仍由原本的 renderToken(x,y,mv) 驅動：mv={dx,dy} 代表「正在移動」
+   - 可調參數在 CFG；使用者可調整的項目在「角色設定」卡片（縮放／移動速度／動畫速度／角色高度）
+   ============================================================ */
+(function(){
+'use strict';
+const NSV='http://www.w3.org/2000/svg';
+const SHEET_SV="/sprite/sprite_sv.1cf8963d.webp";
+const SHEET_GH="/sprite/sprite_gh.d128b0dd.webp";
+/* 職業精靈圖（職業版選好職業後取代生存者）：/sprite/pro/ 檔名＋背光顏色（＝lbr_codex.js 的職業色碼）。
+   只會載入目前職業那一張。由 tools/build_pro_sprites.py 產生；換圖要更新這張表。 */
+const PRO_DIR="/sprite/pro/";
+const PRO_SHEETS={
+  shadow_envoy:['sprite_shadow_envoy.ab9aa97e.webp','#7A2CBD'],
+  beast_tamer:['sprite_beast_tamer.73d96d29.webp','#4CAF50'],
+  hacker:['sprite_hacker.f16cfd81.webp','#00B4E6'],
+  bartender:['sprite_bartender.f7c4c432.webp','#E91E63'],
+  undertaker:['sprite_undertaker.654f8ac2.webp','#D7C39C'],
+  detective:['sprite_detective.efdbcd66.webp','#FF9800'],
+  opinion_leader:['sprite_opinion_leader.19869a6e.webp','#EC407A'],
+  mercenary:['sprite_mercenary.4e176111.webp','#F44336'],
+  truck_driver:['sprite_truck_driver.d2647eb1.webp','#2196F3'],
+  chemist:['sprite_chemist.55f55c1f.webp','#9C27B0'],
+  hypnotist:['sprite_hypnotist.9684cf99.webp','#a208a2'],
+  virus_carrier:['sprite_virus_carrier.501edf71.webp','#8BC34A'],
+  vampire:['sprite_vampire.04e1b00e.webp','#D32F2F'],
+  monk:['sprite_monk.f70b003e.webp','#FBC02D'],
+  cursemaster:['sprite_cursemaster.6dad26a3.webp','#A084DC'],
+  toxicologist:['sprite_toxicologist.b6931782.webp','#8df53d'],
+  gene_freak:['sprite_gene_freak.7ed20b22.webp','#00BFA5'],
+  cheerleader:['sprite_cheerleader.38a89ede.webp','#FBE074'],
+  phantom_thief:['sprite_phantom_thief.04cc3c15.webp','#4A6FD1'],
+  succubus:['sprite_succubus.0acc57b8.webp','#FF0A8C'],
+  lucky_one:['sprite_lucky_one.70eeeb73.webp','#22D64C']
+};
+const CFG={
+  unitsPerPx:1.5,        // 角色縮放 1.0 時，每個 sprite 像素 = 幾個地圖單位（生存者約 300 單位高）
+  baseSpeed:1300,        // 移動速度 ×1.0 ＝ 每秒 1300 個地圖單位
+  climbFactor:0.6,       // 生存者在縱向（爬梯）時的速度倍率
+  runStride:55,          // 跑步：每換一格影格走多少單位（再乘上角色縮放、除以動畫速度）
+  climbStride:40,        // 爬梯：同上
+  ghostFps:11, ghostIdleFps:5, idleFps:6,
+  feetDefault:225,       // 角色高度預設值：腳底在路線下方幾個單位（路線在房間中線，地板約在 +250）
+  chuteX:3750, chuteTol:45, chuteTop:350, chuteBottom:2450,   // 垃圾通道（svg 座標）
+  ghostHover:12,         // 暗影懸浮離地高度（單位）
+  /* 圖層：在廊橋範圍內角色在「廊橋」之下；通過垃圾通道時移到「垃圾通道」之上；其餘位置在「爬梯」之上 */
+  layerBase:'#bridgeBack', layerChuteAfter:'.layer-lbr_chute', layerLadderAfter:'.layer-lbr_ladder'
+};
+/* 生存者精靈圖 2008×1256：每格 251×314；人物放在格子中間（左右各留 40px、上下各留 50px，讓光暈完整、不會滲到隔壁格），腳底在每格第 264px。
+   第1列正面待機5格、第2–3列側跑共16格、第4列背面爬梯8格。
+   k：新圖人物較大（待機身高 209px，舊圖 193px），乘上 k 讓地圖上的大小維持跟舊圖一樣
+   runK：原圖奔跑格的人物畫得比待機、爬梯大一些，奔跑時再乘 runK 讓三種動作大小一致 */
+const SV={w:2008,h:1256,cw:251,ch:314,sourceCh:264,k:193/209,runK:0.92,ax:{idle:125,run:140,climb:125},idle:[0,1,2,3,4,3,2,1]};
+/* 職業精靈圖 1600×960：每格 200×240（原圖 159.75×200 四周加 20px 留白），腳底在每格第 187px；
+   列與生存者相同：第1列待機5格、第2–3列側跑16格、第4列背面爬梯8格。k：職業人物待機身高約 133px，換算成跟生存者一樣大 */
+const PRO={w:1600,h:960,cw:200,ch:240,sourceCh:187,k:193/133,runK:1,ax:{idle:100,run:100,climb:100},idle:[0,1,2,3,4,3,2,1]};
+const GH={cw:150,ch:190,count:[8,9,9,9,9,9],
+  dir:{up:[4,0],down:[5,0],left:[3,0],right:[3,1],upleft:[0,0],upright:[1,0],downleft:[2,0],downright:[2,1]}};
+const ROLE_DEFAULTS={survival:{scale:1.2,speed:0.7},shadow:{scale:1.6,speed:0.6},grapple:{scale:1.2,speed:0.7},adrenaline:{scale:1.2,speed:0.7}};
+const S={scale:1.2,speed:0.7,anim:1,feet:CFG.feetDefault};
+const st={has:false,x:0,y:0,kind:'sv',role:'survival',moving:false,lastMoveT:0,mvx:0,mvy:0,
+  dist:0,climbD:0,pose:'idle',dir:'down',flip:false,slot:'',lastDraw:0,pro:'',svHref:SHEET_SV};
+let root=null,flipG=null,sprites={},haloSprites={},haloImages={},boxes={};
+
+function q(sel){return document.querySelector(sel)}
+function ensureContainers(){
+  const svg=document.getElementById('map');
+  const mk=(id)=>{let g=document.getElementById(id);if(!g){g=document.createElementNS(NSV,'g');g.setAttribute('id',id);g.setAttribute('pointer-events','none')}return g};
+  const pathLayer=document.getElementById('travelPathLayer');
+  // 只調整一般移動路線圖層：讓路線顯示在垃圾通道上方；傳送虛線不隨之改層。
+  if(!boxes.base||!boxes.base.parentNode){
+    boxes.base=mk('lbrCharBase');
+    const ref=q(CFG.layerBase)||document.getElementById('hits');
+    svg.insertBefore(boxes.base,ref||null);
+  }
+  if(!boxes.chute||!boxes.chute.parentNode){
+    boxes.chute=mk('lbrCharChute');
+    const ref=q(CFG.layerChuteAfter);
+    if(ref&&ref.parentNode)ref.parentNode.insertBefore(boxes.chute,ref.nextSibling);else svg.appendChild(boxes.chute);
+  }
+  // 路線位於垃圾通道圖層之上，但仍在通過垃圾通道的角色圖層之下。
+  // 僅移動 travelPathLayer，不改動廊橋、垃圾通道、角色或傳送虛線的層級。
+  if(!boxes.ladder||!boxes.ladder.parentNode){
+    boxes.ladder=mk('lbrCharLadder');
+    const ref=q(CFG.layerLadderAfter);
+    if(ref&&ref.parentNode)ref.parentNode.insertBefore(boxes.ladder,ref.nextSibling);else svg.appendChild(boxes.ladder);
+  }
+  // 【圖層修正】爬梯（ladderBack＋lbr_ladder）必須在移動路線與所有角色圖層之下，
+  // 否則爬梯會蓋住路線與角色。固定順序：垃圾通道 → 爬梯底板 → 爬梯 → 移動路線 → 通過垃圾通道的角色 → 其餘角色。
+  const ladderTop=q('.layer-lbr_ladder');
+  if(ladderTop&&ladderTop.parentNode===svg){
+    let anchor=ladderTop;
+    [pathLayer,boxes.chute,boxes.ladder].forEach(n=>{
+      if(!n||n.parentNode!==svg)return;
+      if(anchor.nextSibling!==n)svg.insertBefore(n,anchor.nextSibling);
+      anchor=n;
+    });
+  }
+}
+function buildSprites(){
+  root=document.createElementNS(NSV,'g');root.setAttribute('id','lbrChar');
+  flipG=document.createElementNS(NSV,'g');root.appendChild(flipG);
+  [['sv',st.svHref,svGeom().w,svGeom().h],['gh',SHEET_GH,1350,1140]].forEach(([k,src,w,h])=>{
+    const s=document.createElementNS(NSV,'svg');s.setAttribute('overflow','hidden');s.style.display='none';
+    const im=document.createElementNS(NSV,'image');im.setAttribute('href',src);im.setAttribute('width',w);im.setAttribute('height',h);
+    im.setAttribute('preserveAspectRatio','none');
+    s.appendChild(im);
+    // 光暈使用獨立的裁切視窗，只顯示目前影格，不複製整張精靈圖表
+    const halo=document.createElementNS(NSV,'svg');
+    halo.setAttribute('overflow','hidden');halo.setAttribute('pointer-events','none');
+    halo.style.display='none';halo.style.opacity='1';
+    const him=document.createElementNS(NSV,'image');
+    him.setAttribute('href',src);him.setAttribute('preserveAspectRatio','none');
+    halo.appendChild(him);haloSprites[k]=halo;haloImages[k]=him;flipG.appendChild(halo);
+    flipG.appendChild(s);sprites[k]=s;
+  });
+}
+/* 職業精靈圖：先在背景載好圖再換上，避免換圖瞬間人物消失 */
+function proActive(){return !!(st.pro&&PRO_SHEETS[st.pro]&&st.svHref!==SHEET_SV)}
+function svGeom(){return proActive()?PRO:SV}
+let proLoading='';
+function setPro(key){
+  key=PRO_SHEETS[key]?key:'';
+  if(key===st.pro&&(key?st.svHref===PRO_DIR+PRO_SHEETS[key][0]||proLoading===key:st.svHref===SHEET_SV))return;
+  st.pro=key;
+  const url=key?PRO_DIR+PRO_SHEETS[key][0]:SHEET_SV;
+  const apply=()=>{if(st.pro!==key)return;proLoading='';st.svHref=url;
+    if(sprites.sv){const g=svGeom(),im=sprites.sv.firstChild;im.setAttribute('href',url);im.setAttribute('width',g.w);im.setAttribute('height',g.h);haloImages.sv.setAttribute('href',url);}
+    draw();};
+  if(!key){apply();return;}
+  proLoading=key;const img=new Image();img.onload=apply;img.onerror=()=>{if(proLoading===key)proLoading='';};img.src=url;
+}
+function mod(n,m){return ((n%m)+m)%m}
+function ping(i,n){const L=2*n-2;const k=mod(Math.floor(i),L);return k<n?k:L-k}
+function onChuteBand(sy){return sy>=CFG.chuteTop&&sy<=CFG.chuteBottom}
+function decide(){
+  const vx=st.mvx,vy=st.mvy,vert=Math.abs(vy)>Math.abs(vx)*1.2;
+  if(st.kind==='sv'){
+    if(st.moving){
+      if(vert){
+        // 只有角色實際位於垃圾通道的 X/Y 範圍內，才暫時使用待機姿勢；
+        // 同一條 X 軸上的 B602 ⇄ B701 梯道仍必須播放爬梯動畫。
+        if(Math.abs(st.x-CFG.chuteX)<=CFG.chuteTol&&onChuteBand(-st.y))st.pose='idle';
+        else{st.pose='climb';st.up=vy>0}
+      }else{st.pose='run';st.flip=vx<0}
+    }else st.pose='idle';
+  }else{
+    if(st.moving){
+      const a=Math.atan2(vy,vx)*180/Math.PI;           // 圖資座標 y 向上
+      const o=mod(Math.round(a/45),8);
+      st.dir=['right','upright','up','upleft','left','downleft','down','downright'][o];
+      st.pose='float';
+    }else st.pose='idle';
+  }
+}
+let bridgeZones=null;
+function computeBridgeZones(){
+  // 【修正】改用元素屬性（x1/y1/x2/y2、points）計算範圍，不用 getBBox()：
+  // getBBox() 在地圖容器尚未顯示（display:none）時會回傳 0，且 bridgeZones 會被快取，
+  // 導致整場遊戲都判定「不在廊橋上」，角色因此一直蓋在廊橋上方。
+  const bs=[...document.querySelectorAll('.layer-lbr_bridge line,.layer-lbr_bridge polyline')].map(e=>{
+    try{
+      let xs=[],ys=[];
+      if(e.tagName.toLowerCase()==='line'){xs=[+e.getAttribute('x1'),+e.getAttribute('x2')];ys=[+e.getAttribute('y1'),+e.getAttribute('y2')];}
+      else{const pt=(e.getAttribute('points')||'').trim().split(/[\s,]+/).map(Number);for(let i=0;i+1<pt.length;i+=2){xs.push(pt[i]);ys.push(pt[i+1]);}}
+      if(!xs.length||xs.some(isNaN)||ys.some(isNaN))return null;
+      return [Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];
+    }catch(_){return null}
+  }).filter(Boolean);
+  const cl=[];
+  for(const b of bs){cl.push(b.slice())}
+  let ch=true;
+  while(ch){ch=false;
+    for(let i=0;i<cl.length&&!ch;i++)for(let j=i+1;j<cl.length;j++){
+      const a=cl[i],c=cl[j];
+      if(a[0]<=c[2]+60&&a[2]>=c[0]-60&&a[1]<=c[3]+60&&a[3]>=c[1]-60){
+        a[0]=Math.min(a[0],c[0]);a[1]=Math.min(a[1],c[1]);a[2]=Math.max(a[2],c[2]);a[3]=Math.max(a[3],c[3]);cl.splice(j,1);ch=true;break}}}
+  return cl.length?cl:null;
+}
+function inBridge(x,sy){
+  if(!bridgeZones){bridgeZones=computeBridgeZones();if(!bridgeZones)return false}
+  return bridgeZones.some(z=>x>=z[0]&&x<=z[2]&&sy>=z[1]&&sy<=z[3]);
+}
+function slotFor(){
+  const sy=-st.y,nearChute=Math.abs(st.x-CFG.chuteX)<=CFG.chuteTol&&onChuteBand(sy);
+  const vert=Math.abs(st.mvy)>Math.abs(st.mvx)*1.2;
+  if(nearChute&&((st.moving&&vert)||!st.moving))return 'chute';     // 在垃圾通道內：角色蓋過垃圾通道（也蓋過廊橋）
+  if(inBridge(st.x,sy))return 'base';                                // 在廊橋上：廊橋圖層蓋過角色
+  return 'ladder';                                                    // 其餘：角色在爬梯圖層之上（不被梯子擋住）
+}
+function draw(){
+  if(!st.has)return;
+  ensureContainers();
+  if(!root)buildSprites();
+  const now=performance.now();
+  if(st.moving&&now-st.lastMoveT>120){st.moving=false;decide()}
+  const slot=slotFor();
+  if(slot!==st.slot||root.parentNode!==boxes[slot]){boxes[slot].appendChild(root);st.slot=slot}
+  let u=CFG.unitsPerPx*S.scale;const sy=-st.y+S.feet;
+  let sheet,cx,cy,cw,ch,ox,oy,flip=false,bob=0;
+  if(st.kind==='sv'){
+    sheet='sv';const G=svGeom();cw=G.cw;ch=G.ch;u*=G.k*(st.pose==='run'?G.runK:1);
+    let col,row,ax;
+    if(st.pose==='run'){
+      const f=mod(Math.floor(st.dist/(CFG.runStride*S.scale/S.anim)),16);col=f%8;row=1+Math.floor(f/8);ax=G.ax.run;flip=st.flip;
+    }else if(st.pose==='climb'){
+      const f=mod(Math.floor(st.climbD/(CFG.climbStride*S.scale/S.anim)),8);col=f;row=3;ax=G.ax.climb;
+    }else{
+      const f=G.idle[mod(Math.floor(now/1000*CFG.idleFps*S.anim),G.idle.length)];col=f;row=0;ax=G.ax.idle;
+    }
+    cx=col*cw;cy=row*ch;ox=-ax*u;oy=-G.sourceCh*u;
+  }else{
+    sheet='gh';cw=GH.cw;ch=GH.ch;
+    let row,f;
+    if(st.pose==='float'){const d=GH.dir[st.dir];row=d[0];flip=!!d[1];f=ping(now/1000*CFG.ghostFps*S.anim,GH.count[row])}
+    else{row=5;f=ping(now/1000*CFG.ghostIdleFps*S.anim,GH.count[5])}
+    bob=Math.sin(now/1000*(st.pose==='float'?4:2.2))*(st.pose==='float'?5:10);
+    cx=f*cw;cy=row*ch;ox=-cw/2*u;oy=-(ch-14)*u-(CFG.ghostHover+bob)*S.scale;
+  }
+  root.setAttribute('transform','translate('+st.x.toFixed(2)+' '+sy.toFixed(2)+')');
+  flipG.setAttribute('transform',flip?'scale(-1 1)':'');
+  for(const k in sprites){sprites[k].style.display=(k===sheet)?'':'none';haloSprites[k].style.display=(k===sheet)?'':'none';}
+  const s=sprites[sheet],halo=haloSprites[sheet];
+  s.setAttribute('x',ox.toFixed(2));s.setAttribute('y',oy.toFixed(2));
+  s.setAttribute('width',(cw*u).toFixed(2));s.setAttribute('height',(ch*u).toFixed(2));
+  s.setAttribute('viewBox',cx+' '+cy+' '+cw+' '+ch);
+  if(halo){
+    // 外層 SVG 的 viewBox 固定為單一影格；整張圖只作位移，不會露出其他影格
+    halo.setAttribute('x',ox.toFixed(2));halo.setAttribute('y',oy.toFixed(2));
+    halo.setAttribute('width',(cw*u).toFixed(2));halo.setAttribute('height',(ch*u).toFixed(2));
+    halo.setAttribute('viewBox','0 0 '+cw+' '+ch);halo.setAttribute('overflow','hidden');
+    const him=haloImages[sheet],sheetW=sheet==='sv'?svGeom().w:1350,sheetH=sheet==='sv'?svGeom().h:1140;
+    him.setAttribute('x',String(-cx));him.setAttribute('y',String(-cy));
+    him.setAttribute('width',String(sheetW));him.setAttribute('height',String(sheetH));
+    // 光暈顏色比照路線顏色：生存玩家＝藍、暗影玩家＝紅、繩索＝金、腎上腺素＝青
+    const HALO_COLORS={survival:'#2196F3',shadow:'#F44336',grapple:'#FFD740',adrenaline:'#00FFFF'};
+    const _sh=!!window.__LBR_SHADE__&&st.role==='shadow';
+    // 一般狀態（survival）有職業時改用職業色碼；繩索／腎上腺素維持原本顏色
+    const proC=st.role==='survival'&&proActive()?PRO_SHEETS[st.pro][1]:'';
+    const hc=_sh?'#7A2CBD':(proC||HALO_COLORS[st.role]||HALO_COLORS.survival);
+    {const f='drop-shadow(0 0 5px '+hc+') drop-shadow(0 0 12px '+hc+') drop-shadow(0 0 22px '+hc+')';if(him.__lbrF!==f){him.style.filter=f;him.__lbrF=f;}}   // [P8] 沒變就不重設濾鏡
+    {const an=_sh?'lbrShadeHalo .8s ease-in-out infinite':(st.role==='adrenaline'?'lbrAdrenalineHalo .8s ease-in-out infinite':'none');if(halo.__lbrA!==an){halo.style.animation=an;halo.__lbrA=an;}}
+  }
+  root.style.filter='none';
+  st.lastDraw=now;
+}
+function render(x,y,role,mv){
+  const kind=role==='shadow'?'gh':'sv';
+  if(st.has&&mv){
+    const d=Math.hypot(x-st.x,y-st.y);
+    st.dist+=d;
+    const vert=Math.abs(mv.dy)>Math.abs(mv.dx)*1.2;
+    if(kind==='sv'&&vert)st.climbD+=(mv.dy>0?1:-1)*d;
+  }
+  st.has=true;st.x=x;st.y=y;st.kind=kind;st.role=role;
+  if(mv){st.moving=true;st.lastMoveT=performance.now();st.mvx=mv.dx;st.mvy=mv.dy}
+  // 沒有移動向量（例如多步路線中途抵達房間節點、或停靠點重設）時，不要立刻切成待機：
+  // 剛剛還在移動就維持移動姿勢，交給 draw() 在 120ms 沒有新移動後再切回待機，
+  // 避免經過中途房間（如 B307 梯子上方）時閃一下待機。
+  else if(!st.moving||performance.now()-st.lastMoveT>120){st.moving=false;st.mvx=0;st.mvy=0}
+  decide();draw();
+}
+function duration(ax,ay,bx,by,role){
+  const dx=bx-ax,dy=by-ay,dist=Math.hypot(dx,dy);
+  let f=1;
+  if(role!=='shadow'&&Math.abs(dy)>Math.abs(dx)*1.2&&!(Math.abs(ax-CFG.chuteX)<=CFG.chuteTol&&onChuteBand(-ay)))f=CFG.climbFactor;
+  return Math.max(80,dist/(CFG.baseSpeed*S.speed*f)*1000);
+}
+function save(){try{localStorage.setItem('LBR_CHAR_SETTINGS',JSON.stringify(S))}catch(e){}}
+function applyRoleDefaults(role){const d=ROLE_DEFAULTS[role]||ROLE_DEFAULTS.survival;S.scale=d.scale;S.speed=d.speed;S.anim=1;S.feet=CFG.feetDefault;const defs=[['chScale','scale','chScaleV',v=>(+v).toFixed(2)+'×'],['chSpeed','speed','chSpeedV',v=>(+v).toFixed(1)+'×'],['chAnim','anim','chAnimV',v=>(+v).toFixed(1)+'×'],['chFeet','feet','chFeetV',v=>String(Math.round(+v))]];defs.forEach(([id,key,out,fmt])=>{const el=document.getElementById(id),o=document.getElementById(out);if(el)el.value=S[key];if(o)o.textContent=fmt(S[key])});save();draw();}
+function bindUI(){
+  const defs=[['chScale','scale','chScaleV',v=>(+v).toFixed(2)+'×'],['chSpeed','speed','chSpeedV',v=>(+v).toFixed(1)+'×'],
+              ['chAnim','anim','chAnimV',v=>(+v).toFixed(1)+'×'],['chFeet','feet','chFeetV',v=>String(Math.round(+v))]];
+  defs.forEach(([id,key,out,fmt])=>{
+    const el=document.getElementById(id),o=document.getElementById(out);if(!el)return;
+    el.value=S[key];if(o)o.textContent=fmt(S[key]);
+    el.addEventListener('input',()=>{S[key]=+el.value;if(o)o.textContent=fmt(el.value);save();draw()});
+  });
+  const rb=document.getElementById('chReset');
+  if(rb)rb.addEventListener('click',()=>{S.scale=1;S.speed=1;S.anim=1;S.feet=CFG.feetDefault;save();defs.forEach(([id,key,out,fmt])=>{const el=document.getElementById(id),o=document.getElementById(out);if(el)el.value=S[key];if(o)o.textContent=fmt(S[key])});draw()});
+}
+// [P8] 地圖看不到時（頁面在背景、地圖被隱藏或捲出畫面）就不重畫角色，省電也省記憶體；移動中照常畫
+let _visOk=true,_visAt=0;
+function mapVisible(now){
+  if(now-_visAt<500)return _visOk;_visAt=now;
+  try{
+    if(document.hidden){_visOk=false;return false;}
+    const fe=window.frameElement;
+    if(fe){
+      if(!fe.isConnected||fe.offsetParent===null){_visOk=false;return false;}
+      const r=fe.getBoundingClientRect(),pw=fe.ownerDocument&&fe.ownerDocument.defaultView;
+      if(r.width<2||r.height<2||(pw&&(r.bottom<0||r.top>pw.innerHeight))){_visOk=false;return false;}
+    }
+  }catch(e){}
+  _visOk=true;return true;
+}
+function loop(){
+  const now=performance.now();
+  if(st.has&&now-st.lastDraw>33&&(st.moving||mapVisible(now)))draw();
+  requestAnimationFrame(loop);
+}
+window.LBRChar={render:render,duration:duration,settings:S,config:CFG,refresh:draw,setRoleDefaults:applyRoleDefaults,
+  setPro:setPro,pros:Object.keys(PRO_SHEETS).map(k=>({key:k,color:PRO_SHEETS[k][1]})),get pro(){return st.pro}};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bindUI);else bindUI();
+requestAnimationFrame(loop);
+})();
+</script>
