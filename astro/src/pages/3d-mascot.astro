@@ -51,13 +51,6 @@ const STAT_BOSS_SIZE = '0.3 MB';
 
 const STAT_PIG_SIZE = '0.3 MB';
 
-// 真實數據 —— 由 scripts/sync-mascot-stats.mjs 直接解析 public/models/character-boy.glb 得出，不要手填。
-// 解析結果：42,966 tris / 16 materials / 238,536 bytes
-// 大小用截尾（0.2 MB）；改用另一種請加 --round 後重跑。
-const STAT_BOY_TRIS = '43.0 K';
-const STAT_BOY_MATS = '16';
-const STAT_BOY_SIZE = '0.2 MB';
----
 
 <Base
     title="3D Mascot | 香菇柯基 真 3D 模型"
@@ -112,7 +105,6 @@ const STAT_BOY_SIZE = '0.2 MB';
             <button type="button" class="char-btn" data-id="pig" data-src="/models/character-pig.glb" data-orbit="0deg 82deg 5.2m" data-target="0m 1.0m 0m" data-tris={STAT_PIG_TRIS} data-mats={STAT_PIG_MATS} data-size={STAT_PIG_SIZE} data-engine="Blender 程序化" data-title="🐷 小豬 · 真 3D 模型" aria-pressed="false">🐷 小豬</button>
             <button type="button" class="char-btn" data-id="boss" data-src="/models/character-boss-v1.glb" data-orbit="0deg 82deg 5.2m" data-target="0m 1.0m 0m" data-tris={STAT_BOSS_TRIS} data-mats={STAT_BOSS_MATS} data-size={STAT_BOSS_SIZE} data-engine="重建測試版" data-title="🕶️ 老大 · 重建測試版" aria-pressed="false">🕶️ 老大（重建測試）</button>
             <button type="button" class="char-btn" data-id="pangpang" data-src="/models/character-pangpang.glb" data-orbit="20deg 82deg 5.2m" data-target="0m 1.05m 0m" data-tris="77.4 K" data-mats="6" data-size="0.3 MB" data-engine="Blender 程序化" data-title="胖胖星人 · 原創扁圓版" aria-pressed="false">胖胖星人</button>
-            <button type="button" class="char-btn" data-id="boy" data-src="/models/character-boy.glb" data-orbit="0deg 82deg 5.2m" data-target="0m 1.0m 0m" data-tris={STAT_BOY_TRIS} data-mats={STAT_BOY_MATS} data-size={STAT_BOY_SIZE} data-engine="Blender 程序化" data-title="🧒 元嬰不說小男孩 · 真 3D 模型" aria-pressed="false">🧒 小男孩</button>
         </div>
 
         <!-- 風格切換：十三種動畫風格即時套在同一隻角色上（濾鏡／取樣／舞台，不改模型本體） -->

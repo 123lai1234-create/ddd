@@ -172,9 +172,6 @@
         { id: 'crystal',     name: '水晶怪',   short: '水晶怪',   emoji: '💎', page: '/gene-ai',               topic: '🧬 基因 AI',        label: '基因 AI',     src: '/models/character-crystal.glb',     poster: null,                     radius: 5.2, targetY: 1.0, alt: '水晶怪 3D' },
         { id: 'pig',         name: '小豬',     short: '小豬',     emoji: '🐷', page: '/protein-mpnn',          topic: 'ProteinMPNN',       label: 'ProteinMPNN', src: '/models/character-pig.glb',         poster: null,                     radius: 5.2, targetY: 1.0, alt: '小豬 3D' },
         { id: 'boss',        name: '老大（重建測試）', short: '老大', emoji: '🎩', page: '/works', topic: '作品總覽', label: '作品總覽', src: '/models/character-boss-v1.glb',   poster: null,                     radius: 5.2, targetY: 1.0, alt: '老大 3D 重建測試版' },
-        // 元嬰不說小男孩：托腮坐姿、藍 polo（blender/chibi_boy_sit_build.py）。
-        // 沒有骨架，所以不播 Idle/Wave/Bow，會走 mascot-motions 的假動作。
-        { id: 'boy',         name: '元嬰不說小男孩', short: '小男孩', emoji: '🧒', page: '/3d-mascot?char=boy', topic: '🧒 十種風格', label: '小男孩', src: '/models/character-boy.glb',      poster: null,                     radius: 5.2, targetY: 1.0, alt: '元嬰不說小男孩 3D' },
     ];
     const CHAR_STORE_KEY = 'chatbot_character_v1';
     let charIndex = 0;
