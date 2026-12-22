@@ -2937,7 +2937,7 @@ export function initPark3D() {
             [ids[i], ids[j]] = [ids[j], ids[i]];
         }
         const nodeKeys = Object.keys(GUEST_NODES);
-        const shadowGeo = new THREE.CircleGeometry(0.52, 20);
+        const shadowGeo = new THREE.CircleGeometry(0.72, 20);
         const shadowMat = new THREE.MeshBasicMaterial({ color: INK, transparent: true, opacity: 0.2, depthWrite: false });
         for (let k = 0; k < 5; k++) {
             const node = nodeKeys[k % nodeKeys.length];
@@ -2949,7 +2949,7 @@ export function initPark3D() {
             tex.offset.set(0.25, 0);
             const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
             spr.center.set(0.5, 0);
-            spr.scale.set(1.6, 1.6, 1);
+            spr.scale.set(2.3, 2.3, 1);
             spr.position.set(gx, 0.03, gz);
             const shadow = new THREE.Mesh(shadowGeo, shadowMat);
             shadow.rotation.x = -Math.PI / 2;
@@ -2982,7 +2982,7 @@ export function initPark3D() {
     function guestDetach(gu, stop) {
         world.attach(gu.spr);
         gu.spr.position.set(stop.point[0], 0.03, stop.point[1]);
-        gu.spr.scale.set(1.6, 1.6, 1);
+        gu.spr.scale.set(2.3, 2.3, 1);
         gu.spr.material.rotation = 0;
         gu.node = stop.home;
         gu.cab = null;
@@ -3007,9 +3007,10 @@ export function initPark3D() {
             gu.timer -= dt;
             if (gu.timer > 0) return;
             // 選下一個目的地：45% 去某個設施入口，其餘在路網上隨機逛
-            if (Math.random() < 0.45) {
+            if (Math.random() < 0.5) {
                 const stopIds = Object.keys(rideStops);
-                const sid = stopIds[Math.floor(Math.random() * stopIds.length)];
+                const boardable = ['carousel', 'ferris'];
+                const sid = Math.random() < 0.5 ? boardable[Math.floor(Math.random() * boardable.length)] : stopIds[Math.floor(Math.random() * stopIds.length)];
                 gu.stop = rideStops[sid];
                 gu.path = gu.node === gu.stop.home ? [gu.stop.point] : [GUEST_NODES[gu.stop.home], gu.stop.point];
                 gu.goal = Math.random() < 0.6 ? 'ride' : 'watch';
@@ -3029,7 +3030,7 @@ export function initPark3D() {
         const dx = target[0] - gu.spr.position.x;
         const dz = target[1] - gu.spr.position.z;
         const dist = Math.hypot(dx, dz);
-        const step = 0.75 * dt;
+        const step = 1.1 * dt;
         if (dist <= Math.max(step, 0.05)) {
             gu.spr.position.x = target[0];
             gu.spr.position.z = target[1];
@@ -3038,7 +3039,7 @@ export function initPark3D() {
                 if (gu.goal === 'stroll') {
                     gu.node = gu.goalNode;
                     gu.state = 'idle';
-                    gu.timer = 2 + Math.random() * 4;
+                    gu.timer = 1.2 + Math.random() * 2.5;
                 } else if (gu.goal === 'watch') {
                     gu.node = gu.stop.home;
                     gu.state = 'idle';
@@ -3047,7 +3048,7 @@ export function initPark3D() {
                     const a = Math.random() * Math.PI * 2;
                     gu.stop.ride.spin.attach(gu.spr);
                     gu.spr.position.set(Math.cos(a) * 1.45, 0.38, Math.sin(a) * 1.45);
-                    gu.spr.scale.set(1.15, 1.15, 1);
+                    gu.spr.scale.set(1.5, 1.5, 1);
                     gu.shadow.visible = false;
                     gu.rideKind = 'carousel';
                     gu.rideT = 0;
@@ -3056,7 +3057,7 @@ export function initPark3D() {
                     const cab = gu.stop.ride.cabs[1 + Math.floor(Math.random() * (gu.stop.ride.cabs.length - 1))];
                     cab.attach(gu.spr);
                     gu.spr.position.set(0, -0.52, 0);
-                    gu.spr.scale.set(0.95, 0.95, 1);
+                    gu.spr.scale.set(1.25, 1.25, 1);
                     gu.shadow.visible = false;
                     gu.cab = cab;
                     gu.rideKind = 'ferris';
@@ -3069,8 +3070,8 @@ export function initPark3D() {
                 }
             }
         } else {
-            const vx = (dx / dist) * 0.75;
-            const vz = (dz / dist) * 0.75;
+            const vx = (dx / dist) * 1.1;
+            const vz = (dz / dist) * 1.1;
             gu.spr.position.x += vx * dt;
             gu.spr.position.z += vz * dt;
             guestSetFrame(gu, 'walk', elapsed, vx, vz);
