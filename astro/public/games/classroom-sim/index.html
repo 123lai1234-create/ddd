@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>不說上課模擬器</title>
+<style>
+:root{
+  --ink:#2b1c10;
+  --paper:#f7ead0;
+  --cream:#fff8e7;
+  --wood:#9c6b30;
+  --wood-d:#7a5222;
+  --desk:#c89b6a;
+  --desk-d:#a87c48;
+  --board:#2e5d40;
+  --board-d:#1e3d2b;
+  --chalk:#f5f2df;
+  --red:#c0392b;
+  --red-d:#922b21;
+  --gold:#e6a817;
+  --green:#3f9142;
+  --blue:#2e6da4;
+  --shadow:0 4px 0 var(--ink);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;}
+body{
+  background:#4a3220;
+  font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;
+  color:var(--ink);
+  min-height:100dvh;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+#app{max-width:920px;margin:0 auto;padding:8px 10px 14px;}
+h1,h2{margin:0;}
+button{font-family:inherit;cursor:pointer;}
+
+/* ---------- 通用按鈕 ---------- */
+.btn{
+  border:3px solid var(--ink);
+  background:var(--cream);
+  color:var(--ink);
+  border-radius:10px;
+  box-shadow:var(--shadow);
+  font-weight:700;
+  min-height:48px;
+  padding:10px 12px;
+  font-size:17px;
+  transition:transform .05s, box-shadow .05s, background .15s;
+  touch-action:manipulation;
+  user-select:none;
+}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink);}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none;}
+.btn.primary{background:var(--gold);}
+.btn.go{background:var(--green);color:#fff;}
+.btn.red{background:var(--red);color:#fff;}
+
+/* ---------- 精靈圖 ---------- */
+.sprite{
+  background-repeat:no-repeat;
+  background-size:400% 600%;
+  image-rendering:pixelated;
+  flex:none;
+}
+.sprite.front{background-position:33.333% 100%;}
+.sprite.back{background-position:0% 100%;}
+
+/* ---------- 開場畫面 ---------- */
+.screen{display:none;}
+.screen.on{display:block;}
+#scr-intro .card{
+  background:var(--paper);
+  border:4px solid var(--ink);
+  border-radius:14px;
+  padding:22px 18px;
+  margin-top:14px;
+  box-shadow:0 6px 0 var(--ink);
+  text-align:center;
+}
+#scr-intro h1{
+  font-size:clamp(30px,7vw,46px);
+  letter-spacing:2px;
+  background:var(--board);
+  color:var(--chalk);
+  border:4px solid var(--ink);
+  border-radius:10px;
+  padding:12px 6px;
+  box-shadow:inset 0 0 0 3px var(--board-d);
+}
+#scr-intro .sub{margin:12px 0 4px;font-size:17px;font-weight:700;}
+#scr-intro .rules{
+  text-align:left;max-width:560px;margin:12px auto;
+  background:var(--cream);border:3px solid var(--ink);border-radius:10px;
+  padding:12px 16px;font-size:15px;line-height:1.75;
+}
+#scr-intro .rules b{color:var(--red-d);}
+#bestLine{margin-top:10px;font-size:14px;color:#6b543a;font-weight:700;}
+#btnStart{font-size:22px;padding:14px 38px;margin-top:8px;}
+
+/* ---------- HUD ---------- */
+#hud{
+  display:flex;flex-wrap:wrap;gap:6px;align-items:stretch;
+  margin-bottom:8px;
+}
+.hud-box{
+  background:var(--paper);border:3px solid var(--ink);border-radius:10px;
+  padding:5px 10px;font-weight:800;font-size:15px;
+  display:flex;align-items:center;gap:5px;min-height:42px;
+}
+.hud-box small{font-size:12px;color:#6b543a;font-weight:700;}
+#hudPhase{background:var(--board);color:var(--chalk);border-color:var(--ink);}
+#angerWrap{flex:1 1 150px;}
+#angerBarOuter{
+  flex:1;height:16px;border:3px solid var(--ink);border-radius:8px;
+  background:#e8dcc0;overflow:hidden;min-width:70px;
+}
+#angerBar{height:100%;width:0%;background:var(--green);transition:width .3s, background .3s;}
+#phaseBarOuter{
+  height:12px;border:3px solid var(--ink);border-radius:7px;background:#e8dcc0;
+  overflow:hidden;margin-bottom:8px;
+}
+#phaseBar{height:100%;width:100%;background:var(--wood);transition:width .12s linear;}
+
+/* ---------- 教室舞台 ---------- */
+#stage{
+  position:relative;
+  background:#eed9ae;
+  border:4px solid var(--ink);
+  border-radius:14px;
+  overflow:hidden;
+  box-shadow:0 6px 0 var(--ink);
+}
+#boardArea{
+  display:flex;gap:10px;align-items:flex-end;
+  padding:10px 12px 0;
+}
+#board{
+  flex:1;
+  background:var(--board);
+  border:5px solid var(--wood-d);
+  border-radius:6px;
+  color:var(--chalk);
+  min-height:104px;
+  padding:10px 14px;
+  box-shadow:inset 0 0 0 3px var(--board-d);
+  position:relative;
+}
+#boardTitle{font-size:14px;opacity:.85;letter-spacing:3px;}
+#boardText{font-size:clamp(17px,3.4vw,23px);font-weight:800;line-height:1.45;margin-top:4px;min-height:56px;}
+#qTimerOuter{height:10px;background:#173325;border-radius:5px;overflow:hidden;margin-top:6px;display:none;}
+#qTimer{height:100%;width:100%;background:var(--gold);}
+#teacherBox{
+  width:118px;text-align:center;flex:none;position:relative;
+}
+#teacherSprite{width:104px;height:104px;margin:0 auto;}
+#teacherState{
+  display:inline-block;margin-top:2px;
+  font-size:13px;font-weight:800;padding:3px 9px;border-radius:20px;
+  border:3px solid var(--ink);background:var(--cream);
+}
+#teacherState.safe{background:#bfe3c0;}
+#teacherState.warn{background:var(--gold);}
+#teacherState.danger{background:var(--red);color:#fff;}
+#teacherName{font-size:13px;font-weight:800;margin-top:2px;}
+#bubble{
+  position:absolute;z-index:6;
+  background:#fff;border:3px solid var(--ink);border-radius:12px;
+  padding:7px 11px;font-weight:800;font-size:15px;max-width:250px;
+  display:none;box-shadow:3px 3px 0 rgba(0,0,0,.25);
+}
+#bubble::after{
+  content:"";position:absolute;left:26px;bottom:-11px;
+  border:6px solid transparent;border-top:8px solid var(--ink);
+}
+#seats{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:4px 6px;padding:12px 14px 6px;
+}
+.seat{position:relative;text-align:center;}
+.seat .sprite{width:52px;height:52px;margin:0 auto;}
+.desk{
+  height:20px;margin:-8px auto 0;width:88%;
+  background:var(--desk);border:3px solid var(--ink);border-radius:4px;
+  position:relative;z-index:2;
+  box-shadow:inset 0 -6px 0 var(--desk-d);
+}
+.seat .sname{font-size:11px;font-weight:700;color:#5d4426;margin-top:1px;}
+#playerRow{
+  display:flex;justify-content:center;padding:2px 0 12px;
+}
+#playerSeat{position:relative;text-align:center;}
+#playerSprite{width:86px;height:86px;margin:0 auto;transition:transform .2s;}
+#playerSeat .desk{width:150px;height:26px;margin-top:-12px;}
+#playerSeat .sname{
+  display:inline-block;background:var(--gold);border:3px solid var(--ink);
+  border-radius:8px;padding:1px 12px;font-size:14px;font-weight:900;margin-top:4px;
+}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.bobbing{animation:bob 1.6s ease-in-out infinite;}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.shaking{animation:shake .45s;}
+#dangerStrip{
+  display:none;background:var(--red);color:#fff;font-weight:900;text-align:center;
+  padding:6px;font-size:16px;letter-spacing:2px;
+}
+#dangerStrip.on{display:block;}
+#fxLayer{position:absolute;inset:0;pointer-events:none;z-index:8;overflow:hidden;}
+.fxFloat{
+  position:absolute;font-weight:900;font-size:19px;color:var(--green);
+  text-shadow:1px 1px 0 #fff,-1px 1px 0 #fff,1px -1px 0 #fff,-1px -1px 0 #fff;
+  animation:floatUp 1.15s ease-out forwards;white-space:nowrap;
+}
+.fxFloat.bad{color:var(--red);}
+.fxFloat.fun{color:#b06f00;}
+@keyframes floatUp{0%{opacity:0;transform:translateY(6px)}15%{opacity:1}100%{opacity:0;transform:translateY(-46px)}}
+.fxEmoji{position:absolute;font-size:26px;}
+#flashRed{
+  position:absolute;inset:0;background:rgba(192,57,43,.45);z-index:9;
+  display:none;pointer-events:none;
+}
+
+/* ---------- 操作面板 ---------- */
+#panel{margin-top:10px;}
+.panelCard{
+  background:var(--paper);border:4px solid var(--ink);border-radius:14px;
+  padding:10px;box-shadow:0 6px 0 var(--ink);
+}
+.panelTitle{font-weight:900;font-size:16px;margin:2px 2px 8px;letter-spacing:1px;}
+#answerGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.ansBtn{
+  min-height:56px;font-size:18px;text-align:left;
+  display:flex;align-items:center;gap:9px;
+}
+.ansBtn .tag{
+  background:var(--board);color:var(--chalk);border:2px solid var(--ink);
+  border-radius:7px;width:32px;height:32px;flex:none;
+  display:flex;align-items:center;justify-content:center;font-weight:900;
+}
+.ansBtn.correct{background:#bfe3c0;}
+.ansBtn.wrong{background:#f3c1bb;}
+#actionGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;}
+.actBtn{
+  min-height:64px;font-size:14px;font-weight:800;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  padding:6px 2px;
+}
+.actBtn .emo{font-size:24px;line-height:1;}
+.actBtn.dangerBtn{border-color:var(--red-d);background:#f9e2df;}
+#breakGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+#msgLine{
+  min-height:26px;text-align:center;font-weight:800;font-size:16px;margin-top:9px;
+}
+
+/* ---------- 被抓遮罩 ---------- */
+#caughtOverlay{
+  position:fixed;inset:0;z-index:50;display:none;
+  align-items:center;justify-content:center;background:rgba(30,10,5,.55);
+}
+#caughtOverlay.on{display:flex;}
+#caughtCard{
+  background:var(--paper);border:5px solid var(--red-d);border-radius:16px;
+  padding:24px 30px;text-align:center;max-width:86vw;
+  box-shadow:0 8px 0 var(--ink);
+}
+#caughtCard .big{font-size:40px;font-weight:900;color:var(--red);letter-spacing:3px;}
+#caughtCard .txt{font-size:17px;font-weight:700;margin-top:8px;line-height:1.6;}
+
+/* ---------- 成績單 ---------- */
+#scr-report .card{
+  background:var(--paper);border:4px solid var(--ink);border-radius:14px;
+  padding:20px 18px;margin-top:14px;box-shadow:0 6px 0 var(--ink);
+  max-width:560px;margin-left:auto;margin-right:auto;position:relative;
+}
+#scr-report h2{text-align:center;font-size:28px;letter-spacing:4px;}
+#reportTable{width:100%;border-collapse:collapse;margin:14px 0;font-size:17px;font-weight:700;}
+#reportTable td{border:3px solid var(--ink);padding:9px 12px;background:var(--cream);}
+#reportTable td.v{text-align:right;font-weight:900;}
+#endingStamp{
+  text-align:center;font-size:clamp(26px,6vw,36px);font-weight:900;color:var(--red);
+  border:5px solid var(--red);border-radius:12px;padding:10px 6px;
+  transform:rotate(-3deg);margin:12px auto 6px;max-width:340px;background:rgba(255,255,255,.55);
+}
+#endingComment{text-align:center;font-size:16px;font-weight:700;line-height:1.7;}
+#scr-report .btnrow{text-align:center;margin-top:16px;}
+#reportBest{text-align:center;font-size:14px;color:#6b543a;font-weight:700;margin-top:8px;}
+
+@media (max-width:560px){
+  #seats{grid-template-columns:repeat(3,1fr);}
+  .seat .sprite{width:46px;height:46px;}
+  #actionGrid{grid-template-columns:repeat(3,1fr);}
+  #teacherBox{width:96px;}
+  #teacherSprite{width:86px;height:86px;}
+  #answerGrid{grid-template-columns:1fr;}
+  .ansBtn{min-height:52px;}
+}
+@media (orientation:landscape) and (max-height:520px){
+  #board{min-height:78px;}
+  #boardText{min-height:38px;font-size:17px;}
+  #teacherSprite{width:72px;height:72px;}
+  #seats{padding-top:6px;}
+  .seat .sprite{width:40px;height:40px;}
+  #playerSprite{width:62px;height:62px;}
+  .actBtn{min-height:54px;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- 開場 -->
+  <section id="scr-intro" class="screen on">
+    <div class="card">
+      <h1>不說上課模擬器</h1>
+      <p class="sub">上課囉！你是要當資優生，還是當屁孩？</p>
+      <div class="rules">
+        📚 <b>資優生路線</b>：老師出題時搶答，答對又快，分數越高。<br>
+        😈 <b>屁孩路線</b>：老師<b>轉身寫黑板</b>時放心搗蛋（傳紙條、射紙飛機、偷吃零食…）；老師<b>回頭掃視</b>時千萬別動，被抓到會扣分＋記警告！<br>
+        💤 打瞌睡最危險：睡著時老師回頭，直接被抓包。<br>
+        ⚠️ 被抓滿 <b>3 次</b>就記過，放學成績單會很難看……<br>
+        🔔 一天有 3 節課，下課時間可以放鬆一下。
+      </div>
+      <button id="btnStart" class="btn primary">🔔 開始上課</button>
+      <div id="bestLine"></div>
+    </div>
+  </section>
+
+  <!-- 遊戲 -->
+  <section id="scr-game" class="screen">
+    <div id="hud">
+      <div class="hud-box" id="hudPhase">第 1 節課</div>
+      <div class="hud-box">📚 成績 <span id="hudScore">0</span></div>
+      <div class="hud-box">😈 搗蛋 <span id="hudMischief">0</span></div>
+      <div class="hud-box">⚠️ 警告 <span id="hudStrikes">0 / 3</span></div>
+      <div class="hud-box" id="angerWrap"><small>老師怒氣</small>
+        <div id="angerBarOuter"><div id="angerBar"></div></div>
+      </div>
+    </div>
+    <div id="phaseBarOuter"><div id="phaseBar"></div></div>
+
+    <div id="stage">
+      <div id="boardArea">
+        <div id="board">
+          <div id="boardTitle">不 說 國 小 ・ 三 年 二 班</div>
+          <div id="boardText">準備上課囉，把課本拿出來。</div>
+          <div id="qTimerOuter"><div id="qTimer"></div></div>
+        </div>
+        <div id="teacherBox">
+          <div id="teacherSprite" class="sprite front"></div>
+          <div><span id="teacherState" class="safe">寫黑板中</span></div>
+          <div id="teacherName">領袖老師</div>
+        </div>
+      </div>
+      <div id="bubble"></div>
+      <div id="dangerStrip">👀 老師正在看全班！不要亂動！ 👀</div>
+      <div id="seats"></div>
+      <div id="playerRow">
+        <div id="playerSeat">
+          <div id="playerSprite" class="sprite front"></div>
+          <div class="desk"></div>
+          <div><span class="sname">你（不說）</span></div>
+        </div>
+      </div>
+      <div id="fxLayer"></div>
+      <div id="flashRed"></div>
+    </div>
+
+    <div id="panel">
+      <div class="panelCard" id="answerCard" style="display:none">
+        <div class="panelTitle">✋ 搶答時間！點出正確答案：</div>
+        <div id="answerGrid"></div>
+      </div>
+      <div class="panelCard" id="actionCard">
+        <div class="panelTitle" id="actionTitle">😈 搗蛋動作（趁老師沒看！）</div>
+        <div id="actionGrid"></div>
+        <div id="breakGrid" style="display:none"></div>
+      </div>
+      <div id="msgLine"></div>
+    </div>
+  </section>
+
+  <!-- 成績單 -->
+  <section id="scr-report" class="screen">
+    <div class="card">
+      <h2>放 學 成 績 單</h2>
+      <table id="reportTable">
+        <tr><td>📚 學業成績</td><td class="v" id="rScore">0</td></tr>
+        <tr><td>✅ 答對題數</td><td class="v" id="rCorrect">0 / 0</td></tr>
+        <tr><td>😈 搗蛋值</td><td class="v" id="rMischief">0</td></tr>
+        <tr><td>⚠️ 被抓次數</td><td class="v" id="rStrikes">0</td></tr>
+      </table>
+      <div id="endingStamp">平凡學生</div>
+      <div id="endingComment"></div>
+      <div class="btnrow"><button id="btnAgain" class="btn primary" style="font-size:20px;padding:12px 32px;">🔁 再玩一天</button></div>
+      <div id="reportBest"></div>
+    </div>
+  </section>
+</div>
+
+<!-- 被抓遮罩 -->
+<div id="caughtOverlay">
+  <div id="caughtCard">
+    <div class="big">被抓到了！</div>
+    <div class="txt" id="caughtText"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================= 基本設定 ================= */
+const TS = Math.max(0.05, parseFloat(new URLSearchParams(location.search).get("fast") || "1")) || 1; // 測試加速參數
+const SPR = "/games/handheld-51/sprites/"; // 依 repo AGENTS.md：靜態頁資源一律絕對路徑（cleanUrls 會轉掉尾斜線，相對路徑會 404）
+const $ = s => document.querySelector(s);
+
+const CLASSMATES = [
+  ["chef","阿廚"],["medic","小醫"],["witch","小巫"],["hacker","阿駭"],
+  ["detective","偵探"],["runner","阿跑"],["gourmet","吃貨"],["diver","阿潛"],
+  ["qing","阿青"],["lucky","幸運"],["miner","阿礦"],["tamer","馴獸"]
+];
+
+/* ================= 題庫（全自創，25 題） ================= */
+const QUESTIONS = [
+  {q:"「西瓜」的注音是哪一個？", o:["ㄒㄧ ㄍㄨㄚ","ㄒㄧˊ ㄍㄨㄚ","ㄙㄧ ㄍㄨㄚ","ㄒㄧ ㄍㄨㄚˇ"], a:0},
+  {q:"「老師」的「師」，注音是哪一個？", o:["ㄕ","ㄙ","ㄔ","ㄓ"], a:0},
+  {q:"成語「守株待兔」的「株」是什麼意思？", o:["樹樁","兔子","農夫","田地"], a:0},
+  {q:"「香蕉」的「蕉」，注音是哪一個？", o:["ㄐㄧㄠ","ㄑㄧㄠ","ㄒㄧㄠ","ㄓㄠ"], a:0},
+  {q:"「ㄅ」是什麼符號？", o:["注音符號","英文字母","阿拉伯數字","標點符號"], a:0},
+  {q:"7 × 8 = ？", o:["54","56","63","48"], a:1},
+  {q:"100 − 37 = ？", o:["63","73","67","53"], a:0},
+  {q:"一打鉛筆有幾枝？", o:["10 枝","12 枝","24 枝","6 枝"], a:1},
+  {q:"三角形有幾個角？", o:["2 個","3 個","4 個","5 個"], a:1},
+  {q:"25 + 25 + 25 + 25 = ？", o:["75","90","100","125"], a:2},
+  {q:"時鐘上的分針走一圈，是幾分鐘？", o:["12 分鐘","60 分鐘","24 分鐘","100 分鐘"], a:1},
+  {q:"過馬路時紅燈亮了，應該怎麼做？", o:["停下來等綠燈","加速跑過去","閉著眼睛走","跳著過去"], a:0},
+  {q:"打噴嚏的時候，正確的做法是？", o:["遮住口鼻","對著同學打","憋住不出聲","大叫一聲"], a:0},
+  {q:"發生火災要打哪一支電話？", o:["110","119","113","104"], a:1},
+  {q:"一天有幾個小時？", o:["12 小時","24 小時","48 小時","60 小時"], a:1},
+  {q:"台灣最高的山是哪一座？", o:["玉山","阿里山","陽明山","太平山"], a:0},
+  {q:"台北 101 在 2004 年完工時，是世界第幾高樓？", o:["第一高","第二高","第五高","第十高"], a:0},
+  {q:"台灣最大的天然湖泊是哪一個？", o:["日月潭","澄清湖","石門水庫","曾文水庫"], a:0},
+  {q:"墾丁國家公園位在哪個縣市？", o:["屏東縣","台東縣","高雄市","花蓮縣"], a:0},
+  {q:"台灣最長的河流是哪一條？", o:["濁水溪","淡水河","高屏溪","大甲溪"], a:0},
+  {q:"蝴蝶小時候是什麼模樣？", o:["毛毛蟲","蚯蚓","蝌蚪","小魚"], a:0},
+  {q:"青蛙小時候叫什麼？", o:["蝌蚪","小蛙","魚苗","蝦米"], a:0},
+  {q:"太陽每天從哪一邊升起？", o:["東邊","西邊","南邊","北邊"], a:0},
+  {q:"水在攝氏幾度會結冰？", o:["0 度","10 度","50 度","100 度"], a:0},
+  {q:"彩虹通常有幾種顏色？", o:["5 種","6 種","7 種","8 種"], a:2}
+];
+
+const SCOLD = [
+  "不說！上課要專心，不准搗蛋！",
+  "我都看到了！下課到辦公室找我！",
+  "再讓我抓到一次，就請家長來學校！",
+  "站起來！罰站到這節課結束！"
+];
+const PRAISE = ["答對了，很棒！","很好，就是這個答案！","反應真快，繼續保持！","完全正確，給你拍拍手！"];
+
+/* ================= 音效（WebAudio 合成） ================= */
+let AC = null;
+function ac(){ if(!AC) AC = new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==="suspended") AC.resume(); return AC; }
+function tone(freq, t0, dur, type, vol){
+  try{
+    const c = ac(), o = c.createOscillator(), g = c.createGain();
+    o.type = type||"sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol||0.15, c.currentTime + t0);
+    g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + t0 + dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(c.currentTime + t0); o.stop(c.currentTime + t0 + dur + 0.05);
+  }catch(e){}
+}
+const sfx = {
+  ding(){ tone(880,0,0.15,"sine",0.18); tone(1318,0.12,0.3,"sine",0.18); },
+  buzz(){ tone(170,0,0.3,"square",0.1); },
+  pop(){ tone(520,0,0.08,"triangle",0.16); tone(760,0.06,0.1,"triangle",0.14); },
+  whoosh(){ tone(300,0,0.35,"sawtooth",0.05); tone(900,0.1,0.3,"sawtooth",0.04); },
+  alarm(){ tone(620,0,0.18,"square",0.14); tone(440,0.2,0.18,"square",0.14); tone(300,0.4,0.4,"square",0.14); },
+  bell(){ for(let i=0;i<3;i++){ tone(1046,i*0.55,0.5,"triangle",0.2); tone(1568,i*0.55,0.3,"sine",0.08);} },
+  snore(){ tone(180,0,0.3,"sine",0.1); tone(140,0.35,0.35,"sine",0.1); }
+};
+
+/* ================= 遊戲狀態 ================= */
+const S = {
+  phase:"intro",           // lesson | break | caught | report
+  lesson:0,                 // 0,1,2
+  phaseEnd:0, phaseDur:1,
+  score:0, mischief:0, strikes:0, anger:0,
+  qAsked:0, qCorrect:0,
+  question:null,            // {q, opts[], aIdx, endAt}
+  nextQuestionAt:0,
+  teacher:"writing",        // writing | turning | scanning | rage
+  teacherEnd:0,
+  sleepingUntil:0,
+  cooldownUntil:0,
+  usedQ:[],
+  over:false
+};
+window.__game = S; // 測試用狀態讀取
+
+const LESSON_MS = 55000, BREAK_MS = 18000;
+const now = () => performance.now();
+
+/* ================= 畫面建立 ================= */
+function spriteEl(name, cls){
+  const d = document.createElement("div");
+  d.className = "sprite " + (cls||"front");
+  d.style.backgroundImage = `url(${SPR}${name}.png)`;
+  return d;
+}
+function buildSeats(){
+  const box = $("#seats"); box.innerHTML = "";
+  CLASSMATES.forEach(([id, nm], i) => {
+    const seat = document.createElement("div");
+    seat.className = "seat"; seat.id = "seat-" + id;
+    const sp = spriteEl(id); sp.classList.add("bobbing");
+    sp.style.animationDelay = (i * 0.23) + "s";
+    const desk = document.createElement("div"); desk.className = "desk";
+    const name = document.createElement("div"); name.className = "sname"; name.textContent = nm;
+    seat.append(sp, desk, name); box.appendChild(seat);
+  });
+  $("#teacherSprite").style.backgroundImage = `url(${SPR}leader.png)`;
+  $("#playerSprite").style.backgroundImage = `url(${SPR}boy.png)`;
+}
+
+const ACTIONS = [
+  {id:"note",  emo:"📝", name:"傳紙條", gain:6,  sfx:"pop"},
+  {id:"plane", emo:"✈️", name:"紙飛機", gain:10, sfx:"whoosh"},
+  {id:"snack", emo:"🍪", name:"偷吃零食", gain:8, sfx:"pop"},
+  {id:"doodle",emo:"🎨", name:"畫課本", gain:5,  sfx:"pop"},
+  {id:"sleep", emo:"💤", name:"打瞌睡", gain:7,  sfx:"snore"}
+];
+const BREAK_ACTIONS = [
+  {id:"review", emo:"📖", name:"複習功課", desc:"成績 +5"},
+  {id:"play",   emo:"🏃", name:"跟同學打鬧", desc:"搗蛋 +6"},
+  {id:"snackb", emo:"🧃", name:"喝飲料休息", desc:"怒氣 −10"}
+];
+function buildActions(){
+  const g = $("#actionGrid"); g.innerHTML = "";
+  ACTIONS.forEach(a => {
+    const b = document.createElement("button");
+    b.className = "btn actBtn"; b.id = "act-" + a.id;
+    b.innerHTML = `<span class="emo">${a.emo}</span>${a.name}<small>+${a.gain}</small>`;
+    b.addEventListener("click", () => doMischief(a));
+    g.appendChild(b);
+  });
+  const bg = $("#breakGrid"); bg.innerHTML = "";
+  BREAK_ACTIONS.forEach(a => {
+    const b = document.createElement("button");
+    b.className = "btn actBtn"; b.id = "act-" + a.id;
+    b.innerHTML = `<span class="emo">${a.emo}</span>${a.name}<small>${a.desc}</small>`;
+    b.addEventListener("click", () => doBreakAction(a));
+    bg.appendChild(b);
+  });
+}
+
+/* ================= 工具 ================= */
+function showScreen(id){
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("on"));
+  $("#" + id).classList.add("on");
+}
+function msg(t){ $("#msgLine").textContent = t || ""; }
+function say(text, ms){
+  const b = $("#bubble");
+  b.textContent = text; b.style.display = "block";
+  const tb = $("#teacherBox").getBoundingClientRect(), st = $("#stage").getBoundingClientRect();
+  b.style.left = Math.max(6, tb.left - st.left - 130) + "px";
+  b.style.top = "8px";
+  clearTimeout(say._t);
+  say._t = setTimeout(() => b.style.display = "none", ms || 2600);
+}
+function floatText(text, cls, xPct, yPct){
+  const f = document.createElement("div");
+  f.className = "fxFloat " + (cls||"");
+  f.textContent = text;
+  f.style.left = (xPct||50) + "%"; f.style.top = (yPct||58) + "%";
+  $("#fxLayer").appendChild(f);
+  setTimeout(() => f.remove(), 1200);
+}
+function floatEmoji(emo, xPct, yPct, anim){
+  const f = document.createElement("div");
+  f.className = "fxEmoji"; f.textContent = emo;
+  f.style.left = xPct + "%"; f.style.top = yPct + "%";
+  $("#fxLayer").appendChild(f);
+  f.animate(anim.keys, {duration: anim.dur, easing:"ease-out", fill:"forwards"});
+  setTimeout(() => f.remove(), anim.dur + 60);
+}
+function stageShake(){
+  const st = $("#stage");
+  st.classList.remove("shaking"); void st.offsetWidth; st.classList.add("shaking");
+}
+
+/* ================= 老師狀態機 ================= */
+function teacherDur(){
+  const a = S.anger;
+  if(S.teacher === "writing")  return (3400 - a * 12 + Math.random() * 2200) * TS;
+  if(S.teacher === "turning")  return 700 * TS;
+  if(S.teacher === "scanning") return (2300 + a * 10 + Math.random() * 1300) * TS;
+  return 8000 * TS; // rage
+}
+function setTeacher(state){
+  S.teacher = state;
+  S.teacherEnd = now() + teacherDur();
+  const sp = $("#teacherSprite"), chip = $("#teacherState");
+  if(state === "writing"){ sp.className = "sprite back"; chip.textContent = "寫黑板中…"; chip.className = "safe"; }
+  if(state === "turning"){ sp.className = "sprite back"; chip.textContent = "咦？老師停筆了…"; chip.className = "warn"; }
+  if(state === "scanning"){ sp.className = "sprite front"; chip.textContent = "掃視全班中！"; chip.className = "danger"; }
+  if(state === "rage"){ sp.className = "sprite front"; chip.textContent = "🔥 火冒三丈！"; chip.className = "danger"; }
+  $("#dangerStrip").classList.toggle("on", state === "scanning" || state === "rage");
+  document.querySelectorAll(".actBtn").forEach(b => {
+    if(b.closest("#actionGrid")) b.classList.toggle("dangerBtn", state === "scanning" || state === "rage");
+  });
+  if(state === "scanning" && now() < S.sleepingUntil) caught("打瞌睡");
+}
+function stepTeacher(){
+  if(now() < S.teacherEnd) return;
+  if(S.teacher === "writing") setTeacher("turning");
+  else if(S.teacher === "turning") setTeacher("scanning");
+  else if(S.teacher === "scanning") setTeacher("writing");
+  else if(S.teacher === "rage"){ S.anger = 55; setTeacher("writing"); }
+}
+
+/* ================= 題目系統 ================= */
+function pickQuestion(){
+  const pool = QUESTIONS.map((_, i) => i).filter(i => !S.usedQ.includes(i));
+  const idx = pool.length ? pool[Math.floor(Math.random() * pool.length)] : Math.floor(Math.random() * QUESTIONS.length);
+  S.usedQ.push(idx);
+  const src = QUESTIONS[idx];
+  const opts = src.o.map((t, i) => ({t, ok: i === src.a}));
+  for(let i = opts.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [opts[i], opts[j]] = [opts[j], opts[i]]; }
+  return {q: src.q, opts, aIdx: opts.findIndex(o => o.ok), endAt: now() + 9000 * TS, dur: 9000 * TS};
+}
+function askQuestion(){
+  S.question = pickQuestion();
+  S.qAsked++;
+  $("#boardText").textContent = "問題：" + S.question.q;
+  $("#qTimerOuter").style.display = "block";
+  const grid = $("#answerGrid"); grid.innerHTML = "";
+  S.question.opts.forEach((o, i) => {
+    const b = document.createElement("button");
+    b.className = "btn ansBtn";
+    b.innerHTML = `<span class="tag">${"ABCD"[i]}</span><span>${o.t}</span>`;
+    b.addEventListener("click", () => answer(i, b));
+    grid.appendChild(b);
+  });
+  $("#answerCard").style.display = "block";
+  say("這題誰會？舉手搶答！", 2200);
+}
+function closeQuestion(){
+  S.question = null;
+  $("#answerCard").style.display = "none";
+  $("#qTimerOuter").style.display = "none";
+  $("#boardText").textContent = "很好，我們繼續上課。";
+  S.nextQuestionAt = now() + (8000 + Math.random() * 4500) * TS;
+}
+function answer(i, btn){
+  if(!S.question) return;
+  const q = S.question, remain = Math.max(0, q.endAt - now());
+  document.querySelectorAll(".ansBtn").forEach(b => b.disabled = true);
+  if(i === q.aIdx){
+    const gain = 10 + Math.round(10 * (remain / q.dur));
+    S.score += gain; S.qCorrect++;
+    btn.classList.add("correct");
+    sfx.ding();
+    floatText("+" + gain + " 分", "", 50, 52);
+    say(PRAISE[Math.floor(Math.random() * PRAISE.length)], 2000);
+    msg("✅ 答對了！+" + gain + " 分");
+  }else{
+    S.score = Math.max(0, S.score - 5);
+    btn.classList.add("wrong");
+    document.querySelectorAll(".ansBtn")[q.aIdx].classList.add("correct");
+    sfx.buzz();
+    floatText("−5 分", "bad", 50, 52);
+    say("不對喔，正確答案是「" + q.opts[q.aIdx].t + "」。", 2600);
+    msg("❌ 答錯了，−5 分");
+  }
+  setTimeout(closeQuestion, 1100 * Math.max(TS, 0.35));
+  S.question = null; // 先鎖定，避免連點；closeQuestion 負責排下一題
+  S.nextQuestionAt = now() + (8000 + Math.random() * 4500) * TS + 1100;
+  updateHUD();
+}
+function stepQuestion(){
+  if(S.phase !== "lesson") return;
+  if(S.question){
+    const remain = S.question.endAt - now();
+    $("#qTimer").style.width = Math.max(0, remain / S.question.dur * 100) + "%";
+    if(remain <= 0){
+      msg("⏰ 時間到！這題沒人答對。");
+      say("太慢了，這題跳過。", 1800);
+      closeQuestion();
+    }
+  }else if(now() >= S.nextQuestionAt && S.teacher !== "rage"){
+    askQuestion();
+  }
+}
+
+/* ================= 搗蛋 ================= */
+function mischiefFX(a){
+  const pr = $("#playerSeat").getBoundingClientRect(), st = $("#stage").getBoundingClientRect();
+  const px = (pr.left - st.left + pr.width / 2) / st.width * 100;
+  const py = (pr.top - st.top) / st.height * 100;
+  if(a.id === "note"){
+    floatEmoji("📝", px, py - 4, {dur:800, keys:[{transform:"translate(0,0)"},{transform:"translate(70px,-26px) rotate(30deg)"}]});
+    setTimeout(() => { const s = $("#seat-chef"); if(s) s.querySelector(".sprite").style.transform = "scale(1.15)"; setTimeout(()=>{ if(s) s.querySelector(".sprite").style.transform=""; }, 350); }, 700);
+  }
+  if(a.id === "plane"){
+    floatEmoji("✈️", 4, 30, {dur:1300, keys:[
+      {transform:"translate(0,0) rotate(-8deg)"},
+      {transform:`translate(${st.width * 0.55}px,-34px) rotate(6deg)`, offset:0.55},
+      {transform:`translate(${st.width * 0.92}px,6px) rotate(18deg)`}
+    ]});
+  }
+  if(a.id === "snack") floatEmoji("🍪", px - 4, py - 6, {dur:900, keys:[{transform:"scale(0.6)",opacity:0},{transform:"scale(1.2)",opacity:1,offset:0.3},{transform:"scale(0.4) translateY(10px)",opacity:0}]});
+  if(a.id === "doodle") floatEmoji("⭐", px - 3, py + 8, {dur:900, keys:[{transform:"rotate(-20deg) scale(0.5)",opacity:0},{transform:"rotate(10deg) scale(1.15)",opacity:1,offset:0.4},{opacity:0}]});
+  if(a.id === "sleep"){
+    $("#playerSprite").style.transform = "rotate(9deg)";
+    floatEmoji("💤", px + 3, py - 8, {dur:1500, keys:[{transform:"translate(0,0)",opacity:0},{opacity:1,offset:0.25},{transform:"translate(16px,-30px)",opacity:0}]});
+  }
+}
+function doMischief(a){
+  if(S.phase !== "lesson" || S.over) return;
+  if(now() < S.cooldownUntil) return;
+  if(now() < S.sleepingUntil) return;
+  // 老師正看著 → 直接被抓
+  if(S.teacher === "scanning" || S.teacher === "rage" || S.teacher === "turning"){
+    caught(a.name);
+    return;
+  }
+  S.cooldownUntil = now() + 1100 * TS;
+  S.mischief += a.gain;
+  S.anger = Math.min(100, S.anger + 4);
+  sfx[a.sfx]();
+  mischiefFX(a);
+  floatText("搗蛋 +" + a.gain, "fun", 50, 60);
+  msg(a.emo + " " + a.name + "成功！老師沒發現 😏");
+  if(a.id === "sleep"){
+    S.sleepingUntil = now() + 2000 * TS;
+    setTimeout(() => { $("#playerSprite").style.transform = ""; }, 2100 * TS);
+  }
+  if(S.anger >= 100) setTeacher("rage"), say("我忍你們很久了！！", 2200);
+  updateHUD();
+}
+function doBreakAction(a){
+  if(S.phase !== "break" || S.over) return;
+  if(now() < S.cooldownUntil) return;
+  S.cooldownUntil = now() + 900 * TS;
+  sfx.pop();
+  if(a.id === "review"){ S.score += 5; floatText("+5 分", "", 50, 55); msg("📖 認真複習，成績 +5"); }
+  if(a.id === "play"){ S.mischief += 6; floatText("搗蛋 +6", "fun", 50, 55); msg("🏃 跟同學打鬧得好開心！"); }
+  if(a.id === "snackb"){ S.anger = Math.max(0, S.anger - 10); floatText("怒氣 −10", "", 50, 55); msg("🧃 休息一下，老師也消消氣。"); }
+  updateHUD();
+}
+function caught(actName){
+  if(S.phase !== "lesson") return;
+  S.phase = "caught";
+  S.strikes++;
+  S.score = Math.max(0, S.score - 10);
+  S.anger = Math.min(100, S.anger + 25);
+  S.sleepingUntil = 0;
+  $("#playerSprite").style.transform = "";
+  sfx.alarm();
+  stageShake();
+  const fr = $("#flashRed");
+  fr.style.display = "block"; setTimeout(() => fr.style.display = "none", 500);
+  say(SCOLD[Math.floor(Math.random() * SCOLD.length)], 2400);
+  $("#caughtText").innerHTML =
+    `你在${actName}的時候被領袖老師抓個正著！<br>成績 −10 分 ・ 警告 ${S.strikes} / 3 次`;
+  $("#caughtOverlay").classList.add("on");
+  updateHUD();
+  const pauseStart = now();
+  setTimeout(() => {
+    $("#caughtOverlay").classList.remove("on");
+    if(S.strikes >= 3){ endDay(); return; }
+    // 把暫停時間還給各計時器
+    const shift = now() - pauseStart;
+    S.phaseEnd += shift;
+    if(S.question) S.question.endAt += shift;
+    S.nextQuestionAt += shift;
+    S.phase = "lesson";
+    setTeacher("writing");
+  }, 1900 * Math.max(TS, 0.3));
+}
+
+/* ================= 流程 ================= */
+function startPhase(){
+  const t = now();
+  if(S.lesson < 3){
+    S.phase = "lesson";
+    S.phaseDur = LESSON_MS * TS; S.phaseEnd = t + S.phaseDur;
+    $("#hudPhase").textContent = `第 ${S.lesson + 1} 節課`;
+    $("#boardTitle").textContent = ["國語課","數學課","自然課"][S.lesson] + " ・ 三年二班";
+    $("#boardText").textContent = ["同學們，打開國語課本。","這節來學九九乘法，要專心喔。","今天認識大自然的好朋友。"][S.lesson];
+    $("#actionTitle").textContent = "😈 搗蛋動作（趁老師沒看！）";
+    $("#actionGrid").style.display = "grid";
+    $("#breakGrid").style.display = "none";
+    S.nextQuestionAt = t + 4500 * TS;
+    setTeacher("writing");
+    sfx.bell();
+    msg("🔔 上課了！第 " + (S.lesson + 1) + " 節");
+  }else{
+    endDay();
+  }
+}
+function startBreak(){
+  S.lesson++;
+  if(S.lesson >= 3){ endDay(); return; }
+  S.phase = "break";
+  const t = now();
+  S.phaseDur = BREAK_MS * TS; S.phaseEnd = t + S.phaseDur;
+  S.anger = Math.max(0, S.anger - 25);
+  S.question = null;
+  $("#answerCard").style.display = "none";
+  $("#qTimerOuter").style.display = "none";
+  $("#hudPhase").textContent = "下課時間";
+  $("#boardText").textContent = "下課囉！休息一下，喝口水。";
+  $("#teacherState").textContent = "老師休息中"; $("#teacherState").className = "safe";
+  $("#teacherSprite").className = "sprite front";
+  $("#dangerStrip").classList.remove("on");
+  $("#actionTitle").textContent = "🎉 下課時間（放心玩，不會被抓）";
+  $("#actionGrid").style.display = "none";
+  $("#breakGrid").style.display = "grid";
+  sfx.bell();
+  msg("🔔 下課！老師怒氣消了一點。");
+  updateHUD();
+}
+function endDay(){
+  S.phase = "report"; S.over = true;
+  $("#rScore").textContent = S.score;
+  $("#rCorrect").textContent = S.qCorrect + " / " + S.qAsked;
+  $("#rMischief").textContent = S.mischief;
+  $("#rStrikes").textContent = S.strikes;
+  let end, comment;
+  if(S.strikes >= 3){
+    end = "問題學生";
+    comment = "被抓滿 3 次，記過一支！明天請帶著聯絡簿，找領袖老師好好談一談。";
+  }else if(S.mischief >= 90 && S.strikes <= 1){
+    end = "傳奇屁孩";
+    comment = "搗蛋值拉滿還幾乎沒被抓到，全班都封你為傳說。只是……成績單記得藏好喔。";
+  }else if(S.score >= 110){
+    end = "全校第一名";
+    comment = "成績一級棒，領袖老師在全班面前表揚你，紅榜上有你的名字！";
+  }else if(S.score >= 65 && S.strikes === 0){
+    end = "模範生";
+    comment = "整天乖乖上課、認真搶答，是老師心中的好學生代表。";
+  }else{
+    end = "平凡學生";
+    comment = "平平安安又過了一天。明天想當資優生，還是想挑戰當屁孩呢？";
+  }
+  $("#endingStamp").textContent = end;
+  $("#endingComment").textContent = comment;
+  // 最佳紀錄
+  let best = null;
+  try{ best = JSON.parse(localStorage.getItem("classroomSimBest") || "null"); }catch(e){}
+  if(!best || S.score > best.score){
+    best = {score: S.score, ending: end, mischief: S.mischief};
+    try{ localStorage.setItem("classroomSimBest", JSON.stringify(best)); }catch(e){}
+  }
+  $("#reportBest").textContent = `🏆 歷史最佳：成績 ${best.score} 分（${best.ending}）`;
+  sfx.bell();
+  showScreen("scr-report");
+}
+function updateHUD(){
+  $("#hudScore").textContent = S.score;
+  $("#hudMischief").textContent = S.mischief;
+  $("#hudStrikes").textContent = S.strikes + " / 3";
+  const bar = $("#angerBar");
+  bar.style.width = S.anger + "%";
+  bar.style.background = S.anger < 40 ? "var(--green)" : S.anger < 70 ? "var(--gold)" : "var(--red)";
+}
+
+/* ================= 主迴圈 ================= */
+function tick(){
+  if(S.phase === "lesson"){
+    stepTeacher();
+    stepQuestion();
+    S.anger = Math.max(0, S.anger - 0.008);
+    const remain = S.phaseEnd - now();
+    $("#phaseBar").style.width = Math.max(0, remain / S.phaseDur * 100) + "%";
+    if(remain <= 0) startBreak();
+    updateHUD();
+  }else if(S.phase === "break"){
+    const remain = S.phaseEnd - now();
+    $("#phaseBar").style.width = Math.max(0, remain / S.phaseDur * 100) + "%";
+    if(remain <= 0) startPhase();
+  }
+  requestAnimationFrame(tick);
+}
+
+/* ================= 啟動 ================= */
+function resetGame(){
+  Object.assign(S, {
+    phase:"lesson", lesson:0, score:0, mischief:0, strikes:0, anger:0,
+    qAsked:0, qCorrect:0, question:null, usedQ:[], over:false,
+    sleepingUntil:0, cooldownUntil:0
+  });
+  updateHUD();
+  showScreen("scr-game");
+  startPhase();
+}
+function showBest(){
+  try{
+    const best = JSON.parse(localStorage.getItem("classroomSimBest") || "null");
+    if(best) $("#bestLine").textContent = `🏆 歷史最佳成績：${best.score} 分（${best.ending}）`;
+  }catch(e){}
+}
+buildSeats();
+buildActions();
+showBest();
+$("#btnStart").addEventListener("click", () => { ac(); resetGame(); });
+$("#btnAgain").addEventListener("click", () => { ac(); resetGame(); });
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
