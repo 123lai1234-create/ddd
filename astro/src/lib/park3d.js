@@ -250,6 +250,7 @@ function buildFerris(c) {
         group: g,
         height: hubY + R + 0.5,
         radius: 3.0,
+        cabs,
         update(t) {
             wheel.rotation.z = t * 0.22;
             for (const cab of cabs) cab.rotation.z = -wheel.rotation.z;
@@ -411,6 +412,7 @@ function buildCarousel(c) {
         group: g,
         height: 3.9,
         radius: 2.45,
+        spin,
         update(t) {
             spin.rotation.y = t * 0.45;
             for (const h of horses) h.mesh.position.y = 1.0 + Math.sin(t * 2.2 + h.phase) * 0.14;
@@ -2897,9 +2899,9 @@ export function initPark3D() {
     }
 
     /* ── 隨機訪客：每次載入從 51 隻角色隨機挑 5 隻進樂園玩 ──
-       用 handheld-51 圖鑑的正面待機格（sheet 256×384、第 6 列第 2 格，
-       UV repeat 1/4×1/6、offset x=0.25）。站位是手挑的空地（環島路與
-       設施旁），角色與站位各自洗牌，不擋設施本體與標籤。 */
+       不是站著不動：在手挑的安全路網上散步（走路循環＋依螢幕方向翻面），
+       走到設施入口會停下來看，旋轉木馬與摩天輪還會真的坐上去繞一圈再下來。
+       站位/路網照 LAYOUT 設施座標挑空地與走道，不穿設施本體。 */
     const GUEST_IDS = [
         'arsonist', 'ashen', 'assassin', 'bartender', 'berserker', 'bodyguard', 'bomb', 'boss', 'boy', 'butcher',
         'chair', 'chef', 'chemist', 'climber', 'courier', 'detective', 'diver', 'exorcist', 'fatty', 'fatty2',
@@ -2908,33 +2910,38 @@ export function initPark3D() {
         'shade', 'sniper', 'sock', 'survivor', 'tamer', 'tin', 'torch', 'trucker', 'tycoon', 'vampire',
         'veteran', 'witch',
     ];
-    /* 站位照 LAYOUT 設施座標挑空地（中央樹/噴泉與各設施之間），
-       不要放設施後方——2026-12-23 實站查核 5 隻只看得到 3 隻，2 隻被建築擋住，
-       使用者在手機上回報「沒有遊客」。 */
-    const GUEST_SPOTS = [
-        [0.2, -3.6],
-        [-4.2, -0.8],
-        [4.5, -0.7],
-        [-1.6, 3.2],
-        [2.2, 3.1],
-        [-5.2, 3.3],
-    ];
+    const GUEST_NODES = {
+        A: [0.2, -3.6], B: [-4.2, -0.8], C: [4.5, -0.7], D: [-1.6, 3.2],
+        E: [2.2, 3.1], F: [-5.4, 2.6], J: [2.9, -0.5],
+    };
+    const GUEST_EDGES = {
+        A: ['B', 'C', 'J'], B: ['A', 'D', 'F'], C: ['A', 'J'], D: ['B', 'E', 'F'],
+        E: ['D', 'J'], F: ['B', 'D'], J: ['A', 'C', 'E'],
+    };
+    const RIDE_HOME_NODE = {
+        ferris: 'B', tower: 'A', castle: 'C', balloon: 'B', coaster: 'C',
+        carousel: 'D', lab: 'E', teacups: 'E', pirate: 'E',
+    };
+    const rideStops = {};
+    for (const r of rides) {
+        const c = r.holder.position;
+        const len = Math.hypot(c.x, c.z) || 1;
+        const back = (r.radius + 1.1) / len;
+        rideStops[r.id] = { ride: r, home: RIDE_HOME_NODE[r.id], point: [c.x * (1 - back), c.z * (1 - back)] };
+    }
     const guests = [];
     {
         const ids = [...GUEST_IDS];
-        const spots = [...GUEST_SPOTS];
         for (let i = ids.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
             [ids[i], ids[j]] = [ids[j], ids[i]];
         }
-        for (let i = spots.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [spots[i], spots[j]] = [spots[j], spots[i]];
-        }
+        const nodeKeys = Object.keys(GUEST_NODES);
         const shadowGeo = new THREE.CircleGeometry(0.52, 20);
         const shadowMat = new THREE.MeshBasicMaterial({ color: INK, transparent: true, opacity: 0.2, depthWrite: false });
         for (let k = 0; k < 5; k++) {
-            const [gx, gz] = spots[k];
+            const node = nodeKeys[k % nodeKeys.length];
+            const [gx, gz] = GUEST_NODES[node];
             const tex = texLoader.load(`/games/handheld-51/sprites/${ids[k]}.png`, (t) => {
                 t.colorSpace = THREE.SRGBColorSpace;
             });
@@ -2949,8 +2956,126 @@ export function initPark3D() {
             shadow.position.set(gx, 0.02, gz);
             world.add(shadow);
             world.add(spr);
-            guests.push({ spr, phase: Math.random() * Math.PI * 2 });
+            guests.push({
+                spr, tex, shadow, node, state: 'idle', timer: 1 + Math.random() * 3,
+                path: [], goal: null, phase: Math.random() * Math.PI * 2, rideT: 0, cab: null,
+            });
         }
+    }
+    const camRight = new THREE.Vector3();
+    const tmpV = new THREE.Vector3();
+    function guestSetFrame(gu, mode, elapsed, vx, vz) {
+        if (mode === 'walk') {
+            const fr = Math.floor(elapsed * 7) % 4;
+            camRight.setFromMatrixColumn(camera.matrixWorld, 0);
+            const goLeft = (vx * camRight.x + vz * camRight.z) < 0;
+            gu.tex.repeat.x = goLeft ? -0.25 : 0.25;
+            gu.tex.offset.set(goLeft ? 0.25 * (fr + 1) : 0.25 * fr, 5 / 6);
+            gu.spr.position.y = 0.03 + Math.abs(Math.sin(elapsed * 7 + gu.phase)) * 0.05;
+        } else {
+            gu.tex.repeat.x = 0.25;
+            gu.tex.offset.set(0.25, 0);
+            gu.spr.position.y = 0.03 + Math.abs(Math.sin(elapsed * 2.3 + gu.phase)) * 0.07;
+            gu.spr.material.rotation = Math.sin(elapsed * 1.4 + gu.phase) * 0.045;
+        }
+    }
+    function guestDetach(gu, stop) {
+        world.attach(gu.spr);
+        gu.spr.position.set(stop.point[0], 0.03, stop.point[1]);
+        gu.spr.scale.set(1.6, 1.6, 1);
+        gu.spr.material.rotation = 0;
+        gu.node = stop.home;
+        gu.cab = null;
+        gu.shadow.position.set(stop.point[0], 0.02, stop.point[1]);
+        gu.state = 'idle';
+        gu.timer = 1.5 + Math.random() * 2;
+        gu.shadow.visible = true;
+    }
+    function stepGuest(gu, elapsed, dt) {
+        if (gu.state === 'ride') {
+            gu.rideT += dt;
+            if (gu.rideKind === 'carousel' && gu.rideT > 13) guestDetach(gu, gu.stop);
+            if (gu.rideKind === 'ferris' && gu.rideT > 6 && gu.cab) {
+                gu.cab.getWorldPosition(tmpV);
+                world.worldToLocal(tmpV);
+                if (tmpV.y < 1.5) guestDetach(gu, gu.stop);
+            }
+            return;
+        }
+        if (gu.state === 'idle') {
+            guestSetFrame(gu, 'idle', elapsed, 0, 0);
+            gu.timer -= dt;
+            if (gu.timer > 0) return;
+            // 選下一個目的地：45% 去某個設施入口，其餘在路網上隨機逛
+            if (Math.random() < 0.45) {
+                const stopIds = Object.keys(rideStops);
+                const sid = stopIds[Math.floor(Math.random() * stopIds.length)];
+                gu.stop = rideStops[sid];
+                gu.path = gu.node === gu.stop.home ? [gu.stop.point] : [GUEST_NODES[gu.stop.home], gu.stop.point];
+                gu.goal = Math.random() < 0.6 ? 'ride' : 'watch';
+            } else {
+                const opts = GUEST_EDGES[gu.node].filter((n) => n !== gu.node);
+                const nn = opts[Math.floor(Math.random() * opts.length)];
+                gu.stop = null;
+                gu.path = [GUEST_NODES[nn]];
+                gu.goalNode = nn;
+                gu.goal = 'stroll';
+            }
+            gu.state = 'walk';
+            return;
+        }
+        // walk
+        const target = gu.path[0];
+        const dx = target[0] - gu.spr.position.x;
+        const dz = target[1] - gu.spr.position.z;
+        const dist = Math.hypot(dx, dz);
+        const step = 0.75 * dt;
+        if (dist <= Math.max(step, 0.05)) {
+            gu.spr.position.x = target[0];
+            gu.spr.position.z = target[1];
+            gu.path.shift();
+            if (gu.path.length === 0) {
+                if (gu.goal === 'stroll') {
+                    gu.node = gu.goalNode;
+                    gu.state = 'idle';
+                    gu.timer = 2 + Math.random() * 4;
+                } else if (gu.goal === 'watch') {
+                    gu.node = gu.stop.home;
+                    gu.state = 'idle';
+                    gu.timer = 3 + Math.random() * 3;
+                } else if (gu.stop.ride.id === 'carousel' && gu.stop.ride.spin) {
+                    const a = Math.random() * Math.PI * 2;
+                    gu.stop.ride.spin.attach(gu.spr);
+                    gu.spr.position.set(Math.cos(a) * 1.45, 0.38, Math.sin(a) * 1.45);
+                    gu.spr.scale.set(1.15, 1.15, 1);
+                    gu.shadow.visible = false;
+                    gu.rideKind = 'carousel';
+                    gu.rideT = 0;
+                    gu.state = 'ride';
+                } else if (gu.stop.ride.id === 'ferris' && gu.stop.ride.cabs && gu.stop.ride.cabs.length > 1) {
+                    const cab = gu.stop.ride.cabs[1 + Math.floor(Math.random() * (gu.stop.ride.cabs.length - 1))];
+                    cab.attach(gu.spr);
+                    gu.spr.position.set(0, -0.52, 0);
+                    gu.spr.scale.set(0.95, 0.95, 1);
+                    gu.shadow.visible = false;
+                    gu.cab = cab;
+                    gu.rideKind = 'ferris';
+                    gu.rideT = 0;
+                    gu.state = 'ride';
+                } else {
+                    gu.node = gu.stop.home;
+                    gu.state = 'idle';
+                    gu.timer = 3 + Math.random() * 3;
+                }
+            }
+        } else {
+            const vx = (dx / dist) * 0.75;
+            const vz = (dz / dist) * 0.75;
+            gu.spr.position.x += vx * dt;
+            gu.spr.position.z += vz * dt;
+            guestSetFrame(gu, 'walk', elapsed, vx, vz);
+        }
+        gu.shadow.position.set(gu.spr.position.x, 0.02, gu.spr.position.z);
     }
 
     /* ── 相機與控制 ── */
@@ -3144,12 +3269,9 @@ export function initPark3D() {
             r.hover += (target - r.hover) * Math.min(1, dt * 10);
             r.holder.scale.setScalar(LAYOUT[r.id].scale * (1 + r.hover * 0.07));
         }
-        // 隨機訪客：輕微彈跳＋左右微傾，像在樂園裡晃來晃去
+        // 隨機訪客：散步、看設施、坐旋轉木馬/摩天輪（stepGuest 狀態機）
         if (!reduced) {
-            for (const gu of guests) {
-                gu.spr.position.y = 0.03 + Math.abs(Math.sin(elapsed * 2.3 + gu.phase)) * 0.07;
-                gu.spr.material.rotation = Math.sin(elapsed * 1.4 + gu.phase) * 0.045;
-            }
+            for (const gu of guests) stepGuest(gu, elapsed, dt);
         }
         if (cloudGroup.visible) cloudGroup.rotation.y = elapsed * 0.008;
         if (rainPts.visible) {
