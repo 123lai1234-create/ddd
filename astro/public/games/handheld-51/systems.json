@@ -1,5 +1,60 @@
 [
  {
+  "core": "gb",
+  "games": [
+   {
+    "author": "Tangram Games",
+    "cover": "roms/gb/covers/tobudx.svg",
+    "file": "roms/tobudx.gb",
+    "genre": "垂直跳躍動作",
+    "license": "程式 MIT／美術 CC BY 4.0",
+    "licenseUrl": "https://github.com/SimonLarsen/tobutobugirl-dx",
+    "name": "Tobu Tobu Girl Deluxe",
+    "notes": "往上跳、把貓追回來！原版的彩色重製版。",
+    "sourceUrl": "https://github.com/SimonLarsen/tobutobugirl-dx",
+    "version": "Deluxe"
+   },
+   {
+    "author": "Tangram Games",
+    "cover": "roms/gb/covers/tobu.svg",
+    "file": "roms/tobu.gb",
+    "genre": "垂直跳躍動作",
+    "license": "程式 MIT／美術 CC BY 4.0",
+    "licenseUrl": "https://github.com/SimonLarsen/tobutobugirl",
+    "name": "Tobu Tobu Girl",
+    "notes": "2017 年的原版：往上跳、把貓追回來！Deluxe 是它的彩色重製版。",
+    "sourceUrl": "https://github.com/SimonLarsen/tobutobugirl",
+    "version": "2017 原版"
+   },
+   {
+    "author": "Damian Yerrick",
+    "cover": "roms/gb/covers/libbet.svg",
+    "file": "roms/libbet.gb",
+    "genre": "益智解謎",
+    "license": "Zlib",
+    "licenseUrl": "https://github.com/pinobatch",
+    "name": "Libbet and the Magic Floor",
+    "notes": "踩著魔法地板解謎的益智小品。",
+    "sourceUrl": "https://github.com/pinobatch",
+    "version": "GitHub 倉庫版"
+   },
+   {
+    "author": "Sanqui",
+    "cover": "roms/gb/covers/gb2048.svg",
+    "file": "roms/gb2048.gb",
+    "genre": "數字益智",
+    "license": "Zlib",
+    "licenseUrl": "https://github.com/Sanqui",
+    "name": "2048-gb",
+    "notes": "滑動合併數字方塊的 2048，Game Boy 版。",
+    "sourceUrl": "https://github.com/Sanqui",
+    "version": "GitHub 倉庫版"
+   }
+  ],
+  "system": "gb",
+  "label": "GB"
+ },
+ {
   "core": "nes",
   "games": [
    {

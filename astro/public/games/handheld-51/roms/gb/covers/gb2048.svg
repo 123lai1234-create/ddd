@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="180" viewBox="0 0 240 180">
+<rect width="240" height="180" fill="#faf8ef"/>
+<g font-family="sans-serif" font-weight="bold" text-anchor="middle">
+<rect x="52" y="22" width="32" height="32" rx="5" fill="#eee4da"/><text x="68" y="45" font-size="17" fill="#776e65">2</text>
+<rect x="92" y="22" width="32" height="32" rx="5" fill="#ede0c8"/><text x="108" y="45" font-size="17" fill="#776e65">4</text>
+<rect x="132" y="22" width="32" height="32" rx="5" fill="#f2b179"/><text x="148" y="45" font-size="17" fill="#f9f6f2">8</text>
+<rect x="52" y="62" width="32" height="32" rx="5" fill="#f59563"/><text x="68" y="85" font-size="15" fill="#f9f6f2">16</text>
+<rect x="92" y="62" width="32" height="32" rx="5" fill="#f67c5f"/><text x="108" y="85" font-size="15" fill="#f9f6f2">32</text>
+<rect x="132" y="62" width="32" height="32" rx="5" fill="#f65e3b"/><text x="148" y="85" font-size="15" fill="#f9f6f2">64</text>
+<rect x="52" y="102" width="32" height="32" rx="5" fill="#edcf72"/><text x="68" y="125" font-size="14" fill="#f9f6f2">128</text>
+<rect x="92" y="102" width="32" height="32" rx="5" fill="#edcc61"/><text x="108" y="125" font-size="14" fill="#f9f6f2">256</text>
+<rect x="132" y="102" width="32" height="32" rx="5" fill="#edc850"/><text x="148" y="125" font-size="13" fill="#f9f6f2">2048</text>
+</g>
+</svg>
