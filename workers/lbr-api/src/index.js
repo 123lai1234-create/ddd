@@ -168,6 +168,15 @@ export default {
         });
       }
 
+      /* 獎章牆唯讀檢視：/api/rooms/{code}/wall/{no}（原版 12/23） */
+      const wm = path.match(/^\/api\/rooms\/([A-Z0-9]{4,8})\/wall\/(\d+)$/i);
+      if (wm && request.method === "GET") {
+        const stub = roomStub(env, wm[1].toUpperCase());
+        const res = await stub.fetch(`https://room/wall/${wm[2]}`);
+        const data = await res.json();
+        return json(request, data, { status: res.status });
+      }
+
       /* 單房路由：/api/rooms/{code} 與 /api/rooms/{code}/ws */
       const m = path.match(/^\/api\/rooms\/([A-Z0-9]{4,8})(\/ws)?$/i);
       if (m) {

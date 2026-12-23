@@ -5,7 +5,7 @@
  * 兼管帳號／成就（acct-store.js）：RoomDO 局終直呼 /game-result；
  * Pages /api/me 經 Worker 的 /api/lbr-data（HMAC 驗章）轉呼 /data。
  * ──────────────────────────────────────────────────────────────── */
-import { recordGame, acctMe, acctGame, acctRename, acctDelete, ACHV_DEFS } from "./acct-store.js";
+import { recordGame, acctMe, acctGame, acctRename, acctDelete, acctWall, acctSetWall, ACHV_DEFS } from "./acct-store.js";
 
 const ROOM_TTL_MS = 12 * 60 * 60 * 1000; /* 與舊制相同：12 小時清理 */
 
@@ -95,6 +95,14 @@ export class LobbyDO {
         if (body.op === "delete") {
           await acctDelete(this.ctx.storage, sub);
           return Response.json({ ok: true });
+        }
+        if (body.op === "wall_set") {
+          const wall = await acctSetWall(this.ctx.storage, sub, body.items);
+          return Response.json({ ok: true, wall });
+        }
+        if (body.op === "wall_get") {
+          const wall = await acctWall(this.ctx.storage, sub);
+          return Response.json({ ok: true, wall });
         }
         return Response.json({ ok: false, error: "bad op" }, { status: 400 });
       }

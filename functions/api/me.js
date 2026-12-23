@@ -27,5 +27,6 @@ export async function onRequestGet(context) {
     achv: data.achv || [],
     stats: data.stats || {},
     games: data.games || [],
+    wall: data.wall || [],
   });
 }

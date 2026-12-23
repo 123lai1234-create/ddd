@@ -196,6 +196,26 @@ export class RoomDO {
         if (!this.room) return Response.json({ ok: false, error: "房間不存在" }, { status: 404 });
         return Response.json({ ok: true, ...this.summary(), snapshot: this.roomSnapshotFor(null) });
       }
+      /* 👀 看同房玩家的獎章牆（原版 12/23）：GET /wall/<座位編號> →
+       * 座位的帳號 sub 去 LobbyDO 讀牆面；無帳號／無牆回空陣列。 */
+      const wallMatch = url.pathname.match(/^\/wall\/(\d+)$/);
+      if (wallMatch && request.method === "GET") {
+        if (!this.room) return Response.json({ ok: false, error: "房間不存在" }, { status: 404 });
+        const seat = this.room.seats.find((s) => s.no === (wallMatch[1] | 0));
+        if (!seat || !seat.sub) return Response.json({ ok: true, wall: [] });
+        try {
+          const stub = this.env.LOBBY.get(this.env.LOBBY.idFromName("lobby"));
+          const res = await stub.fetch("https://lobby/data", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ op: "wall_get", sub: seat.sub }),
+          });
+          const data = await res.json();
+          return Response.json({ ok: true, wall: (data && data.wall) || [] });
+        } catch {
+          return Response.json({ ok: true, wall: [] });
+        }
+      }
       if (url.pathname === "/ws") {
         if (request.headers.get("Upgrade") !== "websocket") {
           return new Response("expected websocket", { status: 426 });
@@ -1095,8 +1115,8 @@ export class RoomDO {
     const hand = handToClient(p);
     if (!hand.length) return this.err(seat, "沒有可抽的卡");
     const card = hand[hand.length - 1];
-    this.room.lbr["draw_" + id] = { cards: [card], keep: [card] };
-    if (p) p.session = { cards: [card], keep: [card] };
+    this.room.lbr["draw_" + id] = { cards: [card], keep: [card], recycled: [] };
+    if (p) p.session = { cards: [card], keep: [card], recycled: [] };
   }
   opKeep(seat, msg) {
     if (!this.inGame(seat)) return;
@@ -1106,7 +1126,7 @@ export class RoomDO {
     if (!s) return;
     const keep = Array.isArray(msg.keep) ? msg.keep.filter((k) => typeof k === "string") : [];
     s.keep = keep;
-    if (p) p.session = { cards: s.cards.slice(), keep: keep.slice() };
+    if (p) p.session = { cards: s.cards.slice(), keep: keep.slice(), recycled: (s.recycled || []).slice() };
   }
 
   /* ── 手牌操作（即時生效，用引擎公開 API）── */
@@ -1114,9 +1134,14 @@ export class RoomDO {
     if (!this.inGame(seat)) return;
     const id = this.engineIdOf(seat);
     const p = this.enginePlayer(id);
-    const vid = itemToVendor(String(msg.key || ""));
-    if (!p || !vid) return;
-    E.removeItem(p, vid, 1);
+    if (!p) return;
+    /* 新版客戶端（12/23）：{keys:[...]} 一次丟多件（回收超重處理）；
+     * 舊版 {key} 單件相容保留。 */
+    const keys = Array.isArray(msg.keys) ? msg.keys : [msg.key];
+    for (const k of keys) {
+      const vid = itemToVendor(String(k || ""));
+      if (vid) E.removeItem(p, vid, 1);
+    }
   }
   opGold(seat, msg) {
     /* 金條：原版是「使用金條」入口；引擎無主動使用 → 當作丟棄一根
@@ -1135,17 +1160,61 @@ export class RoomDO {
     }
     return this.err(seat, "這個道具不能這樣交換");
   }
+  /* ♻️ 循環回收裝置（新版客戶端 12/22 單一視窗，狀態由伺服器給）：
+   * 行動階段輪到自己時即時使用——從棄牌堆隨機抽 1 張進手牌（有抽卡
+   * session 時同時標進 session.recycled），結果記在 L.recUse 供快照
+   * you.rec = {st:'used', got} 呈現；每輪限一次，回合重置。
+   * 非行動階段沿用舊登記路徑（pendingFx.useRecycler，引擎結算時處理）。 */
   opRecycle(seat, msg) {
     if (!this.inGame(seat)) return;
     const id = this.engineIdOf(seat);
     if (!id) return;
     const r = this.room;
+    const p = this.enginePlayer(id);
+    if (r.phase === "decide" && p && this.currentActor() === id) {
+      if (E.itemCount(p, "recycler") < 1) return this.err(seat, "沒有循環回收裝置");
+      const L = r.lbr;
+      const used = L.recUse && L.recUse[id];
+      if (used && used.round === this.state.round) return this.err(seat, "本輪已經用過循環回收裝置");
+      const pile = (this.state.discardPile || []).filter((d) => d.quantity > 0);
+      if (!pile.length) return this.err(seat, "棄牌堆目前沒有可抽的卡");
+      const pick = pile[Math.floor(Math.random() * pile.length)];
+      pick.quantity -= 1;
+      E.addItem(p, pick.itemId, 1);
+      const got = itemToClient(pick.itemId);
+      (L.recUse = L.recUse || {})[id] = { round: this.state.round, got };
+      const s = this.pendingDrawSession(id);
+      if (s) {
+        s.cards = [...(s.cards || []), got];
+        s.keep = [...(s.keep || []), got];
+        s.recycled = [...(s.recycled || []), got];
+        if (p) p.session = { cards: s.cards.slice(), keep: s.keep.slice(), recycled: s.recycled.slice() };
+      }
+      return;
+    }
     if (r.phase === "decide" || r.phase === "move") {
       const fx = r.lbr.pendingFx[id] || (r.lbr.pendingFx[id] = {});
       fx.useRecycler = true;
       return;
     }
     return this.err(seat, "回收裝置要在行動階段使用");
+  }
+
+  /* 快照 you.rec：新版客戶端 paintRecBars 的狀態來源（見原版註解
+   * 「狀態由伺服器給（you.rec、you.overW），畫面只負責呈現」）。 */
+  recStateFor(p) {
+    if (!p || E.itemCount(p, "recycler") < 1) return null;
+    const L = this.room.lbr;
+    const used = L.recUse && L.recUse[p.id];
+    if (used && used.round === this.state.round) return { st: "used", got: used.got };
+    const stage = this.gameStage();
+    if (stage === "free") return { st: "free" };
+    if (stage !== "act") return { st: "wait" };
+    if (L.actSubs[p.id] || L.earlyDone[p.id]) return { st: "done" };
+    if (this.currentActor() !== p.id) return { st: "wait" };
+    const pile = (this.state.discardPile || []).some((d) => d.quantity > 0);
+    if (!pile) return { st: "empty" };
+    return { st: "ready" };
   }
   opRocket(seat, msg) {
     if (!this.inGame(seat)) return;
@@ -1190,15 +1259,30 @@ export class RoomDO {
     const id = this.engineIdOf(seat);
     const p = this.enginePlayer(id);
     if (!p) return;
-    const n = Math.max(1, Math.min(9, msg.n | 0 || 1));
-    let used = 0;
-    for (let i = 0; i < n; i++) {
-      if (E.itemCount(p, "pill") < 1) break;
-      this.accItem(id, { itemId: "pill" });
-      used += 1;
+    const L = this.room.lbr;
+    const track = this.useTrack(id);
+    /* 新版客戶端（12/23）：{set:N}＝本階段藥丸使用總量（set:0 撤銷）；
+     * 舊版 {n}＝再吃 n 顆，相容保留。 */
+    let target;
+    if (typeof msg.set === "number") target = Math.max(0, Math.min(9, msg.set | 0));
+    else target = track.pill + Math.max(1, Math.min(9, msg.n | 0 || 1));
+    if (target > track.pill) {
+      if (E.itemCount(p, "pill") < 1 && track.pill < 1) return this.err(seat, "沒有藥丸");
+      target = Math.min(target, E.itemCount(p, "pill"));
+      while (track.pill < target) { this.accItem(id, { itemId: "pill" }); track.pill += 1; }
+    } else if (target < track.pill) {
+      /* 撤銷：從 itemAcc／usedKeys 尾端把藥丸條目逐顆抽回 */
+      let remove = track.pill - target;
+      const acc = L.itemAcc[id] || [];
+      for (let i = acc.length - 1; i >= 0 && remove > 0; i--) {
+        if (acc[i] && acc[i].itemId === "pill") { acc.splice(i, 1); remove -= 1; track.pill -= 1; }
+      }
+      const uk = L.usedKeys[id] || [];
+      let toPop = uk.filter((k) => k === "pill").length - track.pill;
+      for (let i = uk.length - 1; i >= 0 && toPop > 0; i--) {
+        if (uk[i] === "pill") { uk.splice(i, 1); toPop -= 1; }
+      }
     }
-    if (!used) return this.err(seat, "沒有藥丸");
-    this.useTrack(id).pill += used;
   }
   opWine(seat, msg) {
     if (!this.inGame(seat)) return;
@@ -1223,9 +1307,31 @@ export class RoomDO {
     const p = this.enginePlayer(id);
     if (!p) return;
     const r = this.room;
+    /* 新版客戶端（12/23）：{on:true/false} 明確開關；無 on 欄位視為 on（舊版相容） */
+    if (msg && msg.on === false) {
+      if (r.phase === "itemphase") {
+        if (!this.useTrack(id).adren) return;
+        E.addItem(p, "adrenaline", 1);
+        if (p.adrenaline) p.adrenaline.active = false;
+        if (p.stats && p.stats.adrenalsUsed > 0) p.stats.adrenalsUsed -= 1;
+        this.useTrack(id).adren = false;
+        const uk = r.lbr.usedKeys[id] || [];
+        const ix = uk.lastIndexOf("adren");
+        if (ix >= 0) uk.splice(ix, 1);
+        const tele = this.teleFor(id);
+        const ri = tele.adrenRounds.lastIndexOf(this.state.round);
+        if (ri >= 0) tele.adrenRounds.splice(ri, 1);
+        return;
+      }
+      const fx = r.lbr.pendingFx[id] || (r.lbr.pendingFx[id] = {});
+      delete fx.adrenaline;
+      this.useTrack(id).adren = false;
+      return;
+    }
     if (r.phase === "itemphase") {
       /* 道具階段腎上腺素：引擎只在 decide 期結算 → 這裡即時套用
        * playTurn 裡 adrenaline 的同一段邏輯（扣道具＋設旗標） */
+      if (this.useTrack(id).adren) return; /* 已套用，重送 on 不重複扣 */
       if (E.itemCount(p, "adrenaline") < 1) return this.err(seat, "沒有腎上腺素");
       E.removeItem(p, "adrenaline", 1);
       if (p.adrenaline) { p.adrenaline.active = true; p.adrenaline.round = this.state.round; }
@@ -2042,6 +2148,7 @@ export class RoomDO {
         },
         overW: Math.max(0, E.totalItems(p) - E.capacityOf(p)),
         recycled: 0,
+        rec: this.recStateFor(p),
         locked: !!p.cursedNoItems,
         cheat: this.cheatAllowed(),
         trades: L.trades.map((t) => this.tradeClient(t)),

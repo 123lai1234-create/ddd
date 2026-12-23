@@ -8,8 +8,8 @@ import { offCookieHeader } from "../../../_lib/lbr-data.js";
 export async function onRequestGet(context) {
   const { request, env } = context;
   const url = new URL(request.url);
-  const back = url.searchParams.get("back") || "/online";
-  const safeBack = back.startsWith("/") && !back.startsWith("//") ? back : "/online";
+  const back = url.searchParams.get("back") || "/games/lockdown-survival/online.html";
+  const safeBack = back.startsWith("/") && !back.startsWith("//") ? back : "/games/lockdown-survival/online.html";
   const user = await getSessionUser(request, env);
   if (!user) {
     const selfUrl = `/api/auth/google/start?back=${encodeURIComponent(safeBack)}`;

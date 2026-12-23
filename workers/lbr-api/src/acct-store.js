@@ -16,6 +16,36 @@ const GAMES_CAP = 500;
 const acctKey = (sub) => `lbr:acct:${sub}`;
 const achvKey = (sub) => `lbr:achv:${sub}`;
 const statsKey = (sub) => `lbr:stats:${sub}`;
+const wallKey = (sub) => `lbr:wall:${sub}`;
+
+/* ── 獎章牆（原版 12/23）：items = [{id, x, y}]，座標是千分比。
+ * 只收已解鎖且目錄內存在的獎章；座標夾在 0..1000、去重、上限 60。 */
+export function cleanWallItems(items, ownedIds) {
+  if (!Array.isArray(items)) return [];
+  const defIds = new Set(ACHV_DEFS.map((d) => d.id));
+  const seen = new Set();
+  const out = [];
+  for (const it of items) {
+    if (!it || typeof it.id !== "string") continue;
+    if (!defIds.has(it.id) || !ownedIds.has(it.id) || seen.has(it.id)) continue;
+    seen.add(it.id);
+    const clamp = (v) => Math.max(0, Math.min(1000, Math.round(Number(v) || 0)));
+    out.push({ id: it.id, x: clamp(it.x), y: clamp(it.y) });
+    if (out.length >= 60) break;
+  }
+  return out;
+}
+
+export async function acctWall(storage, sub) {
+  return (await storage.get(wallKey(sub))) || [];
+}
+
+export async function acctSetWall(storage, sub, items) {
+  const have = (await storage.get(achvKey(sub))) || {};
+  const wall = cleanWallItems(items, new Set(Object.keys(have)));
+  await storage.put(wallKey(sub), wall);
+  return wall;
+}
 
 const emptyStats = () => ({ games: 0, wins: 0, top3: 0, trades: 0, proWin: {} });
 
@@ -134,6 +164,7 @@ export async function acctMe(storage, sub, nameHint) {
     achv: Object.entries(have).map(([id, v]) => ({ id, at: v.at, room: v.room })),
     stats,
     games: mine,
+    wall: (await storage.get(wallKey(sub))) || [],
   };
 }
 
@@ -169,6 +200,7 @@ export async function acctDelete(storage, sub) {
   await storage.delete(acctKey(sub));
   await storage.delete(achvKey(sub));
   await storage.delete(statsKey(sub));
+  await storage.delete(wallKey(sub));
   const games = await loadGames(storage);
   let touched = false;
   for (const g of games) {
