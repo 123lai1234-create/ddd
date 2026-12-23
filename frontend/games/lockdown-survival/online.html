@@ -49,12 +49,28 @@ body.lbrMobile:has(#vPlay:not(.hide)) #turnBtn .bt{display:none}
 #homeBtn{padding:6px 10px;border-radius:999px;border:1.5px solid #ffd27a;background:rgba(10,20,40,.88);color:#fff4dc;font:inherit;font-weight:900;font-size:13px;cursor:pointer;box-shadow:0 0 10px rgba(255,210,122,.45)}
 /* 封面門面：LOGO 放在「LBR 線上版」字樣上方 */
 .entryLogo{display:block;width:min(34vw,140px);height:auto;margin:0 auto 6px;filter:drop-shadow(0 0 12px rgba(0,229,255,.55)) drop-shadow(0 0 22px rgba(255,43,214,.35))}
+/* 📣 活動 DM 輪播（12/23）：手機在標題下方，寬螢幕放在右側；沒有 DM 就整塊不出現（lbr-ads） */
+.adBar{margin:0 auto 12px;width:min(44vw,180px)}
+.adStage{display:block;position:relative;width:100%;aspect-ratio:9/16;padding:0;border-radius:12px;overflow:hidden;cursor:zoom-in;background:rgba(5,8,22,.72);border:1.5px solid rgba(var(--cy),.75);box-shadow:0 0 14px rgba(var(--cy),.45)}
+.adStage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .7s}
+.adStage img.on{opacity:1}
+.adDots{display:flex;justify-content:center;gap:2px;margin-top:4px}
+.adDots button{width:20px;height:20px;padding:0;border:0;background:none;cursor:pointer}
+.adDots button::before{content:'';display:block;width:7px;height:7px;margin:auto;border-radius:50%;background:rgba(255,255,255,.4)}
+.adDots button.on::before{background:#fff;box-shadow:0 0 8px rgba(var(--cy),1)}
+.adZoom{position:fixed;inset:0;z-index:3000;display:flex;align-items:center;justify-content:center;background:rgba(3,4,14,.93);padding:calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom));cursor:zoom-out}
+.adZoom img{max-width:100%;max-height:100%;border-radius:10px}
+.adZoom button{position:absolute;top:calc(12px + env(safe-area-inset-top));right:14px;width:44px;height:44px;border-radius:50%;border:1.5px solid #fff;background:rgba(0,0,0,.65);color:#fff;font-size:20px;cursor:pointer}
+@media(min-width:1000px){.adBar{position:fixed;z-index:5;margin:0;top:50%;transform:translateY(-50%);left:calc(50% + 284px);width:min(300px,calc(50vw - 306px),calc((100dvh - 150px)*.5625))}}
+@media(prefers-reduced-motion:reduce){.adStage img{transition:none}}
 .pill{display:inline-flex;align-items:center;height:32px;padding:0 14px;font-size:13px;letter-spacing:1px;border-radius:16px;color:#fff;text-decoration:none;border:2px solid rgba(var(--cy),.85);background:rgba(255,255,255,.04);backdrop-filter:blur(3px);box-shadow:0 0 10px rgba(var(--cy),.5)}
 h2{margin:0 0 10px;font-size:15px;letter-spacing:8px;font-weight:900;text-shadow:0 0 6px #00e5ff,0 0 14px #ff2bd6,0 2px 4px #000}
 label{display:block;margin:0 0 5px;font-size:13px;letter-spacing:3px;text-shadow:0 0 6px #000,0 0 10px #00e5ff}
 .row{margin:0 0 10px}
 input,select{display:block;width:100%;height:50px;padding:0 14px;border-radius:12px;font-size:18px;font-weight:800;text-align:center;text-align-last:center;color:#fff;background:rgba(255,255,255,.05);backdrop-filter:blur(3px);border:2px solid rgba(var(--cy),.9);box-shadow:0 0 12px rgba(var(--cy),.6),inset 0 0 10px rgba(var(--cy),.25);text-shadow:0 0 6px #000;outline:none;font-family:inherit}
 input::placeholder{font-weight:600;color:rgba(255,255,255,.88)}
+input:focus::placeholder{opacity:0} /* 點選欄位後提示字就消失（瀏覽器預設要打字才消失） */
+.pwRow input:focus::placeholder{opacity:.4} /* 加入密碼房的欄位一打開就自動聚焦、旁邊沒有標籤，只變淡不消失 */
 input:focus,select:focus{border-color:#fff;box-shadow:0 0 16px rgba(var(--cy),.95),inset 0 0 12px rgba(var(--cy),.4)}
 .newRoom{margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.18);text-align:left}.newRoom .rh{font-size:13px;letter-spacing:2px;margin-bottom:6px}
 .ritem .join{height:32px;padding:0 12px;border-radius:16px;border:1.5px solid rgba(var(--cy),.9);background:rgba(var(--cy),.22);color:#fff;font:inherit;font-weight:800;cursor:pointer;white-space:nowrap}
@@ -89,6 +105,17 @@ select option{background:#14061f;color:#fff}
 /* 技能面板的按鈕：字不要用封面大按鈕的大小，避免跑出按鈕外（生化攻擊「設定攻擊」等） */
 .skBox .btn{height:auto;min-height:44px;padding:8px 6px;font-size:15px;letter-spacing:1px;line-height:1.25;white-space:normal}
 .overWHint{color:#ffd0dc;text-align:left;font-weight:700}
+.recBar{display:flex;align-items:center;gap:10px;margin:10px 0;padding:8px 10px;border-radius:12px;border:1.5px solid rgba(179,136,255,.55);background:rgba(179,136,255,.1);text-align:left;font-size:13.5px;line-height:1.4}
+.recBar img{width:34px;border-radius:5px;flex:none}.recBar span{flex:1}.recBar b{color:#d9c4ff}
+.recBar button{flex:none;height:38px;padding:0 14px;border-radius:19px;border:1.5px solid #b388ff;background:rgba(179,136,255,.35);color:#fff;font:inherit;font-weight:900;cursor:pointer}
+.recBar.idle{opacity:.75}.recBar.bad{border-color:#ff5c7a;background:rgba(255,92,122,.14)}.recBar.bad button{border-color:#ff5c7a;background:rgba(255,92,122,.4)}
+#gRecPop{z-index:1002}#gRecBox{max-width:440px;text-align:center}#gRecBox .big{display:block;width:150px;margin:8px auto;border-radius:12px}
+#gRecBox .big.flip{animation:recFlip .55s ease-out}@keyframes recFlip{from{transform:perspective(600px) rotateY(90deg)}to{transform:none}}
+#gRecBox .cards .card.sel{border-color:#ff5c7a;box-shadow:0 0 10px rgba(255,92,122,.7)}#gRecBox .cards .card.sel img{opacity:.4}
+#gRecBox .cards .card.sel::before{content:'丟棄';position:absolute;z-index:1;top:32%;left:50%;transform:translateX(-50%);padding:1px 7px;border-radius:6px;background:#d6204a;font-size:12px;font-weight:900;white-space:nowrap}
+#gRecBox .cards .card.lock{opacity:.4;cursor:not-allowed}#gRecBox .btn{margin-top:8px}
+.card.rec::after{content:'♻️ 回收';position:absolute;top:-6px;right:-4px;padding:0 5px;border-radius:6px;background:#7e4fd0;font-size:11px;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){#gRecBox .big.flip{animation:none}}
 .status{min-height:18px}.status.err{color:#ffd0dc}
 
 /* 等待室：半透明玻璃面板 */
@@ -405,6 +432,7 @@ body.lbrMobile .gToast{bottom:calc(84px + env(safe-area-inset-bottom))!important
 .btn.cBtn{display:flex;align-items:center;justify-content:center;gap:10px;height:auto;min-height:46px;padding:6px 8px;line-height:1.25;white-space:normal}
 .cBtn .cIco{flex:none;height:64px;width:auto;aspect-ratio:747/1154;border-radius:5px;box-shadow:0 0 6px rgba(0,0,0,.6)}
 .cBtn:disabled .cIco{filter:grayscale(1);opacity:.5}
+#gUseBody .cBtn.on{border-color:var(--ok);background:rgba(74,222,128,.25)}#gUseBody .cBtn small{display:block;font-size:12px;font-weight:700;opacity:.85}
 #gPayBox .btn{height:auto;min-height:46px}#gUseBody .btn2{align-items:center}
 .gList{display:grid;gap:6px}
 .gRow{display:grid;grid-template-columns:30px 26px minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.12)}
@@ -433,6 +461,39 @@ body.lbrMobile .gToast{bottom:calc(84px + env(safe-area-inset-bottom))!important
 .rep table{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}
 .rep td,.rep th{padding:3px 5px;border-bottom:1px solid rgba(255,255,255,.12);text-align:center}
 .rep details{margin:6px 0}.rep summary{cursor:pointer;font-weight:800}
+/* 🖼️ 獎章牆（12/23）：固定 1000×1250 比例，座標用千分比，手機與電腦看到的位置一樣 */
+.bdg{position:relative;display:inline-flex;align-items:center;justify-content:center;width:100%;aspect-ratio:1;border-radius:50%;container-type:inline-size;filter:drop-shadow(0 2px 3px rgba(0,0,0,.65))}
+.bdg i{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:50%;font-style:normal;font-size:24px;font-size:50cqw;line-height:1;background:radial-gradient(circle at 35% 28%,#3b3f52,#12131f 72%);border:3px solid var(--md,#888);box-shadow:inset 0 0 0 2px rgba(0,0,0,.45),inset 0 0 10px var(--md,#888)}
+.bdg img{width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
+.bdg.t1{--md:#cd7f32}.bdg.t2{--md:#d7dde6}.bdg.t3{--md:#ffd24a}
+.bdg.t4,.achvCard.t4{--md:#bfefff;--gem:conic-gradient(from 20deg,#fff,#8fe3ff,#d9b8ff,#fff,#ffc4ec,#9af0ff,#fff,#b9c6ff,#fff)}
+.bdg.t4 i{border-color:transparent;background:radial-gradient(circle at 35% 28%,#56608a,#141733 72%) padding-box,var(--gem) border-box}
+.bdg.t4{animation:gemGlow 2.6s ease-in-out infinite}@keyframes gemGlow{0%,100%{filter:drop-shadow(0 0 3px rgba(160,225,255,.75))}50%{filter:drop-shadow(0 0 9px rgba(255,205,250,1))}}
+.achvCard.t4{border-color:transparent;background:linear-gradient(135deg,#1b2350,#2c1b4c) padding-box,var(--gem) border-box}.achvCard.t4.off{border-style:solid;opacity:.6;filter:saturate(.45)}
+.achvTag4{display:inline-block;margin-left:4px;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:900;color:#1b2350;background:linear-gradient(100deg,#fff,#a9ecff 35%,#e3c6ff 65%,#fff)}
+@media(prefers-reduced-motion:reduce){.bdg.t4{animation:none}}
+.achvCard .bdg,.achvPro .bdg{flex:none;width:44px;filter:none}
+.wall{position:relative;width:100%;aspect-ratio:4/5;border-radius:12px;border:2px solid rgba(var(--cy),.55);box-shadow:inset 0 0 40px rgba(0,0,0,.75),0 0 14px rgba(var(--cy),.3);
+background:linear-gradient(transparent 49.7%,rgba(0,0,0,.5) 49.7% 50.1%,rgba(255,255,255,.05) 50.1% 50.3%,transparent 50.3%),linear-gradient(90deg,transparent 49.7%,rgba(0,0,0,.5) 49.7% 50.1%,rgba(255,255,255,.05) 50.1% 50.4%,transparent 50.4%),radial-gradient(circle at 50% 0,#4d5266,#2b2e3c 60%,#1d1f2a)}
+.wall .wb{position:absolute;width:14%;padding:0;border:0;background:none;color:inherit;transform:translate(-50%,-50%);cursor:pointer;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.wall .wb.sel .bdg{outline:2px solid #fff;outline-offset:2px}
+.wall.edit .wb{touch-action:none;cursor:grab}.wall .wb.drag{z-index:9;cursor:grabbing}.wall .wb.drag .bdg{transform:scale(1.18)}.wall .wb.out{opacity:.45}
+.wall .wNone{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;color:#cfd6e6;font-size:14px;line-height:1.6;pointer-events:none}
+.wallBtn{min-width:32px;height:30px;padding:0 7px;border-radius:9px;border:1px solid rgba(255,210,74,.7);background:rgba(255,210,74,.14);font-size:15px;line-height:1;cursor:pointer;vertical-align:middle}
+.seat .wallBtn{position:absolute;top:-13px;right:6px;height:26px;min-width:34px;font-size:14px;background:#3a2f10}
+.wSeats .wallBtn{height:26px;min-width:28px;margin-left:4px;font-size:13px}
+.achvWall{max-width:240px;margin:0 auto 4px;cursor:pointer}.achvWall .wb{pointer-events:none}
+#wallPop{position:fixed;inset:0;z-index:5000;display:flex;align-items:center;justify-content:center;background:rgba(6,8,18,.97);color:#fff}
+#wallPop.hide{display:none}
+#wallPop .wpBox{box-sizing:border-box;width:min(100vw,calc((100vh - 236px)*.8));width:min(100vw,calc((100dvh - 236px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*.8));min-width:min(100vw,300px);max-height:100%;overflow-y:auto;overscroll-behavior:contain;padding:calc(8px + env(safe-area-inset-top)) 12px calc(8px + env(safe-area-inset-bottom))}
+#wallPop.view .wpBox{width:min(100vw,calc((100vh - 120px)*.8));width:min(100vw,calc((100dvh - 120px)*.8))}
+.wpHead{display:flex;align-items:center;gap:8px;height:44px}.wpHead h3{flex:1;margin:0;font-size:16px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wpHead button,.wpCap button,.wpBar button{flex:none;height:36px;padding:0 12px;border-radius:9px;border:1px solid rgba(var(--cy),.7);background:rgba(255,255,255,.08);color:#fff;font:800 13px/1 inherit;font-family:inherit;cursor:pointer}
+.wpCap{display:flex;align-items:center;gap:8px;min-height:52px;padding:6px 2px;font-size:13px;line-height:1.35;text-align:left}.wpCap>div{flex:1;min-width:0}.wpCap b{color:#ffe07a}
+.wpBar{display:flex;align-items:center;gap:8px;min-height:38px;font-size:12px}.wpBar span{flex:1;text-align:left;opacity:.85}
+.wpTray{display:flex;gap:8px;overflow-x:auto;padding:8px 2px;min-height:76px;box-sizing:border-box;border-top:1px dashed rgba(255,255,255,.25);touch-action:pan-x;overscroll-behavior:contain}
+.wpTray button{flex:none;width:56px;height:56px;padding:0;border:0;background:none;color:inherit;cursor:grab;touch-action:pan-x;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.wpTray button.gone{opacity:.15}
 /* 👤 帳號登入／🏅 成就（lbr-acct） */
 .acctBox{margin:4px 0 10px;text-align:center}
 .acctG{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:46px;border-radius:12px;border:0;background:#fff;color:#1f1f1f;font:800 15px/1 inherit;font-family:inherit;cursor:pointer;box-shadow:0 0 12px rgba(255,255,255,.35)}
@@ -479,7 +540,6 @@ body.lbrMobile .gToast{bottom:calc(84px + env(safe-area-inset-bottom))!important
   fix(C);
 })();
 </script>
-
 <style id="lbr-mobile-font">
 /* 本站加層（階段二驗收要求）：手機上放大操作按鈕與說明字，
  * 只改字級與按鈕高度，不動原版邏輯與版面結構。 */
@@ -500,6 +560,7 @@ body.lbrMobile .gToast{bottom:calc(84px + env(safe-area-inset-bottom))!important
 <section id="vEntry" class="screen">
   <img class="entryLogo" src="/games/lockdown-survival/assets/logo_round.084bacc6.webp" alt="LBR">
   <h2>🌐 LBR 線上版</h2>
+  <div class="adBar hide" id="adBar"><button type="button" class="adStage" id="adStage" aria-label="放大活動 DM"></button><div class="adDots" id="adDots"></div></div>
   <!-- 👤 帳號登入（Google 為主、LINE 為輔）：登入後的對局記錄🏅成就；不登入也能用暱稱直接玩（lbr-acct） -->
   <div id="acctBox" class="acctBox hide">
     <div id="acctOut">
@@ -644,7 +705,7 @@ body.lbrMobile .gToast{bottom:calc(84px + env(safe-area-inset-bottom))!important
       <div class="btn2 rkRow"><select id="gRocket"></select><button type="button" class="btn" id="gRocketMap">🗺️ 地圖</button></div>
       <div class="btn2"><button type="button" class="btn hide" id="gRocketClr">↶ 取消轟炸</button></div></div>
     <div class="setMsg" id="gMsg"></div>
-    <button class="btn hide" id="gRecycleAct">♻️ 使用循環回收裝置</button>
+    <div class="recBar hide"></div>
     <button class="btn main" id="gDone">行動完</button>
     <button class="btn hide" id="gFreeReady" style="margin-top:6px">準備好</button>
   </div>
@@ -654,6 +715,7 @@ body.lbrMobile .gToast{bottom:calc(84px + env(safe-area-inset-bottom))!important
     <div class="hint" id="gDrawInfo" style="text-align:left"></div>
     <button class="btn main" id="gDrawBtn">抽一張</button>
     <div id="gDrawExtra"></div>
+    <div class="recBar hide"></div>
     <h2 style="margin-top:12px">🎒 要帶走的道具</h2>
     <div class="hint tip" style="text-align:left">點卡片切換帶走／留下。留下的道具會留在這個房間（垃圾場沒挑的非垃圾卡放回垃圾場牌庫）。</div>
     <div class="cards" id="gKeep"></div>
@@ -668,9 +730,12 @@ body.lbrMobile .gToast{bottom:calc(84px + env(safe-area-inset-bottom))!important
   <div class="pop hide" id="gFuncPop"><div class="box funcBox">
   <button class="xTop" id="gFuncMin" aria-label="縮小">－</button>
   <div class="glass" id="gFunc"><h2 id="gFuncTitle"></h2><div class="hint" id="gFuncInfo" style="text-align:left"></div><div id="gFuncBody"></div>
+    <div class="recBar hide"></div>
     <div class="setMsg" id="gFuncMsg"></div><button class="btn" id="gFuncSkip" style="margin-top:6px">不使用，直接行動完</button></div>
   </div></div>
   <button class="hide" id="gFuncFab"></button>
+  <!-- ♻️ 循環回收裝置：抽卡、看結果、處理超重、漏用提醒都在這個視窗（12/22） -->
+  <div class="pop hide" id="gRecPop" role="dialog" aria-modal="true" aria-label="循環回收裝置"><div class="box" id="gRecBox"></div></div>
   <!-- 201 基因庫：全員基因面板快照（只有自己看得到） -->
   <div class="glass hide" id="gSnap"><div class="listHead"><span>🧬 全員基因面板（基因庫）</span><small>只有你看得到</small></div><div class="rep" id="gSnapBody"></div></div>
   <!-- 繳水糧（第 2 輪起；依順位或全員同時） -->
@@ -713,8 +778,7 @@ body.lbrMobile .gToast{bottom:calc(84px + env(safe-area-inset-bottom))!important
   <div class="glass hide" id="gBag">
     <div class="listHead"><span>🎒 我的背包</span><small id="gBagW"></small></div>
     <div class="cards" id="gBagCards"></div>
-    <button class="btn hide" id="gRecycle">♻️ 循環回收裝置：從棄牌堆抽 1 張</button>
-    <div class="hide" id="gOverW"><div class="hint overWHint" id="gOverWTxt"></div><div class="cards" id="gOverWCards"></div></div>
+    <div class="recBar hide"></div>
     <button class="btn hide" id="gCheatBtn">🧪 作弊模式</button>
     <div class="hide" id="gCheatBox"><div class="hint" style="text-align:left">🧪 作弊模式（測試用）：武力、速度、負重都是 10。點道具卡的 ＋／－ 把道具放進或拿出背包（不受負重限制）。</div><div class="cheatGrid" id="gCheatGrid"></div></div>
   </div>
@@ -887,6 +951,7 @@ body.lbrMobile .gToast{bottom:calc(84px + env(safe-area-inset-bottom))!important
     connect();
   }
 
+
   // WS 身分 token（加固，2026-12-19）：連線前先向 /auth/ws-token 用站台登入
   // （dt_session cookie）換一顆 5 分鐘短效 token，連線時帶 ?t= 給 Worker 驗。
   // 端點未啟用（503）或未登入時回 null → 不帶 t：Worker 還沒設 WS_AUTH_SECRET
@@ -913,6 +978,7 @@ body.lbrMobile .gToast{bottom:calc(84px + env(safe-area-inset-bottom))!important
     sock.onmessage = (e) => {
       if (e.data === 'pong') return;
       const m = JSON.parse(e.data);
+      if (m.t === 'error' && gRec && room && room.phase === 'playing') { gRec.busy = false; gRec.drop = ''; gRec.err = '⚠️ ' + m.message; gRec.html = ''; paintRec(); return; }   // ♻️ 視窗開著：錯誤寫在視窗裡
       if (m.t === 'welcome') { if (m.watch) return; me = m.pid; localStorage.setItem(KEY(code), JSON.stringify({ pid: m.pid, token: m.token })); try { window.lbrAcct && window.lbrAcct.seat(code, !!m.acct); } catch (e) {} }
       else if (m.t === 'achv') { try { window.lbrAcct && window.lbrAcct.got(m); } catch (e) { console.error(e); } }   // 🏅 局終：新拿到的成就
       else if (m.t === 'room' && watching) { if (m.watch) renderWatch(m); }   // 觀戰者只吃伺服器的觀戰版資料
@@ -938,6 +1004,8 @@ body.lbrMobile .gToast{bottom:calc(84px + env(safe-area-inset-bottom))!important
     };
   }
 
+  // 🖼️ 有登入帳號的玩家：名字旁的 🏅 → 看獎章牆（點擊由 lbr-acct 接手）
+  const wallBtn = (p) => (p && p.wall ? '<button type="button" class="wallBtn" data-wall="' + p.no + '" data-room="' + esc(code) + '" data-name="' + esc(p.name) + '" title="看' + esc(p.name) + '的獎章牆" aria-label="看' + esc(p.name) + '的獎章牆">🏅</button>' : '');
   function seatsHTML(r, editable) {
     const isHost = r.hostPid === me;
     let h = '';
@@ -947,7 +1015,7 @@ body.lbrMobile .gToast{bottom:calc(84px + env(safe-area-inset-bottom))!important
       const pf = PROF[p.prof];
       const st = !editable ? (pf ? `<span class="chip" style="--pc:${pf.color}">${pf.icon}${esc(pf.name)}</span>` : '') : host ? '<span class="st host">👑 房主</span>' : p.bot ? '<span class="st bot">🤖 AI</span>' : p.ready ? '<span class="st ok">✔ 準備</span>' : '<span class="st wait">等待中</span>';
       const kick = editable && isHost && !host ? `<button class="kick" data-kick="${p.pid}" title="${p.bot ? '移除 AI' : '移出房間'}">✕</button>` : '';
-      h += `<div class="${cls}"><span class="no">${p.no}</span><span class="nm">${esc(p.name)}${p.bot && !editable ? ' 🤖' : ''}</span>${st}${kick}</div>`;
+      h += `<div class="${cls}"><span class="no">${p.no}</span><span class="nm">${esc(p.name)}${p.bot && !editable ? ' 🤖' : ''}</span>${wallBtn(p)}${st}${kick}</div>`;
     }
     if (editable) for (let i = r.players.length; i < r.maxPlayers; i++) h += '<div class="seat empty">空位</div>';
     return h;
@@ -1153,7 +1221,7 @@ body.lbrMobile .gToast{bottom:calc(84px + env(safe-area-inset-bottom))!important
   $('geneProf').onclick = () => { const p = meP(); if (p) showProf(p.prof); };
 
   // ---- 起始位置（地圖選房同 player.html：地圖核心的 __LBR_START_PICK__ 模式）----
-  const MAP_URL = '/games/lockdown-survival/assets/lbr_map.568f8a48.html', MAP_ADDON_URL = '/games/lockdown-survival/assets/lbr_map_player.ed2b22d9.html'; // 同 player.html
+  const MAP_URL = '/games/lockdown-survival/assets/lbr_map.a1fabfec.html', MAP_ADDON_URL = '/games/lockdown-survival/assets/lbr_map_player.ed2b22d9.html'; // 同 player.html
   const HELI_STATIC_TAG = '<script src="/games/lockdown-survival/assets/lbr_heli_static.8a008f1c.js"><\/script>'; // 🚁 靜態直升機（同 player.html 的 HELI_STATIC_TAG）
   // 🧬 基因庫（201）新背景：本局有基因怪人 → 最右邊的缸是破的；沒有 → 缸裡漂浮著基因怪人。
   // 基因怪人本人在起始位置步驟第一次看到地圖時播放破缸動畫（點一下才開始，地圖聚焦 201），播過記在 localStorage。
@@ -1584,7 +1652,7 @@ fix();})();<\/script>`;
   ];
   function repNoGM(h) { REP_NO_GM.forEach(([a, b]) => { h = h.split(a).join(b); }); return h; }
   // 🗺️ 戰報路線地圖：同 GM 端歷史地圖／戰報匯出（地圖核心＋GM 附加檔，LBR_HISTORY_MAP_STATE 傳路線、毒氣、事件）
-  const MAP_GM_URL = '/games/lockdown-survival/assets/lbr_map_gm.f7c175dc.html';   // 同 gm.html 的 LBR_MAP_GM_URL
+  const MAP_GM_URL = '/games/lockdown-survival/assets/lbr_map_gm.e519b703.html';   // 同 gm.html 的 LBR_MAP_GM_URL
   const HIST_ROOM_CSS = "<style id=\"gm-room-info-and-function-layer-css\">\n#funcRoomLayer{pointer-events:none}\n.funcLabel{fill:#ffd54f;font-weight:bold;paint-order:stroke;stroke:#111;stroke-width:10px;stroke-linejoin:round;text-anchor:middle;pointer-events:none}\n.heliH{font-family:Arial,'Segoe UI Symbol','Noto Sans Symbols','Apple Symbols',sans-serif;font-weight:900;fill:#fff59d;paint-order:stroke;stroke:#ff8f00;stroke-width:6px;animation:lbrHeliGlow 1.2s ease-in-out infinite alternate}\n@keyframes lbrHeliGlow{from{opacity:.7;filter:drop-shadow(0 0 4px #ffd600)}to{opacity:1;filter:drop-shadow(0 0 14px #ffea00) drop-shadow(0 0 28px #ffab00)}}\n#roomInfoOverlay{position:fixed;inset:0;z-index:100000;display:none;align-items:center;justify-content:center;padding:12px;background:rgba(0,0,0,.72)}\n#roomInfoOverlay.show{display:flex}\n#roomInfoDialog{width:min(560px,100%);max-height:85vh;max-height:85dvh;display:flex;flex-direction:column;box-sizing:border-box;background:#171717;border:3px solid #00e676;border-radius:14px;padding:20px 14px 16px;box-shadow:0 0 28px rgba(0,230,118,.32);color:#fff;font-family:inherit}\n#roomInfoTitle{flex:0 0 auto;text-align:center;font-size:24px;font-weight:900;color:#00e676;text-shadow:0 0 8px rgba(0,230,118,.35);margin-bottom:12px;line-height:1.35}\n#roomInfoBody{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;text-align:left;padding:0 6px}\n#roomInfoBody .ri-line{font-size:19px;font-weight:900;color:#fff;line-height:1.65;margin:0 0 8px;word-break:break-word}\n#roomInfoBody .ri-y{color:#ffd54f}\n#roomInfoBody .ri-gap{height:8px}\n#roomInfoDialog .ri-btnrow{flex:0 0 auto;text-align:center;margin-top:14px}\n#roomInfoClose{font-size:18px;font-weight:900;padding:9px 28px;background:#00a854;border:1px solid #00e676;color:#fff;border-radius:8px;cursor:pointer}\n#bar{display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:6px!important;height:auto!important;min-height:0!important;padding:8px 10px!important;box-sizing:border-box!important}\n#bar .lbr-history-control-row{display:grid!important;gap:6px!important;width:100%!important;min-width:0!important;}\n#bar .lbr-history-control-row.row-1,#bar .lbr-history-control-row.row-2{grid-template-columns:repeat(3,minmax(0,1fr))!important}\n#bar .lbr-history-control-row button{width:100%!important;min-width:0!important;max-width:none!important;height:34px!important;margin:0!important;padding:4px 6px!important;box-sizing:border-box!important;display:flex;align-items:center!important;justify-content:center!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:13px!important}\n#tip{display:none!important}\nbody.lbr-gm-integrated{display:flex!important;flex-direction:column!important}\nbody.lbr-gm-integrated>#bar{flex:0 0 auto!important}\nbody.lbr-gm-integrated>#layout{flex:1 1 0!important;height:auto!important;min-height:0!important}\nbody.lbr-gm-integrated>.card{display:none!important}\nimg.emoji,img.twemoji,img.emojione,img.joypixels,img.wp-smiley,img[class*='emoji' i],img[src*='twemoji' i],img[src*='emoji' i],svg.emoji,svg.twemoji,svg[class*='emoji' i],img,#bar svg,#status svg{width:1em!important;height:1em!important;min-width:0!important;max-width:1em!important;min-height:0!important;max-height:1em!important;margin:0 .05em!important;vertical-align:-.15em!important;display:inline-block!important;object-fit:contain!important}\n</style>";
   const HIST_VIEW_CSS = `<style id="lbr-history-view-only">
     #status,#resetPlayerBtn,#token{display:none !important;}
@@ -1672,7 +1740,7 @@ w.addEventListener('wheel',function(e){e.stopPropagation();e.preventDefault();va
     return h;
   }
   // 🏢 功能房面板（比照 player.html 的 B101 控制室／B304 操作室面板）
-  let gFuncDraft = null, gLuckySel = null, gBart = { to: '', faces: [] };
+  let gFuncDraft = null, gLuckySel = null, gBart = { to: '', faces: [] }, gWineSel = '';   // gWineSel：道具階段選取中、還沒擲骰的酒
   function renderFunc(fn, you) {
     const b = $('gFuncBody');
     $('gFuncMsg').textContent = fn.remote ? '💻 遠程控制：不用走過去、也不算行動完；按「不使用」取消（不扣次數）。' : fn.open ? '' : !fn.poison && ((room && room.you && room.you.game && room.you.game.poisonOpts) || ['x']).length ? '⚠️ 請先在「行動」選擇本輪投毒樓層，才能完成本輪行動。' : !fn.myTurn ? '還沒輪到你：可以先看，輪到你時再確認（設定完成＝路線鎖定、行動完）。' : '設定完成後路線鎖定，本輪行動完。';
@@ -1682,8 +1750,8 @@ w.addEventListener('wheel',function(e){e.stopPropagation();e.preventDefault();va
       if (!b.dataset.k || b.dataset.k !== 'B101' + fn.purify.join()) {
         b.dataset.k = 'B101' + fn.purify.join();
         b.innerHTML = '<button class="btn main" id="gF10">☣️ 本輪投毒變成 10 票</button><div class="btn2" style="margin-top:8px"><select id="gFRoom"><option value="">選擇要淨化的房間</option>' + fn.purify.map((r) => '<option value="' + r + '">' + r + '</option>').join('') + '</select><button class="btn" id="gFPure"' + (fn.purify.length ? '' : ' disabled') + '>🛡️ 淨化</button></div>' + (fn.purify.length ? '' : '<div class="hint">目前沒有可以淨化的房間（要先有毒氣樓層）。</div>');
-        $('gF10').onclick = () => send({ t: 'g_func', action: 'poison10' });
-        $('gFPure').onclick = () => { const r = $('gFRoom').value; if (!r) { $('gFuncMsg').textContent = '請選擇房間。'; return; } send({ t: 'g_func', action: 'purify', room: r }); };
+        $('gF10').onclick = () => sendFunc({ action: 'poison10' });
+        $('gFPure').onclick = () => { const r = $('gFRoom').value; if (!r) { $('gFuncMsg').textContent = '請選擇房間。'; return; } sendFunc({ action: 'purify', room: r }); };
       }
       return;
     }
@@ -1700,9 +1768,11 @@ w.addEventListener('wheel',function(e){e.stopPropagation();e.preventDefault();va
       + '<button class="btn main" id="gFOk"' + (sum === total && D.spd >= 1 && !over ? '' : ' disabled') + '>確定重新分配</button>';
     b.querySelectorAll('[data-k]').forEach((x) => x.onclick = () => { const k = x.dataset.k, d = Number(x.dataset.d); if (D[k] + d < (k === 'spd' ? 1 : 0) || (d > 0 && D.str + D.spd + D.wgt >= total)) return; D[k] += d; renderPlay(room); });   // 12/16：合計不能超過總點數（同實體版），速度至少 1
     b.querySelectorAll('[data-i]').forEach((x) => x.onclick = () => { const i = Number(x.dataset.i); D.drop[i] = !D.drop[i]; renderPlay(room); });
-    $('gFOk').onclick = () => send({ t: 'g_func', str: D.str, spd: D.spd, wgt: D.wgt, keep });
+    $('gFOk').onclick = () => sendFunc({ str: D.str, spd: D.spd, wgt: D.wgt, keep });
   }
-  $('gFuncSkip').onclick = () => send({ t: 'g_func', skip: true });
+  // 房間功能做完＝行動完（遠程控制除外）：先處理超重、再提醒還沒用的循環回收裝置
+  const sendFunc = (m) => { const you = room.you.game, go = () => send({ t: 'g_func', ...m }); if (you.func && you.func.remote) return go(); if (you.overW && m.str === undefined) return openRec(); recGuard(go); };
+  $('gFuncSkip').onclick = () => sendFunc({ skip: true });
   let gFuncKey = '', gFuncMinimized = false;
   $('gFuncMin').onclick = () => { gFuncMinimized = true; if (room && room.game) renderPlay(room); };
   $('gFuncPop').addEventListener('click', (e) => { if (e.target === $('gFuncPop')) $('gFuncMin').onclick(); });
@@ -1752,7 +1822,7 @@ w.addEventListener('wheel',function(e){e.stopPropagation();e.preventDefault();va
       + (g.accum && g.accum.length ? '　目前毒氣樓層：' + g.accum.join('、') : '') + (r.watchers ? '　👀 ' + r.watchers + ' 人觀戰中' : '');
     const k = wHpMode + JSON.stringify([r.players, g.shadows, g.ann, g.ranking]);
     if (k === wKey) return; wKey = k;
-    $('wSeats').innerHTML = r.players.map((p) => '<span class="' + (g.shadows.includes(p.no) ? 'sh' : '') + '">' + p.no + ' ' + esc(p.name) + (p.bot ? ' 🤖' : '') + (g.shadows.includes(p.no) ? ' 🌑' : '') + '</span>').join('');
+    $('wSeats').innerHTML = r.players.map((p) => '<span class="' + (g.shadows.includes(p.no) ? 'sh' : '') + '">' + p.no + ' ' + esc(p.name) + (p.bot ? ' 🤖' : '') + (g.shadows.includes(p.no) ? ' 🌑' : '') + wallBtn(p) + '</span>').join('');
     const rounds = Object.keys(g.ann || {}).map(Number).filter((d) => g.ann[d].result).sort((a, b) => a - b);
     show($('wHpCard'), rounds.length > 0);
     if (rounds.length) $('wHpTable').innerHTML = hpTableHTML(g, 0, wHpMode);
@@ -1967,7 +2037,81 @@ w.addEventListener('wheel',function(e){e.stopPropagation();e.preventDefault();va
   }
   // ---- 介面配置：自動偵測電腦／手機（寬度與指標裝置），切換時重新排版 ----
   const TAB_OF = { gPlan: 'act', gDraw: 'act', gPay: 'act', gUse: 'act', gRefCard: 'act', gSkill: 'skill', gListCard: 'all', gRep: 'war', gHpCard: 'war', gFinal: 'war', gBag: 'bag', gSnap: 'all', gGuide: 'guide' };
-  let gRecycleJump = false;
+  // ---- ♻️ 循環回收裝置（12/22 單一視窗）：狀態由伺服器給（you.rec、you.overW），畫面只負責呈現 ----
+  let gRec = null, gRecSkip = '';   // gRec＝視窗狀態 {next, sel, handKey, busy, drop, seen}；gRecSkip＝這一輪已選擇「不使用」，不再提醒
+  const REC_DRAW = ['101', 'B107', 'B206', 'B301', 'B501', 'B503', 'B505', 'B601', 'B701', '202'];
+  const recHere = (you) => (you.locked && you.plan && you.plan.route.length ? you.plan.route[you.plan.route.length - 1] : you.start);
+  const recOver = (cards, you) => wOf(cards, you.prof) > capOf(cards, you.wgt, you.prof);
+  function openRec(next) { gRec = { next: next || null, sel: [], handKey: '', busy: false }; paintRec(); }
+  function closeRec() { gRec = null; show($('gRecPop'), false); }
+  // 這個動作會結束回合：還沒用過就先問一次；next＝選「不使用」時要做的事
+  function recGuard(next) {
+    const you = room && room.you && room.you.game, rec = you && you.rec;
+    if (!rec || rec.st !== 'ready' || gRecSkip === room.code + ':' + room.game.round) return next();
+    openRec(next);
+  }
+  // 按「行動完」：之後還能用（停在抽卡房、或自由階段停在控制室／操作室）就不問，留到那邊結束時再問
+  function recGuardDone(next) {
+    const g = room && room.game, you = room && room.you && room.you.game, rec = you && you.rec;
+    if (!rec || !you.plan && !(you.skill && you.skill.monk && you.skill.monk.on) || !['ready', 'free'].includes(rec.st) || gRecSkip === room.code + ':' + g.round) return next();
+    const sk = you.skill || {}, away = !!((sk.monk && sk.monk.on) || (sk.track && sk.track.target) || (sk.hypno && sk.hypno.cur && Number(sk.hypno.cur.target) === meP().no) || (sk.shade && sk.shade.on));   // 不會停在自己設定的終點，或到了也不能用房間功能
+    const r = you.plan && you.plan.route.length ? you.plan.route[you.plan.route.length - 1] : '';
+    if (!away && (REC_DRAW.includes(r) || (rec.st === 'free' && ['B101', 'B304'].includes(r)))) return next();
+    openRec(next);
+  }
+  function paintRecBars(g, you) {
+    const rec = you && (g.stage === 'free' || g.stage === 'act') ? you.rec : null, over = !!(you && you.overW);
+    const T = rec && { ready: '可以使用：從棄牌堆隨機抽 1 張', free: '自由階段不能用，行動階段輪到你時才能使用', wait: '輪到你行動時才能使用', done: '你已行動完，本輪沒有使用', empty: '棄牌堆目前沒有可抽的卡', used: '本輪已使用' + (rec.got ? '，抽到「' + iname(rec.got) + '」' : '') }[rec.st];
+    const html = !rec && !over ? '' : '<img src="/games/lockdown-survival/item_card/item_card_recycler.webp" alt=""><span><b>♻️ 循環回收裝置</b><br>' + esc(over ? '超過負重，請選擇要丟棄的道具' : T) + '</span>' + (over ? '<button type="button">處理超重</button>' : rec.st === 'ready' ? '<button type="button">使用</button>' : '');
+    document.querySelectorAll('.recBar').forEach((b) => {
+      show(b, !!html && !(you.session && b.closest('#gPlan'))); b.classList.toggle('bad', over); b.classList.toggle('idle', !over && !!rec && rec.st !== 'ready');
+      if (b.dataset.k !== html) { b.dataset.k = html; b.innerHTML = html; const x = b.querySelector('button'); if (x) x.onclick = () => openRec(); }
+    });
+  }
+  function paintRec() {
+    const g = room && room.game, you = room && room.you && room.you.game, rec = you && you.rec, my = meP() && meP().no;
+    if (!gRec) return;
+    if (gRec.drop && you && !you.overW) { const t = gRec.drop; closeRec(); return gNote('🎒 已丟棄 ' + t + '，現在不超過負重了。'); }
+    if (!you || (!rec && !you.overW) || (g.stage !== 'free' && g.stage !== 'act') || (g.done[my] && !you.overW && (rec.st !== 'used' || gRec.next))) return closeRec();
+    const box = $('gRecBox'), st = you.overW ? 'over' : rec.st, X = '<button type="button" class="xTop" data-rx aria-label="關閉">✕</button>', big = (k, c) => '<img class="big ' + (c || '') + '" src="/games/lockdown-survival/item_card/item_card_' + k + '.webp" alt="' + esc(iname(k)) + '">';
+    const msg = '<div class="setMsg" id="gRecMsg">' + esc(gRec.err || '') + '</div>', got = rec && rec.got, first = !!got && gRec.busy;
+    let h = '';
+    if (st === 'used' || st === 'over') {
+      if (first) gRec.busy = false;
+      h = X + '<h3>♻️ ' + (got ? '抽到「' + esc(iname(got)) + '」' : '循環回收裝置') + '</h3>' + (got ? big(got, first ? 'flip' : '') : '');
+      if (st === 'used') h += '<div class="hint">' + (you.session ? '已放進這次抽卡的卡（標示「♻️ 回收」），最後跟其他卡一起挑要帶走哪些；循環回收裝置也可以留在這間抽卡房。' : you.hand.includes(got) ? '已放進背包。' : '本輪已經使用過了。') + '</div><button type="button" class="btn main" data-rx>' + (you.hand.includes(got) || you.session ? '收下' : '關閉') + '</button>';
+      else {
+        const hk = you.hand.join(); if (gRec.handKey !== hk) { gRec.handKey = hk; gRec.sel = []; }
+        const rest = you.hand.filter((k, i) => !gRec.sel.includes(i)), bad = recOver(rest, you), cap = capOf(rest, you.wgt, you.prof), here = recHere(you), gi = you.hand.lastIndexOf(got);
+        h += '<div class="hint overWHint">⚠️ 超過負重：點選要丟棄的道具，按確定之前都可以改選。<br>丟在你所在的 <b>' + esc(here || '') + '</b>' + (REC_DRAW.includes(here) ? '（道具會留在這間房）' : '（這間沒有抽卡功能，道具會進棄牌堆）') + '。</div><div class="cards">'
+          + you.hand.map((k, i) => cardHTML(k, (k === 'recycler' && !REC_DRAW.includes(here) ? 'lock' : gRec.sel.includes(i) ? 'sel' : '') + (i === gi ? ' rec' : ''), 'data-rs="' + i + '"')).join('') + '</div><div class="wbar' + (bad ? ' bad' : '') + '">丟棄後負重 ' + wOf(rest, you.prof) + ' / ' + (cap === Infinity ? '∞' : cap) + (bad ? '（還要再丟）' : ' ✓') + '</div>'
+          + msg + '<button type="button" class="btn main" id="gRecDrop"' + (bad || !gRec.sel.length ? ' disabled' : '') + '>確定丟棄' + (gRec.sel.length ? ' ' + gRec.sel.length + ' 張' : '') + '</button>';
+      }
+    } else if (st === 'ready') {
+      h = X + '<h3>♻️ ' + (gRec.next ? '循環回收裝置還沒使用' : '使用循環回收裝置') + '</h3>' + big('recycler') + '<div class="hint">' + (gRec.next ? '<b style="color:#ffe07a">現在不用，本輪可能就沒有機會了。</b><br>' : '') + '從棄牌堆隨機抽 1 張，每輪 1 次，抽出後不能撤回。<br>停在抽卡房：抽完可以把這個裝置留下。<br>不在抽卡房：裝置和抽到的道具都要帶走，超過負重時丟棄的道具進棄牌堆。</div>' + msg
+        + '<button type="button" class="btn main" id="gRecGo"' + (gRec.busy ? ' disabled' : '') + '>抽 1 張</button>' + (gRec.next ? '<button type="button" class="btn" id="gRecNext">不使用，直接行動完</button>' : '<button type="button" class="btn" data-rx>先不要</button>');
+    } else if (st === 'free' && gRec.next) {
+      h = X + '<h3>♻️ 循環回收裝置還沒使用</h3>' + big('recycler') + '<div class="hint"><b style="color:#ffe07a">現在提前行動完，本輪可能就沒有機會使用了。</b><br>自由階段不能用；等行動階段輪到你時，可以先使用再行動完。</div><button type="button" class="btn main" data-rx>先不要行動完</button><button type="button" class="btn" id="gRecNext">不使用，直接行動完</button>';
+    } else {
+      h = X + '<h3>♻️ 循環回收裝置</h3>' + big('recycler') + '<div class="hint">' + esc((ITEM.recycler || {}).s || '') + '<br><b>' + ({ free: '自由階段不能用，行動階段輪到你時才能使用。', wait: '輪到你行動時才能使用。', done: '你已行動完，本輪沒有使用。', empty: '棄牌堆目前沒有可抽的卡。' }[st] || '') + '</b></div><button type="button" class="btn" data-rx>關閉</button>';
+    }
+    show($('gRecPop'), true);
+    if (gRec.html === h) return;   // 內容沒變就不重畫（翻牌動畫、捲動位置不會被打斷）
+    const flipDone = gRec.html && !first && gRec.html.replace('big flip', 'big ') === h; gRec.html = h; if (flipDone) return;
+    box.innerHTML = h;
+    box.querySelectorAll('[data-rx]').forEach((b) => b.onclick = closeRec);
+    box.querySelectorAll('[data-rs]').forEach((b) => b.onclick = () => {
+      const i = Number(b.dataset.rs), S = gRec.sel; gRec.err = '';
+      if (you.hand[i] === 'recycler' && !REC_DRAW.includes(recHere(you))) gRec.err = '不在抽卡房，不能丟掉循環回收裝置。';
+      else if (S.includes(i)) S.splice(S.indexOf(i), 1);
+      else { if (!recOver(you.hand.filter((k, j) => !S.includes(j)), you)) S.pop(); S.push(i); }   // 已經不超重還點別張＝改選（換掉最後選的那張）
+      paintRec();
+    });
+    if ($('gRecGo')) $('gRecGo').onclick = () => { gRec.busy = true; gRec.err = ''; gRec.next = null; $('gRecGo').disabled = true; send({ t: 'g_recycle' }); };
+    if ($('gRecDrop')) $('gRecDrop').onclick = () => { const keys = gRec.sel.map((i) => you.hand[i]); gRec.drop = keys.map((k) => '「' + iname(k) + '」').join(''); gRec.err = ''; $('gRecDrop').disabled = true; send({ t: 'g_drop', keys }); };
+    if ($('gRecNext')) $('gRecNext').onclick = () => { const n = gRec.next; gRecSkip = room.code + ':' + g.round; closeRec(); n(); };
+  }
+  $('gRecPop').addEventListener('click', (e) => { if (e.target === $('gRecPop')) closeRec(); });
   let gMode = '', gTab = 'act', gTabKey = '', gWarKey = '', gStageSeen = '', gJumpHp = false;
   const isPC = () => innerWidth >= 1000 && (matchMedia('(pointer: fine)').matches || innerWidth >= 1200);
   function gLayout() {
@@ -1999,7 +2143,7 @@ w.addEventListener('wheel',function(e){e.stopPropagation();e.preventDefault();va
   document.querySelectorAll('#gTabs button').forEach((b) => b.onclick = () => gSetTab(b.dataset.t));
   $('gHint').onclick = () => $('gHint').classList.toggle('open');
   $('gSkillGo').onclick = () => gSetTab('skill');
-  $('gTodoGo').onclick = () => gSetTab($('gTodoGo').dataset.t);   // 手機：說明太長只顯示兩行，點一下展開
+  $('gTodoGo').onclick = () => $('gTodoGo').dataset.t === 'rec' ? openRec() : gSetTab($('gTodoGo').dataset.t);   // 手機：說明太長只顯示兩行，點一下展開
   function gApplyTabs(g, you, my) {
     // 階段改變或輪到自己要操作 → 自動切到「行動」；宣讀與結束 → 手機切到「戰況」
     const key = g.round + ':' + g.stage + ':' + (you && (you.session || you.func) ? 1 : 0) + ':' + (g.actor === my ? 1 : 0) + ':' + (g.seqTurn === my ? 1 : 0);
@@ -2323,18 +2467,18 @@ w.addEventListener('wheel',function(e){e.stopPropagation();e.preventDefault();va
       if (g.stage === 'ann') { t = '📢 系統宣讀中：結果寫在「戰況」。'; go = 'war'; }
       else if (g.stage === 'free') {
         if (g.done[my]) t = '✔ 你已行動完，等待其他玩家與自由階段結束。';
-        else if (you && you.overW) { t = '🎒 超過負重：請到「背包」丟棄道具，才能行動。'; go = 'bag'; me = true; }
+        else if (you && you.overW) { t = '🎒 超過負重：請先選擇要丟棄的道具，才能行動。'; go = 'rec'; me = true; }
         else if (you && (you.session || you.func)) { t = '👉 輪到你：在「行動」頁完成抽卡／房間功能。'; go = 'act'; me = true; }
         else { t = '👉 自由階段：到「行動」設定路線與投毒' + (myTurn ? '（你是目前順位第一，可以直接按「行動完」）' : '') + '；想交易或換順位到「全員」。'; go = 'act'; me = myTurn; }
       } else if (g.stage === 'act') {
         if (g.done[my]) t = '✔ 你已行動完，等待其他玩家' + (g.actor ? '（現在輪到 ' + esc(waitName(g.actor)) + '）' : '') + '。';
-        else if (myTurn) { me = true; go = you && you.overW ? 'bag' : 'act'; t = you && you.overW ? '🎒 超過負重：請到「背包」丟棄道具，才能行動。' : you && you.session ? '👉 輪到你：在「行動」頁抽卡，抽完按「確定帶走」。' : you && you.func ? '👉 輪到你：在房間功能視窗完成設定。' : '👉 輪到你行動！確認路線與投毒後按「行動完」。'; }
+        else if (myTurn) { me = true; go = you && you.overW ? 'rec' : 'act'; t = you && you.overW ? '🎒 超過負重：請先選擇要丟棄的道具，才能行動。' : you && you.session ? '👉 輪到你：在「行動」頁抽卡，抽完按「確定帶走」。' : you && you.func ? '👉 輪到你：在房間功能視窗完成設定。' : '👉 輪到你行動！確認路線與投毒後按「行動完」。'; }
         else { t = '⏳ 等待 ' + esc(waitName(g.actor)) + ' 行動' + (pos ? '（你是第 ' + pos + ' 順位）' : '') + '；輪到你之前路線還可以改。'; go = 'act'; }
       } else if (g.stage === 'water') { if (seqMine) { me = true; t = '👉 輪到你繳水糧：在「行動」頁確認後送出。'; go = 'act'; } else t = '⏳ 繳交水糧中' + (g.seqMode !== 'all' && g.seqTurn ? '，等待 ' + esc(waitName(g.seqTurn)) : '') + '。'; }
       else if (g.stage === 'items') { if (seqMine) { me = true; t = '👉 輪到你的道具階段：可以吃藥片、打腎上腺素、喝酒，用完按「完成」。'; go = 'act'; } else t = '⏳ 道具階段' + (g.seqMode !== 'all' && g.seqTurn ? '，等待 ' + esc(waitName(g.seqTurn)) : '') + '。'; }
       else if (g.stage === 'final') { t = '🏁 遊戲結束：排名與武力值在「戰況」。'; go = 'war'; }
       if (iAmShadow && g.stage === 'free' && !g.done[my]) t += '（你是暗影：不投毒、不能抽卡）';
-      const TN = { act: '前往行動', war: '看戰況', bag: '前往背包', all: '前往全員' };
+      const TN = { act: '前往行動', war: '看戰況', bag: '前往背包', rec: '處理超重', all: '前往全員' };
       show($('gTodo'), !!t); $('gTodoT').innerHTML = t; $('gTodo').classList.toggle('me', me);
       $('gTodoGo').textContent = TN[go] || ''; $('gTodoGo').dataset.t = go;   // 顯示與否在 gApplyTabs 決定（分頁可能在後面才切換）
     }
@@ -2401,8 +2545,8 @@ w.addEventListener('wheel',function(e){e.stopPropagation();e.preventDefault();va
         show($('gRocketClr'), !!you.bomb); $('gRocketClr').disabled = lock;
       } else gBombPick = null;
       const myTurn = g.actor === my, drawing = !!you.session || !!(you.func && you.func.open);
-      $('gDone').disabled = !myTurn || !!g.done[my] || drawing || !!you.overW;
-      $('gDone').textContent = g.done[my] ? '✔ 已行動完' : you.overW ? '🎒 超過負重：請到「背包」丟棄道具' : you.session ? '🃏 抽卡中' : you.func && you.func.open ? '🏢 使用房間功能中' : you.func ? '🏢 請在' + (you.func.room === 'B101' ? '控制室' : '操作室') + '視窗設定' : myTurn ? (g.stage === 'free' ? '提前行動完' : '行動完') : g.orderPending ? '📢 等待意見領袖分配順位…' : '等待前面順位行動完…';
+      $('gDone').disabled = !myTurn || !!g.done[my] || (drawing && !you.overW);
+      $('gDone').textContent = g.done[my] ? '✔ 已行動完' : you.overW ? '🎒 超過負重：點這裡處理' : you.session ? '🃏 抽卡中' : you.func && you.func.open ? '🏢 使用房間功能中' : you.func ? '🏢 請在' + (you.func.room === 'B101' ? '控制室' : '操作室') + '視窗設定' : myTurn ? (g.stage === 'free' ? '提前行動完' : '行動完') : g.orderPending ? '📢 等待意見領袖分配順位…' : '等待前面順位行動完…';
       let msg = !you.plan ? '尚未送出設定（不能停在原地，至少要走 1 步）' : '✔ 設定已送出' + (you.plan.poison ? '・投毒 ' + you.plan.poison : '');
       if (g.stage === 'free' && !g.done[my]) msg += g.ready[my] ? '・✔ 已準備好' : '';
       $('gMsg').textContent = msg;
@@ -2414,18 +2558,8 @@ w.addEventListener('wheel',function(e){e.stopPropagation();e.preventDefault();va
     if (you) {
       const w = wOf(you.hand, you.prof), cap = capOf(you.hand, you.wgt, you.prof);
       $('gBagW').textContent = '負重 ' + w + ' / ' + (cap === Infinity ? '∞' : cap);
-      $('gBagCards').innerHTML = you.hand.length ? you.hand.map((k) => cardHTML(k, 'ro', '')).join('') : '<div class="hint">背包是空的。</div>';
-      // 循環回收裝置：只有行動階段輪到你時（自由階段提前行動的人要先鎖定路線）；剛抽到還沒帶走的也能用
-      const canRec = (g.stage === 'act' || you.locked) && g.actor === my && (you.hand.includes('recycler') || !!(you.session && (you.session.drawn || []).includes('recycler'))) && !you.recycled && !g.done[my];
-      show($('gRecycle'), canRec); show($('gRecycleAct'), canRec && !you.overW);
-      // 循環回收裝置抽到後超過負重：點道具丟在所在的房間，直到不超過負重才能行動
-      show($('gOverW'), !!you.overW);
-      if (you.overW) {
-        const here = you.locked && you.plan && you.plan.route.length ? you.plan.route[you.plan.route.length - 1] : you.start, drawR = { '101': 1, B107: 1, B206: 1, B301: 1, B501: 1, B503: 1, B505: 1, B601: 1, B701: 1, '202': 1 };
-        $('gOverWTxt').innerHTML = '⚠️ 超過負重（' + w + ' / ' + cap + '）：請點選要丟棄的道具，丟到不超過負重才能行動。<br>丟在你所在的 <b>' + esc(here || '') + '</b>' + (drawR[here] ? '（這間有抽卡功能，道具會留在這間房）' : '（這間沒有抽卡功能，道具會進棄牌堆）') + '。';
-        $('gOverWCards').innerHTML = you.hand.map((k) => cardHTML(k, '', 'data-drop="' + k + '"')).join('');
-        $('gOverWCards').querySelectorAll('[data-drop]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); if (confirm('丟棄「' + iname(b.dataset.drop) + '」？')) send({ t: 'g_drop', key: b.dataset.drop }); });
-      }
+      $('gBagCards').innerHTML = you.hand.length ? you.hand.map((k) => cardHTML(k, k === 'recycler' && you.rec ? '' : 'ro', k === 'recycler' && you.rec ? 'data-rec' : '')).join('') : '<div class="hint">背包是空的。</div>';
+      $('gBagCards').querySelectorAll('[data-rec]').forEach((b) => b.onclick = () => openRec());   // ♻️ 點循環回收裝置＝打開使用視窗
       // 🧪 作弊模式（測試用）
       show($('gCheatBtn'), gCheatUnlocked && !you.cheat && g.stage !== 'final');
       show($('gCheatBox'), !!you.cheat && g.stage !== 'final');
@@ -2472,12 +2606,13 @@ w.addEventListener('wheel',function(e){e.stopPropagation();e.preventDefault();va
       const key = JSON.stringify(pool);
       const noWine = (k) => you.prof === 'monk' && (k === 'wine' || k === 'fine_wine');   // 修士不能持有酒（含美酒）：預設不帶、也不能選
       if (key !== gKeepKey) { const old = gKeepSel; gKeepKey = key; gKeepSel = pool.map((x, i) => (noWine(x.k) ? false : old && old[i] !== undefined ? old[i] : true)); }
-      $('gKeep').innerHTML = pool.map((x, i) => cardHTML(x.k, (gKeepSel[i] ? 'on' : 'off') + (x.isNew ? ' new' : ''), 'data-i="' + i + '"')).join('') || '<div class="hint">沒有道具。</div>';
+      const recIdx = new Set(); (ss.recycled || []).forEach((k) => { for (let i = pool.length - 1; i >= 0; i--) if (pool[i].isNew && pool[i].k === k && !recIdx.has(i)) { recIdx.add(i); break; } });   // ♻️ 回收抽到的那張
+      $('gKeep').innerHTML = pool.map((x, i) => cardHTML(x.k, (gKeepSel[i] ? 'on' : 'off') + (recIdx.has(i) ? ' rec' : x.isNew ? ' new' : ''), 'data-i="' + i + '"')).join('') || '<div class="hint">沒有道具。</div>';
       $('gKeep').querySelectorAll('[data-i]').forEach((b) => b.onclick = () => { const i = Number(b.dataset.i); if (noWine(pool[i].k)) { const t = $('gToast'); t.textContent = '⚠️ 修士不能持有酒（含美酒）。'; show(t, true); clearTimeout(t.tm); t.tm = setTimeout(() => show(t, false), 4000); return; } gKeepSel[i] = !gKeepSel[i]; renderPlay(room); });
       const keep = pool.filter((x, i) => gKeepSel[i]).map((x) => x.k), w = wOf(keep, you.prof), cap = capOf(keep, you.wgt, you.prof);
       $('gKeepW').textContent = '帶走 ' + keep.length + ' 張・負重 ' + w + ' / ' + (cap === Infinity ? '∞' : cap) + (w > cap ? '（超過負重，請留下一些）' : '');
       $('gKeepW').classList.toggle('bad', w > cap); $('gKeepOk').disabled = w > cap || !!ss.goldOpen;
-      $('gKeepOk').onclick = () => send({ t: 'g_keep', keep });
+      $('gKeepOk').onclick = () => recGuard(() => send({ t: 'g_keep', keep }));
     } else { gKeepSel = null; gKeepKey = ''; }
     // 遊戲結束：戰報、全員基因面板與裝備
     show($('gFinal'), !!g.final);
@@ -2496,7 +2631,7 @@ w.addEventListener('wheel',function(e){e.stopPropagation();e.preventDefault();va
     { const sk = 'lbrGeneSeen:' + r.code, seen = Number(localStorage.getItem(sk) || 0);
       if (snaps.length > seen) { localStorage.setItem(sk, String(snaps.length)); const x = snaps[snaps.length - 1];
         openPop('<h2>🧬 201 基因庫</h2><div class="hint" style="text-align:left;font-size:14px">你的<b>武力、速度、負重各永久 +1</b>（現在：武力 ' + esc(you.str) + '・速度 ' + esc(you.spd) + '・負重 ' + esc(you.wgt) + '）。<br>下面是<b>全員當下的基因面板</b>，只有你看得到；之後可以在「👥 全員」分頁再看。</div><table class="hpT" style="margin-top:8px"><tr><th>玩家</th><th>武力</th><th>速度</th><th>負重</th></tr>' + x.rows.map((y) => '<tr><td>' + nameNo(y.no) + '</td><td>' + bv(y.str, y.bonus && y.bonus.str) + '</td><td>' + y.spd + '</td><td>' + bv(y.wgt, y.bonus && y.bonus.wgt) + '</td></tr>').join('') + '</table>'); } }
-    if (gRecycleJump && you && you.recycled) { gRecycleJump = false; gSetTab('bag'); gNote('♻️ 已從棄牌堆抽 1 張' + (you.session ? '（放在這次抽卡的卡裡，按「確定帶走」時一起挑）' : '，在背包裡。')); }
+    paintRecBars(g, you); paintRec();   // ♻️ 循環回收裝置
     if (snaps.length) $('gSnapBody').innerHTML = snaps.slice().reverse().map((x) => '<h3>' + roundName(x.round) + '（使用基因庫當下）</h3><table><tr><th>玩家</th><th>武力</th><th>速度</th><th>負重</th></tr>' + x.rows.map((y) => '<tr><td>' + nameNo(y.no) + '</td><td>' + bv(y.str, y.bonus && y.bonus.str) + '</td><td>' + y.spd + '</td><td>' + bv(y.wgt, y.bonus && y.bonus.wgt) + '</td></tr>').join('') + '</table>').join('');
     // 繳水糧
     const myTurnSeq = (g.stage === 'water' || g.stage === 'items') && g.seqList.includes(my) && !g.ready[my] && (g.seqMode === 'all' || g.seqTurn === my);
@@ -2524,36 +2659,46 @@ w.addEventListener('wheel',function(e){e.stopPropagation();e.preventDefault();va
     show($('gUse'), useOn);
     if (useOn) {
       const u = you.use || {}, h = you.hand, n = (k) => h.filter((x) => x === k).length, rd = !!g.ready[my], inList = g.seqList.includes(my);
-      $('gUseInfo').innerHTML = !inList ? '你目前是暗影，不能使用道具。' : (myTurnSeq || rd ? '' : '還沒輪到你。') + '<span class="tip">水糧已在結算時使用。藥片每片 +2 生命（最多 10）；腎上腺素下一輪速度 10、每層生命最低保留 1；酒一瓶一瓶喝，擲骰決定效果。</span>' + (g.round === 6 ? '<br>第 6 輪：身上每根金條在總結時算 1 點生命。' : '');
+      $('gUseInfo').innerHTML = !inList ? '你目前是暗影，不能使用道具。' : (myTurnSeq || rd ? '' : '還沒輪到你。') + '<span class="tip">水糧已在結算時使用。藥片每片 +2 生命（最多 10）；腎上腺素下一輪速度 10、每層生命最低保留 1；酒一瓶一瓶喝，擲骰決定效果。<br>點錯了可以再點一次同一張卡取消（按「完成」之前）；酒擲骰之後不能取消。</span>' + (g.round === 6 ? '<br>第 6 輪：身上每根金條在總結時算 1 點生命。' : '');
       let b = '';
       if (myTurnSeq) {
-        if (n('pill')) b += '<div class="btn2" style="margin:6px 0"><select id="gPillN">' + Array.from({ length: n('pill') }, (_, i) => '<option value="' + (i + 1) + '">' + (i + 1) + ' 片（+' + (i + 1) * 2 + '）</option>').join('') + '</select><button class="btn cBtn" id="gPillGo">' + cIco('pill') + '<span>使用藥片</span></button></div>';
-        if (n('adrenaline') && !u.adren) b += '<button class="btn cBtn" id="gAdrGo" style="margin:6px 0">' + cIco('adrenaline') + '<span>使用腎上腺素・剩 ' + n('adrenaline') + '</span></button>';
+        const SEL = (t) => '<span>✔ ' + t + '<small>再點一次取消</small></span>', bart = you.prof === 'bartender';
+        if (gWineSel && !n(gWineSel)) gWineSel = '';
+        // 酒：先選取（只在自己的畫面），再按「確定喝」才擲骰
+        const wineBtns = () => ['wine', 'fine_wine'].filter((k) => n(k)).map((k) => '<button class="btn cBtn' + (gWineSel === k ? ' on' : '') + '" data-wsel="' + k + '" style="margin:6px 0">' + cIco(k) + (gWineSel === k ? SEL('已選' + iname(k)) : '<span>' + (bart ? '用' : '喝') + '一瓶' + iname(k) + '・剩 ' + n(k) + '</span>') + '</button>').join('')
+          + (gWineSel ? '<button class="btn main" id="gWineGo" style="margin:6px 0"' + (bart && gBart.faces.length !== 3 ? ' disabled' : '') + '>' + (bart && gBart.faces.length !== 3 ? '請先選 3 種效果' : '🎲 確定' + (bart ? '用' : '喝') + iname(gWineSel) + '（擲骰）') + '</button>' : '');
+        if (u.pill && !u.lock) b += '<button class="btn cBtn on" id="gPillUndo" style="margin:6px 0">' + cIco('pill') + SEL('已使用藥片 ×' + u.pill + '（+' + u.pill * 2 + '）') + '</button>';
+        else if (n('pill')) b += '<div class="btn2" style="margin:6px 0"><select id="gPillN">' + Array.from({ length: n('pill') }, (_, i) => '<option value="' + (i + 1) + '">' + (i + 1) + ' 片（+' + (i + 1) * 2 + '）</option>').join('') + '</select><button class="btn cBtn" id="gPillGo">' + cIco('pill') + '<span>使用藥片</span></button></div>';
+        if (u.adren && !u.lock) b += '<button class="btn cBtn on" id="gAdrUndo" style="margin:6px 0">' + cIco('adrenaline') + SEL('已使用腎上腺素（下一輪生效）') + '</button>';
+        else if (n('adrenaline') && !u.adren) b += '<button class="btn cBtn" id="gAdrGo" style="margin:6px 0">' + cIco('adrenaline') + '<span>使用腎上腺素・剩 ' + n('adrenaline') + '</span></button>';
         if (you.prof === 'bartender' && (n('wine') || n('fine_wine'))) {
           const FN = { 1: '1 丟失所有道具', 2: '2 無事發生', 3: '3 武力 +', 4: '4 速度 +', 5: '5 負重 +', 6: '6 生命 +' };
           b += '<div class="skBox" style="margin:6px 0"><h3>🍸 舉杯共飲</h3><div class="hint tip">選 3 種效果（骰 1–2／3–4／5–6 依序對應），再選誰喝。</div><div class="btn2" style="flex-wrap:wrap">' + [1, 2, 3, 4, 5, 6].map((f) => '<button type="button" class="btn skK' + (gBart.faces.includes(f) ? ' on' : '') + '" data-bf="' + f + '">' + (gBart.faces.includes(f) ? '✔ ' : '') + FN[f] + '</button>').join('') + '</div>'
             + '<select id="gBartTo" style="margin-top:6px"><option value="">自己喝</option>' + (room.players || []).filter((p) => p.no !== my).map((p) => '<option value="' + p.no + '"' + (String(gBart.to) === String(p.no) ? ' selected' : '') + '>給 ' + esc(skName(p.no)) + ' 喝</option>').join('') + '</select>'
-            + ['wine', 'fine_wine'].filter((k) => n(k)).map((k) => '<button class="btn main cBtn" data-bwine="' + k + '" style="margin:6px 0"' + (gBart.faces.length === 3 ? '' : ' disabled') + '>' + cIco(k) + '<span>用一瓶' + iname(k) + '・剩 ' + n(k) + '</span></button>').join('') + '</div>';
-        } else if (you.prof !== 'monk') for (const k of ['wine', 'fine_wine']) if (n(k)) b += '<button class="btn cBtn" data-wine="' + k + '" style="margin:6px 0">' + cIco(k) + '<span>喝一瓶' + iname(k) + '・剩 ' + n(k) + '</span></button>';
+            + wineBtns() + '</div>';
+        } else if (you.prof !== 'monk') b += wineBtns();
         if (!b) b = '<div class="hint">你沒有可以在這個階段使用的道具。</div>';
-      }
+      } else gWineSel = '';
       const used = [];
-      if (u.pill) used.push('藥片 ×' + u.pill + '（+' + u.pill * 2 + '）');
-      if (u.adren) used.push('腎上腺素（下一輪生效）');
+      const showUsed = !myTurnSeq || u.lock;   // 還能取消的已經用亮起的卡片顯示
+      if (showUsed && u.pill) used.push('藥片 ×' + u.pill + '（+' + u.pill * 2 + '）');
+      if (showUsed && u.adren) used.push('腎上腺素（下一輪生效）');
       b += used.length ? '<div class="hint" style="text-align:left">已使用：' + used.join('、') + '</div>' : '';
       (u.dice || []).forEach((x, i) => { b += '<div class="dice"><b class="' + (i >= gDiceSeen ? 'roll' : '') + '">🎲' + x.face + '</b>' + esc(iname(x.key)) + '：' + DICE[x.face] + (x.face >= 3 && x.face <= 5 ? (x.key === 'fine_wine' ? 2 : 1) : x.face === 6 ? (x.key === 'fine_wine' ? 4 : 2) : '') + '</div>'; });
       gDiceSeen = (u.dice || []).length;
       setHTML($('gUseBody'), b);   // 內容沒變就不重畫（卡圖不閃、藥片選單不跳回）
-      if ($('gPillGo')) $('gPillGo').onclick = () => send({ t: 'g_pill', n: Number($('gPillN').value) });
-      if ($('gAdrGo')) $('gAdrGo').onclick = () => send({ t: 'g_adren' });
-      $('gUseBody').querySelectorAll('[data-wine]').forEach((x) => x.onclick = () => send({ t: 'g_wine', key: x.dataset.wine }));
+      if ($('gPillGo')) $('gPillGo').onclick = () => send({ t: 'g_pill', set: Number($('gPillN').value) });
+      if ($('gPillUndo')) $('gPillUndo').onclick = () => send({ t: 'g_pill', set: 0 });
+      if ($('gAdrUndo')) $('gAdrUndo').onclick = () => send({ t: 'g_adren', on: false });
+      if ($('gAdrGo')) $('gAdrGo').onclick = () => send({ t: 'g_adren', on: true });
+      $('gUseBody').querySelectorAll('[data-wsel]').forEach((x) => x.onclick = () => { gWineSel = gWineSel === x.dataset.wsel ? '' : x.dataset.wsel; renderPlay(room); });
+      if ($('gWineGo')) $('gWineGo').onclick = () => { const key = gWineSel; if (!key) return; gWineSel = ''; send(you.prof === 'bartender' ? { t: 'g_wine', key, faces: gBart.faces, to: Number(gBart.to) || 0 } : { t: 'g_wine', key }); renderPlay(room); };
       $('gUseBody').querySelectorAll('[data-bf]').forEach((x) => x.onclick = () => { const f = Number(x.dataset.bf), i = gBart.faces.indexOf(f); if (i >= 0) gBart.faces.splice(i, 1); else if (gBart.faces.length < 3) gBart.faces.push(f); renderPlay(room); });
       if ($('gBartTo')) $('gBartTo').onchange = () => { gBart.to = $('gBartTo').value; };
-      $('gUseBody').querySelectorAll('[data-bwine]').forEach((x) => x.onclick = () => send({ t: 'g_wine', key: x.dataset.bwine, faces: gBart.faces, to: Number(gBart.to) || 0 }));
       const nr = g.seqList.filter((no) => g.ready[no]).length;
       show($('gUseOk'), inList);
-      $('gUseOk').disabled = !myTurnSeq;
-      $('gUseOk').textContent = rd ? '✔ 完成' : '完成';   // 12/15：不顯示（0 / 12）這類人數
+      $('gUseOk').disabled = !myTurnSeq || !!gWineSel;   // 選了酒還沒擲骰：先確定或取消，免得以為已經喝了
+      $('gUseOk').textContent = rd ? '✔ 完成' : gWineSel ? '先確定或取消酒' : '完成';   // 12/15：不顯示（0 / 12）這類人數
       $('gUseOk').classList.toggle('readyOn', rd);
     }
     // 宣讀：系統直接發布，全部輪次放在可以捲動的框裡（最新的在上面）
@@ -2561,9 +2706,9 @@ w.addEventListener('wheel',function(e){e.stopPropagation();e.preventDefault();va
     show($('gRep'), rounds.length > 0);
     if (rounds.length) {
       let h = '';
-      if (g.stage === 'final' && g.ranking) h += g.rankKind === 'all_shadow' ? '<h3>🏆 最終排名：全員成為暗影，遊戲提前結束</h3><div class="hint">依成為暗影前的武力排名，武力相同名次相同。</div><table><tr><th>名次</th><th>玩家</th><th>成為暗影前的武力</th></tr>' + g.ranking.map((x) => '<tr><td>' + x.rank + '</td><td>' + nameNo(x.no) + '</td><td>' + x.str + '</td></tr>').join('') + '</table>'
-        : g.rankKind === 'sole_survivor' ? '<h3>👑 獨贏：只剩一位玩家存活</h3><table><tr><th>名次</th><th>玩家</th><th>狀態</th></tr>' + g.ranking.map((x) => '<tr><td>' + x.rank + '</td><td>' + nameNo(x.no) + '</td><td>' + (x.alive ? '存活' : '暗影') + '</td></tr>').join('') + '</table>'
-        : '<h3>🏆 最終排名</h3><table><tr><th>名次</th><th>玩家</th><th>生命</th><th>狀態</th><th>總武力</th><th>速度</th><th>負重</th></tr>' + g.ranking.map((x) => '<tr><td>' + x.rank + '</td><td>' + nameNo(x.no) + '</td><td>' + x.hp + '</td><td>' + (x.alive ? '存活' : '暗影') + '</td><td>' + (x.str ?? '-') + '</td><td>' + (x.spd ?? '-') + '</td><td>' + (x.wgt ?? '-') + '</td></tr>').join('') + '</table>';
+      if (g.stage === 'final' && g.ranking) h += g.rankKind === 'all_shadow' ? '<h3>🏆 最終排名：全員成為暗影，遊戲提前結束</h3><div class="hint">依成為暗影前的武力排名，武力相同名次相同。</div><table><tr><th>名次</th><th>玩家</th><th>成為暗影前的武力</th></tr>' + g.ranking.map((x) => '<tr><td>' + x.rank + '</td><td>' + nameNo(x.no) + wallBtn(byNo(x.no)) + '</td><td>' + x.str + '</td></tr>').join('') + '</table>'
+        : g.rankKind === 'sole_survivor' ? '<h3>👑 獨贏：只剩一位玩家存活</h3><table><tr><th>名次</th><th>玩家</th><th>狀態</th></tr>' + g.ranking.map((x) => '<tr><td>' + x.rank + '</td><td>' + nameNo(x.no) + wallBtn(byNo(x.no)) + '</td><td>' + (x.alive ? '存活' : '暗影') + '</td></tr>').join('') + '</table>'
+        : '<h3>🏆 最終排名</h3><table><tr><th>名次</th><th>玩家</th><th>生命</th><th>狀態</th><th>總武力</th><th>速度</th><th>負重</th></tr>' + g.ranking.map((x) => '<tr><td>' + x.rank + '</td><td>' + nameNo(x.no) + wallBtn(byNo(x.no)) + '</td><td>' + x.hp + '</td><td>' + (x.alive ? '存活' : '暗影') + '</td><td>' + (x.str ?? '-') + '</td><td>' + (x.spd ?? '-') + '</td><td>' + (x.wgt ?? '-') + '</td></tr>').join('') + '</table>';
       // 排名下方：結算時各玩家的武力值（基礎武力＋裝備武力），讓同生命值的玩家確認排名
       if (g.stage === 'final' && g.ranking && g.ranking.some((x) => x.base !== undefined)) h += '<h3>⚔️ 結算時各玩家的武力值</h3>' + (g.rankKind === 'all_shadow' ? '<div class="hint">全員暗影：排名依成為暗影前的總武力（上表）；下面是結算當下的武力。</div>' : '')
         + '<table><tr><th>名次</th><th>玩家</th><th>生命</th><th>基礎武力</th><th>裝備武力</th><th>總武力</th></tr>' + g.ranking.map((x) => '<tr><td>' + x.rank + '</td><td>' + nameNo(x.no) + '</td><td>' + esc(x.hp ?? '') + '</td><td>' + x.base + '</td><td>' + x.eq + '</td><td><b>' + (x.now ?? x.base + x.eq) + '</b></td></tr>').join('') + '</table>';
@@ -2599,7 +2744,7 @@ w.addEventListener('wheel',function(e){e.stopPropagation();e.preventDefault();va
       if (canTrade && no !== my && !g.done[no]) { const tt = myTrades.find((t) => t.a === no || t.b === no);
         sw = tt ? '<button class="btn sw' + (tt.ok[no] && !tt.ok[my] ? ' trIn' : '') + '" data-trn="' + no + '">' + (tt.ok[no] && !tt.ok[my] ? '📩 對方已確認' : '📂 交易中') + '</button>' : '<button class="btn sw tr" data-trn="' + no + '">🤝 交易</button>'; }
       const off = !p.online && !p.bot ? ' <small>離線</small>' : '';
-      return '<div class="gRow' + (no === my ? ' me' : '') + (now ? ' now' : '') + (sh ? ' sh' : '') + '"><span class="rk">' + (useOrder ? '#' + (i + 1) : '') + '</span><span class="no">' + no + '</span><span class="nm">' + esc(p.name) + (p.bot ? ' 🤖' : p.auto ? ' <small class="autoTag">🤖託管</small>' : '') + off + (p.prof && PROF[p.prof] ? '<br><button type="button" class="pfTag" data-pfn="' + p.prof + '" style="--pc:' + PROF[p.prof].color + '">' + PROF[p.prof].icon + ' ' + esc(PROF[p.prof].name) + '</button>' : '') + '</span><span>' + sw + '</span>' + st + '</div>';
+      return '<div class="gRow' + (no === my ? ' me' : '') + (now ? ' now' : '') + (sh ? ' sh' : '') + '"><span class="rk">' + (useOrder ? '#' + (i + 1) : '') + '</span><span class="no">' + no + '</span><span class="nm">' + esc(p.name) + (p.bot ? ' 🤖' : p.auto ? ' <small class="autoTag">🤖託管</small>' : '') + off + (p.prof && PROF[p.prof] ? '<br><button type="button" class="pfTag" data-pfn="' + p.prof + '" style="--pc:' + PROF[p.prof].color + '">' + PROF[p.prof].icon + ' ' + esc(PROF[p.prof].name) + '</button>' : '') + (p.wall ? ' ' + wallBtn(p) : '') + '</span><span>' + sw + '</span>' + st + '</div>';
     }).join('');
     $('gList').querySelectorAll('[data-pfn]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); showProf(b.dataset.pfn); });
     $('gList').querySelectorAll('[data-swap]').forEach((b) => b.onclick = () => send({ t: 'g_swap', to: Number(b.dataset.swap) }));
@@ -2611,7 +2756,7 @@ w.addEventListener('wheel',function(e){e.stopPropagation();e.preventDefault();va
   }
   $('gUndo').onclick = () => { if (!gPlan) return; gPlan.route.pop(); sendPlan(); renderPlay(room); };
   $('gClear').onclick = () => { if (!gPlan) return; gPlan.route = []; sendPlan(); renderPlay(room); };
-  $('gDone').onclick = () => send({ t: 'g_done' });
+  $('gDone').onclick = () => { const you = room && room.you && room.you.game; if (you && you.overW) return openRec(); recGuardDone(() => send({ t: 'g_done' })); };
   $('gFreeReady').onclick = () => { const g = room && room.game, my = meP() && meP().no; if (g) send({ t: 'g_ready', on: !g.ready[my] }); };
   const setRocket = (r) => { gBombPick = r || ''; send({ t: 'g_rocket', room: gBombPick }); };   // 選好房間就送出＝設定轟炸（12/16 使用者：不用再按轟炸按鈕）
   $('gRocket').onchange = () => setRocket($('gRocket').value);
@@ -2621,8 +2766,6 @@ w.addEventListener('wheel',function(e){e.stopPropagation();e.preventDefault();va
   $('gBombX').onclick = () => closeBombMap();
   $('gBombPop').addEventListener('click', (e) => { if (e.target === $('gBombPop')) closeBombMap(); });
   $('gDrawBtn').onclick = () => send({ t: 'g_draw' });
-  $('gRecycle').onclick = () => send({ t: 'g_recycle' });
-  $('gRecycleAct').onclick = () => { if (!confirm('使用循環回收裝置，從棄牌堆隨機抽 1 張？\n用過之後本輪不能把循環回收裝置丟掉或交易。')) return; send({ t: 'g_recycle' }); gRecycleJump = true; };
   $('gUseOk').onclick = () => send({ t: 'g_use_done' });
   $('gSeqMode').onclick = () => { const g = room && room.game; if (g) send({ t: 'g_seqmode', mode: g.seqMode === 'all' ? 'order' : 'all' }); };
 
@@ -2710,7 +2853,7 @@ w.addEventListener('wheel',function(e){e.stopPropagation();e.preventDefault();va
 
   // 12/15：iOS Safari 會把分頁整個留在記憶體裡，玩家切回來時跑的還是幾小時前載入的舊版頁面（斷線後自動重連，看起來一切正常）。
   // 回到頁面、重新連線時檢查伺服器上的版本，不同就重新整理（網址帶房號＋存過座位，會自動回到房間）。
-  const BUILD = 'd24a73bd';   // tools/build.mjs 換成 online.html 內容的 md5 前 8 碼
+  const BUILD = 'a5d74606';   // tools/build.mjs 換成 online.html 內容的 md5 前 8 碼
   let freshAt = 0;
   async function checkFresh() {
     if (BUILD.startsWith('__') || Date.now() - freshAt < 20000) return; freshAt = Date.now();
@@ -3167,6 +3310,55 @@ body.lbrMobile:has(#vPlay:not(.hide)) #chatPanel.float{bottom:calc(126px + env(s
   };
 })();
 </script>
+<script id="lbr-ads">
+// 📣 封面的活動 DM 輪播（12/23）：每位 GM 在實體版 /host 放一張，這裡輪流播放；點一下放大。伺服器：src/ads.js。
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const TURN = 6000, POLL = 30000;
+  let ads = [], at = 0, last = 0, zoom = null;
+  const showing = () => !document.hidden && !$('vEntry').classList.contains('hide');
+  function go(i) {
+    at = ads.length ? (i + ads.length) % ads.length : 0; last = Date.now();
+    [...$('adStage').children].forEach((el, k) => el.classList.toggle('on', k === at));
+    [...$('adDots').children].forEach((el, k) => el.classList.toggle('on', k === at));
+  }
+  function paint(next) {
+    const cur = ads[at] && ads[at].id;
+    ads = next;
+    $('adStage').replaceChildren(...ads.map((a) => {
+      const im = new Image(); im.alt = '活動 DM'; im.src = '/api/ads/img/' + a.id;
+      im.onerror = () => paint(ads.filter((x) => x.id !== a.id));   // 讀不到的圖不佔輪播
+      return im;
+    }));
+    $('adDots').replaceChildren(...(ads.length > 1 ? ads.map((a, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', '第 ' + (i + 1) + ' 張 DM'); b.onclick = () => go(i); return b; }) : []));
+    $('adBar').classList.toggle('hide', !ads.length);
+    go(Math.max(0, ads.findIndex((a) => a.id === cur)));
+  }
+  let got = '', asked = 0;
+  async function load() {
+    asked = Date.now();
+    const d = await fetch('/api/ads').then((r) => r.json()).catch(() => null);
+    if (!d || !Array.isArray(d.ads)) return;
+    const k = d.ads.map((a) => a.id).join();
+    if (k !== got) { got = k; paint(d.ads); }   // 沒變就不重畫，輪播不會跳掉
+  }
+  function close() { if (zoom) { zoom.remove(); zoom = null; last = Date.now(); $('adStage').focus({ preventScroll: true }); } }
+  $('adStage').onclick = () => {
+    if (!ads[at]) return;
+    zoom = document.createElement('div'); zoom.className = 'adZoom'; zoom.setAttribute('role', 'dialog'); zoom.setAttribute('aria-label', '活動 DM');
+    const im = new Image(); im.alt = '活動 DM'; im.src = '/api/ads/img/' + ads[at].id;
+    const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.setAttribute('aria-label', '關閉');
+    zoom.append(im, x); zoom.onclick = close; document.body.append(zoom); x.focus();
+  };
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  setInterval(() => {
+    if (!showing()) return;
+    if (Date.now() - asked > POLL) load();
+    if (!zoom && ads.length > 1 && Date.now() - last > TURN) go(at + 1);
+  }, 1000);
+  load();
+})();
+</script>
 <script id="lbr-acct">
 // 👤 帳號登入（Google 為主、LINE 為輔）＋🏅 成就（12/21）。伺服器：src/acct.js、src/achv.js。
 // 沒設定 D1 或登入金鑰時 /api/me 的 enabled 全是 false → 登入區不顯示，訪客照常可玩。
@@ -3175,7 +3367,7 @@ body.lbrMobile:has(#vPlay:not(.hide)) #chatPanel.float{bottom:calc(126px + env(s
   const show = (el, on) => el && el.classList.toggle('hide', !on);
   const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const PROF = () => Object.fromEntries(((window.LBR_CODEX && window.LBR_CODEX.pros) || []).map((p) => [p.key, p]));
-  const TIER = { 1: '銅', 2: '銀', 3: '金' };
+  const TIER = { 1: '銅', 2: '銀', 3: '金', 4: '夢幻' };
   const fmt = (t) => { try { return new Date(t).toLocaleString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }); } catch (e) { return ''; } };
   const pop = (h) => window.lbrOpenPop && window.lbrOpenPop(h);
   const rankN = (r) => (r === '👑' ? 1 : Number(r) || 99);
@@ -3199,7 +3391,7 @@ body.lbrMobile:has(#vPlay:not(.hide)) #chatPanel.float{bottom:calc(126px + env(s
       const n = $('iName'); if (n && !n.value.trim() && u.name) n.value = u.name;   // 暱稱沒填 → 帶入帳號暱稱（進房前仍可改）
     }
   }
-  const back = () => { const q = new URLSearchParams(location.search); q.delete('login'); const s = q.toString(); return '/online' + (s ? '?' + s : ''); };
+  const back = () => { const q = new URLSearchParams(location.search); q.delete('login'); const s = q.toString(); return '/games/lockdown-survival/online.html' + (s ? '?' + s : ''); };
   $('bLoginG').onclick = () => { location.href = '/api/auth/google/start?back=' + encodeURIComponent(back()); };
   $('bLoginL').onclick = () => { location.href = '/api/auth/line/start?back=' + encodeURIComponent(back()); };
   $('bLogout').onclick = async () => { await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {}); msg('已登出。之後的對局不會記錄成就。'); load(); };
@@ -3215,7 +3407,7 @@ body.lbrMobile:has(#vPlay:not(.hide)) #chatPanel.float{bottom:calc(126px + env(s
 
   function card(a, got, stats) {
     const prog = !got && a.goal ? (() => { const [k, n] = a.goal; const v = k === 'proWinKinds' ? Object.keys((stats && stats.proWin) || {}).length : (stats && stats[k]) || 0; return '<div class="pg">進度 ' + Math.min(v, n) + '／' + n + '</div>'; })() : '';
-    return '<div class="achvCard t' + a.tier + (got ? '' : ' off') + '"><span class="ai">' + a.icon + '</span><div><b>' + esc(a.name) + (a.group && a.group !== 'pro' ? '（' + TIER[a.tier] + '）' : '') + '</b>' + esc(a.desc)
+    return '<div class="achvCard t' + a.tier + (got ? '' : ' off') + '">' + badge(a) + '<div><b>' + esc(a.name) + (a.tier === 4 ? '<span class="achvTag4">💎 夢幻</span>' : a.group && a.group !== 'pro' ? '（' + TIER[a.tier] + '）' : '') + '</b>' + esc(a.desc)
       + (got ? '<div class="at">🕘 ' + esc(fmt(got.at)) + (got.room ? '・房 ' + esc(got.room) : '') + '</div>' : prog) + '</div></div>';
   }
   async function openPanel() {
@@ -3226,18 +3418,24 @@ body.lbrMobile:has(#vPlay:not(.hide)) #chatPanel.float{bottom:calc(126px + env(s
     const pros = defs.filter((a) => a.group === 'pro');
     let h = '<div class="achvHead"><h3>🏅 ' + esc(d.user.name || '玩家') + ' 的成就</h3><div class="hint" style="text-align:left">已獲得 ' + defs.filter((a) => got[a.id]).length + '／' + defs.length + ' 個成就（' + (d.user.provider === 'line' ? 'LINE' : 'Google') + ' 帳號）</div></div>'
       + '<div class="achvStats"><span>完成 ' + (st.games || 0) + ' 局</span><span>第 1 名 ' + (st.wins || 0) + ' 次</span><span>前 3 名 ' + (st.top3 || 0) + ' 次</span><span>交易 ' + (st.trades || 0) + ' 次</span></div>';
+    h += '<div class="achvCat">🖼️ 我的獎章牆</div>' + ((d.wall || []).length ? '<div class="achvWall">' + wallHTML(d.wall) + '</div>' : '<div class="hint" style="text-align:left">把拿到的獎章自由擺在牆上，同房的玩家點你名字旁的 🏅 就能看到。</div>')
+      + '<div class="achvFoot" style="margin-top:8px"><button type="button" id="achvWallEdit">✏️ 擺放獎章</button></div>';
+    const top = normal.filter((a) => a.tier === 4);   // 💎 夢幻：最高層級，排在所有分類之前
+    if (top.length) h += '<div class="achvCat">💎 夢幻</div><div class="achvGrid">' + top.map((a) => card(a, got[a.id], st)).join('') + '</div>';
     for (const cat of ['單局', '累計', '職業']) {
-      const list = normal.filter((a) => a.cat === cat); if (!list.length) continue;
+      const list = normal.filter((a) => a.cat === cat && a.tier !== 4); if (!list.length) continue;
       h += '<div class="achvCat">' + cat + '</div><div class="achvGrid">' + list.map((a) => card(a, got[a.id], st)).join('') + '</div>';
     }
     h += '<div class="achvCat">🎭 職業初體驗（' + pros.filter((a) => got[a.id]).length + '／' + pros.length + '）</div><div class="achvPros">'
-      + pros.map((a) => { const p = P[a.pro] || {}; const g = got[a.id]; return '<div class="achvPro' + (g ? '' : ' off') + '" title="' + esc((p.name || a.pro) + (g ? '：' + fmt(g.at) : '：還沒玩過')) + '"><i>' + (p.icon || '🎭') + '</i>' + esc(p.name || a.pro) + '</div>'; }).join('') + '</div>';
+      + pros.map((a) => { const p = P[a.pro] || {}; const g = got[a.id]; return '<div class="achvPro' + (g ? '' : ' off') + '" title="' + esc((p.name || a.pro) + (g ? '：' + fmt(g.at) : '：還沒玩過')) + '">' + badge(a) + '<br>' + esc(p.name || a.pro) + '</div>'; }).join('') + '</div>';
     const games = d.games || [];
     h += '<div class="achvCat">📜 最近的對局（摘要戰報）</div>' + (games.length ? '<table class="achvGames"><tr><th>時間</th><th>房號</th><th>職業</th><th>名次</th></tr>'
       + games.map((x) => '<tr data-g="' + esc(x.id) + '"><td>' + esc(fmt(x.ended_at)) + '</td><td>' + esc(x.room) + '</td><td>' + esc((P[x.prof] || {}).name || x.prof || '-') + '</td><td>' + esc(x.rank ?? '-') + '</td></tr>').join('') + '</table><div id="achvGame"></div>'
       : '<div class="hint">登入後玩完的對局會出現在這裡。</div>');
     h += '<div class="achvFoot"><button type="button" id="achvRename">✏️ 改帳號暱稱</button><button type="button" id="achvOut">登出</button><button type="button" class="danger" id="achvDel">刪除帳號與成就</button></div>';
     pop(h);
+    $('achvWallEdit').onclick = () => editWall();
+    document.querySelectorAll('.achvWall').forEach((w) => { w.onclick = () => editWall(); });
     document.querySelectorAll('.achvGames tr[data-g]').forEach((tr) => { tr.onclick = () => showGame(tr.dataset.g); });
     $('achvOut').onclick = async () => { await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {}); await load(); pop('<h3>已登出</h3><div class="hint">之後的對局不會記錄成就。</div>'); };
     $('achvRename').onclick = () => {
@@ -3268,6 +3466,165 @@ body.lbrMobile:has(#vPlay:not(.hide)) #chatPanel.float{bottom:calc(126px + env(s
         .map((p) => '<tr><td>' + esc(p.rank ?? '-') + '</td><td>' + esc(p.name) + (p.bot ? ' 🤖' : '') + '</td><td>' + esc((P[p.prof] || {}).name || p.prof || '-') + '</td><td>' + (p.alive ? esc(p.hp ?? '-') : '暗影') + '</td></tr>').join('') + '</table>';
   }
 
+  // ===================== 🖼️ 獎章牆（12/23） =====================
+  // 有圖檔的獎章用圖（online/web/badge/<成就 id>.webp，建置時自動列入 BADGE_ART），沒有就用 emoji。
+  const BADGE_ART = {"airdrop":"88102b73","allrounder":"b87535f4","champ_1":"1c320bf8","champ_2":"dc14a234","champ_3":"cf2d9893","diner_1":"cac6bf85","diner_2":"f8c4f422","diner_3":"8392d0cc","first_landing":"09a93c55","five_relics":"5e3bb421","flawless":"347c2094","flyer":"6c27c513","gene_podium":"db673759","gold_heist":"73be2f97","heavy_fire":"59f92b01","last_breath":"9e2b1c29","podium":"e1de463f","precision_bomb":"4c73651c","revive":"9893dcfd","self_sufficient":"fcfc24ef","shadow_king":"c95fee29","sole_survivor":"3fb67421","surgery_1":"9dd90a2f","surgery_2":"2a2a5060","surgery_3":"9b0a6e31","survivor":"ad4d1958","tamer_survive":"21895bb0","trader_1":"d10b9493","trader_2":"f59841a4","undying":"7dc19f15","veteran_1":"87ce8cb8","veteran_2":"7682b948","veteran_3":"05846de3","vs_ai":"54478070"};
+  const WW = 1000, WH = 1250, WR = 70;   // 牆的座標大小與獎章半徑（同 src/acct.js 的 WALL_*）
+  const defOf = (id) => ((ME && ME.defs) || []).find((a) => a.id === id);
+  const badgeName = (a) => a.name + (a.pro ? '：' + ((PROF()[a.pro] || {}).name || a.pro) : a.group || a.tier === 4 ? '（' + TIER[a.tier] + '）' : '');
+  function badge(a) {
+    const v = BADGE_ART[a.id], icon = a.pro ? (PROF()[a.pro] || {}).icon || a.icon : a.icon;
+    return '<span class="bdg t' + a.tier + '">' + (v ? '<img src="/games/lockdown-survival/badge/' + a.id + '.webp?v=' + v + '" alt="" loading="lazy" decoding="async" width="256" height="256" draggable="false" data-ic="' + esc(icon) + '">' : '<i>' + icon + '</i>') + '</span>';
+  }
+  document.addEventListener('error', (e) => { const t = e.target; if (t && t.dataset && t.dataset.ic && t.parentNode) t.outerHTML = '<i>' + esc(t.dataset.ic) + '</i>'; }, true);   // 圖載入失敗 → 退回 emoji
+  const posCss = (it) => 'left:' + it.x / WW * 100 + '%;top:' + it.y / WH * 100 + '%';
+  const wallHTML = (items, empty) => '<div class="wall">' + items.map((it) => { const a = defOf(it.id); return a ? '<button type="button" class="wb" data-id="' + a.id + '" style="' + posCss(it) + '" aria-label="' + esc(badgeName(a)) + '">' + badge(a) + '</button>' : ''; }).join('')
+    + (items.length ? '' : '<div class="wNone">' + esc(empty || '') + '</div>') + '</div>';
+  const wallPop = document.createElement('div');   // 自己的視窗：共用彈窗在收到房間狀態時會被關掉，擺到一半會消失
+  wallPop.id = 'wallPop'; wallPop.className = 'hide'; wallPop.setAttribute('role', 'dialog'); wallPop.setAttribute('aria-modal', 'true');
+  document.body.appendChild(wallPop);
+  let onWallClose = null, wallSeq = 0;
+  function closeWall() { wallSeq++; show(wallPop, false); wallPop.innerHTML = ''; const f = onWallClose; onWallClose = null; if (f) f(); }
+  function openWallPop(title, body, viewOnly) {
+    if (onWallClose) closeWall();
+    wallPop.className = viewOnly ? 'view' : '';
+    wallPop.innerHTML = '<div class="wpBox"><div class="wpHead"><h3>' + esc(title) + '</h3><button type="button" data-wx>' + (viewOnly ? '✕ 關閉' : '✓ 完成') + '</button></div>' + body + '</div>';
+    return ++wallSeq;
+  }
+  wallPop.addEventListener('click', (e) => { if ((e.target === wallPop && wallPop.classList.contains('view')) || e.target.closest('[data-wx]')) closeWall(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !wallPop.classList.contains('hide')) closeWall(); });
+  const capHTML = (id, extra) => { const a = defOf(id); return a ? '<div><b>' + esc(badgeName(a)) + '</b><br>' + esc(a.desc) + '</div>' + (extra || '') : ''; };
+
+  // 👀 看同房玩家的牆（唯讀）
+  async function viewWall(room, no, name) {
+    const title = '🏅 ' + name + ' 的獎章牆';
+    const seq = openWallPop(title, '<div class="hint">讀取中…</div>', true);
+    const [r] = await Promise.all([fetch('/api/rooms/' + encodeURIComponent(room) + '/wall/' + Number(no)).then((x) => x.json()).catch(() => ({})), ME && ME.defs ? null : load()]);
+    if (seq !== wallSeq) return;   // 讀取中已關閉或改開別人的
+    if (!r.ok) { openWallPop(title, '<div class="hint">' + esc(r.message || '讀取失敗，請稍後再試。') + '</div>', true); return; }
+    openWallPop(title, wallHTML(r.wall, '這面牆還沒有擺獎章。') + '<div class="wpCap" id="wpCap">' + (r.wall.length ? '<div>點獎章看說明。</div>' : '') + '</div>', true);
+    wallPop.querySelectorAll('.wb').forEach((b) => { b.onclick = () => { wallPop.querySelectorAll('.wb.sel').forEach((x) => x.classList.remove('sel')); b.classList.add('sel'); $('wpCap').innerHTML = capHTML(b.dataset.id); }; });
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-wall]'); if (!b) return;
+    e.preventDefault(); e.stopPropagation(); viewWall(b.dataset.room, b.dataset.wall, b.dataset.name);
+  }, true);
+
+  // ✏️ 擺自己的牆：拖曳移動、拖出牆外收回；下方是還沒擺的獎章，點一下放到空位，或往上拖到想要的位置。改動自動儲存。
+  async function editWall() {
+    const d = await load(); if (!d || !d.user) return;
+    const got = Object.fromEntries((d.achv || []).map((x) => [x.id, x])), owned = (d.defs || []).filter((a) => got[a.id]);
+    let items = (d.wall || []).map((x) => ({ ...x })), sel = '', drag = null, timer = 0, dirty = false, chain = Promise.resolve();
+    openWallPop('🏅 我的獎章牆', '<div id="wpWall"></div><div class="wpCap" id="wpCap"></div><div class="wpBar"><span id="wpMsg"></span><button type="button" id="wpAll">全部擺上</button></div><div class="wpTray" id="wpTray"></div>');
+    const live = () => !!$('wpWall');
+    const say = (t) => { if ($('wpMsg')) $('wpMsg').textContent = t; };
+    const wallEl = () => $('wpWall').firstElementChild, elOf = (id) => wallEl().querySelector('[data-id="' + id + '"]');
+    const clamp = (it) => { it.x = Math.round(Math.min(WW - WR, Math.max(WR, it.x))); it.y = Math.round(Math.min(WH - WR, Math.max(WR, it.y))); };
+
+    function save(leaving) {
+      clearTimeout(timer); if (!dirty) return; dirty = false;
+      const body = JSON.stringify({ items });
+      chain = chain.then(async () => {   // 依序送，舊的不會蓋掉新的
+        const r = await fetch('/api/me/wall', { method: 'POST', headers: { 'content-type': 'application/json' }, body, keepalive: !!leaving }).then((x) => x.json()).catch(() => ({}));
+        if (r.ok) { if (ME) ME.wall = r.wall; if (!dirty) say('✔ 已儲存'); }
+        else { dirty = true; say('⚠️ ' + (r.message || '儲存失敗，請檢查網路') + '（再移動一次會重試）'); }
+        return !!r.ok;
+      });
+    }
+    const changed = () => { dirty = true; say('儲存中…'); clearTimeout(timer); timer = setTimeout(save, 700); };
+    const onHide = () => { if (document.visibilityState === 'hidden') save(true); };
+    document.addEventListener('visibilitychange', onHide);
+    onWallClose = () => {
+      document.removeEventListener('visibilitychange', onHide); save(true);
+      chain.then((ok) => {
+        if (ok === false) { const t = $('gToast'); if (t) { t.textContent = '⚠️ 獎章牆沒有儲存成功，請檢查網路後再擺一次。'; show(t, true); clearTimeout(t.tm); t.tm = setTimeout(() => show(t, false), 5000); } }
+        if ($('achvWallEdit') && !$('oPop').classList.contains('hide')) openPanel();   // 從「我的成就」開的 → 更新那一頁的牆
+      });
+    };
+
+    function caption() {
+      $('wpCap').innerHTML = sel ? capHTML(sel, '<button type="button" id="wpBack">收回</button>') : '<div>' + (!owned.length ? '還沒有獎章。登入後玩完對局、達成條件就會拿到。' : items.length ? '拖曳獎章可以移動，拖出牆外就收回。' : '點下方的獎章放上牆，或往上拖到你要的位置。') + '</div>';
+      if (sel) $('wpBack').onclick = () => { items = items.filter((x) => x.id !== sel); sel = ''; paintAll(); changed(); };
+    }
+    function pick(id) { sel = id; wallEl().querySelectorAll('.wb').forEach((b) => b.classList.toggle('sel', b.dataset.id === id)); caption(); }
+    function paintAll() {
+      $('wpWall').innerHTML = wallHTML(items, owned.length ? '牆上還沒有獎章' : '');
+      wallEl().classList.add('edit');
+      wallEl().querySelectorAll('.wb').forEach(bindWall);
+      const rest = owned.filter((a) => !items.some((x) => x.id === a.id)), at = $('wpTray').scrollLeft;
+      $('wpTray').innerHTML = rest.map((a) => '<button type="button" data-id="' + a.id + '" title="' + esc(badgeName(a)) + '" aria-label="擺上：' + esc(badgeName(a)) + '">' + badge(a) + '</button>').join('') || '<div class="hint" style="margin:auto">' + (owned.length ? '所有獎章都擺上去了。' : '') + '</div>';
+      $('wpTray').scrollLeft = at;
+      $('wpTray').querySelectorAll('button').forEach(bindTray);
+      show($('wpAll'), rest.length > 0);
+      pick(items.some((x) => x.id === sel) ? sel : '');
+    }
+    // 牆上離其他獎章最遠的空位（有完全不重疊的位置就用第一個）
+    function freeSpot() {
+      let best = { x: WW / 2, y: WH / 2 }, bd = -1;
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 6; c++) {
+        const x = 90 + c * 164, y = 90 + r * 152, m = Math.min(9999, ...items.map((i) => Math.hypot(i.x - x, i.y - y)));
+        if (m >= WR * 2) return { x, y };
+        if (m > bd) { bd = m; best = { x, y }; }
+      }
+      return best;
+    }
+    const place = (id) => { items.push({ id, ...freeSpot() }); items.forEach(clamp); };
+    $('wpTray').onwheel = (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); $('wpTray').scrollLeft += e.deltaY; } };   // 滑鼠滾輪也能左右捲
+    $('wpAll').onclick = () => { owned.forEach((a) => { if (!items.some((x) => x.id === a.id)) place(a.id); }); paintAll(); changed(); };
+
+    // --- 拖曳（滑鼠與觸控共用 pointer 事件）---
+    const toWall = (e) => { const r = wallEl().getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * WW, y: (e.clientY - r.top) / r.height * WH }; };
+    function move(e) {
+      const p = toWall(e), it = drag.it; it.x = p.x + drag.dx; it.y = p.y + drag.dy;
+      drag.out = p.x < -30 || p.x > WW + 30 || p.y < -30 || p.y > WH + 30;
+      const el = elOf(it.id); el.style.cssText = posCss(it); el.classList.toggle('out', drag.out);
+    }
+    function drop(cancel) {
+      const g = drag; drag = null; if (!g || !live()) return;
+      if (cancel) { if (g.from) Object.assign(g.it, g.from); else items = items.filter((x) => x !== g.it); }
+      else if (g.out) { items = items.filter((x) => x !== g.it); sel = ''; }
+      else { clamp(g.it); sel = g.it.id; }
+      paintAll(); if (!cancel) changed();
+    }
+    function bindWall(b) {
+      const it = items.find((x) => x.id === b.dataset.id); let s = null;
+      b.onpointerdown = (e) => { if (drag || s || e.button) return; const p = toWall(e); s = { id: e.pointerId, cx: e.clientX, cy: e.clientY, dx: it.x - p.x, dy: it.y - p.y }; b.setPointerCapture(e.pointerId); };
+      b.onpointermove = (e) => {
+        if (!s || e.pointerId !== s.id) return;
+        if (!drag) { if (Math.hypot(e.clientX - s.cx, e.clientY - s.cy) < 5) return; drag = { it, dx: s.dx, dy: s.dy, from: { x: it.x, y: it.y } }; pick(it.id); b.classList.add('drag'); }
+        move(e);
+      };
+      b.onpointerup = (e) => { if (!s || e.pointerId !== s.id) return; s = null; if (drag) { items = items.filter((x) => x !== it).concat(it); drop(); } };
+      b.onpointercancel = (e) => { if (!s || e.pointerId !== s.id) return; s = null; if (drag) drop(true); };
+      b.onclick = () => { if (b.isConnected) pick(it.id); };
+      b.onkeydown = (e) => {
+        const k = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] }[e.key]; if (!k) return;
+        e.preventDefault(); it.x += k[0]; it.y += k[1]; clamp(it); b.style.cssText = posCss(it); pick(it.id); changed();
+      };
+    }
+    function bindTray(b) {
+      const id = b.dataset.id; let s = null, dragged = false;
+      b.onpointerdown = (e) => { if (drag || s || e.button) return; dragged = false; s = { id: e.pointerId, cx: e.clientX, cy: e.clientY }; };
+      b.onpointermove = (e) => {   // 左右滑＝捲動這一排（瀏覽器原生），往上拖＝拿到牆上
+        if (!s || e.pointerId !== s.id) return;
+        if (!drag) {
+          const dx = e.clientX - s.cx, dy = e.clientY - s.cy;
+          if (Math.hypot(dx, dy) < 8 || (e.pointerType !== 'mouse' && Math.abs(dy) <= Math.abs(dx))) return;
+          b.setPointerCapture(e.pointerId); dragged = true;
+          const it = { id, x: 0, y: 0 }; items.push(it); drag = { it, dx: 0, dy: 0, from: null };
+          const none = wallEl().querySelector('.wNone'); if (none) none.remove();
+          wallEl().insertAdjacentHTML('beforeend', '<button type="button" class="wb drag" data-id="' + id + '">' + badge(defOf(id)) + '</button>');
+          b.classList.add('gone');
+        }
+        move(e);
+      };
+      b.onpointerup = (e) => { if (!s || e.pointerId !== s.id) return; s = null; if (drag) drop(drag.out); };
+      b.onpointercancel = (e) => { if (!s || e.pointerId !== s.id) return; s = null; if (drag) drop(true); };
+      b.onclick = () => { if (dragged || !b.isConnected) return; place(id); sel = id; paintAll(); changed(); };
+    }
+    paintAll();
+  }
+
   // 局終：伺服器送來這一局新拿到的成就
   function got(m) {
     const list = m.list || [];
@@ -3291,7 +3648,7 @@ body.lbrMobile:has(#vPlay:not(.hide)) #chatPanel.float{bottom:calc(126px + env(s
     t.textContent = '🏅 這局是訪客身分，沒有記錄成就。回到封面登入 Google 或 LINE，之後的對局就會記錄。';
     show(t, true); clearTimeout(t.tm); t.tm = setTimeout(() => show(t, false), 8000);
   }
-  window.lbrAcct = { seat: (code, acct) => { seatAcct[code] = acct; }, got, room, load, openPanel };
+  window.lbrAcct = { viewWall, seat: (code, acct) => { seatAcct[code] = acct; }, got, room, load, openPanel };
   load();
 })();
 </script>

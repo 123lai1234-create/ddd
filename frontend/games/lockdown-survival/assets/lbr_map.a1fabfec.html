@@ -4388,7 +4388,7 @@ function logoPaint(g,defs,B){
   for(let i=0;i<26;i++){let x=X+rnd()*W,y=Y+rnd()*H;ch+=`M${x.toFixed(0)} ${y.toFixed(0)}`;for(let k=0;k<5;k++){x+=(rnd()-.5)*44;y+=(rnd()-.5)*30;ch+=`L${x.toFixed(0)} ${y.toFixed(0)}`;}ch+='Z';}
   mk('path',{d:sp,fill:'#000'},m);mk('path',{d:ch,fill:'#000',opacity:.85},m);
   const lg=mk('g',{mask:'url(#bdWear)',opacity:.78},g);
-  mk('image',{href:'/games/lockdown-survival/assets/logo_round.084bacc6.webp',x:X,y:Y,width:W,height:H,filter:'url(#bdSpray)',preserveAspectRatio:'xMidYMid meet'},lg);
+  mk('image',{href:'/assets/logo_round.084bacc6.webp',x:X,y:Y,width:W,height:H,filter:'url(#bdSpray)',preserveAspectRatio:'xMidYMid meet'},lg);
   // 噴漆流下的漆痕
   let dr='';[[.22,'#2fd5e6'],[.31,'#d43bd8'],[.55,'#2fd5e6'],[.66,'#c9c9d6'],[.78,'#d43bd8']].forEach(([t,c],i)=>{const x=X+W*t,y=Y+H*(.62+(i%2)*.08),len=40+i*13%50;
     mk('path',{d:`M${x} ${y}v${len}`,stroke:c,'stroke-width':5,'stroke-linecap':'round',opacity:.35},g);mk('circle',{cx:x,cy:y+len,r:4.5,fill:c,opacity:.35},g);});
@@ -4479,6 +4479,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 (function(){try{
 const ROOM_ART={
   // '103':{src:'/sprite/rooms/room_103.xxxxxxxx.webp'},
+  'B403':{src:'/sprite/rooms/room_B403.5efc062e.webp',pos:'xMidYMid'},   // 傳送室（原圖上下黑邊已裁掉，置中讓傳送柱在中間）
 };
 const NS='http://www.w3.org/2000/svg',IN=30;
 const mk=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
