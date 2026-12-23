@@ -889,6 +889,26 @@ export async function initRailMap(els) {
     }
 
     map.on('load', async () => {
+        /* 紙雕風格同步到鐵道地圖（2026-12-23 使用者指定「沒有應用在我的鐵路上」）：
+           樂園這次輪到「紙雕小鎮」主題時，底圖一起換紙色——陸地奶油紙、水域紙藍、
+           綠地紙綠、建築暖紙色。主題序與 park3d 的 PARK_THEMES 同步（同一個
+           localStorage 索引，樂園 init 時已寫好本訪次的值）。 */
+        try {
+            const themeIds = ['sakura', 'summer', 'dusk', 'night', 'xmas', 'dawn', 'paper'];
+            const ti = parseInt(localStorage.getItem('donttalk-park-theme') || '', 10);
+            if (Number.isFinite(ti) && themeIds[ti % themeIds.length] === 'paper') {
+                for (const layer of map.getStyle().layers) {
+                    const lid = layer.id || '';
+                    try {
+                        if (layer.type === 'background') map.setPaintProperty(lid, 'background-color', '#f3ead9');
+                        else if (/water/.test(lid) && layer.type === 'fill') map.setPaintProperty(lid, 'fill-color', '#a9cbe8');
+                        else if (/(wood|grass|park|forest|landcover)/.test(lid) && layer.type === 'fill') map.setPaintProperty(lid, 'fill-color', '#cfe3bd');
+                        else if (/building/.test(lid) && layer.type === 'fill') map.setPaintProperty(lid, 'fill-color', '#e8d9bd');
+                        else if (/(land|earth)/.test(lid) && layer.type === 'fill') map.setPaintProperty(lid, 'fill-color', '#f6eeda');
+                    } catch { /* 單層屬性不合就跳過，不擋地圖 */ }
+                }
+            }
+        } catch { /* 讀不到主題就用原底圖 */ }
         try {
             const net = await fetchJson('/api/rail/network').catch(() => ({ ok: true, stations: [], lines: [] }));
             for (const s of net.stations || []) state.stationsById.set(s.id, s);
