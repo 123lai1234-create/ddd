@@ -1027,6 +1027,9 @@ export function initPark3D() {
         { id: 'night', name: '星空夜市', skyHour: 20.4, foliage: 0x2e4a3a, palette: [['#e05260', '#ffd9d9'], ['#2aa198', '#d2f0ec'], ['#f2a541', '#ffe9c4'], ['#5b8dd9', '#d9e8fb'], ['#e07a3f', '#ffdfc9'], ['#7fb069', '#e6f2d8']] },
         { id: 'xmas', name: '聖誕雪夜', skyHour: 16.8, foliage: 0x9db89a, palette: [['#c0392b', '#f6d9d3'], ['#1e7d4f', '#d3edda'], ['#d4a017', '#fbeec2'], ['#c0392b', '#f6d9d3'], ['#1e7d4f', '#d3edda'], ['#b8860b', '#f7ecc8']] },
         { id: 'dawn', name: '清晨薄霧', skyHour: 6.9, foliage: 0x7fae5f, palette: [['#7fb2d9', '#e3f0fa'], ['#f2c14e', '#fdf0cd'], ['#e88ca0', '#fbe0e6'], ['#7fc8a9', '#ddf2e7'], ['#a8b8e8', '#e6ebfb'], ['#f0a868', '#fdebd7']] },
+        // 紙雕小鎮（2026-12-23 使用者指定加進來）：照《紙雕小鎮》遊戲的紙色——
+        // 珊瑚、奶油黃、薄荷綠、天空藍、玫瑰粉，樹冠換紙感淺綠，天空釘在明亮的早上。
+        { id: 'paper', name: '紙雕小鎮', skyHour: 9.8, foliage: 0x8fbf6f, palette: [['#e8836f', '#fbe3da'], ['#f2c14e', '#fdf0cd'], ['#8fc1a9', '#e2f0e8'], ['#87b5d6', '#e0edf7'], ['#e8a2b4', '#fae6ec'], ['#f0a868', '#fdebd7']] },
     ];
     const PARK_THEME = (() => {
         let idx = Math.floor(Math.random() * PARK_THEMES.length);
