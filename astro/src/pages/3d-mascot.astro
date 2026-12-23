@@ -314,14 +314,18 @@ const STAT_PIG_SIZE = '0.3 MB';
             </p>
         </div>
 
-        <!-- 元嬰不說・小男孩十種風格：同一角色、同一托腮姿勢，十種視覺風格切換 -->
-        <section class="chibi-styles" aria-label="元嬰不說小男孩十種風格">
-            <h2 class="chibi-styles-title">🧒 元嬰不說 · 小男孩十種風格</h2>
-            <p class="chibi-styles-sub">同一個角色、同一套藍 polo 與托腮姿勢，換上十種視覺風格。點下方按鈕即時切換。</p>
+        <!-- 人偶十種風格：小男孩／香菇柯基兩隻角色，各自十種視覺風格切換 -->
+        <section class="chibi-styles" aria-label="人偶十種風格">
+            <h2 class="chibi-styles-title">🎨 人偶十種風格</h2>
+            <p class="chibi-styles-sub" id="chibiStylesSub">同一個角色、同一套藍 polo 與托腮姿勢，換上十種視覺風格。先選角色，再點下方按鈕即時切換。</p>
+            <div class="chibi-char-switcher" role="group" aria-label="選擇角色">
+                <button type="button" class="chibi-char-btn" data-char="boy" aria-pressed="true">🧒 小男孩</button>
+                <button type="button" class="chibi-char-btn" data-char="corgi" aria-pressed="false">🐶 香菇柯基</button>
+            </div>
             <div class="chibi-styles-stage">
                 <img id="chibiStyleImg" src="/img/chibi-styles/style-01.webp" alt="元嬰不說小男孩・原始Q版（主風格）" width="296" height="402" loading="lazy" decoding="async" />
             </div>
-            <div class="chibi-style-switcher" role="group" aria-label="選擇小男孩風格">
+            <div class="chibi-style-switcher" role="group" aria-label="選擇風格">
                 <button type="button" class="chibi-style-btn" data-img="/img/chibi-styles/style-01.webp" data-name="原始Q版（主風格）" data-note="清晰線條、可愛表情、品牌主視覺" aria-pressed="true">① 原始Q版</button>
                 <button type="button" class="chibi-style-btn" data-img="/img/chibi-styles/style-02.webp" data-name="3D卡通（Pixar風）" data-note="立體建模、柔和光影、角色生動" aria-pressed="false">② 3D卡通</button>
                 <button type="button" class="chibi-style-btn" data-img="/img/chibi-styles/style-03.webp" data-name="手繪水彩風" data-note="水彩筆觸、溫潤色彩、文藝感" aria-pressed="false">③ 手繪水彩</button>
@@ -341,12 +345,81 @@ const STAT_PIG_SIZE = '0.3 MB';
     (function () {
         var img = document.getElementById('chibiStyleImg');
         var note = document.getElementById('chibiStyleNote');
+        var sub = document.getElementById('chibiStylesSub');
         var btns = Array.prototype.slice.call(document.querySelectorAll('.chibi-style-btn'));
+        var charBtns = Array.prototype.slice.call(document.querySelectorAll('.chibi-char-btn'));
         if (!img || !btns.length) return;
-        var warmed = false;
+        var CHARS = {
+            boy: {
+                label: '元嬰不說小男孩',
+                sub: '同一個角色、同一套藍 polo 與托腮姿勢，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                dir: '/img/chibi-styles/',
+                styles: [
+                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
+                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
+                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
+                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
+                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
+                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
+                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
+                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
+                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
+                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
+                ]
+            },
+            corgi: {
+                label: '香菇柯基',
+                sub: '同一個角色、同一頂香菇傘蓋與招呼姿勢，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                dir: '/images/characters/corgi-styles/',
+                styles: [
+                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
+                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
+                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
+                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
+                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
+                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
+                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
+                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
+                    ['3D擬真風（寫實Q）', '擬真材質、細緻毛髮、電影感'],
+                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
+                ]
+            }
+        };
+        var curChar = 'boy';
+        var curStyle = 0;
+        function fileFor(charKey, idx) {
+            var n = idx + 1;
+            return CHARS[charKey].dir + 'style-' + (n < 10 ? '0' : '') + n + '.webp';
+        }
+        function show(idx) {
+            curStyle = idx;
+            var c = CHARS[curChar];
+            var s = c.styles[idx];
+            btns.forEach(function (o, i) { o.setAttribute('aria-pressed', i === idx ? 'true' : 'false'); });
+            img.style.opacity = '0';
+            var next = new Image();
+            next.onload = function () {
+                img.src = fileFor(curChar, idx);
+                img.alt = c.label + '・' + s[0];
+                img.style.opacity = '1';
+            };
+            next.onerror = function () { img.style.opacity = '1'; };
+            next.src = fileFor(curChar, idx);
+            if (note) note.textContent = s[0] + '・' + s[1];
+        }
+        function setChar(charKey) {
+            if (!CHARS[charKey]) return;
+            curChar = charKey;
+            charBtns.forEach(function (o) { o.setAttribute('aria-pressed', o.dataset.char === charKey ? 'true' : 'false'); });
+            if (sub) sub.textContent = CHARS[charKey].sub;
+            show(curStyle);
+        }
+        var warmed = {};
         function warm() {
-            if (warmed) return; warmed = true;
-            btns.forEach(function (b) { var p = new Image(); p.src = b.dataset.img; });
+            Object.keys(CHARS).forEach(function (k) {
+                if (warmed[k]) return; warmed[k] = true;
+                CHARS[k].styles.forEach(function (_, i) { var p = new Image(); p.src = fileFor(k, i); });
+            });
         }
         var stage = document.querySelector('.chibi-styles');
         if ('IntersectionObserver' in window && stage) {
@@ -356,20 +429,11 @@ const STAT_PIG_SIZE = '0.3 MB';
             io.observe(stage);
         } else if ('requestIdleCallback' in window) { requestIdleCallback(warm); }
         else { window.addEventListener('load', warm); }
-        btns.forEach(function (b) {
-            b.addEventListener('click', function () {
-                btns.forEach(function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
-                img.style.opacity = '0';
-                var next = new Image();
-                next.onload = function () {
-                    img.src = b.dataset.img;
-                    img.alt = '元嬰不說小男孩・' + b.dataset.name;
-                    img.style.opacity = '1';
-                };
-                next.onerror = function () { img.style.opacity = '1'; };
-                next.src = b.dataset.img;
-                if (note) note.textContent = b.dataset.name + '・' + b.dataset.note;
-            });
+        btns.forEach(function (b, i) {
+            b.addEventListener('click', function () { show(i); });
+        });
+        charBtns.forEach(function (b) {
+            b.addEventListener('click', function () { setChar(b.dataset.char); });
         });
     })();
     </script>
@@ -1131,6 +1195,42 @@ const STAT_PIG_SIZE = '0.3 MB';
         margin: 0 0 1rem;
         font-size: 0.92rem;
         color: var(--muted, #8b949e);
+    }
+
+    .chibi-char-switcher {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.6rem;
+        margin: 0 0 1.1rem;
+    }
+
+    .chibi-char-btn {
+        min-height: 44px;
+        padding: 0.55rem 1.2rem;
+        font-size: 0.98rem;
+        font-weight: 800;
+        color: var(--text, #e9f0ec);
+        background: rgba(255, 184, 77, 0.07);
+        border: 1.5px solid rgba(255, 184, 77, 0.4);
+        border-radius: 999px;
+        cursor: pointer;
+        transition: background 0.15s, border-color 0.15s, transform 0.15s;
+    }
+
+    .chibi-char-btn:hover {
+        transform: translateY(-2px);
+        border-color: rgba(255, 184, 77, 0.85);
+    }
+
+    .chibi-char-btn:active {
+        transform: scale(0.96);
+    }
+
+    .chibi-char-btn[aria-pressed="true"] {
+        color: #31200a;
+        background: #ffb84d;
+        border-color: #31200a;
     }
 
     .chibi-styles-stage {
