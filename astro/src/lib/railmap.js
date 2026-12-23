@@ -167,40 +167,43 @@ function makeTruckBadge(color) {
     canvas.width = size;
     canvas.height = size;
     const ctx = canvas.getContext('2d');
-    const r = 18;
     ctx.beginPath();
-    ctx.roundRect(6, 6, size - 12, size - 12, r);
+    ctx.roundRect(3, 3, size - 6, size - 6, 18);
     ctx.fillStyle = color || '#f08c00';
     ctx.fill();
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 3.5;
     ctx.strokeStyle = '#3a2f2a';
     ctx.stroke();
-    /* 垃圾車本體（側面剪影，白底＋徽章色刻線）：後斗斜面＋壓縮車廂＋駕駛艙，
-       不用 🚛 emoji——那是貨車，看不出是垃圾車（使用者 2026-12-23 指定）。 */
+    /* 垃圾車本體（側面剪影）：後置式垃圾車的特徵要一眼看得出——
+       後斗斜面＋下方深色投入口、壓縮車廂壓紋、前駕駛艙、後雙軸車輪。
+       不用 🚛 emoji（那是貨車）。2026-12-23 使用者再次指定「圖示要垃圾車」，
+       本版先在本機 canvas 渲染三種尺寸目視驗過才換上。 */
     const ink = '#3a2f2a';
     const body = '#ffffff';
-    ctx.fillStyle = ink;
-    ctx.fillRect(6, 47, 58, 4); // 底盤
-    ctx.fillStyle = body;
-    ctx.beginPath(); // 後斗斜面
-    ctx.moveTo(11, 17); ctx.lineTo(4, 25); ctx.lineTo(4, 47); ctx.lineTo(11, 47); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); // 壓縮車廂
-    ctx.roundRect(10, 17, 33, 30, 4); ctx.fill();
-    ctx.fillRect(13, 12, 24, 5); // 頂部投入口橫桿
-    ctx.beginPath(); // 駕駛艙（前斜擋風）
-    ctx.moveTo(45, 29); ctx.lineTo(54, 29); ctx.lineTo(63, 39); ctx.lineTo(63, 47); ctx.lineTo(45, 47); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = color || '#f08c00'; // 車廂壓紋（用徽章色在白車廂上刻線）
-    ctx.lineWidth = 3;
-    [20, 28, 36].forEach((x) => { ctx.beginPath(); ctx.moveTo(x, 22); ctx.lineTo(x, 42); ctx.stroke(); });
-    ctx.fillStyle = color || '#f08c00'; // 擋風玻璃（徽章色切出）
+    ctx.fillStyle = body; // 後斗斜面
     ctx.beginPath();
-    ctx.moveTo(48, 32); ctx.lineTo(53, 32); ctx.lineTo(58, 38); ctx.lineTo(48, 38); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = ink; // 車輪
-    ctx.beginPath(); ctx.arc(21, 53, 6.5, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(52, 53, 6.5, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = body; // 輪轂
-    ctx.beginPath(); ctx.arc(21, 53, 2.6, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(52, 53, 2.6, 0, Math.PI * 2); ctx.fill();
+    ctx.moveTo(13, 15); ctx.lineTo(5, 27); ctx.lineTo(5, 47); ctx.lineTo(13, 47); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = ink; // 投入口（深色開口）
+    ctx.beginPath();
+    ctx.moveTo(6.5, 31); ctx.lineTo(12, 31); ctx.lineTo(12, 44); ctx.lineTo(6.5, 40); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = body; // 壓縮車廂
+    ctx.beginPath(); ctx.roundRect(12, 15, 33, 32, 3); ctx.fill();
+    ctx.fillRect(15, 10, 22, 5); // 頂部橫桿
+    ctx.strokeStyle = color || '#f08c00'; // 車廂壓紋
+    ctx.lineWidth = 3;
+    [22, 30, 38].forEach((x) => { ctx.beginPath(); ctx.moveTo(x, 20); ctx.lineTo(x, 42); ctx.stroke(); });
+    ctx.fillStyle = body; // 駕駛艙
+    ctx.beginPath();
+    ctx.moveTo(45, 27); ctx.lineTo(53, 27); ctx.lineTo(62, 37); ctx.lineTo(62, 47); ctx.lineTo(45, 47); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = color || '#f08c00'; // 擋風玻璃
+    ctx.beginPath();
+    ctx.moveTo(48.5, 30.5); ctx.lineTo(52.5, 30.5); ctx.lineTo(57.5, 36.5); ctx.lineTo(48.5, 36.5); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = ink; // 底盤
+    ctx.fillRect(5, 47, 59, 4.5);
+    [[16, 54], [28, 54], [53, 54]].forEach(([x, y]) => { // 車輪：後雙軸＋前輪
+        ctx.fillStyle = ink; ctx.beginPath(); ctx.arc(x, y, 6.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = body; ctx.beginPath(); ctx.arc(x, y, 2.5, 0, Math.PI * 2); ctx.fill();
+    });
     return ctx.getImageData(0, 0, size, size);
 }
 
@@ -1085,7 +1088,7 @@ export async function initRailMap(els) {
                 layout: {
                     visibility: 'none',
                     'icon-image': 'truck-badge-live',
-                    'icon-size': ['interpolate', ['linear'], ['zoom'], 11, 0.6, 15, 0.9],
+                    'icon-size': ['interpolate', ['linear'], ['zoom'], 11, 0.85, 15, 1.2],
                     'icon-allow-overlap': true,
                     'icon-ignore-placement': true,
                 },
