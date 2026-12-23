@@ -423,6 +423,7 @@ function beep(f0, f1, dur, type){
   if (muted) return;
   try {
     AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+    if (AC.state === 'suspended') AC.resume();
     const o = AC.createOscillator(), g = AC.createGain();
     o.type = type||'square';
     o.frequency.setValueAtTime(f0, AC.currentTime);
