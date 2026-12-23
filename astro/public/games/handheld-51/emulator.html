@@ -101,6 +101,18 @@
     background:#3a3547; color:#e8e4f0; font-size:13px; font-weight:700; font-family:inherit;
   }
   .foot { margin-top:14px; font-size:11px; color:#9a92ad; text-align:center; line-height:1.7; max-width:560px; }
+  /* 虛擬手把定位修正（2026-12-23 使用者實機回報「疊在一起」）：EJS 預設把
+     手把父層與左右區各墊 bottom:50px，兩層相加讓手把浮到螢幕中上方、
+     方向鍵與 A/B 在窄螢幕上相疊。改錨定螢幕底部：左右區墊高 38px、
+     中央 Select/Start 條貼底 4px，兩者不重疊；GBA/SNES 的 L/R 原本
+     top:-90/-100 會飛出螢幕上緣，拉回區頂上方 6px。用 #game 前綴提高
+     權重，壓過 EJS 執行時注入的 emulator.min.css（不改 EJS 本體）。 */
+  #game .ejs_virtualGamepad_parent { bottom:0; }
+  #game .ejs_virtualGamepad_left { bottom:38px; left:6px; }
+  #game .ejs_virtualGamepad_right { bottom:38px; right:6px; }
+  #game .ejs_virtualGamepad_bottom { bottom:4px; }
+  #game .ejs_virtualGamepad_left .b_l { top:-6px !important; }
+  #game .ejs_virtualGamepad_right .b_r { top:-6px !important; }
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2733">
