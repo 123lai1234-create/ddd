@@ -174,35 +174,34 @@ function makeTruckBadge(color) {
     ctx.lineWidth = 3.5;
     ctx.strokeStyle = '#3a2f2a';
     ctx.stroke();
-    /* 垃圾車本體（側面剪影）：後置式垃圾車的特徵要一眼看得出——
-       後斗斜面＋下方深色投入口、壓縮車廂壓紋、前駕駛艙、後雙軸車輪。
-       不用 🚛 emoji（那是貨車）。2026-12-23 使用者再次指定「圖示要垃圾車」，
-       本版先在本機 canvas 渲染三種尺寸目視驗過才換上。 */
+    /* 台灣垃圾車（2026-12-23 使用者指定上網參考實車照片重畫）：環保局
+       黃色平頭車——車頭跟車廂幾乎同高、前臉平、大擋風玻璃，車廂後上方
+       有黑色升降機構、後下方是投入口。本機三種尺寸目視驗過才換上。 */
     const ink = '#3a2f2a';
-    const body = '#ffffff';
-    ctx.fillStyle = body; // 後斗斜面
+    const yel = '#f7b500';
+    const yelD = '#d99a00';
+    ctx.fillStyle = yel; // 車廂
+    ctx.beginPath(); ctx.roundRect(10, 13, 33, 33, 3); ctx.fill();
+    ctx.strokeStyle = yelD; ctx.lineWidth = 2.5; // 車廂側板線
+    ctx.beginPath(); ctx.moveTo(13, 29); ctx.lineTo(40, 29); ctx.stroke();
+    ctx.fillStyle = ink; // 後方升降機構黑殼
+    ctx.beginPath(); ctx.roundRect(6, 15, 7, 17, 2); ctx.fill();
+    ctx.beginPath(); // 後斗投入口陰影
+    ctx.moveTo(10, 46); ctx.lineTo(17, 37); ctx.lineTo(17, 46); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = yel; // 平頭駕駛艙
     ctx.beginPath();
-    ctx.moveTo(13, 15); ctx.lineTo(5, 27); ctx.lineTo(5, 47); ctx.lineTo(13, 47); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = ink; // 投入口（深色開口）
+    ctx.moveTo(45, 16); ctx.lineTo(60, 16); ctx.lineTo(64, 22); ctx.lineTo(64, 46); ctx.lineTo(45, 46); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = yelD; ctx.lineWidth = 2; // 車廂與車頭接縫
+    ctx.beginPath(); ctx.moveTo(44, 18); ctx.lineTo(44, 44); ctx.stroke();
+    ctx.fillStyle = '#cfe8ef'; // 大擋風玻璃
     ctx.beginPath();
-    ctx.moveTo(6.5, 31); ctx.lineTo(12, 31); ctx.lineTo(12, 44); ctx.lineTo(6.5, 40); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = body; // 壓縮車廂
-    ctx.beginPath(); ctx.roundRect(12, 15, 33, 32, 3); ctx.fill();
-    ctx.fillRect(15, 10, 22, 5); // 頂部橫桿
-    ctx.strokeStyle = color || '#f08c00'; // 車廂壓紋
-    ctx.lineWidth = 3;
-    [22, 30, 38].forEach((x) => { ctx.beginPath(); ctx.moveTo(x, 20); ctx.lineTo(x, 42); ctx.stroke(); });
-    ctx.fillStyle = body; // 駕駛艙
-    ctx.beginPath();
-    ctx.moveTo(45, 27); ctx.lineTo(53, 27); ctx.lineTo(62, 37); ctx.lineTo(62, 47); ctx.lineTo(45, 47); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = color || '#f08c00'; // 擋風玻璃
-    ctx.beginPath();
-    ctx.moveTo(48.5, 30.5); ctx.lineTo(52.5, 30.5); ctx.lineTo(57.5, 36.5); ctx.lineTo(48.5, 36.5); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = ink; // 底盤
-    ctx.fillRect(5, 47, 59, 4.5);
-    [[16, 54], [28, 54], [53, 54]].forEach(([x, y]) => { // 車輪：後雙軸＋前輪
+    ctx.moveTo(48.5, 20.5); ctx.lineTo(58, 20.5); ctx.lineTo(60.5, 27); ctx.lineTo(48.5, 27); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = ink; // 車頭下格柵帶
+    ctx.fillRect(59.5, 37, 4.5, 6);
+    ctx.fillRect(6, 46, 58, 4.5); // 底盤黑帶
+    [[17, 53.5], [55, 53.5]].forEach(([x, y]) => { // 車輪
         ctx.fillStyle = ink; ctx.beginPath(); ctx.arc(x, y, 6.2, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = body; ctx.beginPath(); ctx.arc(x, y, 2.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#e8e2d4'; ctx.beginPath(); ctx.arc(x, y, 2.5, 0, Math.PI * 2); ctx.fill();
     });
     return ctx.getImageData(0, 0, size, size);
 }
