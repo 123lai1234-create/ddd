@@ -29,7 +29,7 @@ freely, subject to the following restrictions:
 
 15. Chase — Jack Nolddor (Mega Drive version; original NES game by Shiru) (v2.00)
    Source: https://github.com/moon-watcher/chase-md
-   License: Public domain (non-commercial) — statement from the
+   License: Free for non-commercial use only — author statement from the
    repository README / source header, quoted verbatim:
 
    "Feel free to do anything you want* with this code, consider it

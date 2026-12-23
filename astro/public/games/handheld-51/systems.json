@@ -203,7 +203,7 @@
     "cover": "roms/md/covers/chase.svg",
     "file": "roms/md/chase.bin",
     "genre": "迷宮追逐街機",
-    "license": "公有領域（作者明文釋出，限非商業使用）",
+    "license": "作者免費釋出，禁止商業使用（原文聲明視同公有領域，惟不得用於商業用途）",
     "licenseUrl": "https://github.com/moon-watcher/chase-md",
     "name": "Chase",
     "notes": "在迷宮裡追逐目標、閃避敵人的街機小品",
