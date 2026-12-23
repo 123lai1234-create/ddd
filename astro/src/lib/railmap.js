@@ -359,11 +359,11 @@ export async function initRailMap(els) {
     const TPE_LAYERS = ['tpe-lines-casing', 'tpe-lines-core', 'tpe-stations-dot', 'tpe-stations-label', 'tpe-buses-dot', 'tpe-buses-badge', 'tpe-trains-badge'];
     const BUS_LAYERS = ['tpe-buses-dot', 'tpe-buses-badge'];
 
-    /* ── 垃圾車圖層（2026-12-21 使用者核准）：預設關，工具列「垃圾車」鈕
-       才開，所以平常地圖完全不變。資料打 /api/garbage（後端 DB 快照）：
-       清運點 zoom ≥ 13 才載入視窗範圍（伺服端 bbox 篩選、上限 1200）；
-       新北即時車輛 zoom ≥ 11、開著時每 60 秒更新。點的顏色照「下一班
-       還有多久」：30 分內橘紅、今天還會來琥珀、今天已過/不收灰色。 ── */
+    /* ── 垃圾車圖層：預設關，工具列「垃圾車」鈕才開。2026-12-23 使用者
+       指定改成「有正在跑的才顯示」：只畫即時 GPS 出勤車（/api/garbage
+       mode=live，每 60 秒更新），清運點不再畫上地圖（滿圖都是點看不
+       出哪台在跑；查住家附近清運時間走 LINE 生活選單）。目前只有新北
+       市有公開即時 GPS，台北市沒開放，所以台北一帶打開會是空的。 ── */
     const garbage = { on: false, points: [], trucks: [], timer: null, loading: false };
     const GARBAGE_LAYERS = ['garbage-points-dot', 'garbage-trucks-dot'];
 
@@ -464,12 +464,10 @@ export async function initRailMap(els) {
         setLayerVis(GARBAGE_LAYERS, garbage.on ? 'visible' : 'none');
         if (garbage.timer) { clearInterval(garbage.timer); garbage.timer = null; }
         if (garbage.on) {
-            loadGarbagePoints();
             loadGarbageTrucks();
             garbage.timer = setInterval(() => {
                 if (document.hidden) return;
                 loadGarbageTrucks();
-                loadGarbagePoints(); // 台北「要到的點」隨時間進出 30 分鐘窗，每分鐘重算
             }, 60000);
         }
         updateStatus();
@@ -519,10 +517,9 @@ export async function initRailMap(els) {
             if (zoom < 12) txt += '（再放大看公車）';
         }
         if (garbage.on) {
-            txt += map.getZoom() >= 13
-                ? ' · 清運點 ' + garbage.points.length + ' 個'
-                : ' · 垃圾車：再放大看清運點';
-            if (garbage.trucks.length) txt += ' · 新北 ' + garbage.trucks.length + ' 台車出勤中';
+            txt += garbage.trucks.length
+                ? ' · 垃圾車 ' + garbage.trucks.length + ' 台出勤中'
+                : ' · 垃圾車目前無出勤（即時）';
         }
         txt += ' · 每 20 秒更新';
         status.textContent = txt;
@@ -1302,7 +1299,6 @@ export async function initRailMap(els) {
 
         map.on('moveend', () => {
             syncTpeVisibility(); // 縮放跨過門檻就開/關捷運公車圖層
-            if (garbage.on) loadGarbagePoints(); // 垃圾車圖層開著才補載視窗內的點
             renderBuses(); // 視窗變了：重算範圍內的公車
             updateStatus();
         });
