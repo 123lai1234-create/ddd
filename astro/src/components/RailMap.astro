@@ -19,8 +19,13 @@
     <div class="rail-mode-switch" role="group" aria-label="視角快跳">
         <button type="button" class="rail-mode-btn" data-rail-mode="tra" aria-pressed="true">🗾 全台</button>
         <button type="button" class="rail-mode-btn" data-rail-mode="tpe" aria-pressed="false">🚇 台北</button>
-        <button type="button" class="rail-mode-btn" data-rail-garbage aria-pressed="false">垃圾車</button>
-        <button type="button" class="rail-mode-btn" data-rail-bus aria-pressed="true">公車</button>
+        <div class="rail-layer-wrap">
+            <button type="button" class="rail-mode-btn" data-rail-layers aria-expanded="false" aria-haspopup="true">圖層 ▾</button>
+            <div class="rail-layer-menu" data-rail-layer-menu hidden>
+                <button type="button" class="rail-layer-item" data-rail-bus aria-pressed="true"><span>公車</span><span class="rail-layer-state">開</span></button>
+                <button type="button" class="rail-layer-item" data-rail-garbage aria-pressed="false"><span>垃圾車</span><span class="rail-layer-state">關</span></button>
+            </div>
+        </div>
     </div>
     <div class="rail-bar">
         <p class="rail-status" data-rail-status>地圖載入中…</p>
@@ -136,11 +141,19 @@
     var garbageOn = false;
     var GARBAGE_NOTE = '垃圾車：只顯示正在跑的即時車輛（每分鐘更新）· 目前只有新北市有公開即時位置，台北市沒開放即時 GPS，所以台北一帶會是空的 · 查住家附近清運點與時間，請用 LINE 生活選單的「垃圾車」';
 
+    function syncLayerState(sel, on) {
+        document.querySelectorAll(sel).forEach(function (b) {
+            var st = b.querySelector('.rail-layer-state');
+            if (st) st.textContent = on ? '開' : '關';
+        });
+    }
+
     function setGarbageBtn(on) {
         garbageOn = on;
         document.querySelectorAll('[data-rail-garbage]').forEach(function (b) {
             b.setAttribute('aria-pressed', on ? 'true' : 'false');
         });
+        syncLayerState('[data-rail-garbage]', on);
         var note = document.querySelector('[data-rail-note]');
         if (note) note.textContent = on ? GARBAGE_NOTE : RAIL_NOTES[railMode];
         if (railHandle && railHandle.setGarbage) railHandle.setGarbage(on);
@@ -159,10 +172,35 @@
         document.querySelectorAll('[data-rail-bus]').forEach(function (b) {
             b.setAttribute('aria-pressed', on ? 'true' : 'false');
         });
+        syncLayerState('[data-rail-bus]', on);
         if (railHandle && railHandle.setBus) railHandle.setBus(on);
     }
 
     document.querySelectorAll('[data-rail-bus]').forEach(function (b) {
         b.addEventListener('click', function () { setBusBtn(!busOn); });
     });
+
+    /* 圖層下拉選單（2026-12-23 使用者指定：篩選標籤太多佔畫面，收進下拉）：
+       點「圖層」開合，點外面或按 Esc 關；選單裡的開關點了不關選單，可連續切。 */
+    var layerBtn = document.querySelector('[data-rail-layers]');
+    var layerMenu = document.querySelector('[data-rail-layer-menu]');
+
+    function setLayerMenu(open) {
+        if (!layerBtn || !layerMenu) return;
+        layerMenu.hidden = !open;
+        layerBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        layerBtn.textContent = open ? '圖層 ▴' : '圖層 ▾';
+    }
+
+    if (layerBtn && layerMenu) {
+        layerBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            setLayerMenu(layerMenu.hidden);
+        });
+        layerMenu.addEventListener('click', function (e) { e.stopPropagation(); });
+        document.addEventListener('click', function () { setLayerMenu(false); });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') setLayerMenu(false);
+        });
+    }
 </script>
