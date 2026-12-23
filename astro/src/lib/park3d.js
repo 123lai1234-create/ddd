@@ -1015,6 +1015,38 @@ export function initPark3D() {
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(32, 2, 0.5, 200);
 
+    /* ── 每次進來不同風格（2026-12-23 使用者指定）：6 套主題輪替，
+       用 localStorage 記住上次那套、每次載入換下一套（第一次隨機）。
+       一套主題＝天空時刻（釘住太陽位置）＋樹冠色＋設施色票（寫回 DOM
+       CSS 變數，3D 與標籤同色）；聖誕主題額外把聖誕樹叫出來（與日期
+       版聖誕並存，日期到了一樣有樹）。預覽模式不釘天空（env 優先）。 */
+    const PARK_THEMES = [
+        { id: 'sakura', name: '櫻花春日', skyHour: 10.2, foliage: 0xf0a8bc, palette: [['#f28bb4', '#fbd3e0'], ['#7fc8a9', '#d8efe2'], ['#f6c453', '#fdeec3'], ['#8fb8dd', '#d9e9f7'], ['#c3a6e0', '#e9def7'], ['#f49f7a', '#ffe0d1']] },
+        { id: 'summer', name: '夏日晴空', skyHour: 13.5, foliage: 0x4e7d3a, palette: [['#e4572e', '#ffd9c7'], ['#17a398', '#c9efe9'], ['#f2b01e', '#ffedbe'], ['#2e86de', '#d3e7fd'], ['#d64570', '#ffd3e0'], ['#38b24d', '#d3f3da']] },
+        { id: 'dusk', name: '金秋黃昏', skyHour: 17.6, foliage: 0xc96f2e, palette: [['#b3541e', '#f3d9b0'], ['#8c5a2b', '#ecd9b8'], ['#a63d40', '#f0cfc0'], ['#6b7f3e', '#e2e5c3'], ['#7a4a21', '#ecd3ae'], ['#935116', '#f3ddba']] },
+        { id: 'night', name: '星空夜市', skyHour: 20.4, foliage: 0x2e4a3a, palette: [['#e05260', '#ffd9d9'], ['#2aa198', '#d2f0ec'], ['#f2a541', '#ffe9c4'], ['#5b8dd9', '#d9e8fb'], ['#e07a3f', '#ffdfc9'], ['#7fb069', '#e6f2d8']] },
+        { id: 'xmas', name: '聖誕雪夜', skyHour: 16.8, foliage: 0x9db89a, palette: [['#c0392b', '#f6d9d3'], ['#1e7d4f', '#d3edda'], ['#d4a017', '#fbeec2'], ['#c0392b', '#f6d9d3'], ['#1e7d4f', '#d3edda'], ['#b8860b', '#f7ecc8']] },
+        { id: 'dawn', name: '清晨薄霧', skyHour: 6.9, foliage: 0x7fae5f, palette: [['#7fb2d9', '#e3f0fa'], ['#f2c14e', '#fdf0cd'], ['#e88ca0', '#fbe0e6'], ['#7fc8a9', '#ddf2e7'], ['#a8b8e8', '#e6ebfb'], ['#f0a868', '#fdebd7']] },
+    ];
+    const PARK_THEME = (() => {
+        let idx = Math.floor(Math.random() * PARK_THEMES.length);
+        try {
+            const prev = parseInt(localStorage.getItem('donttalk-park-theme') || '', 10);
+            if (Number.isFinite(prev)) idx = (prev + 1) % PARK_THEMES.length;
+            localStorage.setItem('donttalk-park-theme', String(idx));
+        } catch { /* 無痕模式等：拿不到 storage 就用隨機 */ }
+        const t = PARK_THEMES[idx];
+        const d = new Date();
+        d.setHours(Math.floor(t.skyHour), Math.round((t.skyHour % 1) * 60), 0, 0);
+        return { ...t, skyDate: d };
+    })();
+    {
+        const chip = document.createElement('div');
+        chip.className = 'park-theme-chip';
+        chip.textContent = '這次風格：' + PARK_THEME.name;
+        section.appendChild(chip);
+    }
+
     const hemi = new THREE.HemisphereLight(0xfffaf0, 0xe8dcc6, 1.7);
     scene.add(hemi);
     const sun = new THREE.DirectionalLight(0xfff4e0, 1.55);
@@ -2350,9 +2382,10 @@ export function initPark3D() {
             _fDir2.multiplyScalar(52);
             santaGroup.lookAt(_fDir2);
         }
-        xmasTree.visible = isXmas;
-        for (const fp of fountainTopParts) fp.visible = !isXmas; // 樹佔水池中央時藏起噴泉柱
-        if (isXmas) {
+        const xmasOn = isXmas || PARK_THEME.id === 'xmas';
+        xmasTree.visible = xmasOn;
+        for (const fp of fountainTopParts) fp.visible = !xmasOn; // 樹佔水池中央時藏起噴泉柱
+        if (xmasOn) {
             // 粒子光帶緩轉、樹頂星旋轉、吊飾呼吸閃爍；festClock 在 reduced-motion 時不推進 → 全靜態
             const xu = xmasTree.userData.xmas;
             if (xu) {
@@ -2696,6 +2729,7 @@ export function initPark3D() {
         const sdoy = seasonLocalDoy(date, skyLat);
         // 樹冠顏色：季節色階為底，清明疊新綠、霜降疊霜白、積雪時再疊雪白
         foliageColorAt(sdoy, FOLIAGE_MAT.color);
+        if (PARK_THEME.foliage) FOLIAGE_MAT.color.lerp(_mixC.setHex(PARK_THEME.foliage), 0.55);
         if (festivalId === 'qingming') FOLIAGE_MAT.color.lerp(_mixC.setHex(0x86b06a), 0.3);
         if (termFx && termFx.fx === 'frost') FOLIAGE_MAT.color.lerp(_mixC.setHex(0xdde4e2), 0.28);
         // 季節粒子三模式取最強：春花瓣（櫻窗）、秋落葉（楓窗）、冬飄雪（冬窗×緯度/天氣）
@@ -2844,11 +2878,18 @@ export function initPark3D() {
     /* 設施：資料直接從 DOM 的 .ride 讀，顏色讀 CSS 變數 → 單一真相來源還是在 index.astro */
     const rides = [];
     const proxies = [];
+    let rideIdx = 0;
     for (const el of section.querySelectorAll('.ride')) {
         const id = el.dataset.rideId;
         const build = BUILDERS[id];
         const spot = LAYOUT[id];
         if (!build || !spot) continue;
+        if (PARK_THEME.palette) {
+            const pair = PARK_THEME.palette[rideIdx % PARK_THEME.palette.length];
+            el.style.setProperty('--ride-color', pair[0]);
+            el.style.setProperty('--ride-soft', pair[1]);
+        }
+        rideIdx++;
         const cs = getComputedStyle(el);
         const color = new THREE.Color(cs.getPropertyValue('--ride-color').trim() || '#888888');
         const soft = new THREE.Color(cs.getPropertyValue('--ride-soft').trim() || '#cccccc');
@@ -3260,7 +3301,7 @@ export function initPark3D() {
     function step(dt) {
         elapsed += dt;
         // 天空連續推進：即時模式每幀照真實時鐘重算太陽／月亮軌跡（預覽模式釘住不動）
-        if (!skyFrozen) updateSky(new Date());
+        if (!skyFrozen) updateSky(PARK_THEME.skyDate || new Date());
         updateFestivals(dt);
         if (starField.visible && !reduced) starUniforms.uTime.value = elapsed;
         if (constPoints.visible && !reduced) constUniforms.uTime.value = elapsed;
