@@ -101,18 +101,23 @@
     background:#3a3547; color:#e8e4f0; font-size:13px; font-weight:700; font-family:inherit;
   }
   .foot { margin-top:14px; font-size:11px; color:#9a92ad; text-align:center; line-height:1.7; max-width:560px; }
-  /* 虛擬手把定位修正（2026-12-23 使用者實機回報「疊在一起」）：EJS 預設把
-     手把父層與左右區各墊 bottom:50px，兩層相加讓手把浮到螢幕中上方、
-     方向鍵與 A/B 在窄螢幕上相疊。改錨定螢幕底部：左右區墊高 38px、
-     中央 Select/Start 條貼底 4px，兩者不重疊；GBA/SNES 的 L/R 原本
-     top:-90/-100 會飛出螢幕上緣，拉回區頂上方 6px。用 #game 前綴提高
-     權重，壓過 EJS 執行時注入的 emulator.min.css（不改 EJS 本體）。 */
-  #game .ejs_virtualGamepad_parent { bottom:0; }
-  #game .ejs_virtualGamepad_left { bottom:38px; left:6px; }
-  #game .ejs_virtualGamepad_right { bottom:38px; right:6px; }
-  #game .ejs_virtualGamepad_bottom { bottom:4px; }
-  #game .ejs_virtualGamepad_left .b_l { top:-6px !important; }
-  #game .ejs_virtualGamepad_right .b_r { top:-6px !important; }
+  /* 虛擬手把停靠區（2026-12-23 使用者實機回報：手把疊在遊戲畫面上沒法玩）：
+     EJS 的手把是 absolute 疊加在遊戲畫面內，手機上必遮畫面。改成真掌機
+     版式——螢幕下方開一塊專屬停靠區，JS 把手把節點搬進來，遊戲畫面完整
+     不被遮。區內定位：左右區墊高 38px、中央 Select/Start 條貼底 4px，
+     互不重疊；GBA/SNES 的 L/R 原本 top:-90/-100 會飛出上緣，拉回區頂
+     上方 6px。用 #padDock 前綴提高權重，壓過 EJS 注入的 CSS（不改本體）。 */
+  #padDock {
+    display:none; position:relative; height:178px; margin-top:12px;
+    background:#241f2e; border-radius:12px 12px 34px 12px;
+    box-shadow:inset 0 3px 10px rgba(0,0,0,.8);
+  }
+  #padDock .ejs_virtualGamepad_parent { position:absolute; left:0; top:0; width:100%; height:100%; bottom:auto; }
+  #padDock .ejs_virtualGamepad_left { bottom:38px; left:6px; }
+  #padDock .ejs_virtualGamepad_right { bottom:38px; right:6px; }
+  #padDock .ejs_virtualGamepad_bottom { bottom:4px; }
+  #padDock .ejs_virtualGamepad_left .b_l { top:-6px !important; }
+  #padDock .ejs_virtualGamepad_right .b_r { top:-6px !important; }
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2733">
@@ -182,7 +187,7 @@
           </div>
           <p class="note" style="margin-top:8px">若畫面停住沒動，點一下遊戲畫面就會開始（瀏覽器的聲音啟動規則）。</p>
           <div class="hints">
-            🕹️ <b>操作</b>：畫面上有虛擬手把；用鍵盤玩：方向鍵移動、<b>X</b>＝A、<b>Z</b>＝B、<b>Enter</b>＝Start、<b>Shift</b>＝Select。<br>
+            🕹️ <b>操作</b>：螢幕下方有虛擬手把；用鍵盤玩：方向鍵移動、<b>X</b>＝A、<b>Z</b>＝B、<b>Enter</b>＝Start、<b>Shift</b>＝Select。<br>
             ⏸️ <b>暫停</b>、💾 <b>存檔</b>、📂 <b>讀檔</b>就在下方工具列；⏩ 速度、⛶ 全螢幕在「☰ 更多」裡。
           </div>
         </div>
@@ -207,6 +212,7 @@
         <p class="note bar-msg" id="barMsg"></p>
       </div>
     </div>
+    <div id="padDock" aria-label="虛擬手把區"></div>
   </div>
   <p class="foot">模擬器：EmulatorJS 4.2.3（GPL-3.0，本站未修改；原始碼 <a href="https://github.com/EmulatorJS/EmulatorJS" target="_blank" rel="noopener" style="color:#f0c75e">github.com/EmulatorJS/EmulatorJS</a>）。本站不提供任何商業遊戲 ROM。內建遊戲授權：Tobu Tobu Girl Deluxe — Tangram Games（程式 MIT／美術 CC BY 4.0，來源 tangramgames.dk、itch.io）；Tobu Tobu Girl（GB 原版）— Tangram Games（程式 MIT／美術 CC BY 4.0，來源 itch.io、GBDev Homebrew Hub）；Libbet and the Magic Floor — Damian Yerrick（Zlib，來源 GitHub）；2048-gb — Sanqui（Zlib，來源 GitHub）；Tobu Tobu Girl FC 移植 — 移植者 Steven C. Burrow（<a href="https://stevenchadburrow.itch.io" target="_blank" rel="noopener" style="color:#f0c75e">itch.io</a>），Unlicense（原作 Tobu Tobu Girl © Tangram Games，程式 MIT／素材 CC BY 4.0）；Anguna — Nathan Tolbert（gauauu）作、Chris Hildenbrand 美術，作者於隨附說明明文允許免費散布遊戲本體（<a href="roms/anguna.txt" target="_blank" rel="noopener" style="color:#f0c75e">授權與說明全文</a>，官網 tolberts.net/anguna）。新增 FC 自製遊戲（十一款授權全文彙整於 <a href="roms/fc/licenses.txt" target="_blank" rel="noopener" style="color:#f0c75e">licenses.txt</a>）：Falling — Jesse Williams (xram64)，MIT，來源 <a href="https://github.com/xram64/falling-nes" target="_blank" rel="noopener" style="color:#f0c75e">GitHub</a>；Stallar 0.1.0 — Wendel Scardua，MIT（音樂音效為公眾領域），來源 <a href="https://github.com/wendelscardua/stallar" target="_blank" rel="noopener" style="color:#f0c75e">GitHub</a>／<a href="https://wendelscardua.itch.io/stallar" target="_blank" rel="noopener" style="color:#f0c75e">itch.io</a>；Concentration Room 0.02a — Damian Yerrick，GPL-3.0 加作者明文豁免（其發行的原版 .nes 可再散布、不必附原始碼），來源 <a href="https://github.com/pinobatch/croom-nes" target="_blank" rel="noopener" style="color:#f0c75e">GitHub</a>；Thwaite 0.04 — Damian Yerrick，GPL-3.0，同版完整原始碼 <a href="roms/fc/thwaite-v0.04-source.zip" style="color:#f0c75e">在此下載</a>，來源 <a href="https://github.com/pinobatch/thwaite-nes" target="_blank" rel="noopener" style="color:#f0c75e">GitHub</a>；Minekart Madness v1.0（MMC1）— Matt Hughson、Tuï、Zolionline，MIT，來源 <a href="https://github.com/mhughson/mbh-cart/releases" target="_blank" rel="noopener" style="color:#f0c75e">GitHub</a>。；Nova the Squirrel v1.0.6a — NovaSquirrel，GPL-3.0，同版完整原始碼 <a href="roms/fc/nova-v1.0.6a-source.zip" style="color:#f0c75e">在此下載</a>，來源 <a href="https://github.com/NovaSquirrel/NovaTheSquirrel" target="_blank" rel="noopener" style="color:#f0c75e">GitHub</a>；Alter Ego — Shiru（原作 Denis Grachev），Freeware（作者免費釋出），來源 <a href="https://shiru.untergrund.net/software.shtml" target="_blank" rel="noopener" style="color:#f0c75e">Shiru's Stuff</a>；Super Tilt Bro 2.6 — sgadrat，程式碼 WTFPL、ROM 作者免費釋出，來源 <a href="https://sgadrat.itch.io/super-tilt-bro" target="_blank" rel="noopener" style="color:#f0c75e">itch.io</a>；From Below 1.0 — Matt Hughson，作者免費釋出，來源 <a href="https://mhughson.itch.io/from-below" target="_blank" rel="noopener" style="color:#f0c75e">itch.io</a>；Böbl 1.2 — Morphcat Games，作者免費釋出，來源 <a href="https://morphcatgames.itch.io/bobl" target="_blank" rel="noopener" style="color:#f0c75e">itch.io</a>；Nomolos: Storming the CATsle — Gradual Games，作者免費釋出（freeware），來源 <a href="https://gradualgames.itch.io/nomolos-storming-the-catsle" target="_blank" rel="noopener" style="color:#f0c75e">itch.io</a>。新增 SFC 自製遊戲（三款授權全文彙整於 <a href="roms/snes/licenses.txt" target="_blank" rel="noopener" style="color:#f0c75e">licenses.txt</a>）：Super Boss Gaiden v1.2 — Dieter von Laser、ChronoMoogle，作者免費釋出（freeware），來源 <a href="https://superbossgaiden.superfamicom.org/" target="_blank" rel="noopener" style="color:#f0c75e">作者官網</a>／<a href="https://github.com/snesdev0815/SNES-SuperBossGaiden" target="_blank" rel="noopener" style="color:#f0c75e">GitHub</a>；Pink Wall — Luciano C. Siqueira、Bruno R. N. Silva，GPL-3.0，來源 <a href="https://github.com/LucianoCSiqueira/pinkwall" target="_blank" rel="noopener" style="color:#f0c75e">GitHub</a>；BOT MANAGER v1.1 — waterys419，MIT，來源 <a href="https://github.com/waterys419/bot-manager" target="_blank" rel="noopener" style="color:#f0c75e">GitHub</a>。新增 Mega Drive 自製遊戲（四款授權全文彙整於 <a href="roms/md/licenses.txt" target="_blank" rel="noopener" style="color:#f0c75e">licenses.txt</a>）：Miniplanets REMIX — Javier Degirolmo (Sik)，Zlib，來源 <a href="https://github.com/sikthehedgehog/miniplanets" target="_blank" rel="noopener" style="color:#f0c75e">GitHub</a>；Chase v2.00 — Jack Nolddor（原作 Shiru），作者免費釋出、禁止商業使用，來源 <a href="https://github.com/moon-watcher/chase-md" target="_blank" rel="noopener" style="color:#f0c75e">GitHub</a>；5stars — Javier Degirolmo (Sik)，GPL-3.0，來源 <a href="https://github.com/sikthehedgehog/5stars" target="_blank" rel="noopener" style="color:#f0c75e">GitHub</a>；Cave Story MD v0.8.8 — andwn 移植（原作 Studio Pixel），程式 MIT／素材 © Studio Pixel 禁止商業使用／音樂 CC-BY-NC，來源 <a href="https://github.com/andwn/cave-story-md/releases" target="_blank" rel="noopener" style="color:#f0c75e">GitHub</a>。想玩任天堂原版 FC 經典，請使用官方訂閱服務 Nintendo Switch Online 的 Family Computer Nintendo Classics；本站不提供任何商業遊戲 ROM。</p>
 <script>
@@ -442,6 +448,18 @@
     });
   }
   loadSystems();
+  // 虛擬手把停靠：EJS 把手把節點生在 #game 裡（疊在遊戲畫面上），搬到螢幕
+  // 下方的 #padDock 專屬區，畫面不被遮；觸控監聽綁在按鈕節點本身，搬移
+  // 不影響操作。手把被 EJS 隱藏時（無觸控的桌機）停靠區一起隱藏。
+  var padDock = document.getElementById('padDock');
+  function syncPadDock() {
+    var pad = document.querySelector('.ejs_virtualGamepad_parent');
+    if (!pad || !padDock) return;
+    if (pad.parentElement !== padDock) padDock.appendChild(pad);
+    padDock.style.display = (pad.style.display === 'none') ? 'none' : 'block';
+  }
+  new MutationObserver(syncPadDock).observe(document.getElementById('game'), { childList: true, subtree: true });
+  setInterval(syncPadDock, 1000);
   var fileInput = document.getElementById('romFile');
   var pickStatus = document.getElementById('pickStatus');
   document.getElementById('btnPick').addEventListener('click', function () { fileInput.click(); });
