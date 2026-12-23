@@ -317,6 +317,7 @@ function buildBalloon(c) {
         group: g,
         height: 5.9,
         radius: 1.5,
+        float,
         update(t) {
             float.position.y = 2.05 + Math.sin(t * 0.9) * 0.32;
             float.rotation.z = Math.sin(t * 0.6) * 0.035;
@@ -494,6 +495,7 @@ function buildCoaster(c) {
         group: g,
         height: 4.5,
         radius: 3.0,
+        cart,
         update(t) {
             const u = (t * 0.085) % 1;
             curve.getPointAt(u, p);
@@ -789,6 +791,7 @@ function buildTeacups(c) {
         group: g,
         height: 1.5,
         radius: 1.72,
+        cups,
         update(t) {
             spin.rotation.y = t * 0.55;
             for (let i = 0; i < cups.length; i++) cups[i].rotation.y = -t * 1.7 + i * 1.3;
@@ -866,6 +869,7 @@ function buildPirate(c) {
         group: g,
         height: 3.75,
         radius: 1.95,
+        ship,
         update(t) {
             swing.rotation.z = Math.sin(t * 0.85) * 0.3;
             flag.userData.wave(t);
@@ -2944,8 +2948,9 @@ export function initPark3D() {
 
     /* ── 隨機訪客：每次載入從 51 隻角色隨機挑 5 隻進樂園玩 ──
        不是站著不動：在手挑的安全路網上散步（走路循環＋依螢幕方向翻面），
-       走到設施入口會停下來看，旋轉木馬與摩天輪還會真的坐上去繞一圈再下來。
-       站位/路網照 LAYOUT 設施座標挑空地與走道，不穿設施本體。 */
+       六種遊樂設施（摩天輪/旋轉木馬/咖啡杯/海盜船/雲霄飛車/熱氣球）都會真的
+       搭上去玩一輪再下來，建築型景點（鐘塔/城堡/實驗室）會走進設施墊區內
+       停留參觀。站位/路網照 LAYOUT 設施座標挑空地與走道，不穿設施本體。 */
     const GUEST_IDS = [
         'arsonist', 'ashen', 'assassin', 'bartender', 'berserker', 'bodyguard', 'bomb', 'boss', 'boy', 'butcher',
         'chair', 'chef', 'chemist', 'climber', 'courier', 'detective', 'diver', 'exorcist', 'fatty', 'fatty2',
@@ -2975,7 +2980,31 @@ export function initPark3D() {
         const c = r.holder.position;
         const len = Math.hypot(c.x, c.z) || 1;
         const back = (r.radius + 1.1) / len;
-        rideStops[r.id] = { ride: r, home: RIDE_HOME_NODE[r.id], point: [c.x * (1 - back), c.z * (1 - back)] };
+        // visit：建築型景點（鐘塔/城堡/實驗室）沒有座位，改走進設施墊區內
+        // （離設施中心 radius+0.3，同一條往島心的放射線上）停留參觀，
+        // 不要只站在墊區外的入口看（2026-12-23 使用者回報遊客沒去玩設施）。
+        const backV = (r.radius + 0.3) / len;
+        rideStops[r.id] = {
+            ride: r, home: RIDE_HOME_NODE[r.id],
+            point: [c.x * (1 - back), c.z * (1 - back)],
+            visit: [c.x * (1 - backV), c.z * (1 - backV)],
+        };
+    }
+    // 可搭乘設施的座位表：obj 是會動的部件（杯子/船身/列車/吊籃），
+    // pos/scale 是該部件本地座標（比照各設施內建人偶的站位與大小）。
+    const BOARD = {
+        teacups: { dur: 11, seats: (r) => (r.cups ? [1, 2, 3].map((i) => ({ obj: r.cups[i], pos: [0, 0.3, 0], scale: 0.8 })) : []) },
+        pirate: { dur: 12, seats: (r) => (r.ship ? [{ obj: r.ship, pos: [-0.45, 0.7, 0], scale: 0.95 }] : []) },
+        coaster: { dur: 12, seats: (r) => (r.cart ? [{ obj: r.cart, pos: [0, 0.4, 0.3], scale: 0.7 }] : []) },
+        balloon: { dur: 13, seats: (r) => (r.float ? [{ obj: r.float, pos: [0.24, -1.12, 0.05], scale: 0.85 }] : []) },
+    };
+    const BOARDABLE = ['carousel', 'ferris', 'teacups', 'pirate', 'coaster', 'balloon'];
+    const seatTaken = new Map();
+    function claimSeat(rideId, seatIdx) {
+        const key = rideId + ':' + seatIdx;
+        if (seatTaken.has(key)) return null;
+        seatTaken.set(key, true);
+        return key;
     }
     const guests = [];
     {
@@ -3036,19 +3065,44 @@ export function initPark3D() {
         gu.spr.material.rotation = 0;
         gu.node = stop.home;
         gu.cab = null;
+        if (gu.seatKey) { seatTaken.delete(gu.seatKey); gu.seatKey = null; }
         gu.shadow.position.set(stop.point[0], 0.02, stop.point[1]);
         gu.state = 'idle';
         gu.timer = 1.5 + Math.random() * 2;
         gu.shadow.visible = true;
     }
+    function guestRideStart(gu, kind, dur) {
+        // 上設施先切回站立幀，不然會凍在走路循環的中間格
+        gu.tex.repeat.x = 0.25;
+        gu.tex.offset.set(0.25, 0);
+        gu.spr.material.rotation = 0;
+        gu.shadow.visible = false;
+        gu.rideKind = kind;
+        gu.rideDur = dur;
+        gu.rideT = 0;
+        gu.state = 'ride';
+    }
     function stepGuest(gu, elapsed, dt) {
         if (gu.state === 'ride') {
             gu.rideT += dt;
-            if (gu.rideKind === 'carousel' && gu.rideT > 13) guestDetach(gu, gu.stop);
-            if (gu.rideKind === 'ferris' && gu.rideT > 6 && gu.cab) {
+            let done = gu.rideT > (gu.rideDur || 13);
+            if (gu.rideKind === 'ferris' && gu.cab) {
                 gu.cab.getWorldPosition(tmpV);
                 world.worldToLocal(tmpV);
-                if (tmpV.y < 1.5) guestDetach(gu, gu.stop);
+                if (gu.rideT > 6 && tmpV.y < 1.5) done = true;
+            }
+            if (done) guestDetach(gu, gu.stop);
+            return;
+        }
+        if (gu.state === 'play') {
+            // 建築型景點：走進設施墊區內停留參觀（影子跟著人）
+            guestSetFrame(gu, 'idle', elapsed, 0, 0);
+            gu.shadow.position.set(gu.spr.position.x, 0.02, gu.spr.position.z);
+            gu.timer -= dt;
+            if (gu.timer <= 0) {
+                gu.path = [gu.stop.point];
+                gu.goal = 'leave';
+                gu.state = 'walk';
             }
             return;
         }
@@ -3056,14 +3110,16 @@ export function initPark3D() {
             guestSetFrame(gu, 'idle', elapsed, 0, 0);
             gu.timer -= dt;
             if (gu.timer > 0) return;
-            // 選下一個目的地：45% 去某個設施入口，其餘在路網上隨機逛
-            if (Math.random() < 0.5) {
+            // 選下一個目的地：55% 去設施（其中 70% 優先挑可搭乘的六種），
+            // 其餘在路網上隨機逛。可搭乘的一律真的坐上去，建築型走進墊區參觀。
+            if (Math.random() < 0.55) {
                 const stopIds = Object.keys(rideStops);
-                const boardable = ['carousel', 'ferris'];
-                const sid = Math.random() < 0.5 ? boardable[Math.floor(Math.random() * boardable.length)] : stopIds[Math.floor(Math.random() * stopIds.length)];
+                const sid = Math.random() < 0.7
+                    ? BOARDABLE[Math.floor(Math.random() * BOARDABLE.length)]
+                    : stopIds[Math.floor(Math.random() * stopIds.length)];
                 gu.stop = rideStops[sid];
                 gu.path = gu.node === gu.stop.home ? [gu.stop.point] : [GUEST_NODES[gu.stop.home], gu.stop.point];
-                gu.goal = Math.random() < 0.6 ? 'ride' : 'watch';
+                gu.goal = BOARDABLE.includes(sid) ? 'ride' : 'visit';
             } else {
                 const opts = GUEST_EDGES[gu.node].filter((n) => n !== gu.node);
                 const nn = opts[Math.floor(Math.random() * opts.length)];
@@ -3090,33 +3146,66 @@ export function initPark3D() {
                     gu.node = gu.goalNode;
                     gu.state = 'idle';
                     gu.timer = 1.2 + Math.random() * 2.5;
-                } else if (gu.goal === 'watch') {
+                } else if (gu.goal === 'leave') {
                     gu.node = gu.stop.home;
                     gu.state = 'idle';
-                    gu.timer = 3 + Math.random() * 3;
-                } else if (gu.stop.ride.id === 'carousel' && gu.stop.ride.spin) {
-                    const a = Math.random() * Math.PI * 2;
-                    gu.stop.ride.spin.attach(gu.spr);
-                    gu.spr.position.set(Math.cos(a) * 1.45, 0.38, Math.sin(a) * 1.45);
-                    gu.spr.scale.set(1.1, 1.1, 1);
-                    gu.shadow.visible = false;
-                    gu.rideKind = 'carousel';
-                    gu.rideT = 0;
-                    gu.state = 'ride';
-                } else if (gu.stop.ride.id === 'ferris' && gu.stop.ride.cabs && gu.stop.ride.cabs.length > 1) {
-                    const cab = gu.stop.ride.cabs[1 + Math.floor(Math.random() * (gu.stop.ride.cabs.length - 1))];
-                    cab.attach(gu.spr);
-                    gu.spr.position.set(0, -0.52, 0);
-                    gu.spr.scale.set(0.95, 0.95, 1);
-                    gu.shadow.visible = false;
-                    gu.cab = cab;
-                    gu.rideKind = 'ferris';
-                    gu.rideT = 0;
-                    gu.state = 'ride';
+                    gu.timer = 1.2 + Math.random() * 2.5;
+                } else if (gu.goal === 'visit') {
+                    // 到了建築型景點入口，繼續走進設施墊區內
+                    gu.path = [gu.stop.visit];
+                    gu.goal = 'enter';
+                    gu.state = 'walk';
+                } else if (gu.goal === 'enter') {
+                    gu.node = gu.stop.home;
+                    gu.state = 'play';
+                    gu.timer = 6 + Math.random() * 4;
                 } else {
-                    gu.node = gu.stop.home;
-                    gu.state = 'idle';
-                    gu.timer = 3 + Math.random() * 3;
+                    // goal === 'ride'：真的搭上去；座位被佔滿才退回在入口看
+                    const r = gu.stop.ride;
+                    let boarded = false;
+                    if (r.id === 'carousel' && r.spin) {
+                        const key = claimSeat('carousel', 0);
+                        if (key) {
+                            const a = Math.random() * Math.PI * 2;
+                            r.spin.attach(gu.spr);
+                            gu.spr.position.set(Math.cos(a) * 1.45, 0.38, Math.sin(a) * 1.45);
+                            gu.spr.scale.set(1.1, 1.1, 1);
+                            gu.seatKey = key;
+                            guestRideStart(gu, 'carousel', 13);
+                            boarded = true;
+                        }
+                    } else if (r.id === 'ferris' && r.cabs && r.cabs.length > 1) {
+                        for (let tryI = 0; tryI < 3 && !boarded; tryI++) {
+                            const ci = 1 + Math.floor(Math.random() * (r.cabs.length - 1));
+                            const key = claimSeat('ferris', ci);
+                            if (!key) continue;
+                            r.cabs[ci].attach(gu.spr);
+                            gu.spr.position.set(0, -0.52, 0);
+                            gu.spr.scale.set(0.95, 0.95, 1);
+                            gu.cab = r.cabs[ci];
+                            gu.seatKey = key;
+                            guestRideStart(gu, 'ferris', 40);
+                            boarded = true;
+                        }
+                    } else if (BOARD[r.id]) {
+                        const spec = BOARD[r.id];
+                        const seats = spec.seats(r);
+                        for (let si = 0; si < seats.length && !boarded; si++) {
+                            const key = claimSeat(r.id, si);
+                            if (!key) continue;
+                            seats[si].obj.attach(gu.spr);
+                            gu.spr.position.set(seats[si].pos[0], seats[si].pos[1], seats[si].pos[2]);
+                            gu.spr.scale.set(seats[si].scale, seats[si].scale, 1);
+                            gu.seatKey = key;
+                            guestRideStart(gu, r.id, spec.dur);
+                            boarded = true;
+                        }
+                    }
+                    if (!boarded) {
+                        gu.node = gu.stop.home;
+                        gu.state = 'idle';
+                        gu.timer = 3 + Math.random() * 3;
+                    }
                 }
             }
         } else {
@@ -3320,7 +3409,7 @@ export function initPark3D() {
             r.hover += (target - r.hover) * Math.min(1, dt * 10);
             r.holder.scale.setScalar(LAYOUT[r.id].scale * (1 + r.hover * 0.07));
         }
-        // 隨機訪客：散步、看設施、坐旋轉木馬/摩天輪（stepGuest 狀態機）
+        // 隨機訪客：散步、搭乘六種遊樂設施、走進建築景點參觀（stepGuest 狀態機）
         if (!reduced) {
             for (const gu of guests) stepGuest(gu, elapsed, dt);
         }
