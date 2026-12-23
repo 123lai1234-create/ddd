@@ -21,9 +21,20 @@
     <meta name="theme-color" content="#ffd23f" />
     <script>
       // 先決定要不要播動畫（在畫面畫出來之前），減少動態的人直接看靜態版。
+      // 2026-12-23 使用者指定：每次登入都有不同動畫——用 localStorage 依序輪替
+      // 5 種進場（走進來／從天而降／旋轉進場／彈出來／滑進來），保證每次不同。
       try {
         if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
           document.documentElement.classList.add("anim");
+          var idx = 0;
+          try {
+            var prev = parseInt(localStorage.getItem("donttalk-login-anim") || "-1", 10);
+            if (isNaN(prev)) prev = -1;
+            idx = (prev + 1) % 5;
+            localStorage.setItem("donttalk-login-anim", String(idx));
+          } catch (e2) { idx = Math.floor(Math.random() * 5); }
+          document.documentElement.classList.add("a" + idx);
+          document.documentElement.dataset.loginAnim = String(idx);
         }
       } catch (e) {}
     </script>
@@ -61,11 +72,63 @@
         background: #fffdf7; border-right: 2px solid #3a2f2a; border-bottom: 2px solid #3a2f2a;
         transform: rotate(45deg);
       }
-      /* 動畫版：柯基從左邊走進來（預設靜態版停在中央） */
-      .anim .walker { animation: none; transform: translateX(-300px); }
-      .anim .walker.walk { animation: waddle-in 1.7s cubic-bezier(.3,.6,.4,1) forwards; }
+      /* 動畫版：5 種進場輪替（預設靜態版停在中央） */
+      .anim .walker { animation: none; }
+      .anim.a0 .walker { transform: translateX(-300px); }
+      .anim.a0 .walker.walk { animation: waddle-in 1.7s cubic-bezier(.3,.6,.4,1) forwards; }
+      .anim.a1 .walker { transform: translateY(-280px); }
+      .anim.a1 .walker.walk { animation: drop-in .95s cubic-bezier(.3,.7,.4,1) forwards; }
+      .anim.a2 .walker { transform: translateX(300px) rotate(0deg); }
+      .anim.a2 .walker.walk { animation: spin-in 1.25s cubic-bezier(.3,.7,.4,1) forwards; }
+      .anim.a3 .walker { transform: scale(0) translateY(24px); }
+      .anim.a3 .walker.walk { animation: pop-in .7s cubic-bezier(.2,1.4,.4,1) forwards; }
+      .anim.a4 .walker { transform: translateX(340px); }
+      .anim.a4 .walker.walk { animation: slide-in 1.05s cubic-bezier(.2,.8,.3,1) forwards; }
       .anim .walker.walked { transform: translateX(0); }
-      .anim .walker.greet { animation: greet-bounce .55s ease-in-out 2; }
+      .anim.a0 .walker.greet { animation: greet-bounce .55s ease-in-out 2; }
+      .anim.a1 .walker.greet { animation: greet-squash .5s ease-in-out 2; }
+      .anim.a2 .walker.greet { animation: greet-spin .7s ease-in-out 1; }
+      .anim.a3 .walker.greet { animation: greet-jump .48s ease-in-out 3; }
+      .anim.a4 .walker.greet { animation: greet-shake .45s ease-in-out 2; }
+      @keyframes drop-in {
+        0% { transform: translateY(-280px); }
+        62% { transform: translateY(0) scale(1.14,.82); }
+        78% { transform: translateY(-26px) scale(.96,1.05); }
+        100% { transform: translateY(0) scale(1,1); }
+      }
+      @keyframes spin-in {
+        0% { transform: translateX(300px) rotate(0deg); }
+        100% { transform: translateX(0) rotate(-720deg); }
+      }
+      @keyframes pop-in {
+        0% { transform: scale(0) translateY(24px); }
+        70% { transform: scale(1.12) translateY(-8px); }
+        100% { transform: scale(1) translateY(0); }
+      }
+      @keyframes slide-in {
+        0% { transform: translateX(340px) rotate(0deg); }
+        72% { transform: translateX(-14px) rotate(-4deg); }
+        88% { transform: translateX(6px) rotate(2deg); }
+        100% { transform: translateX(0) rotate(0deg); }
+      }
+      @keyframes greet-squash {
+        0%, 100% { transform: scale(1,1); }
+        40% { transform: scale(1.16,.8) translateY(4px); }
+        70% { transform: scale(.94,1.08) translateY(-6px); }
+      }
+      @keyframes greet-spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+      }
+      @keyframes greet-jump {
+        0%, 100% { transform: translateY(0); }
+        45% { transform: translateY(-22px) rotate(-3deg); }
+      }
+      @keyframes greet-shake {
+        0%, 100% { transform: translateX(0) rotate(0deg); }
+        25% { transform: translateX(-7px) rotate(-4deg); }
+        60% { transform: translateX(7px) rotate(4deg); }
+      }
       .anim .bubble { opacity: 0; transform: scale(.6); transform-origin: left bottom; }
       .anim .bubble.pop { opacity: 1; transform: scale(1); transition: opacity .18s, transform .22s cubic-bezier(.2,1.6,.4,1); }
       @keyframes waddle-in {
@@ -154,18 +217,24 @@
           .catch(function () {});
 
         // 柯基進場動畫（有 .anim 才跑；沒跑完也有保底計時強制顯示卡片）
+        // 5 種進場各有自己的時長與泡泡台詞，編號由 head 的輪替邏輯決定。
         var card = document.getElementById("card");
         if (document.documentElement.classList.contains("anim")) {
           var walker = document.getElementById("walker");
           var bubble = document.getElementById("bubble");
+          var idx = parseInt(document.documentElement.dataset.loginAnim || "0", 10);
+          if (isNaN(idx) || idx < 0 || idx > 4) idx = 0;
+          var lines = ["歡迎回來！", "我從上面來啦！", "轉圈圈進場！", "蹦！我出現了！", "我滑進來啦！"];
+          var enterMs = [1750, 1000, 1300, 750, 1100][idx];
+          bubble.textContent = lines[idx];
           requestAnimationFrame(function () { walker.classList.add("walk"); });
           setTimeout(function () {
             walker.classList.add("walked");
             walker.classList.remove("walk");
             walker.classList.add("greet");
             bubble.classList.add("pop");
-          }, 1750);
-          setTimeout(function () { card.classList.add("show"); }, 2150);
+          }, enterMs);
+          setTimeout(function () { card.classList.add("show"); }, enterMs + 400);
           setTimeout(function () { card.classList.add("show"); }, 3600); // 保底
         }
       })();
