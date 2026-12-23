@@ -2954,9 +2954,13 @@ export function initPark3D() {
         'shade', 'sniper', 'sock', 'survivor', 'tamer', 'tin', 'torch', 'trucker', 'tycoon', 'vampire',
         'veteran', 'witch',
     ];
+    // 節點與路段一律離島心 ≥3.0：中央廣場圓盤半徑 2.7、頂面高 0.10（比遊客
+    // 腳底 0.03 高），舊節點 A/J 貼在盤緣、路段 A↔J 切過盤緣，遊客走到盤後/
+    // 盤緣時下半身會被圓盤頂面吃掉（2026-12-23 使用者實拍回報）。A 往外移到
+    // 環狀道路外側、J 移到道路上，所有路段與中心的最近距離都 ≥3.0。
     const GUEST_NODES = {
-        A: [0.2, -3.6], B: [-4.2, -0.8], C: [4.5, -0.7], D: [-1.6, 3.2],
-        E: [2.2, 3.1], F: [-5.4, 2.6], J: [2.9, -0.5],
+        A: [0.2, -4.35], B: [-4.2, -0.8], C: [4.5, -0.7], D: [-1.6, 3.2],
+        E: [2.2, 3.1], F: [-5.4, 2.6], J: [3.6, -0.6],
     };
     const GUEST_EDGES = {
         A: ['B', 'C', 'J'], B: ['A', 'D', 'F'], C: ['A', 'J'], D: ['B', 'E', 'F'],
@@ -2981,7 +2985,7 @@ export function initPark3D() {
             [ids[i], ids[j]] = [ids[j], ids[i]];
         }
         const nodeKeys = Object.keys(GUEST_NODES);
-        const shadowGeo = new THREE.CircleGeometry(0.72, 20);
+        const shadowGeo = new THREE.CircleGeometry(0.46, 20);
         const shadowMat = new THREE.MeshBasicMaterial({ color: INK, transparent: true, opacity: 0.2, depthWrite: false });
         for (let k = 0; k < 5; k++) {
             const node = nodeKeys[k % nodeKeys.length];
@@ -2993,7 +2997,9 @@ export function initPark3D() {
             tex.offset.set(0.25, 0);
             const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
             spr.center.set(0.5, 0);
-            spr.scale.set(2.3, 2.3, 1);
+            // 1.45：對照場景比例（路燈 1.93、設施人偶 0.95–1.25）。舊版 2.3 是
+            // 2026-12-23 為了可見度加過頭，跟聖誕樹差不多高，使用者實拍回報太大。
+            spr.scale.set(1.45, 1.45, 1);
             spr.position.set(gx, 0.03, gz);
             const shadow = new THREE.Mesh(shadowGeo, shadowMat);
             shadow.rotation.x = -Math.PI / 2;
@@ -3026,7 +3032,7 @@ export function initPark3D() {
     function guestDetach(gu, stop) {
         world.attach(gu.spr);
         gu.spr.position.set(stop.point[0], 0.03, stop.point[1]);
-        gu.spr.scale.set(2.3, 2.3, 1);
+        gu.spr.scale.set(1.45, 1.45, 1);
         gu.spr.material.rotation = 0;
         gu.node = stop.home;
         gu.cab = null;
@@ -3092,7 +3098,7 @@ export function initPark3D() {
                     const a = Math.random() * Math.PI * 2;
                     gu.stop.ride.spin.attach(gu.spr);
                     gu.spr.position.set(Math.cos(a) * 1.45, 0.38, Math.sin(a) * 1.45);
-                    gu.spr.scale.set(1.5, 1.5, 1);
+                    gu.spr.scale.set(1.1, 1.1, 1);
                     gu.shadow.visible = false;
                     gu.rideKind = 'carousel';
                     gu.rideT = 0;
@@ -3101,7 +3107,7 @@ export function initPark3D() {
                     const cab = gu.stop.ride.cabs[1 + Math.floor(Math.random() * (gu.stop.ride.cabs.length - 1))];
                     cab.attach(gu.spr);
                     gu.spr.position.set(0, -0.52, 0);
-                    gu.spr.scale.set(1.25, 1.25, 1);
+                    gu.spr.scale.set(0.95, 0.95, 1);
                     gu.shadow.visible = false;
                     gu.cab = cab;
                     gu.rideKind = 'ferris';
