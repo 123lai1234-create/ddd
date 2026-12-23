@@ -314,13 +314,20 @@ const STAT_PIG_SIZE = '0.3 MB';
             </p>
         </div>
 
-        <!-- 人偶十種風格：小男孩／香菇柯基兩隻角色，各自十種視覺風格切換 -->
+        <!-- 人偶十種風格：九隻角色（小男孩／香菇柯基／綠機器人／哲學家／黑貓／水晶怪／小豬／老大／胖胖星人），各自十種視覺風格切換 -->
         <section class="chibi-styles" aria-label="人偶十種風格">
             <h2 class="chibi-styles-title">🎨 人偶十種風格</h2>
             <p class="chibi-styles-sub" id="chibiStylesSub">同一個角色、同一套藍 polo 與托腮姿勢，換上十種視覺風格。先選角色，再點下方按鈕即時切換。</p>
             <div class="chibi-char-switcher" role="group" aria-label="選擇角色">
                 <button type="button" class="chibi-char-btn" data-char="boy" aria-pressed="true">🧒 小男孩</button>
                 <button type="button" class="chibi-char-btn" data-char="corgi" aria-pressed="false">🐶 香菇柯基</button>
+                <button type="button" class="chibi-char-btn" data-char="robot" aria-pressed="false">🤖 綠機器人</button>
+                <button type="button" class="chibi-char-btn" data-char="philosopher" aria-pressed="false">🧙 哲學家</button>
+                <button type="button" class="chibi-char-btn" data-char="cat" aria-pressed="false">🐈‍⬛ 黑貓</button>
+                <button type="button" class="chibi-char-btn" data-char="crystal" aria-pressed="false">💎 水晶怪</button>
+                <button type="button" class="chibi-char-btn" data-char="pig" aria-pressed="false">🐷 小豬</button>
+                <button type="button" class="chibi-char-btn" data-char="boss" aria-pressed="false">🕶️ 老大</button>
+                <button type="button" class="chibi-char-btn" data-char="pangpang" aria-pressed="false">👽 胖胖星人</button>
             </div>
             <div class="chibi-styles-stage">
                 <img id="chibiStyleImg" src="/img/chibi-styles/style-01.webp" alt="元嬰不說小男孩・原始Q版（主風格）" width="296" height="402" loading="lazy" decoding="async" />
@@ -381,6 +388,125 @@ const STAT_PIG_SIZE = '0.3 MB';
                     ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
                     ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
                     ['3D擬真風（寫實Q）', '擬真材質、細緻毛髮、電影感'],
+                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
+                ]
+            },
+            robot: {
+                label: '綠機器人',
+                sub: '同一個角色、同一身軍綠裝甲與單顆青藍大眼，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                dir: '/images/characters/robot-styles/',
+                styles: [
+                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
+                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
+                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
+                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
+                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
+                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
+                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
+                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
+                    ['3D擬真風（寫實Q）', '擬真材質、細緻金屬、電影感'],
+                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
+                ]
+            },
+            philosopher: {
+                label: '哲學家',
+                sub: '同一個角色、同一頭白髮白鬍與藍腰帶白袍，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                dir: '/images/characters/philosopher-styles/',
+                styles: [
+                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
+                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
+                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
+                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
+                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
+                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
+                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
+                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
+                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
+                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
+                ]
+            },
+            cat: {
+                label: '黑貓',
+                sub: '同一個角色、同一身黑毛與黃色豎瞳，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                dir: '/images/characters/cat-styles/',
+                styles: [
+                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
+                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
+                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
+                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
+                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
+                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
+                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
+                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
+                    ['3D擬真風（寫實Q）', '擬真材質、細緻毛髮、電影感'],
+                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
+                ]
+            },
+            crystal: {
+                label: '水晶怪',
+                sub: '同一個角色、同一顆淺藍多面體身形，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                dir: '/images/characters/crystal-styles/',
+                styles: [
+                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
+                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
+                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
+                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
+                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
+                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
+                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
+                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
+                    ['3D擬真風（寫實Q）', '擬真材質、細緻折射、電影感'],
+                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
+                ]
+            },
+            pig: {
+                label: '小豬',
+                sub: '同一個角色、同一身粉紅圓胖身形與橢圓豬鼻，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                dir: '/images/characters/pig-styles/',
+                styles: [
+                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
+                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
+                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
+                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
+                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
+                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
+                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
+                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
+                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
+                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
+                ]
+            },
+            boss: {
+                label: '老大',
+                sub: '同一個角色、同一副墨鏡與毛領黑大衣，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                dir: '/images/characters/boss-styles/',
+                styles: [
+                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
+                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
+                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
+                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
+                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
+                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
+                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
+                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
+                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
+                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
+                ]
+            },
+            pangpang: {
+                label: '胖胖星人',
+                sub: '同一個角色、同一副扁圓身形、薄荷綠外皮與黃色觸角，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                dir: '/images/characters/pangpang-styles/',
+                styles: [
+                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
+                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
+                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
+                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
+                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
+                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
+                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
+                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
+                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
                     ['國風水墨風', '水墨筆觸、留白意境、東方風格']
                 ]
             }
