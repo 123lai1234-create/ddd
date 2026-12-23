@@ -62,20 +62,21 @@
         transform: rotate(45deg);
       }
       /* 動畫版：柯基從左邊走進來（預設靜態版停在中央） */
-      .anim .walker { animation: none; transform: translateX(-46vw); }
+      .anim .walker { animation: none; transform: translateX(-300px); }
       .anim .walker.walk { animation: waddle-in 1.7s cubic-bezier(.3,.6,.4,1) forwards; }
+      .anim .walker.walked { transform: translateX(0); }
       .anim .walker.greet { animation: greet-bounce .55s ease-in-out 2; }
       .anim .bubble { opacity: 0; transform: scale(.6); transform-origin: left bottom; }
       .anim .bubble.pop { opacity: 1; transform: scale(1); transition: opacity .18s, transform .22s cubic-bezier(.2,1.6,.4,1); }
       @keyframes waddle-in {
-        0% { transform: translateX(-46vw) rotate(0deg); }
-        12% { transform: translateX(-40vw) rotate(-5deg) translateY(-4px); }
-        25% { transform: translateX(-34.5vw) rotate(4deg); }
-        37% { transform: translateX(-29vw) rotate(-5deg) translateY(-4px); }
-        50% { transform: translateX(-23vw) rotate(4deg); }
-        62% { transform: translateX(-17.5vw) rotate(-5deg) translateY(-4px); }
-        75% { transform: translateX(-11.5vw) rotate(4deg); }
-        87% { transform: translateX(-6vw) rotate(-3deg) translateY(-3px); }
+        0% { transform: translateX(-300px) rotate(0deg); }
+        12% { transform: translateX(-262px) rotate(-5deg) translateY(-4px); }
+        25% { transform: translateX(-225px) rotate(4deg); }
+        37% { transform: translateX(-188px) rotate(-5deg) translateY(-4px); }
+        50% { transform: translateX(-150px) rotate(4deg); }
+        62% { transform: translateX(-112px) rotate(-5deg) translateY(-4px); }
+        75% { transform: translateX(-75px) rotate(4deg); }
+        87% { transform: translateX(-38px) rotate(-3deg) translateY(-3px); }
         100% { transform: translateX(0) rotate(0deg); }
       }
       @keyframes greet-bounce {
@@ -159,6 +160,7 @@
           var bubble = document.getElementById("bubble");
           requestAnimationFrame(function () { walker.classList.add("walk"); });
           setTimeout(function () {
+            walker.classList.add("walked");
             walker.classList.remove("walk");
             walker.classList.add("greet");
             bubble.classList.add("pop");
