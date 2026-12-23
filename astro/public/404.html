@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>找不到這一頁｜不說</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: #ffd23f; color: #26221c; padding: 1.5rem 1rem;
+    font-family: system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif;
+  }
+  .card {
+    background: #fffdf6; border: 3px solid #26221c; border-radius: 18px;
+    box-shadow: 8px 8px 0 #26221c; max-width: 30rem; width: 100%;
+    padding: 2.2rem 1.8rem; text-align: center;
+  }
+  .code { font-size: 4.2rem; font-weight: 900; letter-spacing: .02em; margin: 0; }
+  .code .dot { color: #e8590c; }
+  h1 { font-size: 1.35rem; margin: .4rem 0 .6rem; }
+  p { margin: 0 0 1.4rem; color: #5b564c; line-height: 1.6; }
+  .row { display: flex; gap: .8rem; justify-content: center; flex-wrap: wrap; }
+  a.btn {
+    display: inline-flex; align-items: center; justify-content: center; min-height: 48px;
+    padding: .6rem 1.3rem; border: 3px solid #26221c; border-radius: 999px;
+    background: #ffd23f; color: #26221c; font-weight: 700; text-decoration: none;
+    box-shadow: 4px 4px 0 #26221c;
+  }
+  a.btn:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #26221c; }
+  a.btn.ghost { background: #fffdf6; }
+</style>
+</head>
+<body>
+  <main class="card">
+    <p class="code">404<span class="dot">.</span></p>
+    <h1>這一頁不存在</h1>
+    <p>你走的這條路沒有通到任何地方。<br>可能是連結打錯了，或這一頁已經搬走。</p>
+    <div class="row">
+      <a class="btn" href="/">回首頁</a>
+      <a class="btn ghost" href="/games/">去遊戲館</a>
+    </div>
+  </main>
+</body>
+</html>
