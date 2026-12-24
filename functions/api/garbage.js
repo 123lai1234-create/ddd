@@ -158,7 +158,8 @@ function round5(v) {
 /* 台南清運點：AREA/ROUTEID/ROUTEORDER/VILLAGE/POINTNAME/TIME/
    LONGITUDE/LATITUDE/WORKDAY/RECYCLEDAY；無廚餘欄 → fs=0、無 t2。 */
 async function buildTainanPoints() {
-  const rows = await fetchUp(TN_POINTS_API);
+  const raw = await fetchUp(TN_POINTS_API);
+  const rows = Array.isArray(raw) ? raw : raw && raw.data; // SOA 實際回包封 {data:[...]}（2026-12-24 桌機實測）
   if (!Array.isArray(rows)) return [];
   const pts = [];
   for (const r of rows) {
@@ -365,7 +366,8 @@ async function buildTaichungLive() {
 
 /* 台南即時車：linid/car/time/location/x/y（WGS84，已抽樣驗證）。 */
 async function buildTainanLive() {
-  const rows = await fetchUp(TN_LIVE_API);
+  const raw = await fetchUp(TN_LIVE_API);
+  const rows = Array.isArray(raw) ? raw : raw && raw.data; // 同上，SOA 包封
   if (!Array.isArray(rows)) return [];
   const trucks = [];
   for (const r of rows) {
