@@ -354,9 +354,10 @@
 </div>
 <p class="hint">玩法：扮演你選的角色（標題畫面按 <b>↓</b> 或點「你扮演」那行就能<b>選角</b>，51 隻＋男孩任選、會記住）在橫向捲軸世界奔跑，<b>方向鍵</b>移動、<b>A</b> 跳躍（按住跳更高、跑越快跳越遠）、<b>B</b> 疾跑。右上角 <b>🎨</b> 可換外殼款式（GB／GBC／GBA／SP／PSP／Switch 風）、殼色、方向鍵樣式與 AB 鍵顏色，Switch 殼左右手把還能分開換色，全部都會記住。<br>
 從頭頂踩下去就能抓住那隻角色、登錄<b>圖鑑</b>（SELECT 查看）；被從側邊撞到會少一條命。<br>
-頂磚看圖案：<b>？</b>＝道具、<b>🪙</b>＝金幣、<b>🔥</b>＝火焰花（吃到按 <b>B</b> 噴火球打怪，還能頂破磚塊）、<b>⭐</b>＝無敵星星（8 秒撞誰抓誰）、<b>🗡️</b>＝寶劍（吃到後按 <b>B</b> 揮砍抓人，被打到會掉劍）。<br>
+頂磚看圖案：<b>？</b>＝道具、<b>🪙</b>＝金幣、<b>🔥</b>＝火焰花（吃到按 <b>B</b> 噴火球打怪，還能頂破磚塊）、<b>⭐</b>＝無敵星星（8 秒撞誰抓誰）、<b>🗡️</b>＝寶劍（吃到後按 <b>B</b> 揮砍抓人，被打到會掉劍）、<b>🧲</b>＝磁鐵（12 秒自動吸金幣）、<b>🛡️</b>＝護盾（擋下一次傷害）、<b>🌟</b>＝連擊星（8 秒內連抓加倍計分）。<br>
 路上金幣一枚 +100 分，集滿 <b>20 枚 +1 命</b>。抵達終點旗桿會滑下來結算時間獎勵。手機點右上角 ⛶ 可全螢幕沉浸遊玩。<br>
-全 7 關，最後是<b>魔王關</b>：走進魔王殿喚醒<b>黑社會老大</b>（會衝刺、丟擲暗器），踩頭／火球／寶劍都能扣牠的血，血條見底後趁牠虛弱碰一下就能抓回來登圖鑑！<br>
+全 10 關：第 3、6 關有<b>守衛戰</b>（狂戰士、吸血鬼守在旗桿前，打倒抓到才開放旗桿）、第 7 關是<b>魔王殿</b>、第 10 關是<b>最終決戰</b>。Boss 都會衝刺、丟擲暗器，踩頭／火球／寶劍都能扣血，血條見底後趁牠虛弱碰一下就能抓回來登圖鑑！<br>
+結算畫面按 <b>SELECT</b> 可看<b>分數排行榜</b>（全站前 10 名＋你的名次，需登入）。<br>
 鍵盤：方向鍵移動、上/Z＝跳、X＝疾跑、Enter＝START、Shift＝SELECT；標題畫面按 ←→ 可選關、按 ↓ 可選角色。<br>
 實體手把：插上 USB-C 手把、按任意鍵即連接（十字鍵／左搖桿移動、A＝跳、B＝疾跑、START＝開始、SELECT＝圖鑑），橫放時自動隱藏虛擬按鍵。<br>
 手機橫放會自動切橫式版面；若你的<b>自動旋轉是關的</b>，按右上角 <b>🔃</b> 也能手動轉成橫式，再按一次轉回來。</p>
@@ -551,7 +552,7 @@ const MAP5 = [
 "                                                                                                                            ",
 "                                                                                                                            ",
 "                                                                                                                            ",
-"                                     ?BQ                                                                                    ",
+"                                     MBQ                                                                                    ",
 "                                                                                                                            ",
 "                                ooo                        ooooo                 oo                           ooo           ",
 "                    ?BQBU           C     P               ======= BWB           ====           QBUB?             C    F     ",
@@ -567,7 +568,7 @@ const MAP6 = [
 "                                                                                                                      ",
 "                                                                                                                      ",
 "                                                                                             TBQ                      ",
-"                                                             ?BW                                                      ",
+"                                                             DBW                                                      ",
 "                             BQB                                                      oo                      ooo     ",
 "                                                                                                 C  C  C    P     F   ",
 "                                                       oo        C P                 ==== ############################",
@@ -586,7 +587,7 @@ const MAP7 = [
 "                                                                                                                                    ",
 "                                 ooo                   ooo         ooo                                                              ",
 "                                   C                  =====       =====                                                             ",
-"      UBB            BQB?       #########        ooo         ooo              WBQ                       C             ?BUBQ       F ",
+"      UBB            BQB?       #########        ooo         ooo              WBQ                       C             GBUBQ       F ",
 "                               ##########       =====       =====                                     #####                      ###",
 "                              ############                                             ooo           ######                     ####",
 "  S       C        C      C P#############          C       C     C               C      C        P ########      P C    C     #####",
@@ -595,11 +596,66 @@ const MAP7 = [
 "#############    ###########################   ###########################   ########        #######################################",
 "#############    ###########################   ###########################   ########        #######################################"
 ];
-const LEVELS = [MAP, MAP2, MAP3, MAP5, MAP6, MAP7, MAP4];
+const MAP8 = [
+"                                                                                                                    ",
+"                                                                                                                    ",
+"                                                                                                                    ",
+"                                                                                                         o o        ",
+"          o o o       ?MD                                 ?BQ                           o o o                       ",
+"                                        o o o  o o                                     #####                        ",
+"                                              ====          o o o             ====                            F     ",
+"                                        =====                                     ===                               ",
+"                                                                         ====                                       ",
+"  S                           C             C     P            C    C                     C    P  C        C        ",
+"################   ################   ###############   #################            ################   ############",
+"################   ################   ###############   #################            ################   ############",
+"################   ################   ###############   #################            ################   ############",
+"################   ################   ###############   #################            ################   ############"
+];
+const MAP9 = [
+"                                                                                                                            ",
+"                                                                                                                            ",
+"                                                                                                                            ",
+"        o o o                                                           o o o                                               ",
+"                                        G                              ?DM                                   o o o          ",
+"                                             o o                                                            #####           ",
+"                         o                  ====                                               ===                    F     ",
+"                        ##                                                =====                                             ",
+"                      ###                                                                  ===                              ",
+"  S                 ####     C            C              C    P                C   C             C              C  P        ",
+"###############   ################   ##############   #############   #################   ###############   ################",
+"###############   ################   ##############   #############   #################   ###############   ################",
+"###############   ################   ##############   #############   #################   ###############   ################",
+"###############   ################   ##############   #############   #################   ###############   ################"
+];
+const MAP10 = [
+"                                                                                                                                    ",
+"                                                                                                                                    ",
+"                                                                                                                                    ",
+"         o o o                                                                                     o o o                            ",
+"                                           o o                ?MD                                                                   ",
+"                       ?G                 #####                                                                                     ",
+"                                                             =====                  ===                                       F     ",
+"                             ====                                                                                                   ",
+"                                                                                ===                                                 ",
+"  S                       C      P             C   C              C                    C  P           C   C                         ",
+"#################   #################   ################   ################   ###############   ####################################",
+"#################   #################   ################   ################   ###############   ####################################",
+"#################   #################   ################   ################   ###############   ####################################",
+"#################   #################   ################   ################   ###############   ####################################"
+];
+const LEVELS = [MAP, MAP2, MAP3, MAP5, MAP6, MAP7, MAP4, MAP8, MAP9, MAP10];
 const BOSS_LEVEL = 6; // MAP4: boss level (castle arena, no flag — catch the boss)
 const BOSS_TRIGGER_X = 63 * 30; // walking past this x wakes the boss
 const BOSS_SPAWN_X = 90 * 30;
 const ARENA_LEFT = 62 * 30; // arena left wall while the fight is on
+/* 關卡守衛戰：第 3、6、10 關各有一隻 Boss 守在旗桿前，打倒（抓到）才開放旗桿。
+   id 用 51 隻角色、name 顯示在血條上；clear=true 的那隻抓到後結算畫面顯示討伐成功。 */
+const LEVEL_BOSSES = {
+  2: { id:'berserker', name:'狂戰士', hp:5 },
+  5: { id:'vampire', name:'吸血鬼', hp:6 },
+  9: { id:'boss', name:'黑社會老大', hp:10, clear:true }
+};
 let levelIdx = 0;
 let COLS = MAP[0].length;
 let grid = [];
@@ -608,6 +664,7 @@ let dexPage = 0;
 let player, enemies, pickups, camX, score, lives, timeLeft, chain, roundCaught, flashMsg, flashUntil, goalX, startPos;
 let coins = 0, oneUp = false, items = [], fireballs = [], particles = [], bumps = [], prevB = false, flagTimer = 0, flagBonus = false;
 let boss = null, bossShots = [], bossWinT = 0, bossClear = false, titleLevel = 0;
+let hitStop = 0, magCoins = [], flagLockT = 0, levelBossDown = false;
 /* ---------- waves mode state (endless guard-the-arena run) ---------- */
 let waveMode = false, wave = 0, waveKills = 0, waveToSpawn = 0, waveSpawnT = 0, waveSpawnSide = 1;
 let waveCards = null, cardSel = 0, waveNewBest = false;
@@ -640,6 +697,59 @@ function lobbySync(){
   } catch(e){}
 }
 
+/* ---------- 分數排行榜（/api/lobby/leaderboard：前 10 名＋自己名次） ---------- */
+let lbData = null, lbState = '', rankReturn = 'title';
+async function fetchLeaderboard(){
+  lbState = 'loading'; lbData = null;
+  try {
+    // sync own snapshot first so a just-finished run is already on the board
+    await fetch('/api/lobby/heartbeat', { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ dexCount: dexCount(), waveBest: waveBest, bestScore: best }) }).catch(()=>{});
+    const r = await fetch('/api/lobby/leaderboard');
+    if (r.status === 401){ lbState = 'login'; return; }
+    const d = await r.json();
+    if (d && d.ok){ lbData = d; lbState = 'ok'; } else lbState = 'error';
+  } catch(e){ lbState = 'error'; }
+}
+function openRank(from){ rankReturn = from; mode = 'rank'; fetchLeaderboard(); }
+function closeRank(){ mode = rankReturn; }
+function drawRank(now){
+  ctx.fillStyle = 'rgba(14,18,26,.94)'; ctx.fillRect(0, 0, W, H);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffd94d'; ctx.font = '900 26px "PingFang TC","Microsoft JhengHei",sans-serif';
+  ctx.fillText('🏆 分數排行榜', W/2, 50);
+  ctx.fillStyle = '#9db8a6'; ctx.font = '700 13px sans-serif';
+  ctx.fillText('《51隻大冒險》歷來最高分・全站玩家', W/2, 74);
+  ctx.font = '700 15px "PingFang TC","Microsoft JhengHei",sans-serif'; ctx.fillStyle = '#e8f0e4';
+  if (lbState === 'loading'){ ctx.fillText('載入中…', W/2, 220); }
+  else if (lbState === 'login'){ ctx.fillText('登入後才能看排行榜', W/2, 220); }
+  else if (lbState === 'error'){ ctx.fillText('排行榜暫時連不上，晚點再試', W/2, 220); }
+  else if (lbData){
+    const top = lbData.top || [];
+    if (!top.length){
+      ctx.fillText('還沒有人上榜，來當第一名！', W/2, 220);
+    } else {
+      top.forEach((r, i)=>{
+        const y = 106 + i * 27;
+        if (r.isMe){ ctx.fillStyle = 'rgba(255,217,77,.16)'; rr(52, y - 16, W - 104, 23, 6); ctx.fill(); }
+        ctx.textAlign = 'left';
+        ctx.fillStyle = r.isMe ? '#ffd94d' : '#e8f0e4';
+        ctx.font = '900 15px "PingFang TC","Microsoft JhengHei",sans-serif';
+        const medal = i === 0 ? '🥇' : (i === 1 ? '🥈' : (i === 2 ? '🥉' : (i + 1) + '.'));
+        ctx.fillText(medal + ' ' + (r.name || '玩家'), 62, y);
+        ctx.textAlign = 'right';
+        ctx.fillText(String(r.score), W - 62, y);
+        ctx.textAlign = 'center';
+      });
+    }
+    ctx.fillStyle = '#ffe9a8'; ctx.font = '900 16px "PingFang TC","Microsoft JhengHei",sans-serif';
+    if (lbData.me) ctx.fillText('你的名次：第 ' + lbData.me.rank + ' 名・最高分 ' + lbData.me.score, W/2, 392);
+    else ctx.fillText('你還沒有紀錄，先打一局上榜！', W/2, 392);
+  }
+  ctx.fillStyle = '#9db8a6'; ctx.font = '700 13px sans-serif';
+  ctx.fillText('按 A／B／START 返回', W/2, 418);
+}
+
 const CARD_POOL = [
   { id:'range', icon:'🗡️', name:'攻擊範圍 +', desc:'寶劍揮砍範圍變大', stack:()=>waveUp.range },
   { id:'speed', icon:'👟', name:'移動速度 +', desc:'走路與奔跑都更快', stack:()=>waveUp.speed },
@@ -669,7 +779,7 @@ function tileAt(tx, ty){
   if (ty < 0 || ty >= ROWS) return ' ';
   return grid[ty][tx];
 }
-function solid(ch){ return ch==='#' || ch==='=' || ch==='?' || ch==='x' || ch==='B' || ch==='U' || ch==='T' || ch==='Q' || ch==='W'; }
+function solid(ch){ return ch==='#' || ch==='=' || ch==='?' || ch==='x' || ch==='B' || ch==='U' || ch==='T' || ch==='Q' || ch==='W' || ch==='M' || ch==='D' || ch==='G'; }
 
 function buildLevel(){
   COLS = LEVELS[levelIdx][0].length;
@@ -677,7 +787,7 @@ function buildLevel(){
   enemies = []; pickups = []; items = []; fireballs = []; particles = []; bumps = [];
   boss = null; bossShots = []; bossWinT = 0; goalX = -99999; // boss level has no flag
   // assign characters to C slots: uncaught first (boss level: 'boss' is the boss, not a minion)
-  const pool = CHARS.filter(([id])=>id!==PLAYER_ID && !(levelIdx===BOSS_LEVEL && id==='boss'));
+  const pool = CHARS.filter(([id])=>id!==PLAYER_ID && !(levelIdx===BOSS_LEVEL && id==='boss') && id!==(LEVEL_BOSSES[levelIdx]||{}).id);
   const missing = pool.filter(([id])=>!dex[id]);
   const owned = pool.filter(([id])=>dex[id]);
   const shuffled = a => a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
@@ -699,14 +809,29 @@ function buildLevel(){
       goalX = x*TILE; grid[y][x]=' ';
     }
   }
-  player = {x:startPos.x, y:startPos.y, w:26, h:26, vx:0, vy:0, face:1, ground:false, inv:0, coyote:0, state:'normal', star:0, airCap:2.2, sword:false, swingT:-9999, walkPh:0, squashT:0, dustT:0, wasGround:false, prevVy:0};
-  camX = 0; chain = 0; roundCaught = {};
+  player = {x:startPos.x, y:startPos.y, w:26, h:26, vx:0, vy:0, face:1, ground:false, inv:0, coyote:0, state:'normal', star:0, airCap:2.2, sword:false, swingT:-9999, walkPh:0, squashT:0, dustT:0, wasGround:false, prevVy:0, magnet:0, shield:false, comboT:0, comboN:0};
+  camX = 0; chain = 0; roundCaught = {}; magCoins = []; levelBossDown = false;
   if (levelIdx === BOSS_LEVEL) boss = makeBoss();
+  else if (LEVEL_BOSSES[levelIdx]) boss = makeLevelBoss();
 }
 function makeBoss(){
-  return { id:'boss', x:BOSS_SPAWN_X, y:10*TILE - 52, w:52, h:52, vx:0, vy:0, ground:false,
+  return { id:'boss', name:'黑社會老大', x:BOSS_SPAWN_X, y:10*TILE - 52, w:52, h:52, vx:0, vy:0, ground:false,
     hp:8, maxHp:8, state:'dormant', phase:'stalk', phaseT:0, atkFlip:false,
-    invulnT:0, flashT:0, caught:false, face:-1, walkPh:0 };
+    invulnT:0, flashT:0, caught:false, face:-1, walkPh:0,
+    triggerX:BOSS_TRIGGER_X, arenaL:ARENA_LEFT, arenaR:null, drawSize:108, levelBoss:false };
+}
+/* 關卡守衛：站在旗桿前 4.5 格、玩家走進 11 格內喚醒；競技場左右界把雙方關在旗桿一帶。 */
+function makeLevelBoss(){
+  const cfg = LEVEL_BOSSES[levelIdx];
+  if (!cfg || goalX < 0) return null;
+  const tx = Math.max(0, Math.floor((goalX - 4.5*TILE) / TILE));
+  let gy = 10 * TILE;
+  for (let ty = 8; ty < ROWS; ty++){ if (tileAt(tx, ty) === '#'){ gy = ty * TILE; break; } }
+  return { id: cfg.id, name: cfg.name, levelBoss: true, cfgClear: !!cfg.clear,
+    x: goalX - 4.5*TILE, y: gy - 52, w:52, h:52, vx:0, vy:0, ground:false,
+    hp: cfg.hp, maxHp: cfg.hp, state:'dormant', phase:'stalk', phaseT:0, atkFlip:false,
+    invulnT:0, flashT:0, caught:false, face:-1, walkPh:0,
+    triggerX: goalX - 11*TILE, arenaL: Math.max(0, goalX - 12*TILE), arenaR: goalX + 3*TILE, drawSize: 88 };
 }
 function resetBoss(){
   if (!boss) return;
@@ -722,7 +847,7 @@ function startGame(startLevel){
   score = 0; lives = 3; timeLeft = 200; coins = 0; oneUp = false; prevB = false; isNewBest = false; bossClear = false;
   mode = 'play';
   bgmStart();
-  flash(levelIdx === BOSS_LEVEL ? '最終關！魔王殿，打倒魔王把牠抓回來！' : '第 ' + (levelIdx+1) + ' 關！出發，把大家都抓回來！', 1100);
+  flash(levelIdx === BOSS_LEVEL ? '魔王殿！打倒魔王把牠抓回來！' : (LEVEL_BOSSES[levelIdx] ? '第 ' + (levelIdx+1) + ' 關！打倒守衛「' + LEVEL_BOSSES[levelIdx].name + '」才能通關！' : '第 ' + (levelIdx+1) + ' 關！出發，把大家都抓回來！'), 1100);
   beep(523,523,.08); setTimeout(()=>beep(784,784,.08),90); setTimeout(()=>beep(1046,1046,.14),180);
 }
 function nextLevel(){
@@ -731,11 +856,12 @@ function nextLevel(){
   timeLeft = 200;
   mode = 'play';
   bgmStart();
-  flash(levelIdx === BOSS_LEVEL ? '最終關！魔王殿 👑' : '第 ' + (levelIdx+1) + ' 關！', 1200);
+  flash(levelIdx === BOSS_LEVEL ? '魔王殿 👑' : (LEVEL_BOSSES[levelIdx] ? '第 ' + (levelIdx+1) + ' 關！守衛「' + LEVEL_BOSSES[levelIdx].name + '」在等你 ⚔' : '第 ' + (levelIdx+1) + ' 關！'), 1200);
   beep(659,659,.09); setTimeout(()=>beep(880,880,.12), 95);
 }
 function endGame(clear){
   bgmStop();
+  lobbySync(); // sync the final score snapshot so the leaderboard sees it
   mode = clear ? 'clear' : 'over';
   isNewBest = score > best && score > 0;
   if (isNewBest){ best = score; try{ localStorage.setItem('hh51p-best', best); }catch(e){} }
@@ -747,7 +873,10 @@ function die(){
   if (player){ player.state = 'normal'; player.star = 0; }
   beep(300,60,.35,'sawtooth');
   if (lives <= 0){ endGame(false); return; }
-  if (levelIdx === BOSS_LEVEL && boss && !boss.caught) resetBoss(); // boss fight restarts fair
+  if (!waveMode && boss && !boss.caught && !levelBossDown){
+    if (levelIdx === BOSS_LEVEL) resetBoss(); // boss fight restarts fair
+    else boss = makeLevelBoss();
+  }
   player.x = startPos.x; player.y = startPos.y; player.vx = 0; player.vy = 0; player.inv = 2.2;
   camX = Math.max(0, player.x - 120);
   flash('還剩 ' + lives + ' 條命', 900);
@@ -755,11 +884,20 @@ function die(){
 function catchChar(e){
   const pts = 100 * Math.pow(2, Math.min(3, chain)); chain++;
   score += pts;
+  hitStop = Math.max(hitStop, 0.045); // impact freeze-frame on every catch
+  burstAt(e.x + e.w/2, e.y + e.h/2, '#ffffff', 5, 'spark', 3.2, 0.3);
   const isNew = !dex[e.id];
   dex[e.id] = 1; roundCaught[e.id] = 1; saveDex();
   if (isNew){ flash('新登錄！' + NAME[e.id] + ' +' + pts, 1000); beep(660,660,.07); setTimeout(()=>beep(880,880,.07),80); setTimeout(()=>beep(1320,1320,.12),160); }
   else { flash(NAME[e.id] + ' +' + pts, 600); beep(880,1560,.09); }
   if (dexCount() >= 51) flash('🎉 圖鑑全制霸！', 1600);
+  // combo-star window: consecutive catches pay escalating bonus
+  if (player && player.comboT > 0){
+    player.comboN = (player.comboN || 0) + 1;
+    const cb = 50 * player.comboN;
+    score += cb;
+    if (player.comboN >= 2) flash('🌟 連擊 ×' + player.comboN + ' 額外 +' + cb, 650);
+  }
 }
 function getProp(p){
   ringAt(p.x + p.w/2, p.y + p.h/2, '#ffd94d', 6, 55, 0.35);
@@ -773,6 +911,13 @@ function overlap(a, b){ return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y +
 function hurtPlayer(){
   // same shield rules as normal enemy contact; returns true if the player died
   if (player.inv > 0 || player.star > 0) return false;
+  if (player.shield){
+    player.shield = false; player.inv = 2.5;
+    burstAt(player.x + player.w/2, player.y + player.h/2, '#8fc1f0', 9, 'spark', 3.4, 0.4);
+    ringAt(player.x + player.w/2, player.y + player.h/2, '#8fc1f0', 8, 55, 0.3);
+    flash('🛡️ 護盾擋下一次傷害！', 900); beep(340,680,.16,'triangle');
+    return false;
+  }
   if (player.state === 'fire'){
     player.state = 'normal'; player.inv = 2.5;
     burstAt(player.x + player.w/2, player.y + player.h/2, '#ff7b2f', 8, 'flame', 3, 0.5);
@@ -795,37 +940,50 @@ function damageBoss(now, bounce){
   if (boss.invulnT > 0) return;
   boss.hp--;
   boss.invulnT = 0.9; boss.flashT = now;
+  boss.x += (player ? player.face : -1) * 5; // knockback nudge (arena clamps keep it in bounds)
+  hitStop = Math.max(hitStop, 0.06);
   for (let i=0;i<6;i++) particles.push({type:'spark', x:boss.x+boss.w/2, y:boss.y+10, vx:(Math.random()*5-2.5), vy:-(1+Math.random()*3.5), life:0.35});
   score += 200;
   beep(180,60,.2,'sawtooth'); setTimeout(()=>beep(720,720,.06), 40);
   if (bounce) player.vy = keys.a ? -9.8 : -6.5;
   if (boss.hp <= 0){
     boss.hp = 0; boss.state = 'catchable'; boss.vx = 0; bossShots = [];
-    flash('魔王虛弱了！碰到牠就能抓！', 1500);
+    flash(boss.name + '虛弱了！碰到牠就能抓！', 1500);
     beep(392,392,.1); setTimeout(()=>beep(330,330,.1),110); setTimeout(()=>beep(262,262,.22),220);
   } else {
-    flash('魔王 HP ' + boss.hp + ' / ' + boss.maxHp, 500);
+    flash(boss.name + ' HP ' + boss.hp + ' / ' + boss.maxHp, 500);
   }
 }
 function catchBoss(now){
   if (!boss || boss.caught) return;
   boss.caught = true; bossWinT = now; bossShots = [];
+  const bname = boss.name, isLevelBoss = !!boss.levelBoss;
+  if (boss.cfgClear) bossClear = true;
   score += 1000;
   for (let i=0;i<14;i++) particles.push({type:'spark', x:boss.x+boss.w/2, y:boss.y+boss.h/2, vx:(Math.random()*7-3.5), vy:-(1+Math.random()*5), life:0.6});
   catchChar(boss);
-  setTimeout(()=>flash('👑 魔王討伐成功！', 1400), 600);
+  setTimeout(()=>flash(isLevelBoss ? '⚔ ' + bname + '討伐成功！' : '👑 魔王討伐成功！', 1400), 600);
 }
 function updateBoss(dt, now){
-  if (!boss || levelIdx !== BOSS_LEVEL) return;
+  if (!boss || waveMode) return;
   if (boss.caught){
-    if (bossWinT && now - bossWinT > 1500){ bossClear = true; endGame(true); }
+    if (bossWinT && now - bossWinT > 1500){
+      if (boss.levelBoss){
+        boss = null; bossShots = []; levelBossDown = true;
+        flash('⚔ 守衛擊破！終點旗桿開放了！', 1400);
+        beep(659,659,.09); setTimeout(()=>beep(880,880,.12), 95);
+      } else if (levelIdx < LEVELS.length - 1){
+        bossClear = true; boss = null; bossShots = [];
+        nextLevel(); // 魔王殿已非最終關：抓到魔王後繼續往下一關
+      } else { bossClear = true; endGame(true); }
+    }
     return;
   }
   if (boss.invulnT > 0) boss.invulnT -= dt;
   if (boss.state === 'dormant'){
-    if (player.x + player.w > BOSS_TRIGGER_X){
+    if (player.x + player.w > (boss.triggerX != null ? boss.triggerX : BOSS_TRIGGER_X)){
       boss.state = 'intro'; boss.phaseT = 0;
-      flash('👑 魔王「黑社會老大」現身！', 1400);
+      flash(boss.levelBoss ? '⚔ 守衛「' + boss.name + '」現身！' : '👑 魔王「黑社會老大」現身！', 1400);
       beep(98,49,.5,'sawtooth'); setTimeout(()=>beep(147,73,.4,'sawtooth'), 160);
     }
     return;
@@ -884,10 +1042,13 @@ function updateBoss(dt, now){
   boss.hitWall = false;
   collideMove(boss, dt);
   if (boss.ground) boss.walkPh += Math.abs(boss.vx) * 0.05;
-  // arena bounds (left wall appears once the fight starts)
-  if (boss.x <= ARENA_LEFT){ boss.x = ARENA_LEFT; if (boss.phase === 'charge' && boss.chargeDir < 0) boss.hitWall = true; }
-  if (boss.x > COLS*TILE - boss.w) boss.x = COLS*TILE - boss.w;
-  if (player.x < ARENA_LEFT) player.x = ARENA_LEFT;
+  // arena bounds (walls appear once the fight starts)
+  const aL = boss.arenaL != null ? boss.arenaL : ARENA_LEFT;
+  const aR = boss.arenaR != null ? boss.arenaR : COLS*TILE - boss.w;
+  if (boss.x <= aL){ boss.x = aL; if (boss.phase === 'charge' && boss.chargeDir < 0) boss.hitWall = true; }
+  if (boss.x > aR){ boss.x = aR; if (boss.phase === 'charge' && boss.chargeDir > 0) boss.hitWall = true; }
+  if (player.x < aL) player.x = aL;
+  if (player.x > aR) player.x = aR;
   // projectiles
   for (const s of bossShots){
     s.vy = Math.min(11, s.vy + 0.45);
@@ -923,7 +1084,7 @@ function buildWaveArena(){
   enemies = []; pickups = []; items = []; fireballs = []; particles = []; bumps = [];
   boss = null; bossShots = []; bossWinT = 0; goalX = -99999;
   startPos = {x:7*TILE+2, y:9*TILE+2};
-  player = {x:startPos.x, y:startPos.y, w:26, h:26, vx:0, vy:0, face:1, ground:false, inv:0, coyote:0, state:'normal', star:0, airCap:2.2, sword:true, swingT:-9999, walkPh:0, squashT:0, dustT:0, wasGround:false, prevVy:0, hp:3, maxHp:3};
+  player = {x:startPos.x, y:startPos.y, w:26, h:26, vx:0, vy:0, face:1, ground:false, inv:0, coyote:0, state:'normal', star:0, airCap:2.2, sword:true, swingT:-9999, walkPh:0, squashT:0, dustT:0, wasGround:false, prevVy:0, hp:3, maxHp:3, magnet:0, shield:false, comboT:0, comboN:0};
   camX = 0; chain = 0; roundCaught = {};
 }
 function startWaves(){
@@ -931,7 +1092,7 @@ function startWaves(){
   levelIdx = 0;
   waveUp = { range:0, speed:0, jump:0, rate:0 };
   wave = 0; waveKills = 0; waveCards = null; waveNewBest = false;
-  score = 0; coins = 0; oneUp = false; prevB = false; bossClear = false;
+  score = 0; coins = 0; oneUp = false; prevB = false; bossClear = false; magCoins = [];
   buildWaveArena();
   applyChallenge();
   timeLeft = 9999;
@@ -1302,6 +1463,9 @@ function collideMove(o, dt){
           else if (ch==='U') bumpItem(tx, ty, 'fire');
           else if (ch==='T') bumpItem(tx, ty, 'star');
           else if (ch==='W') bumpItem(tx, ty, 'sword');
+          else if (ch==='M') bumpItem(tx, ty, 'magnet');
+          else if (ch==='D') bumpItem(tx, ty, 'shield');
+          else if (ch==='G') bumpItem(tx, ty, 'combo');
           else if (ch==='B') bumpBrick(tx, ty);
         }
         break;
@@ -1334,7 +1498,7 @@ function bumpItem(tx, ty, kind){
   grid[ty][tx] = 'x';
   bumps.push({tx, ty, t: performance.now()});
   items.push({kind, x:tx*TILE+3, y:(ty-1)*TILE+3, w:24, h:24, vx: kind==='star' ? 1.15 : 0, vy:0, rise:26, ground:false, got:false});
-  const scol = kind === 'fire' ? '#ff9d2f' : (kind === 'sword' ? '#dfe6ee' : '#ffe94d');
+  const scol = kind === 'fire' ? '#ff9d2f' : (kind === 'sword' ? '#dfe6ee' : (kind === 'magnet' ? '#3ec6b8' : (kind === 'shield' ? '#8fc1f0' : (kind === 'combo' ? '#ffb3d9' : '#ffe94d'))));
   for (let i = 0; i < 6; i++)
     addP({type:'star', color: scol, x: tx*TILE + 6 + Math.random()*18, y: ty*TILE - 2, vx: (Math.random()-0.5)*0.8, vy: -(0.6 + Math.random()*1.2), life: 0.5, size: 3 + Math.random()*3, rot: Math.random()*3, vr: 0.15});
   beep(392,392,.07,'triangle'); setTimeout(()=>beep(587,587,.1,'triangle'), 70);
@@ -1380,6 +1544,30 @@ function step(dt, now){
   const grav = player.vy < 0 ? (keys.a ? 0.355 : 0.95) : 0.75;
   player.vy = Math.min(12.5, player.vy + grav);
   if (player.star > 0) player.star -= dt;
+  if (player.comboT > 0){ player.comboT -= dt; if (player.comboT <= 0) player.comboN = 0; }
+  // magnet: pull nearby tile coins into flying homing coins
+  if (player.magnet > 0){
+    player.magnet -= dt;
+    const MR = 4.5 * TILE, pcx = player.x + player.w/2, pcy = player.y + player.h/2;
+    for (let ty = Math.max(0, Math.floor((pcy - MR)/TILE)); ty <= Math.min(ROWS-1, Math.floor((pcy + MR)/TILE)); ty++)
+      for (let tx = Math.max(0, Math.floor((pcx - MR)/TILE)); tx <= Math.min(COLS-1, Math.floor((pcx + MR)/TILE)); tx++)
+        if (grid[ty][tx] === 'o'){
+          const cx = tx*TILE + 15, cy = ty*TILE + 15;
+          if ((cx-pcx)*(cx-pcx) + (cy-pcy)*(cy-pcy) < MR*MR){
+            grid[ty][tx] = ' ';
+            magCoins.push({x: cx - 5, y: cy - 5, vx: 0, vy: 0, t: 0, got: false});
+          }
+        }
+  }
+  for (const c of magCoins){
+    c.t += dt;
+    const dx = (player.x + player.w/2) - (c.x + 5), dy = (player.y + player.h/2) - (c.y + 5);
+    const d = Math.hypot(dx, dy) || 1;
+    const sp = 3 + c.t * 16;
+    c.x += dx / d * sp; c.y += dy / d * sp;
+    if (d < 16){ c.got = true; gainCoin(); ringAt(player.x + player.w/2, player.y + player.h/2, '#ffd94d', 4, 42, 0.2); }
+  }
+  magCoins = magCoins.filter(c=>!c.got && c.t < 2);
   player.hitWall = false;
   const fallV = player.vy;
   const prevBottom = player.y + player.h;
@@ -1416,7 +1604,7 @@ function step(dt, now){
           catchChar(e);
         }
       }
-      if (boss && levelIdx === BOSS_LEVEL && !boss.caught && boss.state !== 'dormant' && boss.state !== 'intro' &&
+      if (boss && !waveMode && !boss.caught && boss.state !== 'dormant' && boss.state !== 'intro' &&
           sx < boss.x + boss.w && sx + 36 > boss.x && player.y - 8 < boss.y + boss.h && player.y + player.h + 6 > boss.y){
         damageBoss(now, false);
       }
@@ -1459,7 +1647,12 @@ function step(dt, now){
         stomped = true;
         catchChar(e);
       } else if (!stomped && player.inv <= 0){
-        if (player.state === 'fire'){
+        if (player.shield){
+          player.shield = false; player.inv = 2.5;
+          burstAt(player.x + player.w/2, player.y + player.h/2, '#8fc1f0', 9, 'spark', 3.4, 0.4);
+          ringAt(player.x + player.w/2, player.y + player.h/2, '#8fc1f0', 8, 55, 0.3);
+          flash('🛡️ 護盾擋下一次傷害！', 900); beep(340,680,.16,'triangle');
+        } else if (player.state === 'fire'){
           player.state = 'normal'; player.inv = 2.5;
           flash('🔥 火焰被打掉了！', 800); beep(500,150,.25,'sawtooth');
         } else if (player.sword){
@@ -1513,6 +1706,26 @@ function step(dt, now){
         player.sword = true;
         flash('🗡️ 拿到寶劍！按 B 揮砍抓人', 1200);
         beep(659,659,.07); setTimeout(()=>beep(988,988,.12),70);
+      } else if (it.kind === 'magnet'){
+        ringAt(icx, icy, '#3ec6b8', 8, 70, 0.4);
+        burstAt(icx, icy, '#3ec6b8', 7, 'spark', 3, 0.4);
+        burstAt(icx, icy, '#ffd94d', 4, 'spark', 2.6, 0.35);
+        player.magnet = 12;
+        flash('🧲 磁鐵！12 秒自動吸金幣', 1200);
+        beep(587,587,.07); setTimeout(()=>beep(880,880,.12),70);
+      } else if (it.kind === 'shield'){
+        ringAt(icx, icy, '#8fc1f0', 8, 70, 0.4);
+        burstAt(icx, icy, '#8fc1f0', 8, 'spark', 3.2, 0.4);
+        player.shield = true;
+        flash('🛡️ 護盾！幫你擋下一次傷害', 1200);
+        beep(440,440,.07,'triangle'); setTimeout(()=>beep(660,660,.12,'triangle'),70);
+      } else if (it.kind === 'combo'){
+        ringAt(icx, icy, '#ffb3d9', 8, 75, 0.45);
+        burstAt(icx, icy, '#ffb3d9', 9, 'star', 3, 0.55);
+        burstAt(icx, icy, '#fff6bf', 4, 'spark', 3, 0.35);
+        player.comboT = 8; player.comboN = 0;
+        flash('🌟 連擊星！8 秒內連抓加倍計分', 1200);
+        beep(988,988,.07); setTimeout(()=>beep(1319,1319,.07),70); setTimeout(()=>beep(1760,1760,.12),140);
       } else {
         ringAt(icx, icy, '#ffe94d', 8, 75, 0.45);
         burstAt(icx, icy, '#ffe94d', 9, 'star', 3, 0.55);
@@ -1543,7 +1756,7 @@ function step(dt, now){
         break;
       }
     }
-    if (!f.dead && boss && levelIdx === BOSS_LEVEL && !boss.caught && boss.state !== 'dormant' && boss.state !== 'intro' &&
+    if (!f.dead && boss && !waveMode && !boss.caught && boss.state !== 'dormant' && boss.state !== 'intro' &&
         f.x < boss.x + boss.w && f.x + f.w > boss.x && f.y < boss.y + boss.h && f.y + f.h > boss.y){
       f.dead = true;
       damageBoss(now, false);
@@ -1555,8 +1768,17 @@ function step(dt, now){
   updateBoss(dt, now);
   if (mode !== 'play') return; // boss caught -> clear, or player died
   // goal -> flag slide (must actually touch the pole: body must cross its
-  // vertical span — flying over the pole top does not count)
+  // vertical span — flying over the pole top does not count).
+  // 守衛戰關卡：守衛還在（或還沒抓到）時旗桿鎖住，先打倒守衛才開放。
   if (player.x + player.w >= goalX && player.x <= goalX + 14 && (player.y + player.h) > 66 && player.y < ROWS*TILE - 60){
+    if (boss && boss.levelBoss && !levelBossDown){
+      if (now - flagLockT > 1600){
+        flagLockT = now;
+        flash('⚔ 先打倒守衛「' + boss.name + '」才能通關！', 1100);
+        beep(160,110,.12,'square');
+      }
+      return;
+    }
     mode = 'flag';
     player.x = goalX - player.w - 4; player.vx = 0; player.vy = 0;
     flagTimer = 0; flagBonus = false;
@@ -1707,14 +1929,15 @@ dpadEl.addEventListener('pointermove', e=>{
 dpadEl.addEventListener('pointerup', dpadEnd);
 dpadEl.addEventListener('pointercancel', dpadEnd);
 const btnAEl = document.getElementById('btnA'), btnBEl = document.getElementById('btnB');
-btnAEl.addEventListener('pointerdown', e=>{ e.preventDefault(); setSrc('touch','a',true); if (mode==='dex'){ mode='title'; return; } if (mode==='char'){ charConfirm(); return; } if (mode==='cards'){ cardConfirm(); return; } doJump(); });
+btnAEl.addEventListener('pointerdown', e=>{ e.preventDefault(); setSrc('touch','a',true); if (mode==='rank'){ closeRank(); return; } if (mode==='dex'){ mode='title'; return; } if (mode==='char'){ charConfirm(); return; } if (mode==='cards'){ cardConfirm(); return; } doJump(); });
 RELEASE_EVENTS.forEach(ev=>btnAEl.addEventListener(ev, ()=>setSrc('touch','a',false)));
-btnBEl.addEventListener('pointerdown', e=>{ e.preventDefault(); setSrc('touch','b',true); if (mode==='dex') mode='title'; else if (mode==='char') charCancel(); });
+btnBEl.addEventListener('pointerdown', e=>{ e.preventDefault(); setSrc('touch','b',true); if (mode==='rank') closeRank(); else if (mode==='dex') mode='title'; else if (mode==='char') charCancel(); });
 RELEASE_EVENTS.forEach(ev=>btnBEl.addEventListener(ev, ()=>setSrc('touch','b',false)));
 document.getElementById('btnStart').addEventListener('pointerdown', e=>{ e.preventDefault(); pressStart(); });
 document.getElementById('btnSelect').addEventListener('pointerdown', e=>{ e.preventDefault(); pressSelect(); });
 function pressStart(){
   if (custOpen) return;
+  if (mode==='rank'){ closeRank(); return; }
   if (mode==='wover'){ waveMode = false; boss = null; bossShots = []; mode = 'title'; return; }
   if (mode==='title'){ if (titleLevel >= LEVELS.length) startWaves(); else startGame(titleLevel); return; }
   if (mode==='over' || mode==='clear') startGame(titleLevel);
@@ -1728,7 +1951,9 @@ function titlePick(d){
 }
 function pressSelect(){
   if (custOpen) return;
-  if (mode==='title' || mode==='over' || mode==='clear') mode='dex';
+  if (mode==='rank'){ closeRank(); return; }
+  if (mode==='title') mode='dex';
+  else if (mode==='over' || mode==='clear') openRank(mode);
   else if (mode==='dex') dexPage = (dexPage+1)%2;
   else if (mode==='char') charCancel();
 }
@@ -1832,6 +2057,10 @@ window.addEventListener('keydown', e=>{
     else if (k==='Enter' || c==='Enter' || J) cardConfirm();
     e.preventDefault(); return;
   }
+  if (mode==='rank'){
+    if (k==='Enter' || c==='Enter' || J || B || k==='Shift' || k==='Escape') closeRank();
+    e.preventDefault(); return;
+  }
   if (mode==='wover'){
     if (k==='Enter' || c==='Enter' || J) pressStart();
     e.preventDefault(); return;
@@ -1889,6 +2118,21 @@ function getSkyGrad(){
   }
   return skyGrad;
 }
+/* 第 8~10 關主題配色：雪原／沙漠黃昏／星空夜城（其餘關卡維持原配色） */
+const LEVEL_THEMES = {
+  7: { sky:['#9fd3ee','#d8f1fc','#f4fcff'], hill:'#eef7fc', gTop:'#f4fafd', gEdge:'#cfe3ef', gBody:'#6f97b8', plat:'#a8c8de' },
+  8: { sky:['#ff9e57','#ffc46b','#ffe9c4'], hill:'#e59a52', gTop:'#f2cd7e', gEdge:'#d9a94f', gBody:'#b5763c', plat:'#c98d4b' },
+  9: { sky:['#131a30','#27335a','#3a4666'], hill:'#26304d', gTop:'#7787a8', gEdge:'#55648a', gBody:'#39435e', plat:'#5a6a8c' }
+};
+const themeGrads = {};
+function getThemeGrad(idx, th){
+  if (!themeGrads[idx]){
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, th.sky[0]); g.addColorStop(0.7, th.sky[1]); g.addColorStop(1, th.sky[2]);
+    themeGrads[idx] = g;
+  }
+  return themeGrads[idx];
+}
 function getCastleGrad(){
   if (!castleGrad){
     castleGrad = ctx.createLinearGradient(0, 0, 0, H);
@@ -1897,9 +2141,10 @@ function getCastleGrad(){
   return castleGrad;
 }
 function drawWorld(now){
-  const castle = levelIdx === BOSS_LEVEL;
+  const castle = levelIdx === BOSS_LEVEL && !waveMode;
+  const theme = (!castle && !waveMode) ? (LEVEL_THEMES[levelIdx] || null) : null;
   // sky
-  ctx.fillStyle = castle ? getCastleGrad() : getSkyGrad(); ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = castle ? getCastleGrad() : (theme ? getThemeGrad(levelIdx, theme) : getSkyGrad()); ctx.fillRect(0, 0, W, H);
   if (castle){
     // castle hall: stone pillars + torch glow (parallax)
     for (let i=0;i<7;i++){
@@ -1912,15 +2157,48 @@ function drawWorld(now){
       ctx.fillStyle = '#ffb347';
       ctx.beginPath(); ctx.ellipse(px3, 96, 5, 8 + flick*2, 0, 0, 7); ctx.fill();
     }
-  } else {
-    // parallax hills & clouds
-    ctx.fillStyle = 'rgba(255,255,255,.85)';
-    for (let i=0;i<7;i++){
-      const cx = ((i*173 - camX*0.3) % (W+140) + W+140) % (W+140) - 70;
-      const cy = 36 + (i%3)*26;
-      ctx.beginPath(); ctx.ellipse(cx, cy, 30, 11, 0, 0, 7); ctx.ellipse(cx+22, cy+3, 22, 9, 0, 0, 7); ctx.fill();
+  } else if (theme && levelIdx === 9){
+    // night city: stars + moon + dark skyline
+    ctx.fillStyle = 'rgba(255,255,255,.9)';
+    for (let i=0;i<42;i++){
+      const sx = ((i*167 - camX*0.2) % (W+40) + W+40) % (W+40) - 20;
+      const sy = 14 + (i*53) % 170;
+      ctx.globalAlpha = 0.35 + 0.55 * Math.abs(Math.sin(now/700 + i*1.3));
+      ctx.fillRect(sx, sy, 2, 2);
     }
-    ctx.fillStyle = '#8fd18b';
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#f4ead0';
+    ctx.beginPath(); ctx.arc(W - 74 - camX*0.05 % 30, 58, 17, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(38,48,77,.9)';
+    for (let i=0;i<6;i++){
+      const bx = ((i*190 - camX*0.45) % (W+220) + W+220) % (W+220) - 110;
+      const bh = 90 + (i%3)*36;
+      ctx.fillRect(bx, H-60-bh, 74, bh);
+      ctx.fillStyle = 'rgba(255,214,120,.75)';
+      for (let wnd=0; wnd<4; wnd++) if ((i*7+wnd*3) % 3) ctx.fillRect(bx + 10 + (wnd%2)*30, H-60-bh + 14 + ((wnd/2)|0)*26, 7, 9);
+      ctx.fillStyle = 'rgba(38,48,77,.9)';
+    }
+    ctx.fillStyle = theme.hill;
+    for (let i=0;i<6;i++){
+      const hx = ((i*260 - camX*0.55) % (W+320) + W+320) % (W+320) - 160;
+      ctx.beginPath(); ctx.ellipse(hx, H-58, 150, 64, 0, Math.PI, 0); ctx.fill();
+    }
+  } else {
+    // parallax hills & clouds (desert theme gets a low sun instead of clouds)
+    if (theme && levelIdx === 8){
+      ctx.fillStyle = 'rgba(255,120,40,.85)';
+      ctx.beginPath(); ctx.arc(((W*0.72 - camX*0.15) % (W+160) + W+160) % (W+160) - 80, 74, 26, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(255,190,90,.5)';
+      ctx.beginPath(); ctx.arc(((W*0.72 - camX*0.15) % (W+160) + W+160) % (W+160) - 80, 74, 40, 0, 7); ctx.fill();
+    } else {
+      ctx.fillStyle = 'rgba(255,255,255,.85)';
+      for (let i=0;i<7;i++){
+        const cx = ((i*173 - camX*0.3) % (W+140) + W+140) % (W+140) - 70;
+        const cy = 36 + (i%3)*26;
+        ctx.beginPath(); ctx.ellipse(cx, cy, 30, 11, 0, 0, 7); ctx.ellipse(cx+22, cy+3, 22, 9, 0, 0, 7); ctx.fill();
+      }
+    }
+    ctx.fillStyle = theme ? theme.hill : '#8fd18b';
     for (let i=0;i<6;i++){
       const hx = ((i*260 - camX*0.55) % (W+320) + W+320) % (W+320) - 160;
       ctx.beginPath(); ctx.ellipse(hx, H-58, 150, 64, 0, Math.PI, 0); ctx.fill();
@@ -1932,7 +2210,7 @@ function drawWorld(now){
       const ch = grid[ty][tx]; if (ch===' ') continue;
       const px = tx*TILE - camX, py = ty*TILE;
       let oy = 0;
-      if (ch==='?'||ch==='Q'||ch==='U'||ch==='T'||ch==='B'||ch==='W'){
+      if (ch==='?'||ch==='Q'||ch==='U'||ch==='T'||ch==='B'||ch==='W'||ch==='M'||ch==='D'||ch==='G'){
         const bp = bumps.find(b=>b.tx===tx && b.ty===ty);
         if (bp) oy = -Math.sin(Math.PI * Math.min(1, (now-bp.t)/170)) * 6;
       }
@@ -1943,13 +2221,17 @@ function drawWorld(now){
           ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(px, py+TILE-4, TILE, 4); ctx.fillRect(px+TILE-3, py, 3, TILE);
           ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.fillRect(px, py, TILE, 3); ctx.fillRect(px, py, 3, TILE);
           if (!solid(above)){ ctx.fillStyle = '#7d7392'; ctx.fillRect(px, py, TILE, 8); ctx.fillStyle = '#5d5470'; ctx.fillRect(px, py+6, TILE, 3); }
+        } else if (theme){
+          ctx.fillStyle = theme.gBody; ctx.fillRect(px, py, TILE, TILE);
+          ctx.fillStyle = 'rgba(0,0,0,.16)'; ctx.fillRect(px, py+TILE-4, TILE, 4); ctx.fillRect(px+TILE-3, py, 3, TILE);
+          if (!solid(above)){ ctx.fillStyle = theme.gTop; ctx.fillRect(px, py, TILE, 8); ctx.fillStyle = theme.gEdge; ctx.fillRect(px, py+6, TILE, 3); }
         } else {
           ctx.fillStyle = '#b5563c'; ctx.fillRect(px, py, TILE, TILE);
           ctx.fillStyle = 'rgba(0,0,0,.14)'; ctx.fillRect(px, py+TILE-4, TILE, 4); ctx.fillRect(px+TILE-3, py, 3, TILE);
           if (!solid(above)){ ctx.fillStyle = '#58b368'; ctx.fillRect(px, py, TILE, 8); ctx.fillStyle = '#3f9950'; ctx.fillRect(px, py+6, TILE, 3); }
         }
       } else if (ch==='='){
-        ctx.fillStyle = '#c98d4b'; rr(px, py+4, TILE, 12, 5); ctx.fill();
+        ctx.fillStyle = theme ? theme.plat : '#c98d4b'; rr(px, py+4, TILE, 12, 5); ctx.fill();
         ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(px+3, py+13, TILE-6, 2);
       } else if (ch==='?'){
         const bob = Math.sin(now/300 + tx)*1.5;
@@ -1977,11 +2259,11 @@ function drawWorld(now){
         ctx.moveTo(px+22, py+oy+10); ctx.lineTo(px+22, py+oy+20);
         ctx.moveTo(px+15, py+oy+20); ctx.lineTo(px+15, py+oy+30);
         ctx.stroke();
-      } else if (ch==='Q' || ch==='U' || ch==='T' || ch==='W'){
-        ctx.fillStyle = ch==='Q' ? '#f0a832' : (ch==='U' ? '#e86a3c' : (ch==='W' ? '#3f7fbf' : '#7a5fd0'));
+      } else if (ch==='Q' || ch==='U' || ch==='T' || ch==='W' || ch==='M' || ch==='D' || ch==='G'){
+        ctx.fillStyle = ch==='Q' ? '#f0a832' : (ch==='U' ? '#e86a3c' : (ch==='W' ? '#3f7fbf' : (ch==='M' ? '#2fa8a0' : (ch==='D' ? '#5b84b8' : (ch==='G' ? '#e5639e' : '#7a5fd0')))));
         rr(px+1, py+1+oy, TILE-2, TILE-2, 5); ctx.fill();
         ctx.font = '15px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(ch==='Q' ? '🪙' : (ch==='U' ? '🔥' : (ch==='W' ? '🗡️' : '⭐')), px+TILE/2, py+21+oy);
+        ctx.fillText(ch==='Q' ? '🪙' : (ch==='U' ? '🔥' : (ch==='W' ? '🗡️' : (ch==='M' ? '🧲' : (ch==='D' ? '🛡️' : (ch==='G' ? '🌟' : '⭐'))))), px+TILE/2, py+21+oy);
         ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 2; rr(px+1, py+1+oy, TILE-2, TILE-2, 5); ctx.stroke();
       }
     }
@@ -2000,15 +2282,23 @@ function drawWorld(now){
   // power-up items
   for (const it of items){
     const ix = it.x - camX, iy = it.y;
-    const icol = it.kind === 'fire' ? '#ff9d5c' : (it.kind === 'sword' ? '#cfd8dc' : '#ffe94d');
+    const icol = it.kind === 'fire' ? '#ff9d5c' : (it.kind === 'sword' ? '#cfd8dc' : (it.kind === 'magnet' ? '#3ec6b8' : (it.kind === 'shield' ? '#8fc1f0' : (it.kind === 'combo' ? '#ffb3d9' : '#ffe94d'))));
     const pulse = 0.6 + 0.4 * Math.sin(now/170 + it.x * 0.7);
     ctx.save(); ctx.globalAlpha = 0.13 + 0.1 * pulse; ctx.fillStyle = icol;
     rr(ix - 3, iy - 3, it.w + 6, it.h + 6, 9); ctx.fill(); ctx.restore();
     ctx.fillStyle = '#10151f'; rr(ix, iy, it.w, it.h, 7); ctx.fill();
     ctx.font = '17px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(it.kind === 'fire' ? '🌸' : (it.kind === 'sword' ? '🗡️' : '⭐'), ix + it.w/2, iy + 18);
+    ctx.fillText(it.kind === 'fire' ? '🌸' : (it.kind === 'sword' ? '🗡️' : (it.kind === 'magnet' ? '🧲' : (it.kind === 'shield' ? '🛡️' : (it.kind === 'combo' ? '🌟' : '⭐')))), ix + it.w/2, iy + 18);
     ctx.save(); ctx.globalAlpha = 0.45 + 0.55 * pulse;
     ctx.strokeStyle = icol; ctx.lineWidth = 1.8; rr(ix, iy, it.w, it.h, 7); ctx.stroke(); ctx.restore();
+  }
+  // magnet-pulled coins (homing to the player)
+  for (const c of magCoins){
+    const mx = c.x - camX + 5;
+    ctx.fillStyle = '#ffd94d';
+    ctx.beginPath(); ctx.ellipse(mx, c.y + 5, 6, 8, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#c99612'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.ellipse(mx, c.y + 5, 6, 8, 0, 0, 7); ctx.stroke();
   }
   // fireballs
   for (const f of fireballs){
@@ -2101,8 +2391,8 @@ function drawWorld(now){
     ctx.fillStyle = '#e6d9ff';
     ctx.beginPath(); ctx.arc(sx3, sy3, 2.6, 0, 7); ctx.fill();
   }
-  // boss (level 7): drawn big for menace
-  if (boss && (levelIdx === BOSS_LEVEL || waveMode)){
+  // boss: drawn big for menace (castle boss, wave boss, and level guards)
+  if (boss){
     const bx = boss.x - camX;
     if (bx > -140 && bx < W + 60){
       const blink = now - boss.flashT < 350 && ((now/60)|0) % 2 === 0;
@@ -2110,8 +2400,9 @@ function drawWorld(now){
       const weakWob = (boss.state === 'catchable' || boss.caught) ? Math.sin(now/240) * 3 : 0;
       if (!blink){
         const moving = boss.state === 'fight' && Math.abs(boss.vx) > 0.2 && boss.ground;
-        if (!drawSpriteChar('boss', bx + boss.w/2 + windupShake, boss.y + boss.h + weakWob, 108, boss.face, moving, now)){
-          drawToken('boss', bx - 1, boss.y - 2, 54, boss.face < 0);
+        const dsz = boss.drawSize || 108;
+        if (!drawSpriteChar(boss.id, bx + boss.w/2 + windupShake, boss.y + boss.h + weakWob, dsz, boss.face, moving, now)){
+          drawToken(boss.id, bx - 1, boss.y - 2, 54, boss.face < 0);
         }
       }
       if (boss.state === 'fight' && boss.phase === 'windup'){
@@ -2132,7 +2423,7 @@ function drawWorld(now){
       }
       if (boss.state === 'dormant'){
         ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = '700 13px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('💤 魔王沉睡中…', bx + boss.w/2, boss.y - 18);
+        ctx.fillText(boss.levelBoss ? '💤 ' + boss.name + '守在旗桿前…' : '💤 魔王沉睡中…', bx + boss.w/2, boss.y - 18);
       }
     }
   }
@@ -2193,6 +2484,20 @@ function drawWorld(now){
         rr(px2 - 4, py2 - 4 + bob, player.w + 8, player.h + 8, 10); ctx.stroke();
         ctx.restore();
       }
+      if (player.magnet > 0){
+        ctx.save();
+        ctx.globalAlpha = 0.16 + 0.08 * Math.sin(now/150);
+        ctx.strokeStyle = '#3ec6b8'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(px2 + player.w/2, py2 + player.h/2, 30 + Math.sin(now/150)*3, 0, 7); ctx.stroke();
+        ctx.restore();
+      }
+      if (player.shield){
+        ctx.save();
+        ctx.globalAlpha = 0.55 + 0.25 * Math.sin(now/160);
+        ctx.strokeStyle = '#8fc1f0'; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.arc(px2 + player.w/2, py2 + player.h/2, 23, 0, 7); ctx.stroke();
+        ctx.restore();
+      }
     }
   }
   // HUD
@@ -2214,6 +2519,9 @@ function drawWorld(now){
     if (player.state === 'fire'){ ctx.fillStyle = '#ffb37a'; ctx.fillText('🔥', hx, 23); hx += 30; }
     if (player.sword){ ctx.fillStyle = '#dfe6ee'; ctx.fillText('🗡️', hx, 23); hx += 30; }
     if (player.star > 0){ ctx.fillStyle = '#ffe94d'; ctx.fillText('⭐' + Math.ceil(player.star), hx, 23); hx += 44; }
+    if (player.magnet > 0){ ctx.fillStyle = '#7fe0d4'; ctx.fillText('🧲' + Math.ceil(player.magnet), hx, 23); hx += 44; }
+    if (player.shield){ ctx.fillStyle = '#a9cdf2'; ctx.fillText('🛡️', hx, 23); hx += 30; }
+    if (player.comboT > 0){ ctx.fillStyle = '#ffb3d9'; ctx.fillText('🌟×' + (player.comboN || 0), hx, 23); hx += 44; }
     ctx.font = '900 16px "PingFang TC","Microsoft JhengHei",sans-serif';
   }
   ctx.textAlign = 'center';
@@ -2227,7 +2535,7 @@ function drawWorld(now){
   ctx.fillText('第 ' + (levelIdx+1) + '/' + LEVELS.length + ' 關', 10, H - 8);
   }
   // boss HP bar
-  if (boss && (levelIdx === BOSS_LEVEL || waveMode) && boss.state !== 'dormant'){
+  if (boss && boss.state !== 'dormant'){
     const bw = 300, bx0 = (W - bw)/2, by0 = 42;
     ctx.fillStyle = 'rgba(10,8,16,.78)'; rr(bx0 - 6, by0 - 4, bw + 12, 30, 8); ctx.fill();
     ctx.strokeStyle = 'rgba(255,217,77,.7)'; ctx.lineWidth = 1.4; rr(bx0 - 6, by0 - 4, bw + 12, 30, 8); ctx.stroke();
@@ -2238,7 +2546,7 @@ function drawWorld(now){
       ctx.fillRect(bx0, by0 + 8, bw * frac, 10);
     }
     ctx.fillStyle = '#ffe9a8'; ctx.font = '900 12px "PingFang TC","Microsoft JhengHei",sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(boss.state === 'catchable' ? '👑 黑社會老大・虛弱了，快抓牠！' : '👑 黑社會老大 HP ' + boss.hp + '/' + boss.maxHp, W/2, by0 + 5);
+    ctx.fillText(boss.state === 'catchable' ? '👑 ' + boss.name + '・虛弱了，快抓牠！' : '👑 ' + boss.name + ' HP ' + boss.hp + '/' + boss.maxHp, W/2, by0 + 5);
   }
   // flash
   if (now < flashUntil && flashMsg){
@@ -2277,7 +2585,7 @@ function drawTitle(){
   }
   ctx.fillStyle = '#20303c'; ctx.font = '900 15px sans-serif';
   if (titleLevel >= LEVELS.length) ctx.fillText(CHALLENGE ? '◀ ▶ 選關：⚔ 挑戰 ' + HH51Code.describe(CHALLENGE) : '◀ ▶ 選關：⚔ 波次守衛（最佳 第 ' + waveBest + ' 波）', W/2, 384);
-  else ctx.fillText('◀ ▶ 選關：第 ' + (titleLevel+1) + ' 關' + (titleLevel === BOSS_LEVEL ? '（魔王關 👑）' : ''), W/2, 384);
+  else ctx.fillText('◀ ▶ 選關：第 ' + (titleLevel+1) + ' 關' + (titleLevel === BOSS_LEVEL ? '（魔王關 👑）' : (LEVEL_BOSSES[titleLevel] ? (titleLevel === LEVELS.length - 1 ? '（最終決戰 👑）' : '（守衛戰 ⚔）') : '')), W/2, 384);
   ctx.fillStyle = '#eaf7ee'; ctx.font = '700 13px sans-serif';
   ctx.fillText('SELECT 看圖鑑・▼ 選角色', W/2, 404);
   ctx.font = '12.5px sans-serif';
@@ -2301,6 +2609,8 @@ function drawEnd(clear){
     const y = 240 + ((i/per)|0) * 62;
     drawToken(id, x, y, s, false);
   });
+  ctx.fillStyle = '#9db8a6'; ctx.font = '700 13px sans-serif';
+  ctx.fillText('SELECT 🏆 看分數排行榜', W/2, 384);
   if ((performance.now()/600|0) % 2 === 0){
     ctx.fillStyle = '#ffd94d'; ctx.font = '900 20px sans-serif';
     ctx.fillText('PRESS START 再來一局', W/2, 412);
@@ -2429,16 +2739,22 @@ function frame(ts){
   pollPad();
   const now = ts || performance.now();
   if (!vnow) vnow = now;
-  acc += Math.min(0.1, (now - (lastTs||now)) / 1000); lastTs = now;
-  let n = 0;
-  while (acc >= STEP_DT && n < 4){
-    vnow += STEP_DT * 1000;
-    if (mode === 'play') step(STEP_DT, vnow);
-    else if (mode === 'flag') flagStep(STEP_DT, vnow);
-    acc -= STEP_DT; n++;
+  const rawDt = Math.min(0.1, (now - (lastTs||now)) / 1000); lastTs = now;
+  if (hitStop > 0){
+    hitStop -= rawDt; // impact freeze: world holds for a beat, drawing continues
+  } else {
+    acc += rawDt;
+    let n = 0;
+    while (acc >= STEP_DT && n < 4){
+      vnow += STEP_DT * 1000;
+      if (mode === 'play') step(STEP_DT, vnow);
+      else if (mode === 'flag') flagStep(STEP_DT, vnow);
+      acc -= STEP_DT; n++;
+    }
+    if (n === 4) acc = 0;
   }
-  if (n === 4) acc = 0;
   if (mode === 'play' || mode === 'flag') drawWorld(now);
+  else if (mode === 'rank'){ drawWorld(now); drawRank(now); }
   else if (mode === 'title') drawTitle();
   else if (mode === 'clear') drawEnd(true);
   else if (mode === 'over') drawEnd(false);
