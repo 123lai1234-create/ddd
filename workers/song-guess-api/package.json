@@ -1,0 +1,1 @@
+{"description":"《不說猜歌王》好友對戰後端（Worker + Durable Object）","devDependencies":{"wrangler":"^3.99.0"},"name":"song-guess-api","private":true,"scripts":{"deploy":"wrangler deploy","dev":"wrangler dev"},"version":"1.0.0"}

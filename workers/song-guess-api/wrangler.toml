@@ -1,0 +1,25 @@
+# song-guess-api — 《不說猜歌王》好友對戰後端（Worker + Durable Object）
+# 照 workers/lbr-api 模式：部署走 GitHub Actions
+# （.github/workflows/deploy-song-guess-worker.yml），不在本機 push 部署。
+# 前端（astro/public/games/song-guess/battle.js）直連本 Worker 的
+# workers.dev 子網域（CORS 白名單在 src/index.js）。
+name = "song-guess-api"
+main = "src/index.js"
+compatibility_date = "2024-12-01"
+
+# workers.dev 子網域（免費方案可用）
+workers_dev = true
+
+# ── Durable Objects ──────────────────────────────────────────────
+# ROOM：每間房（4 位數房號）一個 instance，房間狀態唯一權威、
+# WebSocket（hibernation）、題目逾時與自動推進都靠 alarm。
+[[durable_objects.bindings]]
+name = "ROOM"
+class_name = "SongRoomDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SongRoomDO"]
+
+[vars]
+BACKEND_VERSION = "1"

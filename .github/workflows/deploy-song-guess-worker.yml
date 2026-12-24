@@ -1,0 +1,42 @@
+# Deploy the Song Guess battle backend (Worker + Durable Objects)
+# in workers/song-guess-api to Cloudflare Workers (workers.dev subdomain).
+#
+# 照 deploy-lbr-worker.yml 模式：只在 workers/song-guess-api/** 或本
+# workflow 變動時觸發，也可手動 workflow_dispatch。
+#
+# Required GitHub secrets（與 LBR／Pages 部署共用同一組）：
+#   CLOUDFLARE_API_TOKEN  — 需含 Account / Workers Scripts / Edit
+#                           （Durable Objects 隨 Workers Scripts 權限一起）
+#   CLOUDFLARE_ACCOUNT_ID — Account ID from the Cloudflare dashboard
+name: Deploy Song Guess Worker
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'workers/song-guess-api/**'
+      - '.github/workflows/deploy-song-guess-worker.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: song-guess-worker
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Deploy Worker (wrangler)
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: workers/song-guess-api
+          command: deploy
