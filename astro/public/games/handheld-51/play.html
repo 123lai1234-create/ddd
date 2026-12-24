@@ -108,7 +108,10 @@
   .ab button { position:relative; }
   .ab button::after { content:''; position:absolute; left:-5px; right:-5px; top:-5px; bottom:-5px; }
   .pills button { position:relative; }
-  .pills button::after { content:''; position:absolute; left:-8px; right:-8px; top:-13px; bottom:-13px; }
+  /* keep left/right at -8px from the later hit-area pass, but top/bottom must
+     stay at the v46 values: -13px shrank the pill hit height to 37px (<40px
+     game UI rule) and silently overrode the v46 fix above. -15/-19 = 45px. */
+  .pills button::after { content:''; position:absolute; left:-8px; right:-8px; top:-15px; bottom:-19px; }
   .dpad button::after { content:''; position:absolute; left:-14px; right:-14px; top:-14px; bottom:-14px; }
   /* knob/disc follows the active direction — deliberately NO transition,
      so the visual tracks the finger with zero added lag */
