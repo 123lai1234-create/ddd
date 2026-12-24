@@ -529,7 +529,7 @@ export async function initRailMap(els) {
     }
 
     /* 公車分類下拉選單（2026-12-21 使用者回報標籤列太亂，改選單）：放在
-       狀態列下方，選項帶台數；選了分類地圖就只畫那一類（renderBuses 過濾），
+       底部資訊列裡跟狀態同列（2026-12-24 精簡），選項帶台數；選了分類地圖就只畫那一類（renderBuses 過濾），
        預設「全部公車」。台數照目前視野內的全部公車算（不受分類過濾影響）；
        選單正被操作（focus 中）時不重建選項，避免手機上選到一半被刷新刷掉。 */
     let legendEl = null;
@@ -539,11 +539,13 @@ export async function initRailMap(els) {
         if (!status || !status.parentNode) return;
         if (!legendEl) {
             legendEl = document.createElement('div');
-            legendEl.style.cssText = 'display:none;margin-top:4px;font-size:13px;color:#5a4f45;';
+            // 底部資訊列精簡後（2026-12-24）下拉跟狀態同列：橫排小字、
+            // 不再另起一列；select 字體維持 16px 防 iOS 聚焦自動放大。
+            legendEl.style.cssText = 'display:none;align-items:center;gap:4px;font-size:12px;color:#5a4f45;white-space:nowrap;';
             const label = document.createElement('label');
             label.textContent = '公車分類 ';
             legendSel = document.createElement('select');
-            legendSel.style.cssText = 'font-size:16px;color:#3a2f2a;background:#fffdf6;border:1.4px solid #3a2f2a;border-radius:8px;padding:6px 8px;max-width:72vw;min-height:40px;';
+            legendSel.style.cssText = 'font-size:16px;color:#3a2f2a;background:#fffdf6;border:1.4px solid #3a2f2a;border-radius:8px;padding:4px 6px;max-width:52vw;min-height:40px;pointer-events:auto;';
             legendSel.setAttribute('aria-label', '公車分類篩選');
             legendSel.addEventListener('change', () => {
                 tpe.busCat = legendSel.value;
@@ -585,7 +587,7 @@ export async function initRailMap(els) {
             legendSel.value = (cur === 'all' || counts.has(cur)) ? cur : 'all';
             if (legendSel.value !== cur) tpe.busCat = legendSel.value;
         }
-        legendEl.style.display = 'block';
+        legendEl.style.display = 'flex';
     }
 
     /* 公車滑行：樣本每 25 秒才來一次，直接 setData 會瞬移。這裡比照捷運

@@ -2850,6 +2850,9 @@ html {
     .rail-mode-btn { font-size: 0.74rem; padding: 10px 12px; }
 }
 
+/* 底部資訊列（2026-12-24 精簡）：原本左統計／中分類／右說明三欄分開
+   占版面，使用者嫌亂 → 併成一列小字：統計＋公車分類下拉同列，視角
+   說明收進「說明」鈕、點開才在下方展開一行（預設不占地圖畫面）。 */
 .rail-bar {
     position: absolute;
     left: 12px;
@@ -2857,27 +2860,57 @@ html {
     bottom: 10px;
     z-index: 2;
     display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 12px;
+    align-items: center;
+    gap: 8px;
     pointer-events: none;
 }
 
 .rail-status, .rail-note {
     margin: 0;
     font-family: "JetBrains Mono", monospace;
-    font-size: 0.7rem;
-    letter-spacing: 0.06em;
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
     color: var(--ink-soft);
     background: rgba(250, 246, 236, 0.88);
     border: 1px dashed var(--rule);
     border-radius: 999px;
-    padding: 4px 10px;
+    padding: 3px 9px;
 }
 
-.rail-note { text-align: right; }
+.rail-status {
+    flex: 0 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.rail-note-btn {
+    pointer-events: auto;
+    flex: 0 0 auto;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
+    color: var(--ink-soft);
+    background: rgba(250, 246, 236, 0.88);
+    border: 1px dashed var(--rule);
+    border-radius: 999px;
+    padding: 3px 9px;
+    min-height: 32px;
+    cursor: pointer;
+}
+
+.rail-note { display: none; }
+.rail-bar.note-open { flex-wrap: wrap; }
+.rail-bar.note-open .rail-note {
+    display: block;
+    flex: 1 1 100%;
+    order: 5;
+    border-radius: 12px;
+    white-space: normal;
+}
+
 @media (max-width: 640px) {
-    .rail-note { display: none; }
     .rail-panel { height: clamp(380px, 58vh, 560px); }
 }
 

@@ -27,8 +27,9 @@
             </div>
         </div>
     </div>
-    <div class="rail-bar">
+    <div class="rail-bar" data-rail-bar>
         <p class="rail-status" data-rail-status>地圖載入中…</p>
+        <button type="button" class="rail-note-btn" data-rail-note-btn aria-expanded="false">說明</button>
         <p class="rail-note" data-rail-note>火車位置依台鐵時刻表推算 · 每班車都載著一樣遊樂設施，點火車看看</p>
     </div>
 </div>
@@ -135,6 +136,18 @@
     document.querySelectorAll('[data-rail-mode]').forEach(function (b) {
         b.addEventListener('click', function () { setRailMode(b.getAttribute('data-rail-mode')); });
     });
+
+    /* 底部說明展開鈕（2026-12-24 精簡）：說明文字預設收起不占版面，
+       點「說明」才在資訊列下方展開，再點收回。文字內容照舊由
+       setRailMode／setGarbageBtn 換，只切顯示不切內容。 */
+    var noteBtn = document.querySelector('[data-rail-note-btn]');
+    var railBar = document.querySelector('[data-rail-bar]');
+    if (noteBtn && railBar) {
+        noteBtn.addEventListener('click', function () {
+            var open = railBar.classList.toggle('note-open');
+            noteBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+    }
 
     /* 垃圾車圖層開關：預設關，開了才載入清運點/即時車，平常地圖不變。
        說明文字跟著換，關掉時還原視角快跳的說明。 */
