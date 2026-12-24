@@ -397,14 +397,18 @@ export async function initRailMap(els) {
     ];
 
     /* ── 垃圾車圖層：預設關，工具列「垃圾車」鈕才開。2026-12-23 使用者
-       指定「有正在跑的才顯示」：即時 GPS 出勤車（/api/garbage mode=live，
-       每 60 秒更新）只有新北市有公開資料。新北市就只看即時車、不畫
-       清運點（滿圖都是點看不出哪台在跑）。2026-12-24 補：台北市沒有
-       即時 GPS 可看，改畫清運點——只畫台北市「今天接下來會到」的點
-       （含正在停靠的），點圖示看預定抵達時間；查住家附近完整班表
-       走 LINE 生活選單。 ── */
+       指定「有正在跑的才顯示」：有即時 GPS 的城市（新北、台中、台南）
+       只看即時車、不畫清運點（滿圖都是點看不出哪台在跑）；沒有即時
+       GPS 的城市（台北、高雄、宜蘭）改畫清運點——只畫「今天接下來
+       會到」的點（含正在停靠的），點圖示看預定抵達時間；查住家附近
+       完整班表走 LINE 生活選單。2026-12-24 全台擴張：清運點城市與
+       即時車城市分工見 GARBAGE_POINT_CITIES / GARBAGE_LIVE_CITIES；
+       台南清運點只進 DB 給 LINE 查、地圖不畫（比照新北）。 ── */
     const garbage = { on: false, points: [], shownPts: 0, trucks: [], timer: null, loading: false };
     const GARBAGE_LAYERS = ['garbage-points-dot', 'garbage-trucks-dot'];
+    const GARBAGE_POINT_CITIES = new Set(['T', 'KH', 'YL']); // 畫清運點的城市
+    const GARBAGE_LIVE_CITIES = new Set(['N', 'TN']);        // 有即時車、不畫點的城市
+    const GARBAGE_CITY_NAME = { T: '臺北市', N: '新北市', TN: '臺南市', KH: '高雄市', YL: '宜蘭縣' };
 
     function taipeiNowParts() {
         const parts = new Intl.DateTimeFormat('en-US', {
@@ -424,11 +428,11 @@ export async function initRailMap(els) {
         return diff >= 0 ? diff : -1;
     }
 
-    /* 台北沒有即時車可看，改顯示清運點（使用者 2026-12-24 指定）：
+    /* 沒有即時車可看的城市改顯示清運點（使用者 2026-12-24 指定）：
        今天接下來會到的點全部顯示（不再只限 30 分內），加上正在停靠的
-       （抵達～離開之間，台北點有 t2 離開時間）；今天已過的、今天不收
-       的不畫，免得滿圖都是沒用的點。 */
-    function garbageTpeUpcoming(p, now) {
+       （抵達～離開之間，只有台北點有 t2 離開時間）；今天已過的、今天
+       不收的不畫，免得滿圖都是沒用的點。 */
+    function garbageUpcoming(p, now) {
         if (!(p.g & (1 << now.wd))) return false;
         const [h, m] = p.t.split(':').map(Number);
         const diff = h * 60 + m - now.minutes;
@@ -458,10 +462,11 @@ export async function initRailMap(els) {
             const d = await fetchJson('/api/garbage?mode=points&bbox=' + bbox);
             garbage.points = d.points || [];
             const now = taipeiNowParts();
-            // 只畫台北市今天接下來的點；新北市點不畫（新北看即時車就好，
-            // 2026-12-23 使用者定調），popup 共用同一份 garbage.points。
+            // 只畫「清運點城市」（台北/高雄/宜蘭）今天接下來的點；有即時
+            // 車的城市（新北/台南）點不畫、看即時車就好（2026-12-23 使用
+            // 者定調），popup 共用同一份 garbage.points。
             const features = garbage.points.flatMap((pt) => {
-                if (pt.c !== 'T' || !garbageTpeUpcoming(pt, now)) return [];
+                if (!GARBAGE_POINT_CITIES.has(pt.c) || !garbageUpcoming(pt, now)) return [];
                 const nm = garbageNextMin(pt, now);
                 // 停靠中的點 nextMin<0，顯示成「馬上到」的橘紅色
                 return [{
@@ -558,7 +563,7 @@ export async function initRailMap(els) {
             txt += garbage.trucks.length
                 ? ' · 垃圾車 ' + garbage.trucks.length + ' 台出勤中'
                 : ' · 垃圾車目前無出勤（即時）';
-            if (garbage.shownPts) txt += ' · 台北今日接下來清運點 ' + garbage.shownPts + ' 個';
+            if (garbage.shownPts) txt += ' · 今日接下來清運點 ' + garbage.shownPts + ' 個';
         }
         txt += ' · 每 20 秒更新';
         status.textContent = txt;
@@ -1267,7 +1272,7 @@ export async function initRailMap(els) {
             new maplibregl.Popup({ offset: 14, closeOnClick: true }).setLngLat([lng, lat]).setHTML(
                 '<div class="rail-pop"><p class="rail-pop-title">垃圾清運點</p>' +
                 '<p>' + esc(head.n || '') + '</p>' +
-                '<p>' + esc((head.c === 'T' ? '臺北市' : '新北市') + head.d + (head.v ? ' ' + head.v : '')) + '</p>' +
+                '<p>' + esc((GARBAGE_CITY_NAME[head.c] || '') + head.d + (head.v ? ' ' + head.v : '')) + '</p>' +
                 '<ul class="rail-pop-list">' + rows + '</ul>' +
                 (here.length > 6 ? '<p>同地點還有 ' + (here.length - 6) + ' 班</p>' : '') +
                 '</div>',
@@ -1280,7 +1285,7 @@ export async function initRailMap(els) {
             const pr = f.properties || {};
             new maplibregl.Popup({ offset: 14, closeOnClick: true }).setLngLat(f.geometry.coordinates).setHTML(
                 '<div class="rail-pop"><p class="rail-pop-title">垃圾車 ' + esc(pr.car || '') + '</p>' +
-                '<p>' + esc('新北市' + (pr.city || '') + ' · 路線 ' + (pr.line || '')) + '</p>' +
+                '<p>' + esc((pr.city || '') + ' · 路線 ' + (pr.line || '')) + '</p>' +
                 (pr.loc ? '<p>' + esc(pr.loc) + '</p>' : '') +
                 (pr.time ? '<p>位置更新：' + esc(String(pr.time).slice(11, 16)) + '</p>' : '') +
                 '</div>',
@@ -1439,7 +1444,7 @@ export async function initRailMap(els) {
                 renderBuses();
                 updateStatus();
             }).catch(() => {});
-            if (garbage.on) loadGarbagePoints(); // 視窗變了：重抓範圍內的台北清運點
+            if (garbage.on) loadGarbagePoints(); // 視窗變了：重抓範圍內的清運點
             updateStatus();
         });
 
