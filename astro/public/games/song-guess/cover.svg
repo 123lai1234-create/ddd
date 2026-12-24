@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180">
+  <rect width="320" height="180" fill="#16110c"/>
+  <rect x="6" y="6" width="308" height="168" fill="none" stroke="#f2b33d" stroke-width="3"/>
+  <!-- 黑膠唱片 -->
+  <circle cx="86" cy="90" r="58" fill="#1c1c1c" stroke="#0a0705" stroke-width="4"/>
+  <circle cx="86" cy="90" r="44" fill="none" stroke="#2e2e2e" stroke-width="3"/>
+  <circle cx="86" cy="90" r="33" fill="none" stroke="#2e2e2e" stroke-width="3"/>
+  <circle cx="86" cy="90" r="21" fill="#f2b33d" stroke="#0a0705" stroke-width="3"/>
+  <circle cx="86" cy="90" r="4" fill="#16110c"/>
+  <!-- 音符 -->
+  <text x="196" y="58" font-size="30" fill="#4caf6d" font-family="sans-serif" font-weight="900">♪</text>
+  <text x="238" y="44" font-size="22" fill="#d9483b" font-family="sans-serif" font-weight="900">♫</text>
+  <text x="272" y="66" font-size="26" fill="#f5ecd9" font-family="sans-serif" font-weight="900">♪</text>
+  <!-- 標題 -->
+  <text x="168" y="108" font-size="31" fill="#f2b33d" font-family="'Noto Sans TC',sans-serif" font-weight="900" letter-spacing="2">不說猜歌王</text>
+  <text x="170" y="136" font-size="13" fill="#f5ecd9" font-family="'Noto Sans TC',sans-serif">聽一小段旋律，猜出是哪首歌</text>
+  <text x="170" y="156" font-size="11" fill="#c9b894" font-family="'Noto Sans TC',sans-serif">251 首華語・台語・粵語・西洋・日韓金曲</text>
+</svg>

@@ -1,0 +1,3530 @@
+{
+ "game": "song-guess",
+ "generatedAt": "2026-12-24T10:38:49.961Z",
+ "count": 251,
+ "songs": [
+  {
+   "id": 1,
+   "title": "青花瓷",
+   "artist": "周杰倫",
+   "lang": "華",
+   "year": 2007,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/3a/15/ff/3a15ff0b-ee24-a863-db04-8a489be66397/mzaf_1259240667288251806.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 2,
+   "title": "稻香",
+   "artist": "周杰倫",
+   "lang": "華",
+   "year": 2008,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/af/d8/da/afd8daa7-b2aa-fb44-b4e0-258ad25187f5/mzaf_18323630198043973445.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 3,
+   "title": "告白氣球",
+   "artist": "周杰倫",
+   "lang": "華",
+   "year": 2016,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e5/24/59/e5245986-c2d0-a701-5bde-bbc9373da1dc/mzaf_13819014783674734406.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 4,
+   "title": "晴天",
+   "artist": "周杰倫",
+   "lang": "華",
+   "year": 2003,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/20/d0/e7/20d0e7db-9c12-795a-d738-2fc3dde4ac9a/mzaf_10317517925583301645.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 5,
+   "title": "簡單愛",
+   "artist": "周杰倫",
+   "lang": "華",
+   "year": 2001,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/99/c2/35/99c23519-691d-28bd-3263-54ee44ea4b1a/mzaf_16660115524814344678.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 6,
+   "title": "七里香",
+   "artist": "周杰倫",
+   "lang": "華",
+   "year": 2004,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/99/4e/e2/994ee285-7c0d-73ab-85b7-8d3899a17242/mzaf_12441330510018253101.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 7,
+   "title": "夜曲",
+   "artist": "周杰倫",
+   "lang": "華",
+   "year": 2005,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/49/d9/63/49d96370-e197-5629-b8bb-bdd954c1b576/mzaf_217123187122990137.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 8,
+   "title": "擱淺",
+   "artist": "周杰倫",
+   "lang": "華",
+   "year": 2004,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/f7/e6/e6/f7e6e6e4-4dfa-7e7f-b905-a67738621992/mzaf_5977864392377716485.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 9,
+   "title": "菊花台",
+   "artist": "周杰倫",
+   "lang": "華",
+   "year": 2006,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/20/15/16/2015168f-7021-f6b6-88d1-f8d02ba84725/mzaf_6852641384965058809.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 10,
+   "title": "東風破",
+   "artist": "周杰倫",
+   "lang": "華",
+   "year": 2003,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/48/e9/77/48e97700-c95b-3d23-17bc-ec6673433588/mzaf_7829398592808176673.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 11,
+   "title": "雙截棍",
+   "artist": "周杰倫",
+   "lang": "華",
+   "year": 2019,
+   "themes": [
+    "饒舌"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/46/af/14/46af14ef-ad79-3bd8-0a39-7d730d5a5269/mzaf_13080824780485059185.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 12,
+   "title": "聽媽媽的話",
+   "artist": "周杰倫",
+   "lang": "華",
+   "year": 2006,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/51/d3/8b/51d38b84-cde4-1be0-9569-33eee639af73/mzaf_7426420804706733570.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 13,
+   "title": "倔強",
+   "artist": "五月天",
+   "lang": "華",
+   "year": 2004,
+   "themes": [
+    "勵志打氣"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/4b/ba/2d/4bba2d71-e326-b2d7-ff8b-ab62a183fad7/mzaf_10668710428294815005.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 14,
+   "title": "溫柔",
+   "artist": "五月天",
+   "lang": "華",
+   "year": 2000,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/2a/9a/d9/2a9ad927-23fb-22cb-6b4c-3b3b71b1a88c/mzaf_13780998646913755556.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 15,
+   "title": "知足",
+   "artist": "五月天",
+   "lang": "華",
+   "year": 2007,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/49/37/a8/4937a807-fb5c-6ec3-04dd-86e5547f25d3/mzaf_9753000863767078148.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 16,
+   "title": "擁抱",
+   "artist": "五月天",
+   "lang": "華",
+   "year": 2003,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/7e/ca/b2/7ecab24e-dae6-f548-db22-bb77e9715099/mzaf_8489607773179328441.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 17,
+   "title": "突然好想你",
+   "artist": "五月天",
+   "lang": "華",
+   "year": 2023,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/69/26/de/6926deb4-3c1b-af9e-e44a-071b1ac2ab55/mzaf_981516139247391917.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 18,
+   "title": "乾杯",
+   "artist": "五月天",
+   "lang": "華",
+   "year": 2011,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/5a/65/68/5a6568fe-ffd9-d7c2-d552-abecf307e382/mzaf_8546411924806899679.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 19,
+   "title": "後來的我們",
+   "artist": "五月天",
+   "lang": "華",
+   "year": 2018,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/4a/5a/19/4a5a197b-1c18-1042-aa8e-67c9326b772d/mzaf_4482920467628121906.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 20,
+   "title": "戀愛ING",
+   "artist": "五月天",
+   "lang": "華",
+   "year": 2005,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/6d/42/02/6d4202a4-3a20-e799-2b08-1a596cdff009/mzaf_17302376051483179336.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 21,
+   "title": "你不是真正的快樂",
+   "artist": "五月天",
+   "lang": "華",
+   "year": 2008,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/fe/5c/79/fe5c79e2-96f5-2ed1-a3cb-e04b6636d876/mzaf_16076203979806756363.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 22,
+   "title": "洋蔥",
+   "artist": "五月天",
+   "lang": "華",
+   "year": 2013,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/96/62/ec/9662ec05-83b4-9103-553c-c006a6ed318f/mzaf_11896279660740097435.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 23,
+   "title": "傷心的人別聽慢歌",
+   "artist": "五月天",
+   "lang": "華",
+   "year": 2013,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/6e/31/e7/6e31e739-50a8-19f1-f575-0a6c6988e16a/mzaf_8383747156617748237.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 24,
+   "title": "離開地球表面",
+   "artist": "五月天",
+   "lang": "華",
+   "year": 2007,
+   "themes": [
+    "搖滾"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/48/14/ee/4814eea2-0e71-a978-61c5-0830c14407fc/mzaf_15597980349169606015.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 25,
+   "title": "派對動物",
+   "artist": "五月天",
+   "lang": "華",
+   "year": 2016,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/34/c3/8f/34c38f00-ce4d-2c53-9b33-37805a623faf/mzaf_16070079516222580775.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 26,
+   "title": "天使",
+   "artist": "五月天",
+   "lang": "華",
+   "year": 2006,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c8/0d/58/c80d58e0-5b83-d983-0ac5-20d383711f1d/mzaf_14315102378234506404.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 27,
+   "title": "日不落",
+   "artist": "蔡依林",
+   "lang": "華",
+   "year": 2007,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/28/38/62/283862bd-bf93-1865-2aec-172c1ac0ac4b/mzaf_3144956199985617812.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 28,
+   "title": "倒帶",
+   "artist": "蔡依林",
+   "lang": "華",
+   "year": 2004,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/14/1e/e5/141ee5d1-d54d-394b-0f4c-b94492f7763e/mzaf_13367624132092720870.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 29,
+   "title": "說愛你",
+   "artist": "蔡依林",
+   "lang": "華",
+   "year": 2003,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/a6/2c/a3/a62ca3bf-2d3c-2cfb-6833-e93c48729268/mzaf_4885235105160005253.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 30,
+   "title": "舞孃",
+   "artist": "蔡依林",
+   "lang": "華",
+   "year": 2006,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ca/bc/b9/cabcb9e6-3d11-5b74-5698-420db485070c/mzaf_14212037994139512200.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 31,
+   "title": "大藝術家",
+   "artist": "蔡依林",
+   "lang": "華",
+   "year": 2012,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/41/b6/47/41b647e2-42c7-5a4b-0528-df9246092f2c/mzaf_10014615848539414753.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 32,
+   "title": "Play我呸",
+   "artist": "蔡依林",
+   "lang": "華",
+   "year": 2018,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/fc/59/54/fc5954c7-7458-4812-a29a-7645510aca28/mzaf_9933156353089823189.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 33,
+   "title": "怪美的",
+   "artist": "蔡依林",
+   "lang": "華",
+   "year": 2018,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/f5/2f/0d/f52f0dd2-d32f-bf14-c00f-7a75b9973c4d/mzaf_4282352768889387407.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 34,
+   "title": "看我72變",
+   "artist": "蔡依林",
+   "lang": "華",
+   "year": 2003,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/61/d2/81/61d28126-207b-8632-372a-57f8173cca65/mzaf_17277060745612341719.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 35,
+   "title": "江南",
+   "artist": "林俊傑",
+   "lang": "華",
+   "year": 2004,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/0d/0a/1f/0d0a1f64-1faa-01a3-6b82-3f71c7f1ad53/mzaf_6171234305789252058.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 36,
+   "title": "一千年以後",
+   "artist": "林俊傑",
+   "lang": "華",
+   "year": 2005,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c9/e7/cd/c9e7cd88-0775-77d5-135d-009b03e4b851/mzaf_6176848504403657515.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 37,
+   "title": "背對背擁抱",
+   "artist": "林俊傑",
+   "lang": "華",
+   "year": 2009,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/86/8f/34/868f34f6-1fb9-f7ea-88e7-1624f0eea2b7/mzaf_8788846395295509022.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 38,
+   "title": "修煉愛情",
+   "artist": "林俊傑",
+   "lang": "華",
+   "year": 2013,
+   "themes": [
+    "情歌"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/2c/27/bd/2c27bdb9-cfed-0c51-33c7-c92b1bfd4f87/mzaf_14472512472316297311.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 39,
+   "title": "可惜沒如果",
+   "artist": "林俊傑",
+   "lang": "華",
+   "year": 2014,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/e1/3c/cb/e13ccb07-e70d-3ca3-bdf1-04845064c053/mzaf_7303736522312605913.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 40,
+   "title": "她說",
+   "artist": "林俊傑",
+   "lang": "華",
+   "year": 2010,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/5a/d9/b5/5ad9b59a-d760-afb6-71d4-6e9614dbd18b/mzaf_2961581987529700790.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 41,
+   "title": "曹操",
+   "artist": "林俊傑",
+   "lang": "華",
+   "year": 2006,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/16/aa/6f/16aa6f38-fdce-478e-d8fd-27f17e8454c0/mzaf_9684575999898082800.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 42,
+   "title": "小酒窩",
+   "artist": "林俊傑",
+   "lang": "華",
+   "year": 2008,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/55/17/8d/55178d90-c168-ef61-c195-4ce3b56ea1af/mzaf_16279702411600496318.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 43,
+   "title": "學不會",
+   "artist": "林俊傑",
+   "lang": "華",
+   "year": 2011,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/2f/73/2a/2f732a65-147e-896d-b59d-405fcdf1bfd9/mzaf_13045960828347016799.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 44,
+   "title": "不為誰而作的歌",
+   "artist": "林俊傑",
+   "lang": "華",
+   "year": 2015,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/5f/49/b8/5f49b821-247b-af57-2bae-58c4886567b3/mzaf_12579894677612203670.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 45,
+   "title": "泡沫",
+   "artist": "鄧紫棋",
+   "lang": "華",
+   "year": 2016,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/e3/fa/0a/e3fa0a1e-c0f5-2fba-9c6e-2e1d9bba4448/mzaf_189795988514534514.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 46,
+   "title": "光年之外",
+   "artist": "鄧紫棋",
+   "lang": "華",
+   "year": 2016,
+   "themes": [
+    "影視"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/97/4f/e7/974fe739-8319-f45d-a4fa-34d77b1bec25/mzaf_2902864200094899486.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 47,
+   "title": "喜歡你",
+   "artist": "鄧紫棋",
+   "lang": "華",
+   "year": 2014,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/0a/f0/7d/0af07d63-c6aa-03e4-f090-60be65c1d62f/mzaf_14089765536714302614.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 48,
+   "title": "再見",
+   "artist": "鄧紫棋",
+   "lang": "華",
+   "year": 2016,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/95/a8/0e/95a80e5f-2cb4-bb2a-7db5-142be7eddbb0/mzaf_14148719914314716832.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 49,
+   "title": "倒數",
+   "artist": "鄧紫棋",
+   "lang": "華",
+   "year": 2018,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d2/70/22/d2702208-bfde-fb3e-d7cd-6b962ef40d36/mzaf_366523854842282670.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 50,
+   "title": "句號",
+   "artist": "鄧紫棋",
+   "lang": "華",
+   "year": 2019,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/51/a2/15/51a2158d-c011-8aec-9c33-c09767633d27/mzaf_3296820269389268517.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 51,
+   "title": "你把我灌醉",
+   "artist": "鄧紫棋",
+   "lang": "華",
+   "year": 2013,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/31/5c/f6/315cf67c-3ac1-4634-080e-750982bbcb5f/mzaf_3907239194709501460.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 52,
+   "title": "痴心絕對",
+   "artist": "李聖傑",
+   "lang": "華",
+   "year": 2002,
+   "themes": [
+    "情歌"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/4f/bb/74/4fbb7456-936d-36a0-046d-1c9f85be9e44/mzaf_812826917923864856.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 53,
+   "title": "手放開",
+   "artist": "李聖傑",
+   "lang": "華",
+   "year": 2004,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/62/1c/ab/621cabbc-cf32-5f78-56af-445be4b6b305/mzaf_3923528862742566941.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 54,
+   "title": "最近",
+   "artist": "李聖傑",
+   "lang": "華",
+   "year": 2006,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e4/22/af/e422af74-65ba-a407-9956-57123a8aa67f/mzaf_4032685887249621862.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 55,
+   "title": "擦肩而過",
+   "artist": "李聖傑",
+   "lang": "華",
+   "year": 2008,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/0a/bf/3f/0abf3ffc-a9fe-3f3d-93aa-d6575400eb4e/mzaf_4680310657810955769.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 56,
+   "title": "聽海",
+   "artist": "張惠妹",
+   "lang": "華",
+   "year": 1997,
+   "themes": [
+    "情歌"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/15/86/89/158689df-c0eb-24fd-5041-2e933fc8de7c/mzaf_9552080877385567935.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 57,
+   "title": "剪愛",
+   "artist": "張惠妹",
+   "lang": "華",
+   "year": 1996,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/d9/17/bf/d917bf46-7d06-8aac-7f62-b5ee9c113f96/mzaf_14687829205832222306.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 58,
+   "title": "我最親愛的",
+   "artist": "張惠妹",
+   "lang": "華",
+   "year": 2011,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/0b/22/bc/0b22bcc6-7243-4953-4e62-ebfeb4ebbf54/mzaf_9255878706029177770.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 59,
+   "title": "連名帶姓",
+   "artist": "張惠妹",
+   "lang": "華",
+   "year": 2017,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/8d/6f/4b/8d6f4b16-ce51-36a4-8dac-7ab8509263c7/mzaf_4423753190257538087.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 60,
+   "title": "記得",
+   "artist": "張惠妹",
+   "lang": "華",
+   "year": 2001,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/18/0b/c5/180bc503-b7d5-7044-97d7-ee02bc41c558/mzaf_5595063281797081976.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 61,
+   "title": "三天三夜",
+   "artist": "張惠妹",
+   "lang": "華",
+   "year": 1999,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/8f/01/62/8f016268-2b2d-9467-48f4-0c1b1ef6c0d8/mzaf_9543208026112278336.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 62,
+   "title": "如果你也聽說",
+   "artist": "張惠妹",
+   "lang": "華",
+   "year": 2007,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/d5/38/a1/d538a1fa-ee23-2bdc-b2e1-8329d2b9a84a/mzaf_16309168478522153140.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 63,
+   "title": "人質",
+   "artist": "張惠妹",
+   "lang": "華",
+   "year": 2006,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/84/f0/88/84f0882e-104b-7a32-1d04-b44f282cf472/mzaf_8412765043836454145.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 64,
+   "title": "紅豆",
+   "artist": "王菲",
+   "lang": "華",
+   "year": 1998,
+   "themes": [
+    "情歌"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/4d/cb/26/4dcb2622-1524-f937-05de-6baad0412d15/mzaf_8182413927380279026.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 65,
+   "title": "傳奇",
+   "artist": "王菲",
+   "lang": "華",
+   "year": 2010,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d5/3b/d0/d53bd0a1-7cf9-637f-718c-188f29f79760/mzaf_16623470831983411226.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 66,
+   "title": "匆匆那年",
+   "artist": "王菲",
+   "lang": "華",
+   "year": 2014,
+   "themes": [
+    "影視"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/6a/8a/bf/6a8abfc8-0323-e95a-b73c-8d30f6a02d1c/mzaf_7075802013161148701.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 67,
+   "title": "執迷不悔",
+   "artist": "王菲",
+   "lang": "華",
+   "year": 1993,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/83/d8/49/83d849d9-7781-ac77-b782-3cdfd3fb7c27/mzaf_15425368422072600698.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 68,
+   "title": "約定",
+   "artist": "王菲",
+   "lang": "華",
+   "year": 1998,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/74/8b/b0/748bb0db-a6e9-7daf-3687-6fadbe29c9cb/mzaf_8886619454507019138.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 69,
+   "title": "人間",
+   "artist": "王菲",
+   "lang": "華",
+   "year": 1997,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/82/5a/6c/825a6ca0-23c1-0114-cfcd-b89a4f6997da/mzaf_10518824312310718306.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 70,
+   "title": "遇見",
+   "artist": "孫燕姿",
+   "lang": "華",
+   "year": 2003,
+   "themes": [
+    "情歌"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/97/69/28/9769288d-0e4a-317a-fe78-479e282ce16f/mzaf_7234144933995764949.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 71,
+   "title": "天黑黑",
+   "artist": "孫燕姿",
+   "lang": "華",
+   "year": 2000,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ea/88/68/ea8868db-ce33-f2ca-40e6-9cbeb625219e/mzaf_18160633054138606566.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 72,
+   "title": "綠光",
+   "artist": "孫燕姿",
+   "lang": "華",
+   "year": 2001,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/6d/b5/24/6db524bf-68fc-88a1-0ad0-c89007abcf56/mzaf_8718039523871543055.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 73,
+   "title": "我懷念的",
+   "artist": "孫燕姿",
+   "lang": "華",
+   "year": 2007,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/31/12/cd/3112cdad-110b-9da9-88e4-0242f7efb715/mzaf_8081013030607847076.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 74,
+   "title": "開始懂了",
+   "artist": "孫燕姿",
+   "lang": "華",
+   "year": 2000,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/f2/3c/66/f23c669e-9b76-37d8-86aa-205603afd368/mzaf_11871690672074453278.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 75,
+   "title": "第一天",
+   "artist": "孫燕姿",
+   "lang": "華",
+   "year": 2005,
+   "themes": [
+    "勵志打氣"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c4/0c/dc/c40cdc8d-6ee3-1128-f308-82a5c7f922e5/mzaf_4715735857665358938.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 76,
+   "title": "逆光",
+   "artist": "孫燕姿",
+   "lang": "華",
+   "year": 2007,
+   "themes": [
+    "勵志打氣"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/25/0a/70/250a70d2-ccfa-4de7-2772-59ef4717d74e/mzaf_13927632698769864554.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 77,
+   "title": "勇氣",
+   "artist": "梁靜茹",
+   "lang": "華",
+   "year": 2000,
+   "themes": [
+    "情歌"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d9/11/23/d91123d2-bc96-959e-9227-53e0214381b3/mzaf_6222755162168275646.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 78,
+   "title": "分手快樂",
+   "artist": "梁靜茹",
+   "lang": "華",
+   "year": 2002,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/a0/8b/9e/a08b9ee6-afc4-b20e-ecbe-a84fd9d0c1ed/mzaf_11271943331720853346.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 79,
+   "title": "寧夏",
+   "artist": "梁靜茹",
+   "lang": "華",
+   "year": 2004,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/fb/3d/f4/fb3df41a-a53a-a29b-65a5-6c9f334d2277/mzaf_3639745352306691380.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 80,
+   "title": "可惜不是你",
+   "artist": "梁靜茹",
+   "lang": "華",
+   "year": 2005,
+   "themes": [
+    "情歌"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/55/d5/04/55d50488-e60c-4297-2da6-cd9ebd924b91/mzaf_13948765356972938566.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 81,
+   "title": "崇拜",
+   "artist": "梁靜茹",
+   "lang": "華",
+   "year": 2007,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/3f/6b/3f/3f6b3f7a-d16d-61a8-2061-299f88cdb08a/mzaf_1539747196333781664.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 82,
+   "title": "會呼吸的痛",
+   "artist": "梁靜茹",
+   "lang": "華",
+   "year": 2007,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/06/2b/f8/062bf83a-54b5-b76f-400b-19143515f923/mzaf_4206019265784693168.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 83,
+   "title": "情歌",
+   "artist": "梁靜茹",
+   "lang": "華",
+   "year": 2009,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/72/be/1c/72be1ca1-8236-1167-acf0-a2f7e0eb2f59/mzaf_14824218466385830524.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 84,
+   "title": "王妃",
+   "artist": "蕭敬騰",
+   "lang": "華",
+   "year": 2009,
+   "themes": [
+    "搖滾"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/65/4b/f3/654bf35c-f82e-ceeb-01d6-1ffe71dd0045/mzaf_12961646295959918340.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 85,
+   "title": "新不了情",
+   "artist": "蕭敬騰",
+   "lang": "華",
+   "year": 2009,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/8e/d0/bf/8ed0bf8d-b63e-0f00-a095-3a6132bb51ed/mzaf_3790427236919781297.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 86,
+   "title": "王子的新衣",
+   "artist": "蕭敬騰",
+   "lang": "華",
+   "year": 2008,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/36/e9/b9/36e9b9e4-9ea7-da80-6f02-98b25bd39fd9/mzaf_9794614630245197781.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 87,
+   "title": "怎麼說我不愛你",
+   "artist": "蕭敬騰",
+   "lang": "華",
+   "year": 2011,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/40/f0/35/40f035bb-5d09-0969-6612-83e9090f1a7b/mzaf_12506457691567846608.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 88,
+   "title": "Super Star",
+   "artist": "S.H.E",
+   "lang": "華",
+   "year": 2003,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/79/74/b2/7974b240-d160-d09c-34cb-8eaaac7ac489/mzaf_18341187977018790057.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 89,
+   "title": "美麗新世界",
+   "artist": "S.H.E",
+   "lang": "華",
+   "year": 2002,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ff/ab/a9/ffaba965-1a3f-aba9-2d4b-583bbe5d8729/mzaf_18006469206036873589.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 90,
+   "title": "中國話",
+   "artist": "S.H.E",
+   "lang": "華",
+   "year": 2007,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/b9/90/a4/b990a46f-e2d7-05f3-99b4-cff044b02d23/mzaf_15892354089681939062.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 91,
+   "title": "熱帶雨林",
+   "artist": "S.H.E",
+   "lang": "華",
+   "year": 2003,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/42/fa/75/42fa7516-0cf2-5e99-5941-40fdb52bcc09/mzaf_2528960527999933661.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 92,
+   "title": "不想長大",
+   "artist": "S.H.E",
+   "lang": "華",
+   "year": 2005,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/08/23/ca/0823cad3-d0eb-84ce-8428-f2e4db37a39f/mzaf_12322575621397777416.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 93,
+   "title": "波斯貓",
+   "artist": "S.H.E",
+   "lang": "華",
+   "year": 2004,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/f8/fe/58/f8fe5802-150f-6de9-1f65-f9331e68733f/mzaf_18119478683788157748.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 94,
+   "title": "小情歌",
+   "artist": "蘇打綠",
+   "lang": "華",
+   "year": 2006,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/75/7e/cc/757ecc0d-d419-754e-be9a-5eb47e8f235f/mzaf_8531890385184388935.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 95,
+   "title": "無與倫比的美麗",
+   "artist": "蘇打綠",
+   "lang": "華",
+   "year": 2007,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/f3/30/90/f33090d1-bd6d-0ea2-961a-27dd06b9da99/mzaf_10012702380447319938.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 96,
+   "title": "我好想你",
+   "artist": "蘇打綠",
+   "lang": "華",
+   "year": 2024,
+   "themes": [
+    "影視"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ac/69/b9/ac69b9fb-ef7f-7fd2-3cd5-45a11b3c7a1f/mzaf_3449132938263762750.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 97,
+   "title": "你在煩惱什麼",
+   "artist": "蘇打綠",
+   "lang": "華",
+   "year": 2011,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/e9/07/0a/e9070a06-5f34-8dbb-0363-17f5ac923475/mzaf_11903283437806144815.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 98,
+   "title": "當",
+   "artist": "動力火車",
+   "lang": "華",
+   "year": 2004,
+   "themes": [
+    "影視"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/73/65/1a/73651ac2-2971-66b1-3089-86a7a25add51/mzaf_18197701108546735176.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 99,
+   "title": "無情的情書",
+   "artist": "動力火車",
+   "lang": "華",
+   "year": 1997,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c6/07/b3/c607b37e-ad24-380a-44d1-e6673313c0a1/mzaf_13461439589437730417.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 100,
+   "title": "忠孝東路走九遍",
+   "artist": "動力火車",
+   "lang": "華",
+   "year": 1999,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/6a/c0/1a/6ac01aa2-f037-6d86-a75a-5ece1558fa05/mzaf_2614056282378437009.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 101,
+   "title": "彩虹",
+   "artist": "動力火車",
+   "lang": "華",
+   "year": 2004,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/01/90/a7/0190a741-79ab-41be-2fe4-ab3b54525710/mzaf_10268363684708008274.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 102,
+   "title": "忘情水",
+   "artist": "劉德華",
+   "lang": "華",
+   "year": 1994,
+   "themes": [
+    "經典老歌"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/f7/29/31/f72931cb-aaa8-8805-e962-8e8c994c579c/mzaf_14174887784583782246.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 103,
+   "title": "笨小孩",
+   "artist": "劉德華",
+   "lang": "華",
+   "year": 1999,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e8/08/fc/e808fcb5-2fbf-6f12-ac51-66f6b08012f0/mzaf_14637156616487189878.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 104,
+   "title": "練習",
+   "artist": "劉德華",
+   "lang": "華",
+   "year": 2002,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/7d/47/eb/7d47ebe6-ce4f-5225-4a7d-60e1c0d509ad/mzaf_5032197924663934273.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 105,
+   "title": "姐妹",
+   "artist": "張惠妹",
+   "lang": "華",
+   "year": 1996,
+   "themes": [
+    "流行金曲"
+   ],
+   "aliases": [
+    "姊妹"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/d1/44/bd/d144bd0f-a741-ada8-c5be-ba9749542cb2/mzaf_11695802793675704954.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7
+  },
+  {
+   "id": 106,
+   "title": "愛情三十六計",
+   "artist": "蔡依林",
+   "lang": "華",
+   "year": 2004,
+   "themes": [
+    "流行金曲"
+   ],
+   "aliases": [
+    "愛情36計"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/8b/de/ae/8bdeae67-46cd-eb5b-670e-bc636938378e/mzaf_1608317059258756086.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7
+  },
+  {
+   "id": 107,
+   "title": "愛你一萬年",
+   "artist": "劉德華",
+   "lang": "華",
+   "year": 2001,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/b2/37/12/b2371224-58e9-5281-85e7-50731cf35289/mzaf_2427117293964718445.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 108,
+   "title": "吻別",
+   "artist": "張學友",
+   "lang": "華",
+   "year": 1993,
+   "themes": [
+    "經典老歌",
+    "情歌"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/da/81/f1/da81f153-bd58-4fa6-0adf-5de9750bc12a/mzaf_16564787789955659195.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 109,
+   "title": "一千個傷心的理由",
+   "artist": "張學友",
+   "lang": "華",
+   "year": 1994,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/cf/66/27/cf662794-1b13-ad0d-7d15-57e54a4ec995/mzaf_17387055934156065220.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 110,
+   "title": "情書",
+   "artist": "張學友",
+   "lang": "華",
+   "year": 1996,
+   "themes": [
+    "情歌"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b0/b8/6e/b0b86e55-dbb7-dc80-c394-4b184c5f869b/mzaf_15818432260458225864.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 111,
+   "title": "她來聽我的演唱會",
+   "artist": "張學友",
+   "lang": "華",
+   "year": 1999,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/02/4a/35/024a35d6-c3eb-9962-029d-19a696da060a/mzaf_836734292057696227.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 112,
+   "title": "每天愛你多一些",
+   "artist": "張學友",
+   "lang": "華",
+   "year": 1991,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/8a/19/aa/8a19aab9-559c-1f92-5c62-f8c9e84c350c/mzaf_13529001339287817936.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 113,
+   "title": "陰天",
+   "artist": "莫文蔚",
+   "lang": "華",
+   "year": 1999,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/38/80/02/3880021d-52bc-2555-76e7-7f757ea7b9e5/mzaf_6635344550565913074.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 114,
+   "title": "盛夏的果實",
+   "artist": "莫文蔚",
+   "lang": "華",
+   "year": 2000,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/5b/34/d7/5b34d774-8bd6-9d21-0059-62df0cbabf75/mzaf_6405247301760816567.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 115,
+   "title": "十年",
+   "artist": "陳奕迅",
+   "lang": "華",
+   "year": 2003,
+   "themes": [
+    "情歌"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/2d/ac/f3/2dacf39e-5ea3-6bb0-b3d7-9ae7698a3766/mzaf_17074639237948685456.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 116,
+   "title": "愛情轉移",
+   "artist": "陳奕迅",
+   "lang": "華",
+   "year": 2007,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/14/f3/51/14f351ae-cb9a-13a1-a7fa-ca289be16ea4/mzaf_12874004461540718019.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 117,
+   "title": "小幸運",
+   "artist": "田馥甄",
+   "lang": "華",
+   "year": 2015,
+   "themes": [
+    "影視"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/87/c4/06/87c40661-1f9e-83ce-261f-dadd787ec9b9/mzaf_14843794054582554985.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 118,
+   "title": "魔鬼中的天使",
+   "artist": "田馥甄",
+   "lang": "華",
+   "year": 2011,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/52/60/03/526003fa-7c45-175d-7d6c-596edec10b88/mzaf_10341838568266663391.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 119,
+   "title": "曖昧",
+   "artist": "楊丞琳",
+   "lang": "華",
+   "year": 2005,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/20/28/5b/20285bff-7591-5dec-2c4e-421a5e83fe08/mzaf_13513407049461102425.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 120,
+   "title": "雨愛",
+   "artist": "楊丞琳",
+   "lang": "華",
+   "year": 2009,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e2/5a/f6/e25af6b7-ea89-3d24-075b-ef07154c7aff/mzaf_17962947237326897299.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 121,
+   "title": "隱形的翅膀",
+   "artist": "張韶涵",
+   "lang": "華",
+   "year": 2006,
+   "themes": [
+    "勵志打氣"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/9b/76/76/9b76760b-441d-8ca8-c580-ff9aa3cae26b/mzaf_14058533695579225777.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 122,
+   "title": "歐若拉",
+   "artist": "張韶涵",
+   "lang": "華",
+   "year": 2004,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e8/c2/f2/e8c2f2cb-eb87-6cdc-8ccf-ce9dadf2f9a8/mzaf_3299083574130277105.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 123,
+   "title": "一個像夏天一個像秋天",
+   "artist": "范瑋琪",
+   "lang": "華",
+   "year": 2006,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/8b/c2/6b/8bc26b77-ffdb-cbeb-b13b-4e28a448cedb/mzaf_11527743779735238900.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 124,
+   "title": "愛很簡單",
+   "artist": "陶喆",
+   "lang": "華",
+   "year": 1997,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/41/71/fc/4171fc82-29c0-628c-1210-5aa772c24dd4/mzaf_15001781148470870809.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 125,
+   "title": "就是愛你",
+   "artist": "陶喆",
+   "lang": "華",
+   "year": 2017,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/7b/a2/b1/7ba2b104-c478-fd4e-efc9-98283553d3df/mzaf_13440050576659614577.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 126,
+   "title": "改變自己",
+   "artist": "王力宏",
+   "lang": "華",
+   "year": 2007,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/de/7b/63/de7b635b-b56a-77d1-b083-1c153f06c78a/mzaf_17801110957411799919.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 127,
+   "title": "龍的傳人",
+   "artist": "王力宏",
+   "lang": "華",
+   "year": 2000,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/82/a2/46/82a246b7-1834-a602-93c2-2ab4f87a3ffe/mzaf_11353302290622539234.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 128,
+   "title": "紅色高跟鞋",
+   "artist": "蔡健雅",
+   "lang": "華",
+   "year": 2009,
+   "themes": [
+    "影視"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/35/ae/ce/35aecea5-c7a2-44cd-f239-c0b0ac903bda/mzaf_8303743282605571551.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 129,
+   "title": "給我一個理由忘記",
+   "artist": "A-Lin",
+   "lang": "華",
+   "year": 2010,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/a8/b6/de/a8b6defd-10f6-4dc5-4d19-62ad54c7ec11/mzaf_1556431057544426627.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 130,
+   "title": "說謊",
+   "artist": "林宥嘉",
+   "lang": "華",
+   "year": 2009,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/0b/96/62/0b9662e0-438d-974e-d3ea-48b4f91ada3b/mzaf_4684616202414338495.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 131,
+   "title": "伯樂",
+   "artist": "林宥嘉",
+   "lang": "華",
+   "year": 2008,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/58/4e/0e/584e0e15-8dbd-ddf5-07c2-d1c4202ace47/mzaf_13759555414683544766.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 132,
+   "title": "以後別做朋友",
+   "artist": "周興哲",
+   "lang": "華",
+   "year": 2014,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/37/48/c5/3748c557-538b-ee4d-648d-55efaedb00a8/mzaf_9801725987694101437.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 133,
+   "title": "你，好不好？",
+   "artist": "周興哲",
+   "lang": "華",
+   "year": 2018,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/12/ee/4d/12ee4d6c-5f09-32bd-c9bc-a253149e77c1/mzaf_5173675706403303205.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 134,
+   "title": "愛人錯過",
+   "artist": "告五人",
+   "lang": "華",
+   "year": 2019,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/2f/48/6a/2f486aea-49ce-4bd8-0392-1b46b5b99c40/mzaf_9473331430726024879.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 135,
+   "title": "披星戴月的想你",
+   "artist": "告五人",
+   "lang": "華",
+   "year": 2018,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/b3/3f/b1/b33fb158-c5f9-4e44-cbcc-9f46b23642b0/mzaf_2277403908128486962.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 136,
+   "title": "刻在我心底的名字",
+   "artist": "盧廣仲",
+   "lang": "華",
+   "year": 2020,
+   "themes": [
+    "影視"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/a5/9d/de/a59dde59-d295-b922-e78c-88b969f61c2d/mzaf_15129751321384603625.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 137,
+   "title": "身騎白馬",
+   "artist": "徐佳瑩",
+   "lang": "華",
+   "year": 2009,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/32/30/5e/32305e2c-660c-ab58-4123-e9b70b4c4961/mzaf_16181794234386862948.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 138,
+   "title": "失落沙洲",
+   "artist": "徐佳瑩",
+   "lang": "華",
+   "year": 2009,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/eb/6a/a9/eb6aa93a-45f3-4074-c684-7e3ace76aa17/mzaf_3239698759889925689.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 139,
+   "title": "精舞門",
+   "artist": "羅志祥",
+   "lang": "華",
+   "year": 2006,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/9d/f1/e3/9df1e368-73c2-2d14-c097-b71e9574aca1/mzaf_16541144640671112693.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 140,
+   "title": "快樂崇拜",
+   "artist": "潘瑋柏",
+   "lang": "華",
+   "year": 2020,
+   "themes": [
+    "饒舌"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/52/5f/ce/525fcea5-62c8-460f-e521-2b730ae72a85/mzaf_12271320737451629226.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 141,
+   "title": "命運",
+   "artist": "家家",
+   "lang": "華",
+   "year": 2013,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/1d/5c/59/1d5c5941-cb17-3426-31d6-e6d787690bd7/mzaf_1826734010713631183.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 142,
+   "title": "挪威的森林",
+   "artist": "伍佰",
+   "lang": "台",
+   "year": 1996,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/20/ea/8e/20ea8e61-e3cb-4a32-1305-1bf314d8b53a/mzaf_15129192660820939860.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 143,
+   "title": "樹枝孤鳥",
+   "artist": "伍佰",
+   "lang": "台",
+   "year": 1998,
+   "themes": [
+    "搖滾"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ec/e6/1e/ece61efd-ac09-788c-4a2e-df354b52489e/mzaf_6928482228530072896.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 144,
+   "title": "浪人情歌",
+   "artist": "伍佰",
+   "lang": "台",
+   "year": 1994,
+   "themes": [
+    "搖滾"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b8/6f/53/b86f5366-4658-f269-8ec9-97ffe32f540d/mzaf_15444509683783275190.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 145,
+   "title": "白鴿",
+   "artist": "伍佰",
+   "lang": "台",
+   "year": 1999,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/7e/12/4a/7e124a85-89c3-65a6-c34a-d499b400cdcf/mzaf_5832375486579511855.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 146,
+   "title": "世界第一等",
+   "artist": "伍佰",
+   "lang": "台",
+   "year": 1998,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/bc/f2/e4/bcf2e429-a296-ce65-8ab4-233e1a26a8d8/mzaf_10937197363056890033.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 147,
+   "title": "妳是我的花朵",
+   "artist": "伍佰",
+   "lang": "台",
+   "year": 2024,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/74/a8/83/74a883c6-d99c-b78d-0219-a66821fa1a83/mzaf_14990245557920942653.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 148,
+   "title": "愛情限時批",
+   "artist": "伍佰",
+   "lang": "台",
+   "year": 2004,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c3/99/8a/c3998a7b-caa1-6722-12e4-ffe43180500f/mzaf_5382782651444363517.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 149,
+   "title": "心愛的再會啦",
+   "artist": "伍佰",
+   "lang": "台",
+   "year": 1998,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/3a/5b/b4/3a5bb47a-b9d7-6ec4-da4a-1cc03eb3e5d1/mzaf_11334778445413391627.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 150,
+   "title": "家後",
+   "artist": "江蕙",
+   "lang": "台",
+   "year": 1990,
+   "themes": [
+    "情歌"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/fb/1c/d8/fb1cd8ee-2f35-a5c2-e5c8-86c65f48d7bc/mzaf_4589846323652566006.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 151,
+   "title": "博杯",
+   "artist": "江蕙",
+   "lang": "台",
+   "year": 2006,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/37/4a/64/374a642a-fed3-d656-3d64-b04d84f92e64/mzaf_1359053755941062008.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 152,
+   "title": "炮仔聲",
+   "artist": "江蕙",
+   "lang": "台",
+   "year": 2005,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e0/02/23/e0022314-e595-8446-4fd4-8fde965d3440/mzaf_15432405698098578327.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 153,
+   "title": "半醉半清醒",
+   "artist": "江蕙",
+   "lang": "台",
+   "year": 1998,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/db/b5/7d/dbb57dae-bd66-ee4d-4722-50cbbc911f97/mzaf_4704100435988999567.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 154,
+   "title": "無言花",
+   "artist": "江蕙",
+   "lang": "台",
+   "year": 1994,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/98/75/52/9875525e-e9e1-0280-fee2-cd7fb495f9d6/mzaf_10268841821534300707.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 155,
+   "title": "落雨聲",
+   "artist": "江蕙",
+   "lang": "台",
+   "year": 1990,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/92/b7/03/92b703d7-bf6c-4823-aed1-851f40d978ea/mzaf_6394354142259421438.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 156,
+   "title": "浪子回頭",
+   "artist": "茄子蛋",
+   "lang": "台",
+   "year": 2017,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/19/31/2e/19312e5e-3fcb-c59c-fe35-6fe431bfad67/mzaf_14325981858551569708.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 157,
+   "title": "浪流連",
+   "artist": "茄子蛋",
+   "lang": "台",
+   "year": 2018,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/18/e1/55/18e15515-366c-fd51-7100-96ea08b501f0/mzaf_13829130285860608129.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 158,
+   "title": "這款自作多情",
+   "artist": "茄子蛋",
+   "lang": "台",
+   "year": 2019,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/d2/a9/94/d2a9943c-d228-06a8-b1a0-9b761eda61ac/mzaf_16745534256643159528.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 159,
+   "title": "志明與春嬌",
+   "artist": "五月天",
+   "lang": "台",
+   "year": 1999,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/94/f0/78/94f07890-86d8-7f33-11c1-a815d34ce964/mzaf_1426982044569888613.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 160,
+   "title": "憨人",
+   "artist": "五月天",
+   "lang": "台",
+   "year": 2000,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/1a/df/d3/1adfd398-2093-6b93-86d0-169b67e48925/mzaf_10516985544022395931.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 161,
+   "title": "垃圾車",
+   "artist": "五月天",
+   "lang": "台",
+   "year": 2004,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/0a/15/b0/0a15b02a-8624-9361-d809-ce78e283487e/mzaf_12044711418846397694.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 162,
+   "title": "出頭天",
+   "artist": "五月天",
+   "lang": "台",
+   "year": 2008,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/f1/92/22/f1922287-7f4a-6b5a-7f71-5900a316f0c2/mzaf_2660634972908945351.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 163,
+   "title": "魚仔",
+   "artist": "盧廣仲",
+   "lang": "台",
+   "year": 2017,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/85/62/8b/85628b54-5205-2546-7c6a-04e057e91e0f/mzaf_1810756128646768767.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 164,
+   "title": "查某囡仔",
+   "artist": "李千娜",
+   "lang": "台",
+   "year": 2018,
+   "themes": [
+    "流行金曲"
+   ],
+   "aliases": [],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/09/47/f7/0947f763-f199-a1c3-2ac0-e2f271a89821/mzaf_1695944672419186453.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7
+  },
+  {
+   "id": 165,
+   "title": "姐姐",
+   "artist": "謝金燕",
+   "lang": "台",
+   "year": 2017,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview116/v4/fb/e1/a9/fbe1a9ef-c616-e774-852d-60917d73ecb0/mzaf_7599504405471401054.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 166,
+   "title": "打鐵",
+   "artist": "玖壹壹",
+   "lang": "台",
+   "year": 2014,
+   "themes": [
+    "饒舌"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/99/e3/fe/99e3fecf-72c7-f3ae-e3db-9cada0fe9d35/mzaf_4581499216450798020.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 167,
+   "title": "愛到才知痛",
+   "artist": "黃乙玲",
+   "lang": "台",
+   "year": 1997,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/6d/90/d3/6d90d3ab-36e4-9c4c-e71c-9d28d4a7583a/mzaf_9144060230883432767.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 168,
+   "title": "浮誇",
+   "artist": "陳奕迅",
+   "lang": "粵",
+   "year": 2005,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/cb/11/a2/cb11a2f0-68ab-2a3b-ebb0-3a653a89ee84/mzaf_8788886497054629205.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 169,
+   "title": "富士山下",
+   "artist": "陳奕迅",
+   "lang": "粵",
+   "year": 2006,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/11/ad/2d/11ad2deb-599d-5eaa-34e9-0eaf2e2fad18/mzaf_4276086794181909735.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 170,
+   "title": "K歌之王",
+   "artist": "陳奕迅",
+   "lang": "粵",
+   "year": 2000,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/4b/bb/68/4bbb6838-c22a-4b6b-a9d9-b729dd9729e7/mzaf_188946477562673477.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 171,
+   "title": "明年今日",
+   "artist": "陳奕迅",
+   "lang": "粵",
+   "year": 2000,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/1a/8f/d8/1a8fd8bc-99a5-0f6b-1533-4479165ec8a9/mzaf_6985272750580155893.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 172,
+   "title": "葡萄成熟時",
+   "artist": "陳奕迅",
+   "lang": "粵",
+   "year": 2005,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/26/3c/8c/263c8c2f-581c-f0b3-1ffd-e4179cb68f4c/mzaf_11288138757540527541.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 173,
+   "title": "無條件",
+   "artist": "陳奕迅",
+   "lang": "粵",
+   "year": 2015,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/38/8a/53/388a5361-469d-9959-8748-052f1f449fe6/mzaf_9417844734824877072.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 174,
+   "title": "海闊天空",
+   "artist": "Beyond",
+   "lang": "粵",
+   "year": 1993,
+   "themes": [
+    "勵志打氣",
+    "搖滾"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/2b/e0/18/2be01806-30b4-7c8b-dd5b-d93f485aafef/mzaf_149015777681225583.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 175,
+   "title": "光輝歲月",
+   "artist": "Beyond",
+   "lang": "粵",
+   "year": 1990,
+   "themes": [
+    "勵志打氣",
+    "搖滾"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/20/a5/ad/20a5add6-68dd-23fb-701c-9fa2ed9047ab/mzaf_16728992491928130146.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 176,
+   "title": "真的愛你",
+   "artist": "Beyond",
+   "lang": "粵",
+   "year": 1996,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/31/fb/ca/31fbcaeb-73b5-97ad-d57b-c0268dce9c40/mzaf_16895497894590836452.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 177,
+   "title": "大地",
+   "artist": "Beyond",
+   "lang": "粵",
+   "year": 2006,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/6b/8c/4a/6b8c4a5f-0010-41c0-e605-4e8300d32b61/mzaf_1327793465681011069.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 178,
+   "title": "喜歡你",
+   "artist": "Beyond",
+   "lang": "粵",
+   "year": 1996,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/7b/8b/c7/7b8bc763-5f09-934f-17ff-4e8199a03b12/mzaf_3553618608363109174.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 179,
+   "title": "心淡",
+   "artist": "容祖兒",
+   "lang": "粵",
+   "year": 2003,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/30/ec/01/30ec01e7-8561-27dd-ce72-db6a9ff2e16b/mzaf_495836659517173115.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 180,
+   "title": "我的驕傲",
+   "artist": "容祖兒",
+   "lang": "粵",
+   "year": 2003,
+   "themes": [
+    "勵志打氣"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/31/29/f2/3129f2a3-573c-e1bf-7aca-4a172c072bcc/mzaf_4774595847144828830.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 181,
+   "title": "痛愛",
+   "artist": "容祖兒",
+   "lang": "粵",
+   "year": 2001,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/77/3c/c1/773cc179-dc8f-a1d9-76d9-3fde2bfd1591/mzaf_14789323925968233646.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 182,
+   "title": "風繼續吹",
+   "artist": "張國榮",
+   "lang": "粵",
+   "year": 1983,
+   "themes": [
+    "經典老歌"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/b9/0a/64/b90a64ed-f4cd-4397-08f2-0d12b8530bef/mzaf_13325729218241135374.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 183,
+   "title": "當年情",
+   "artist": "張國榮",
+   "lang": "粵",
+   "year": 1986,
+   "themes": [
+    "經典老歌"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/59/df/6b/59df6b8e-b83a-162c-fb80-6cb7f0d37cf3/mzaf_3975953023931538010.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 184,
+   "title": "紅日",
+   "artist": "李克勤",
+   "lang": "粵",
+   "year": 1992,
+   "themes": [
+    "勵志打氣"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/fe/67/ad/fe67ada3-6840-9dbe-de39-be2a3ea5aed1/mzaf_14926324808344552930.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 185,
+   "title": "少女的祈禱",
+   "artist": "楊千嬅",
+   "lang": "粵",
+   "year": 2000,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/94/1e/06/941e062c-b61e-b62b-5fce-a081641a6d88/mzaf_15260724426820452371.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 186,
+   "title": "下一站天后",
+   "artist": "Twins",
+   "lang": "粵",
+   "year": 2003,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/71/b7/6b/71b76b1b-8e19-d1be-4683-3c41b08ee86f/mzaf_2726490677850497609.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 187,
+   "title": "夕陽之歌",
+   "artist": "梅艷芳",
+   "lang": "粵",
+   "year": 1998,
+   "themes": [
+    "經典老歌"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ae/d1/e6/aed1e684-6bea-af41-d857-33cf09e7d05b/mzaf_7738218437254223093.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 188,
+   "title": "電燈膽",
+   "artist": "鄧麗欣",
+   "lang": "粵",
+   "year": 2007,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/4c/cc/39/4ccc398a-a214-2d1d-2d35-69c1cbe5a536/mzaf_15109073319383903703.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 189,
+   "title": "Hello",
+   "artist": "Adele",
+   "lang": "英",
+   "year": 2015,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/10/7e/9d/107e9dc0-c13b-eace-2486-84a3c694b075/mzaf_6267923862748965591.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 190,
+   "title": "Someone Like You",
+   "artist": "Adele",
+   "lang": "英",
+   "year": 2011,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/08/22/2e/08222e25-43f5-20e6-a442-b8127ac83368/mzaf_1689070223363740216.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 191,
+   "title": "Rolling in the Deep",
+   "artist": "Adele",
+   "lang": "英",
+   "year": 2010,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/4c/4f/03/4c4f032a-3d2b-853d-da81-996602355b42/mzaf_11625850023134180491.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 192,
+   "title": "Shape of You",
+   "artist": "Ed Sheeran",
+   "lang": "英",
+   "year": 2017,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/44/c7/4f/44c74f0d-72dc-6143-d4d0-ba14d661ca0d/mzaf_9566898362556366703.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 193,
+   "title": "Perfect",
+   "artist": "Ed Sheeran",
+   "lang": "英",
+   "year": 2017,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c7/ba/bc/c7babc66-f598-aaa6-bcf6-307281795817/mzaf_16337361235117168274.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 194,
+   "title": "Thinking Out Loud",
+   "artist": "Ed Sheeran",
+   "lang": "英",
+   "year": 2014,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/78/a5/f2/78a5f25e-ad1b-718d-82ad-b82e676c1855/mzaf_6133970271589343093.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 195,
+   "title": "Love Story",
+   "artist": "Taylor Swift",
+   "lang": "英",
+   "year": 2008,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/44/8a/a4/448aa432-42ae-8075-fe00-5f2deffe9896/mzaf_13232029737890307916.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 196,
+   "title": "Shake It Off",
+   "artist": "Taylor Swift",
+   "lang": "英",
+   "year": 2014,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/11/d5/6d/11d56d4a-ce23-e793-8681-70dc4d35d931/mzaf_5886436202259848624.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 197,
+   "title": "Blank Space",
+   "artist": "Taylor Swift",
+   "lang": "英",
+   "year": 2014,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/79/55/b1/7955b10c-6cb6-462a-861c-8e5cbcacfb76/mzaf_3395570742482345989.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 198,
+   "title": "You Belong With Me",
+   "artist": "Taylor Swift",
+   "lang": "英",
+   "year": 2021,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ec/84/f2/ec84f262-1498-583f-dd5b-cd1a78587bce/mzaf_8651470950553551918.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 199,
+   "title": "Just the Way You Are",
+   "artist": "Bruno Mars",
+   "lang": "英",
+   "year": 2010,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/04/c9/ee/04c9eeea-24ca-2198-17ea-c1c1436cb953/mzaf_16637738980836746910.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 200,
+   "title": "Grenade",
+   "artist": "Bruno Mars",
+   "lang": "英",
+   "year": 2010,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/56/70/01/567001be-26a3-6c61-cfe2-8184800dc347/mzaf_12349500431513219850.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 201,
+   "title": "When I Was Your Man",
+   "artist": "Bruno Mars",
+   "lang": "英",
+   "year": 2012,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/6b/86/81/6b868187-1d8c-a6c1-51ca-f1f0fbd4a7ac/mzaf_4398730586437868651.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 202,
+   "title": "Uptown Funk",
+   "artist": "Mark Ronson",
+   "lang": "英",
+   "year": 2014,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/91/99/1f/91991fe5-aa77-87e4-edbc-6d68c95e5f18/mzaf_10685317694850942114.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 203,
+   "title": "Sugar",
+   "artist": "Maroon 5",
+   "lang": "英",
+   "year": 2014,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/1b/3f/68/1b3f68e0-3c42-f367-cd0f-e46c746e0668/mzaf_15052021441666328650.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 204,
+   "title": "Moves Like Jagger",
+   "artist": "Maroon 5",
+   "lang": "英",
+   "year": 2010,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/1a/e8/be/1ae8bea8-8962-8168-80d5-65bf3b1478ba/mzaf_471500839444486606.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 205,
+   "title": "Payphone",
+   "artist": "Maroon 5",
+   "lang": "英",
+   "year": 2012,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ec/64/ef/ec64efe0-aa33-f8da-cf08-cff5a34f169f/mzaf_10418581457151079363.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 206,
+   "title": "Girls Like You",
+   "artist": "Maroon 5",
+   "lang": "英",
+   "year": 2018,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/16/0e/6a/160e6a89-543a-e4bf-2e9b-0c125df71f93/mzaf_2355588020367881678.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 207,
+   "title": "Counting Stars",
+   "artist": "OneRepublic",
+   "lang": "英",
+   "year": 2013,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/b0/db/7f/b0db7fbe-f8ff-1f67-fe72-ca8185ffbca2/mzaf_15298650366584767800.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 208,
+   "title": "Apologize",
+   "artist": "OneRepublic",
+   "lang": "英",
+   "year": 2006,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/0d/e5/2c/0de52c08-2c59-3ae9-0568-199e712cf817/mzaf_10629420310153380682.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 209,
+   "title": "All of Me",
+   "artist": "John Legend",
+   "lang": "英",
+   "year": 2013,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ff/94/6c/ff946ca7-e49a-fdf8-ea5b-11e6f56a0417/mzaf_17369156110722174773.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 210,
+   "title": "Stay With Me",
+   "artist": "Sam Smith",
+   "lang": "英",
+   "year": 2014,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d8/90/ef/d890ef3d-95b8-2224-5ff2-4ed56a359449/mzaf_8285804271834164275.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 211,
+   "title": "Believer",
+   "artist": "Imagine Dragons",
+   "lang": "英",
+   "year": 2017,
+   "themes": [
+    "搖滾"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c0/3f/36/c03f367a-b66b-fd0a-a54c-30f8250c4410/mzaf_12768434238801682952.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 212,
+   "title": "Radioactive",
+   "artist": "Imagine Dragons",
+   "lang": "英",
+   "year": 2012,
+   "themes": [
+    "搖滾"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/77/70/88/777088e9-60a1-c459-bfa5-6e66f2fd2695/mzaf_7685408661765681881.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 213,
+   "title": "Viva la Vida",
+   "artist": "Coldplay",
+   "lang": "英",
+   "year": 2008,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/8c/bb/68/8cbb6818-175a-d46c-93de-7145fc66d332/mzaf_5442307369244073775.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 214,
+   "title": "A Sky Full of Stars",
+   "artist": "Coldplay",
+   "lang": "英",
+   "year": 2014,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/f1/24/d0/f124d058-5d43-73ca-79e4-36f5eb42b172/mzaf_12358370529108063354.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 215,
+   "title": "Shallow",
+   "artist": "Lady Gaga",
+   "lang": "英",
+   "year": 2018,
+   "themes": [
+    "影視"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/0c/cc/ed/0ccced59-6e6f-f0a0-0c9a-d20bfd475052/mzaf_26600833784075363.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 216,
+   "title": "Bad Romance",
+   "artist": "Lady Gaga",
+   "lang": "英",
+   "year": 2009,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/8b/61/91/8b619112-037f-cf92-6ea2-49b2c2e6da93/mzaf_15075202270114110481.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 217,
+   "title": "Love Yourself",
+   "artist": "Justin Bieber",
+   "lang": "英",
+   "year": 2015,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b6/fc/58/b6fc5860-ee45-7966-3e22-d6445acc933e/mzaf_1716189482689106429.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 218,
+   "title": "Blinding Lights",
+   "artist": "The Weeknd",
+   "lang": "英",
+   "year": 2020,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/1d/44/0d/1d440dbc-9832-08e6-080d-aa1e1bacf40c/mzaf_3600642016947675074.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 219,
+   "title": "Levitating",
+   "artist": "Dua Lipa",
+   "lang": "英",
+   "year": 2020,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/62/94/9b/62949b03-9781-6390-b92b-cc0b1028d4aa/mzaf_12215438708882988206.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 220,
+   "title": "As It Was",
+   "artist": "Harry Styles",
+   "lang": "英",
+   "year": 2022,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/67/10/16/67101606-3869-ca44-6c03-e13d6322cb51/mzaf_1135399237022217274.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 221,
+   "title": "Bad Guy",
+   "artist": "Billie Eilish",
+   "lang": "英",
+   "year": 2019,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c3/87/1f/c3871f7e-3260-d615-1c66-5fdca2c3a48f/mzaf_10721331211699880949.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 222,
+   "title": "アイドル",
+   "artist": "YOASOBI",
+   "lang": "日",
+   "year": 2023,
+   "themes": [
+    "動漫"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/09/89/ff/0989ff36-24f8-20e1-e814-e023f784e623/mzaf_7376653984110547507.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 223,
+   "title": "夜に駆ける",
+   "artist": "YOASOBI",
+   "lang": "日",
+   "year": 2019,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/04/c0/bc/04c0bcbf-399f-b668-4c1a-8eb37f63d6e3/mzaf_8386400470233731365.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 224,
+   "title": "群青",
+   "artist": "YOASOBI",
+   "lang": "日",
+   "year": 2020,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/08/0d/94/080d94eb-4af2-1416-d4fe-4aaa2fb2919d/mzaf_17295798808182675603.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 225,
+   "title": "Lemon",
+   "artist": "米津玄師",
+   "lang": "日",
+   "year": 2018,
+   "themes": [
+    "影視"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/27/17/9b/27179b15-2153-25e8-d035-35fdb4d059d8/mzaf_757024838235216109.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 226,
+   "title": "打上花火",
+   "artist": "米津玄師",
+   "lang": "日",
+   "year": 2017,
+   "themes": [
+    "動漫"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e1/fb/f1/e1fbf133-dbaa-e9e2-906f-379fe9d8ae7a/mzaf_7470945555199788596.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 227,
+   "title": "Pretender",
+   "artist": "Official髭男dism",
+   "lang": "日",
+   "year": 2019,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/95/8d/6b/958d6b1a-b4f1-0c72-039b-ddb2fbf6489b/mzaf_170812766685279849.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 228,
+   "title": "紅蓮華",
+   "artist": "LiSA",
+   "lang": "日",
+   "year": 2019,
+   "themes": [
+    "動漫"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d7/45/22/d7452274-6107-7ace-420b-1b509d55d067/mzaf_15546458713313472040.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 229,
+   "title": "炎",
+   "artist": "LiSA",
+   "lang": "日",
+   "year": 2020,
+   "themes": [
+    "動漫"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/0b/4a/47/0b4a47b3-159e-fdb0-c2a2-608a1c3a8bb1/mzaf_4434592051303284611.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 230,
+   "title": "新時代",
+   "artist": "Ado",
+   "lang": "日",
+   "year": 2022,
+   "themes": [
+    "動漫"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/6b/f3/59/6bf35909-9a90-8642-b4fc-0932fcd4f862/mzaf_9878820709909147000.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 231,
+   "title": "うっせぇわ",
+   "artist": "Ado",
+   "lang": "日",
+   "year": 2020,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/0c/8d/33/0c8d339b-db50-ce5a-8f20-bdbec6df3f6c/mzaf_10409401370931580642.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 232,
+   "title": "マリーゴールド",
+   "artist": "あいみょん",
+   "lang": "日",
+   "year": 2018,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/fb/c3/0e/fbc30e54-8e82-8a7d-e3b7-aebefe322b9b/mzaf_1812139024199870103.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 233,
+   "title": "Dynamite",
+   "artist": "BTS",
+   "lang": "韓",
+   "year": 2020,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/44/6b/5c/446b5c08-61d1-f0ef-c287-f82923e4abf3/mzaf_8550686671163147922.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 234,
+   "title": "Butter",
+   "artist": "BTS",
+   "lang": "韓",
+   "year": 2021,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/80/c8/46/80c84615-efb7-b538-d818-226cf7803358/mzaf_11498582023380901573.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 235,
+   "title": "Spring Day",
+   "artist": "BTS",
+   "lang": "韓",
+   "year": 2022,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ba/76/d5/ba76d586-0dac-c800-f08d-467aef7dc9c0/mzaf_12707603572181808804.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 236,
+   "title": "DNA",
+   "artist": "BTS",
+   "lang": "韓",
+   "year": 2022,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d4/09/d0/d409d0b1-b411-4f5e-838f-f83e886a0931/mzaf_4091230585279402671.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 237,
+   "title": "How You Like That",
+   "artist": "BLACKPINK",
+   "lang": "韓",
+   "year": 2020,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/a7/b1/5d/a7b15d5c-e4a6-52e4-8700-15b13b1b9c5d/mzaf_2562596897017350825.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 238,
+   "title": "DDU-DU DDU-DU",
+   "artist": "BLACKPINK",
+   "lang": "韓",
+   "year": 2019,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/68/fd/98/68fd98ca-f139-5336-df33-b7433105acf1/mzaf_9742795456269820828.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 239,
+   "title": "Pink Venom",
+   "artist": "BLACKPINK",
+   "lang": "韓",
+   "year": 2022,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/e9/cd/4f/e9cd4f73-7de8-bf29-9b27-5c676f0c6c28/mzaf_17373911174835163292.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 240,
+   "title": "Shut Down",
+   "artist": "BLACKPINK",
+   "lang": "韓",
+   "year": 2022,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ac/23/ba/ac23ba7b-9e5b-fd71-7898-4b33794b3240/mzaf_14400083406317998599.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 241,
+   "title": "TT",
+   "artist": "TWICE",
+   "lang": "韓",
+   "year": 2016,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/47/46/d2/4746d202-db33-8a12-7b0a-294b7ad8179a/mzaf_3164023858517556590.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 242,
+   "title": "CHEER UP",
+   "artist": "TWICE",
+   "lang": "韓",
+   "year": 2021,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/3d/50/30/3d5030a5-41ef-aaeb-0bf4-0c7bad2a75ba/mzaf_2690744486775202166.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 243,
+   "title": "FANCY",
+   "artist": "TWICE",
+   "lang": "韓",
+   "year": 2021,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e4/f5/f7/e4f5f7d3-ffff-70e6-69a5-eb8e9263327d/mzaf_3167851399749861261.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 244,
+   "title": "Feel Special",
+   "artist": "TWICE",
+   "lang": "韓",
+   "year": 2019,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/8f/14/4d/8f144d3e-2064-debe-445f-f7d62714beaa/mzaf_1892723014686349236.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 245,
+   "title": "Hype Boy",
+   "artist": "NewJeans",
+   "lang": "韓",
+   "year": 2022,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/85/f3/08/85f30899-e93c-35e2-4742-df57fc2d3552/mzaf_14134842621180071043.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 246,
+   "title": "Ditto",
+   "artist": "NewJeans",
+   "lang": "韓",
+   "year": 2022,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/85/72/66/8572665a-d35f-ce5d-43c5-9ae4b69b4b46/mzaf_2317272666428796662.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 247,
+   "title": "LOVE DIVE",
+   "artist": "IVE",
+   "lang": "韓",
+   "year": 2022,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/b1/71/d4/b171d4a4-0446-b7d6-d778-7de6ee31f779/mzaf_13755854455583478875.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 248,
+   "title": "Blueming",
+   "artist": "IU",
+   "lang": "韓",
+   "year": 2019,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/15/08/47/150847d9-2c85-b6b5-a2eb-b61ceb4517e0/mzaf_168895178236497376.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 249,
+   "title": "GANGNAM STYLE",
+   "artist": "PSY",
+   "lang": "韓",
+   "year": 2012,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/00/53/c6/0053c6f7-6342-7a3d-37c5-60b896948bdb/mzaf_10727579274479911915.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 250,
+   "title": "Queencard",
+   "artist": "(G)I-DLE",
+   "lang": "韓",
+   "year": 2023,
+   "themes": [
+    "流行金曲"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/45/40/a5/4540a5a8-906d-718e-6681-86c8b4c0c019/mzaf_1989940222119268016.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7,
+   "aliases": []
+  },
+  {
+   "id": 251,
+   "title": "좋은 날",
+   "artist": "IU",
+   "lang": "韓",
+   "year": 2010,
+   "themes": [
+    "流行金曲"
+   ],
+   "aliases": [
+    "Good Day"
+   ],
+   "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/12/de/86/12de86be-3968-e309-f4da-3e624ec4ff49/mzaf_11516704482831655132.plus.aac.p.m4a",
+   "source": "itunes",
+   "clipStart": 7
+  }
+ ]
+}

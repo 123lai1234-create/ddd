@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>不說猜歌王｜聽一小段，猜出歌名</title>
+<meta name="description" content="不說猜歌王：播放一小段 30 秒試聽片段，猜出是哪首歌。答得越快分越高，連擊加成、道具、隨機事件；經典、生存、闖關、每日挑戰與好友對戰（線上／主持）五種玩法，收錄華語、台語、粵語、西洋、日韓金曲。" />
+<meta name="theme-color" content="#16110c" />
+<!-- 無尾斜線網址會由平台回同一份 index.html，base 釘死在遊戲資料夾，
+     相對路徑才不會被解析到 /games/ 下 404（照 torii-walk 慣例）。 -->
+<base href="/games/song-guess/" />
+<link rel="stylesheet" href="./style.css" />
+
+<meta property="og:title" content="不說猜歌王｜聽一小段，猜出歌名" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://donttalk.pages.dev/games/song-guess/" />
+<meta property="og:image" content="https://donttalk.pages.dev/games/song-guess/og.png" />
+<meta property="og:description" content="聽一小段旋律猜歌名：經典、生存、闖關、每日挑戰、好友對戰。華語台語粵語西洋日韓金曲題庫。" />
+<meta name="twitter:card" content="summary_large_image" />
+</head>
+<body>
+<div class="sg-app" id="app">
+
+  <header class="sg-head">
+    <a class="sg-back" href="/games">← 回遊戲列表</a>
+    <h1>🎵 不說猜歌王</h1>
+    <p class="sg-sub">聽一小段旋律，猜出是哪首歌。</p>
+  </header>
+
+  <!-- ══════════ 首頁：選模式與出題範圍 ══════════ -->
+  <section id="scr-home" class="sg-screen">
+    <div class="sg-panel">
+      <h2 class="sg-panel-t">1 · 選擇玩法</h2>
+      <div class="sg-modes" id="modeGrid">
+        <button type="button" class="sg-mode is-on" data-mode="classic">
+          <strong>經典單人</strong><span>一局 10 題，拚總分</span>
+        </button>
+        <button type="button" class="sg-mode" data-mode="survival">
+          <strong>生存模式</strong><span>3 條命，片段越縮越短</span>
+        </button>
+        <button type="button" class="sg-mode" data-mode="levels">
+          <strong>闖關模式</strong><span>10 關 × 5 題，達標過關</span>
+        </button>
+        <button type="button" class="sg-mode" data-mode="daily">
+          <strong>每日挑戰</strong><span>全員同 5 題，上排行榜</span>
+        </button>
+        <button type="button" class="sg-mode" data-mode="battle">
+          <strong>好友對戰</strong><span>房號組隊，線上或主持</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="sg-panel" id="scopePanel">
+      <h2 class="sg-panel-t">2 · 出題範圍（可複選）</h2>
+      <div class="sg-chips" id="langChips" role="group" aria-label="語言"></div>
+      <div class="sg-chips" id="themeChips" role="group" aria-label="主題"></div>
+      <p class="sg-note" id="poolNote">題庫載入中…</p>
+    </div>
+
+    <div class="sg-panel" id="answerPanel">
+      <h2 class="sg-panel-t">3 · 作答方式</h2>
+      <div class="sg-seg" id="answerSeg">
+        <button type="button" class="is-on" data-answer="choice">選擇題（4 選 1）</button>
+        <button type="button" data-answer="type">打字輸入（分數 ×1.6）</button>
+      </div>
+    </div>
+
+    <button type="button" class="sg-bigbtn" id="btnStart">▶ 開始遊戲</button>
+    <button type="button" class="sg-ghostbtn" id="btnShowBoard">🏆 每日挑戰排行榜</button>
+
+    <div class="sg-panel sg-howto">
+      <h2 class="sg-panel-t">怎麼玩</h2>
+      <ul>
+        <li>點唱片播放一小段試聽（約 5 秒），在 20 秒內選出或打出歌名，<b>答得越快分數越高</b>（500–1000 分）。</li>
+        <li>聽不出來按「聽長一點」：可延長兩次，這題分數打折（×0.6、×0.35）。</li>
+        <li>連續答對有連擊加成：連對第 2 首起每首 +100，最多 +300。</li>
+        <li>每局三種道具各 1 個：刪去一半、免費延長、換一首。隨機事件：🔥 雙倍分數、⚡ 極速題、🎁 寶箱題。</li>
+        <li>每日挑戰全員同 5 題、不用道具也沒有隨機事件，當日第一次成績上排行榜。</li>
+        <li>試聽音源為 Apple Music／Deezer 公開 30 秒試聽，需要連網。</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ══════════ 闖關選關 ══════════ -->
+  <section id="scr-levels" class="sg-screen" hidden>
+    <div class="sg-panel">
+      <h2 class="sg-panel-t">闖關模式 · 選關</h2>
+      <p class="sg-note">每關 5 題，達到目標分數過關。已過的關卡可以重選刷分。</p>
+      <div class="sg-levels" id="levelGrid"></div>
+    </div>
+    <button type="button" class="sg-ghostbtn" data-goto="home">← 回首頁</button>
+  </section>
+
+  <!-- ══════════ 遊戲主畫面（單人） ══════════ -->
+  <section id="scr-game" class="sg-screen" hidden>
+    <div class="sg-hud">
+      <div class="sg-hud-cell"><span class="sg-hud-k" id="hudQLabel">題目</span><strong id="hudQ">1 / 10</strong></div>
+      <div class="sg-hud-cell" id="hudLivesCell" hidden><span class="sg-hud-k">命</span><strong id="hudLives">❤️❤️❤️</strong></div>
+      <div class="sg-hud-cell"><span class="sg-hud-k">分數</span><strong id="hudScore">0</strong></div>
+      <div class="sg-hud-cell"><span class="sg-hud-k">連擊</span><strong id="hudCombo">—</strong></div>
+    </div>
+
+    <div class="sg-event" id="eventBanner" hidden></div>
+
+    <div class="sg-stage">
+      <button type="button" class="sg-disc" id="btnDisc" aria-label="播放或重播片段">
+        <span class="sg-disc-label">♪</span>
+        <span class="sg-disc-state" id="discState">點我播放</span>
+      </button>
+      <div class="sg-clipbar" aria-hidden="true"><div class="sg-clipfill" id="clipFill"></div></div>
+      <div class="sg-stage-row">
+        <span class="sg-timer" id="qTimer">⏱ 20.0</span>
+        <button type="button" class="sg-smallbtn" id="btnExtend">👂 聽長一點 <span id="extendInfo">（×0.6）</span></button>
+        <button type="button" class="sg-smallbtn" id="btnReplay">↻ 重播</button>
+      </div>
+    </div>
+
+    <div class="sg-items" id="itemRow">
+      <button type="button" class="sg-item" id="itemHalf">✂️ 刪去一半 <b id="cntHalf">1</b></button>
+      <button type="button" class="sg-item" id="itemFree">🎧 免費延長 <b id="cntFree">1</b></button>
+      <button type="button" class="sg-item" id="itemSwap">🔀 換一首 <b id="cntSwap">1</b></button>
+    </div>
+
+    <div class="sg-choices" id="choiceBox"></div>
+
+    <div class="sg-typebox" id="typeBox" hidden>
+      <input id="typeInput" type="text" placeholder="輸入歌名（繁簡、標點不拘）" autocomplete="off" />
+      <div class="sg-type-row">
+        <button type="button" class="sg-smallbtn sg-answer-btn" id="btnTypeSubmit">送出答案</button>
+        <button type="button" class="sg-smallbtn" id="btnTypeGiveUp">不知道</button>
+      </div>
+      <p class="sg-note" id="typeHint" hidden></p>
+    </div>
+
+    <div class="sg-feedback" id="feedback" hidden>
+      <p class="sg-fb-title" id="fbTitle"></p>
+      <p class="sg-fb-body" id="fbBody"></p>
+      <button type="button" class="sg-bigbtn" id="btnNext">下一首 →</button>
+    </div>
+
+    <button type="button" class="sg-ghostbtn" id="btnQuit">✕ 放棄這局</button>
+  </section>
+
+  <!-- ══════════ 結算 ══════════ -->
+  <section id="scr-result" class="sg-screen" hidden>
+    <div class="sg-panel sg-result-panel">
+      <h2 class="sg-panel-t" id="resultTitle">結算</h2>
+      <div class="sg-result-score" id="resultScore">0</div>
+      <p class="sg-note" id="resultMeta"></p>
+      <p class="sg-note" id="resultNote"></p>
+      <div class="sg-result-list" id="resultList"></div>
+      <textarea id="shareText" class="sg-share" readonly hidden></textarea>
+      <button type="button" class="sg-smallbtn" id="btnCopyShare" hidden>📋 複製成績文字</button>
+    </div>
+    <button type="button" class="sg-bigbtn" id="btnAgain">↻ 再來一局</button>
+    <button type="button" class="sg-ghostbtn" id="btnResultBoard" hidden>🏆 看每日排行榜</button>
+    <button type="button" class="sg-ghostbtn" data-goto="home">← 回首頁</button>
+  </section>
+
+  <!-- ══════════ 排行榜 ══════════ -->
+  <section id="scr-board" class="sg-screen" hidden>
+    <div class="sg-panel">
+      <h2 class="sg-panel-t">🏆 排行榜</h2>
+      <div class="sg-seg" id="boardSeg">
+        <button type="button" class="is-on" data-scope="daily">每日挑戰</button>
+        <button type="button" data-scope="battle">今日對戰</button>
+      </div>
+      <p class="sg-note" id="boardNote">載入中…</p>
+      <ol class="sg-board" id="boardList"></ol>
+      <p class="sg-note" id="boardMe"></p>
+    </div>
+    <button type="button" class="sg-ghostbtn" data-goto="home">← 回首頁</button>
+  </section>
+
+  <!-- ══════════ 好友對戰大廳 ══════════ -->
+  <section id="scr-lobby" class="sg-screen" hidden>
+    <div class="sg-panel">
+      <h2 class="sg-panel-t">好友對戰 · 開房</h2>
+      <label class="sg-field">你的名字
+        <input id="hostName" type="text" maxlength="12" placeholder="例：不說" />
+      </label>
+      <div class="sg-seg" id="battleModeSeg">
+        <button type="button" class="is-on" data-bmode="online">線上對戰（各自聽）</button>
+        <button type="button" data-bmode="host">主持模式（這台放歌）</button>
+      </div>
+      <div class="sg-seg" id="battleCountSeg">
+        <button type="button" data-bcount="5">5 題</button>
+        <button type="button" class="is-on" data-bcount="10">10 題</button>
+      </div>
+      <label class="sg-check"><input type="checkbox" id="hostPlays" checked /> 房主也一起作答計分</label>
+      <button type="button" class="sg-bigbtn" id="btnCreateRoom">建立房間</button>
+      <p class="sg-note">出題範圍沿用首頁第 2 步的選擇；主持模式適合把這台畫面投到電視，大家用手機加入作答。</p>
+    </div>
+
+    <div class="sg-panel">
+      <h2 class="sg-panel-t">加入房間</h2>
+      <label class="sg-field">房號（4 位數）
+        <input id="joinCode" type="text" inputmode="numeric" maxlength="4" placeholder="例：1234" />
+      </label>
+      <label class="sg-field">你的名字
+        <input id="joinName" type="text" maxlength="12" placeholder="例：小明" />
+      </label>
+      <button type="button" class="sg-bigbtn" id="btnJoinRoom">加入房間</button>
+      <p class="sg-note" id="lobbyMsg"></p>
+    </div>
+    <button type="button" class="sg-ghostbtn" data-goto="home">← 回首頁</button>
+  </section>
+
+  <!-- ══════════ 對戰房間等待 ══════════ -->
+  <section id="scr-room" class="sg-screen" hidden>
+    <div class="sg-panel sg-room-panel">
+      <p class="sg-room-k">房號</p>
+      <div class="sg-room-code" id="roomCode">----</div>
+      <p class="sg-note" id="roomInfo"></p>
+      <h3 class="sg-panel-t">玩家</h3>
+      <ul class="sg-players" id="roomPlayers"></ul>
+      <button type="button" class="sg-bigbtn" id="btnBattleStart" hidden>▶ 開始對戰（房主）</button>
+      <p class="sg-note" id="roomMsg">等房主開始…</p>
+      <button type="button" class="sg-ghostbtn" id="btnLeaveRoom">離開房間</button>
+    </div>
+  </section>
+
+  <!-- ══════════ 對戰主畫面 ══════════ -->
+  <section id="scr-battle" class="sg-screen" hidden>
+    <div class="sg-hud">
+      <div class="sg-hud-cell"><span class="sg-hud-k">題目</span><strong id="bHudQ">1 / 10</strong></div>
+      <div class="sg-hud-cell"><span class="sg-hud-k">我的分數</span><strong id="bHudScore">0</strong></div>
+      <div class="sg-hud-cell"><span class="sg-hud-k">名次</span><strong id="bHudRank">—</strong></div>
+    </div>
+
+    <div class="sg-stage" id="bStage">
+      <button type="button" class="sg-disc" id="btnDiscB" aria-label="播放片段">
+        <span class="sg-disc-label">♪</span>
+        <span class="sg-disc-state" id="discStateB">點我播放</span>
+      </button>
+      <div class="sg-clipbar" aria-hidden="true"><div class="sg-clipfill" id="clipFillB"></div></div>
+      <p class="sg-note" id="bStageNote"></p>
+    </div>
+
+    <div class="sg-choices" id="bChoiceBox"></div>
+    <p class="sg-note sg-wait" id="bWait" hidden>已作答，等其他玩家…</p>
+
+    <div class="sg-feedback" id="bFeedback" hidden>
+      <p class="sg-fb-title" id="bFbTitle"></p>
+      <p class="sg-fb-body" id="bFbBody"></p>
+      <button type="button" class="sg-bigbtn" id="btnBattleNext" hidden>下一首 →（房主）</button>
+      <p class="sg-note" id="bNextNote"></p>
+    </div>
+
+    <div class="sg-panel">
+      <h3 class="sg-panel-t">即時排行</h3>
+      <ol class="sg-board" id="bStandings"></ol>
+    </div>
+    <button type="button" class="sg-ghostbtn" id="btnLeaveBattle">離開對戰</button>
+  </section>
+
+  <!-- ══════════ 對戰最終結果 ══════════ -->
+  <section id="scr-podium" class="sg-screen" hidden>
+    <div class="sg-panel">
+      <h2 class="sg-panel-t">🏁 對戰結束</h2>
+      <ol class="sg-board sg-podium" id="podiumList"></ol>
+      <p class="sg-note" id="podiumNote"></p>
+    </div>
+    <button type="button" class="sg-bigbtn" id="btnPodiumBoard">🏆 看今日對戰榜</button>
+    <button type="button" class="sg-ghostbtn" data-goto="home">← 回首頁</button>
+  </section>
+
+</div>
+
+<audio id="sgAudio" preload="auto"></audio>
+<script src="./game.js"></script>
+<script src="./battle.js"></script>
+</body>
+</html>
