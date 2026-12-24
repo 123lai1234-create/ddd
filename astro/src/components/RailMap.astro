@@ -175,7 +175,7 @@
     /* 垃圾車圖層開關：預設關，開了才載入清運點/即時車，平常地圖不變。
        說明文字跟著換，關掉時還原視角快跳的說明。 */
     var garbageOn = false;
-    var GARBAGE_NOTE = '垃圾車：只顯示正在跑的即時車輛（每分鐘更新）· 目前只有新北市有公開即時位置，台北市沒開放即時 GPS，所以台北一帶會是空的 · 查住家附近清運點與時間，請用 LINE 生活選單的「垃圾車」';
+    var GARBAGE_NOTE = '垃圾車：新北市顯示正在跑的即時車輛（每分鐘更新）· 台北市沒有即時 GPS，改顯示今天接下來會到的清運點（放大看、點圖示看預定時間）· 查住家附近清運點與時間，請用 LINE 生活選單的「垃圾車」';
 
     function syncLayerState(sel, on) {
         document.querySelectorAll(sel).forEach(function (b) {

@@ -363,11 +363,13 @@ export async function initRailMap(els) {
     const BUS_LAYERS = ['tpe-buses-dot', 'tpe-buses-badge'];
 
     /* ── 垃圾車圖層：預設關，工具列「垃圾車」鈕才開。2026-12-23 使用者
-       指定改成「有正在跑的才顯示」：只畫即時 GPS 出勤車（/api/garbage
-       mode=live，每 60 秒更新），清運點不再畫上地圖（滿圖都是點看不
-       出哪台在跑；查住家附近清運時間走 LINE 生活選單）。目前只有新北
-       市有公開即時 GPS，台北市沒開放，所以台北一帶打開會是空的。 ── */
-    const garbage = { on: false, points: [], trucks: [], timer: null, loading: false };
+       指定「有正在跑的才顯示」：即時 GPS 出勤車（/api/garbage mode=live，
+       每 60 秒更新）只有新北市有公開資料。新北市就只看即時車、不畫
+       清運點（滿圖都是點看不出哪台在跑）。2026-12-24 補：台北市沒有
+       即時 GPS 可看，改畫清運點——只畫台北市「今天接下來會到」的點
+       （含正在停靠的），點圖示看預定抵達時間；查住家附近完整班表
+       走 LINE 生活選單。 ── */
+    const garbage = { on: false, points: [], shownPts: 0, trucks: [], timer: null, loading: false };
     const GARBAGE_LAYERS = ['garbage-points-dot', 'garbage-trucks-dot'];
 
     function taipeiNowParts() {
@@ -388,13 +390,15 @@ export async function initRailMap(els) {
         return diff >= 0 ? diff : -1;
     }
 
-    /* 台北沒有即時車可看，只顯示「要到的點」（使用者 2026-12-22 指定）：
-       30 分鐘內會到，或正在停靠（抵達～離開之間，台北點有 t2 離開時間）。 */
-    function garbageTpeImminent(p, now) {
+    /* 台北沒有即時車可看，改顯示清運點（使用者 2026-12-24 指定）：
+       今天接下來會到的點全部顯示（不再只限 30 分內），加上正在停靠的
+       （抵達～離開之間，台北點有 t2 離開時間）；今天已過的、今天不收
+       的不畫，免得滿圖都是沒用的點。 */
+    function garbageTpeUpcoming(p, now) {
         if (!(p.g & (1 << now.wd))) return false;
         const [h, m] = p.t.split(':').map(Number);
         const diff = h * 60 + m - now.minutes;
-        if (diff >= 0) return diff <= 30;
+        if (diff >= 0) return true;
         if (p.t2) {
             const [h2, m2] = p.t2.split(':').map(Number);
             return now.minutes <= h2 * 60 + m2;
@@ -404,8 +408,9 @@ export async function initRailMap(els) {
 
     async function loadGarbagePoints() {
         if (!garbage.on || !map || !map.getSource('garbage-points') || garbage.loading) return;
-        if (map.getZoom() < 13) {
+        if (map.getZoom() < 12) {
             garbage.points = [];
+            garbage.shownPts = 0;
             map.getSource('garbage-points').setData({ type: 'FeatureCollection', features: [] });
             updateStatus();
             return;
@@ -419,26 +424,20 @@ export async function initRailMap(els) {
             const d = await fetchJson('/api/garbage?mode=points&bbox=' + bbox);
             garbage.points = d.points || [];
             const now = taipeiNowParts();
-            map.getSource('garbage-points').setData({
-                type: 'FeatureCollection',
-                features: garbage.points.flatMap((pt) => {
-                    const nm = garbageNextMin(pt, now);
-                    if (pt.c === 'T') {
-                        if (!garbageTpeImminent(pt, now)) return [];
-                        // 停靠中的點 nextMin<0，顯示成「馬上到」的橘紅色
-                        return [{
-                            type: 'Feature',
-                            geometry: { type: 'Point', coordinates: [pt.lo, pt.la] },
-                            properties: { nextMin: nm < 0 ? 0 : nm },
-                        }];
-                    }
-                    return [{
-                        type: 'Feature',
-                        geometry: { type: 'Point', coordinates: [pt.lo, pt.la] },
-                        properties: { nextMin: nm },
-                    }];
-                }),
+            // 只畫台北市今天接下來的點；新北市點不畫（新北看即時車就好，
+            // 2026-12-23 使用者定調），popup 共用同一份 garbage.points。
+            const features = garbage.points.flatMap((pt) => {
+                if (pt.c !== 'T' || !garbageTpeUpcoming(pt, now)) return [];
+                const nm = garbageNextMin(pt, now);
+                // 停靠中的點 nextMin<0，顯示成「馬上到」的橘紅色
+                return [{
+                    type: 'Feature',
+                    geometry: { type: 'Point', coordinates: [pt.lo, pt.la] },
+                    properties: { nextMin: nm < 0 ? 0 : nm },
+                }];
             });
+            garbage.shownPts = features.length;
+            map.getSource('garbage-points').setData({ type: 'FeatureCollection', features });
         } catch { /* 失敗就維持舊點，下一次 moveend 再試 */ }
         garbage.loading = false;
         updateStatus();
@@ -468,9 +467,11 @@ export async function initRailMap(els) {
         if (garbage.timer) { clearInterval(garbage.timer); garbage.timer = null; }
         if (garbage.on) {
             loadGarbageTrucks();
+            loadGarbagePoints();
             garbage.timer = setInterval(() => {
                 if (document.hidden) return;
                 loadGarbageTrucks();
+                loadGarbagePoints(); // 時間往前走，「接下來」的點集合跟著變
             }, 60000);
         }
         updateStatus();
@@ -523,6 +524,7 @@ export async function initRailMap(els) {
             txt += garbage.trucks.length
                 ? ' · 垃圾車 ' + garbage.trucks.length + ' 台出勤中'
                 : ' · 垃圾車目前無出勤（即時）';
+            if (garbage.shownPts) txt += ' · 台北今日接下來清運點 ' + garbage.shownPts + ' 個';
         }
         txt += ' · 每 20 秒更新';
         status.textContent = txt;
@@ -1108,14 +1110,14 @@ export async function initRailMap(els) {
             map.addSource('garbage-points', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
             map.addLayer({
                 id: 'garbage-points-dot', type: 'symbol', source: 'garbage-points',
-                minzoom: 13,
+                minzoom: 12,
                 layout: {
                     visibility: 'none',
                     'icon-image': ['case',
                         ['<', ['get', 'nextMin'], 0], 'truck-badge-idle',
                         ['<=', ['get', 'nextMin'], 30], 'truck-badge-soon',
                         'truck-badge-today'],
-                    'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.5, 16, 0.75],
+                    'icon-size': ['interpolate', ['linear'], ['zoom'], 12, 0.42, 16, 0.75],
                     'icon-allow-overlap': true,
                     'icon-ignore-placement': true,
                 },
@@ -1342,6 +1344,7 @@ export async function initRailMap(els) {
         map.on('moveend', () => {
             syncTpeVisibility(); // 縮放跨過門檻就開/關捷運公車圖層
             renderBuses(); // 視窗變了：重算範圍內的公車
+            if (garbage.on) loadGarbagePoints(); // 視窗變了：重抓範圍內的台北清運點
             updateStatus();
         });
 
