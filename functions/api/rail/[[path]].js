@@ -7,6 +7,9 @@
 // GET /api/rail/metro/board 全台捷運即時看板彙總（各站最近班次 + 推估行駛列車）
 // GET /api/rail/metro/station?id=<站名或站碼> 某站班次（無即時資料退首末班）
 // GET /api/rail/bus/positions 雙北公車即時位置（A1 + A2 最近站牌 join）
+// GET /api/rail/bus/positions?city=<TDX City> 單一縣市公車即時位置
+//   （2026-12-24 全台擴張：逐市獨立快照 bus:positions:<City>，城市代碼
+//   照 TDX CityBus 枚舉共 22 市；不帶 city 時雙北合併行為完全不變）
 //
 //
 // 使用者下令：所有 API 資料先進後端資料庫，前端再從資料庫取，不再每次
@@ -1495,14 +1498,46 @@ async function handleMetroStation(env, ctx, url) {
 
 const BUS_CITIES = ["Taipei", "NewTaipei"];
 
+/* 全台公車城市（2026-12-24 擴張）：TDX CityBus RealTimeByFrequency 的
+   City 枚舉全 22 市（照 TDX OAS 規格）。?city= 只接受這份清單內的代碼；
+   逐市資料有無由 TDX 各縣市 feed 決定——feed 不存在/回空的城市，
+   loader 失敗走快照退避、前端該市圖層安靜空白，不影響其他城市。 */
+const BUS_CITY_ALL = [
+  "Taipei",
+  "NewTaipei",
+  "Taoyuan",
+  "Taichung",
+  "Tainan",
+  "Kaohsiung",
+  "Keelung",
+  "Hsinchu",
+  "HsinchuCounty",
+  "Chiayi",
+  "ChiayiCounty",
+  "ChanghuaCounty",
+  "MiaoliCounty",
+  "YunlinCounty",
+  "NantouCounty",
+  "PingtungCounty",
+  "YilanCounty",
+  "HualienCounty",
+  "TaitungCounty",
+  "PenghuCounty",
+  "KinmenCounty",
+  "LienchiangCounty",
+];
+
 /* 公車分類（照雙北路線命名慣例；前端依 cat 分色＋圖例）：
    幹線→trunk、紅藍綠棕橘+數字（捷運接駁）→shuttle、小字頭（小巴）→mini、
    市民小巴/M 字頭→citizen、F 字頭（新巴士）→free、N 字頭（夜間）→night、
    4 碼數字（國道/公路客運）→highway、9 字頭 3 碼（快速公車）→express、
    其餘→normal。實測註記（2026-12-21 快照 2,878 台）：市民小巴在 TDX 裡是
    全名「市民小巴N」不是 M 字頭，故以全名優先、M 字頭保留給其他縣市；
-   本 feed 只有雙北市區公車，國道客運不在內（highway 恆 0）、
-   夜間公車白天無車（night 白天 0），兩條規則仍留著、晚上/擴充 feed 時自動生效。 */
+   雙北 feed 只有市區公車，國道客運不在內（highway 恆 0）、
+   夜間公車白天無車（night 白天 0），兩條規則仍留著、晚上自動生效。
+   2026-12-24 全台擴張後其他縣市沿用同一套分類：各縣市路線命名不同，
+   對不上規則的一律 normal；高雄紅/橘/綠字頭接駁、台中 9 字頭等會自然
+   落進 shuttle/express，屬預期行為，不逐市另做對照表。 */
 function busCategory(route) {
   const r = String(route || "");
   if (r.includes("幹線")) return "trunk";
@@ -1516,34 +1551,74 @@ function busCategory(route) {
   return "normal";
 }
 
+/* 單一城市的 A1（定時位置）+ A2（最近站牌）feed；失敗直接 throw，
+   由呼叫端決定整批失敗還是逐市隔離。邊緣快取 25 秒的紀律沿用雙北現行值。 */
+async function fetchCityBusFeed(env, city) {
+  const [a1, a2] = await Promise.all([
+    cachedJson("tdx/bus/a1/" + city, 25, () =>
+      tdxGet(
+        env,
+        "/v2/Bus/RealTimeByFrequency/City/" +
+          city +
+          "?$select=PlateNumb,RouteName,Direction,BusPosition,GPSTime,Speed,Azimuth&$format=JSON",
+      ),
+    ),
+    cachedJson("tdx/bus/a2/" + city, 25, () =>
+      tdxGet(
+        env,
+        "/v2/Bus/RealTimeNearStop/City/" +
+          city +
+          "?$select=PlateNumb,StopName,A2EventType&$format=JSON",
+      ),
+    ),
+  ]);
+  return {
+    a1: Array.isArray(a1) ? a1 : [],
+    a2: Array.isArray(a2) ? a2 : [],
+  };
+}
+
+/* A1 列 join A2 最近站牌 → payload 的 buses 列。seenPlates 跨城市共用：
+   聯營路線可能同車牌出現在兩市 feed，去重只留第一筆。 */
+function buildCityBuses(city, a1, a2, seenPlates) {
+  const buses = [];
+  const stopByPlate = new Map();
+  for (const r of a2) {
+    if (!r.PlateNumb || stopByPlate.has(r.PlateNumb)) continue;
+    const stop = nameZh(r.StopName, "");
+    if (stop) stopByPlate.set(r.PlateNumb, stop);
+  }
+  for (const r of a1) {
+    const pos = r.BusPosition || {};
+    if (!r.PlateNumb || pos.PositionLon == null || pos.PositionLat == null)
+      continue;
+    if (seenPlates.has(String(r.PlateNumb))) continue;
+    seenPlates.add(String(r.PlateNumb));
+    buses.push({
+      plate: String(r.PlateNumb),
+      city,
+      route: nameZh(r.RouteName, ""),
+      dir: typeof r.Direction === "number" ? r.Direction : null,
+      lng: Math.round(pos.PositionLon * 1e5) / 1e5,
+      lat: Math.round(pos.PositionLat * 1e5) / 1e5,
+      nextStop: stopByPlate.get(r.PlateNumb) || null,
+      // 速度（km/h）與方位角（0–359，北為 0）：給前端在樣本間隔內沿方位
+      // 小幅外推用；TDX 沒給或非數字就 null，前端會退回純補間不外推。
+      speed: typeof r.Speed === "number" ? Math.round(r.Speed) : null,
+      azimuth: typeof r.Azimuth === "number" ? Math.round(r.Azimuth) : null,
+      cat: busCategory(nameZh(r.RouteName, "")),
+    });
+  }
+  return buses;
+}
+
 /* bus:positions payload：{ count, buses: [{plate, route, dir, lng, lat, nextStop, speed, azimuth, cat}] } */
 async function loadBusPositions(env) {
   let cityFailed = false;
   const perCity = await Promise.all(
     BUS_CITIES.map(async (city) => {
       try {
-        const [a1, a2] = await Promise.all([
-          cachedJson("tdx/bus/a1/" + city, 25, () =>
-            tdxGet(
-              env,
-              "/v2/Bus/RealTimeByFrequency/City/" +
-                city +
-                "?$select=PlateNumb,RouteName,Direction,BusPosition,GPSTime,Speed,Azimuth&$format=JSON",
-            ),
-          ),
-          cachedJson("tdx/bus/a2/" + city, 25, () =>
-            tdxGet(
-              env,
-              "/v2/Bus/RealTimeNearStop/City/" +
-                city +
-                "?$select=PlateNumb,StopName,A2EventType&$format=JSON",
-            ),
-          ),
-        ]);
-        return {
-          a1: Array.isArray(a1) ? a1 : [],
-          a2: Array.isArray(a2) ? a2 : [],
-        };
+        return await fetchCityBusFeed(env, city);
       } catch {
         cityFailed = true;
         return { a1: [], a2: [] };
@@ -1553,42 +1628,54 @@ async function loadBusPositions(env) {
 
   if (cityFailed) throw new Error("tdx bus upstream unavailable");
   const buses = [];
-  const seenPlates = new Set(); // 雙北聯營路線可能同車牌出現在兩市 feed，去重只留第一筆
+  const seenPlates = new Set();
   for (let ci = 0; ci < perCity.length; ci++) {
-    const { a1, a2 } = perCity[ci];
-    const city = BUS_CITIES[ci];
-    const stopByPlate = new Map();
-    for (const r of a2) {
-      if (!r.PlateNumb || stopByPlate.has(r.PlateNumb)) continue;
-      const stop = nameZh(r.StopName, "");
-      if (stop) stopByPlate.set(r.PlateNumb, stop);
-    }
-    for (const r of a1) {
-      const pos = r.BusPosition || {};
-      if (!r.PlateNumb || pos.PositionLon == null || pos.PositionLat == null)
-        continue;
-      if (seenPlates.has(String(r.PlateNumb))) continue;
-      seenPlates.add(String(r.PlateNumb));
-      buses.push({
-        plate: String(r.PlateNumb),
-        city,
-        route: nameZh(r.RouteName, ""),
-        dir: typeof r.Direction === "number" ? r.Direction : null,
-        lng: Math.round(pos.PositionLon * 1e5) / 1e5,
-        lat: Math.round(pos.PositionLat * 1e5) / 1e5,
-        nextStop: stopByPlate.get(r.PlateNumb) || null,
-        // 速度（km/h）與方位角（0–359，北為 0）：給前端在樣本間隔內沿方位
-        // 小幅外推用；TDX 沒給或非數字就 null，前端會退回純補間不外推。
-        speed: typeof r.Speed === "number" ? Math.round(r.Speed) : null,
-        azimuth: typeof r.Azimuth === "number" ? Math.round(r.Azimuth) : null,
-        cat: busCategory(nameZh(r.RouteName, "")),
-      });
-    }
+    buses.push(
+      ...buildCityBuses(
+        BUS_CITIES[ci],
+        perCity[ci].a1,
+        perCity[ci].a2,
+        seenPlates,
+      ),
+    );
   }
   return { count: buses.length, buses };
 }
 
-async function handleBusPositions(env, ctx) {
+/* 單一縣市版 loader（?city= 用）：該市 feed 失敗就 throw，
+   getRailSnapshot 會走退避、舊快照照供；冷啟動又失敗才 502，
+   前端逐市 catch 後該市留白，不拖累其他城市。 */
+async function loadBusPositionsCity(env, city) {
+  const { a1, a2 } = await fetchCityBusFeed(env, city);
+  const buses = buildCityBuses(city, a1, a2, new Set());
+  return { count: buses.length, buses };
+}
+
+async function handleBusPositions(env, ctx, url) {
+  const city = url ? url.searchParams.get("city") : null;
+  if (city) {
+    if (!BUS_CITY_ALL.includes(city)) {
+      return json({ ok: false, error: "bad_city" }, 400, "no-store");
+    }
+    const snap = await getRailSnapshot(
+      env,
+      ctx,
+      "bus:positions:" + city,
+      SNAPSHOT_TTL["bus:positions"],
+      () => loadBusPositionsCity(env, city),
+    );
+    return json(
+      {
+        ok: true,
+        city,
+        at: new Date(snap.updatedMs || Date.now()).toISOString(),
+        count: snap.data.count,
+        buses: snap.data.buses,
+      },
+      200,
+      "public, max-age=20, s-maxage=20",
+    );
+  }
   const snap = await getRailSnapshot(
     env,
     ctx,
@@ -1623,6 +1710,7 @@ export async function onRequestGet(context) {
             "tra:timetable",
             "tra:liveboard",
             "bus:positions",
+            ...BUS_CITY_ALL.map((c) => "bus:positions:" + c),
             "metro:network",
             "metro:network2",
             "metro:network3",
@@ -1640,7 +1728,8 @@ export async function onRequestGet(context) {
     if (sub === "metro/board") return await handleMetroBoard(env, context);
     if (sub === "metro/station")
       return await handleMetroStation(env, context, url);
-    if (sub === "bus/positions") return await handleBusPositions(env, context);
+    if (sub === "bus/positions")
+      return await handleBusPositions(env, context, url);
     return json({ ok: false, error: "not_found" }, 404, "no-store");
   } catch (e) {
     return json(

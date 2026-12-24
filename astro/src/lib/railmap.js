@@ -18,6 +18,8 @@
  *                            某家在 TDX 沒有即時看板時，那家只有路網沒有車
  *   /api/rail/metro/station  點捷運站看班次（無即時資料退首末班）
  *   /api/rail/bus/positions  雙北公車即時位置（每 25 秒更新，前端以 plate 為
+ *   /api/rail/bus/positions?city=<TDX City>  其他縣市公車（2026-12-24
+ *   全台擴張：前端照地圖中心逐市載入、合併顯示，見 BUS_CITY_GROUPS）
  *                            單位補間滑行，樣本帶速度/方位時到點後外推 ≤15 秒）
  *
  * 趣味點（使用者點子）：每班車「載著」一樣遊樂設施，標記是帶設施 emoji 的
@@ -334,9 +336,10 @@ export async function initRailMap(els) {
         updateStatus();
     }
 
-    /* ── 捷運/輕軌（全台）＋公車（雙北）：跟台鐵共用同一張地圖。圖層組靠
-       縮放自動開關（zoom ≥ TPE_MIN_ZOOM 才顯示），沒有模式狀態；資料從
-       地圖一開就一起載、一起刷新，拉近任一城市立刻有東西看。 ── */
+    /* ── 捷運/輕軌（全台）＋公車（全台，2026-12-24 由雙北擴張）：跟台鐵
+       共用同一張地圖。圖層組靠縮放自動開關（zoom ≥ TPE_MIN_ZOOM 才
+       顯示），沒有模式狀態；公車資料照地圖中心逐市載入（BUS_CITY_GROUPS），
+       拉近任一城市立刻有東西看。 ── */
     const TPE_MIN_ZOOM = 10.5; // 捷運/公車圖層出現的門檻（公車點本身 zoom≥12 才畫）
     let tpeActive = false; // 目前縮放下捷運/公車圖層是否顯示中（tick 的啟停看它）
     let view = 'tra'; // 最後選的視角快跳（'tra' 全台 / 城市 key 見 CITY_VIEWS），只記給 getMode 相容
@@ -354,6 +357,8 @@ export async function initRailMap(els) {
         busMotion: new Map(), // plate -> {fromLng, fromLat, toLng, toLat, t0, t1, speed, azimuth}
         busFrame: null,
         busLastSampleAt: 0, // 上一輪公車樣本抵達時間（推算本輪滑行長度）
+        busByGroup: new Map(), // 公車城市群組 key -> {buses, at}（逐市快取，見 BUS_CITY_GROUPS）
+        busLabel: '雙北', // 狀態列的公車範圍標籤（照目前涵蓋的群組算）
         stationCoord: new Map(), // 合併站 id -> [lng, lat]（列車定位用；同名不同城 id 不同）
         lineNameById: new Map(),
         trains: new Map(), // key -> {from, to, f0, anchorAt, raw, prevPos}
@@ -361,6 +366,35 @@ export async function initRailMap(els) {
     };
     const TPE_LAYERS = ['tpe-lines-casing', 'tpe-lines-core', 'tpe-stations-dot', 'tpe-stations-label', 'tpe-buses-dot', 'tpe-buses-badge', 'tpe-trains-badge'];
     const BUS_LAYERS = ['tpe-buses-dot', 'tpe-buses-badge'];
+
+    /* 公車城市群組（2026-12-24 全台擴張）：後端 ?city= 逐市給資料，前端
+       照地圖中心判斷涵蓋到哪幾群、逐群載入後合併進 lastBuses，徽章/分類/
+       滑行全部沿用既有機制。'tpe' 群組走不帶參數的雙北合併端點（行為與
+       擴張前完全相同）；cities 為 null 代表合併端點、其餘照 TDX City 代碼
+       逐市打（同名市＋縣合併成一群，如新竹市＋新竹縣）。中心座標只用來
+       判斷涵蓋範圍（約 ±0.55° 經度／±0.45° 緯度），跨市邊界會同時載
+       兩群、車牌去重，寧可多載不要漏掉邊界上的車。 */
+    const BUS_CITY_GROUPS = [
+        { key: 'tpe', label: '雙北', center: [121.55, 25.05], cities: null },
+        { key: 'Taoyuan', label: '桃園', center: [121.30, 24.99], cities: ['Taoyuan'] },
+        { key: 'Taichung', label: '台中', center: [120.68, 24.14], cities: ['Taichung'] },
+        { key: 'Tainan', label: '台南', center: [120.20, 22.99], cities: ['Tainan'] },
+        { key: 'Kaohsiung', label: '高雄', center: [120.31, 22.62], cities: ['Kaohsiung'] },
+        { key: 'Keelung', label: '基隆', center: [121.74, 25.13], cities: ['Keelung'] },
+        { key: 'Hsinchu', label: '新竹', center: [120.97, 24.80], cities: ['Hsinchu', 'HsinchuCounty'] },
+        { key: 'Chiayi', label: '嘉義', center: [120.45, 23.48], cities: ['Chiayi', 'ChiayiCounty'] },
+        { key: 'ChanghuaCounty', label: '彰化', center: [120.54, 24.05], cities: ['ChanghuaCounty'] },
+        { key: 'MiaoliCounty', label: '苗栗', center: [120.82, 24.56], cities: ['MiaoliCounty'] },
+        { key: 'YunlinCounty', label: '雲林', center: [120.43, 23.71], cities: ['YunlinCounty'] },
+        { key: 'NantouCounty', label: '南投', center: [120.99, 23.97], cities: ['NantouCounty'] },
+        { key: 'PingtungCounty', label: '屏東', center: [120.49, 22.67], cities: ['PingtungCounty'] },
+        { key: 'YilanCounty', label: '宜蘭', center: [121.75, 24.76], cities: ['YilanCounty'] },
+        { key: 'HualienCounty', label: '花蓮', center: [121.60, 23.97], cities: ['HualienCounty'] },
+        { key: 'TaitungCounty', label: '台東', center: [121.15, 22.75], cities: ['TaitungCounty'] },
+        { key: 'PenghuCounty', label: '澎湖', center: [119.58, 23.57], cities: ['PenghuCounty'] },
+        { key: 'KinmenCounty', label: '金門', center: [118.32, 24.44], cities: ['KinmenCounty'] },
+        { key: 'LienchiangCounty', label: '連江', center: [119.95, 26.16], cities: ['LienchiangCounty'] },
+    ];
 
     /* ── 垃圾車圖層：預設關，工具列「垃圾車」鈕才開。2026-12-23 使用者
        指定「有正在跑的才顯示」：即時 GPS 出勤車（/api/garbage mode=live，
@@ -517,7 +551,7 @@ export async function initRailMap(els) {
             const metroTxt = tpe.boardLoaded
                 ? '捷運 ' + tpe.liveCount + ' 站有車進站中'
                 : '捷運班次載入中';
-            txt += ' · ' + metroTxt + ' · 雙北公車 ' + n + ' 台在路上';
+            txt += ' · ' + metroTxt + ' · ' + tpe.busLabel + '公車 ' + n + ' 台在路上';
             if (zoom < 12) txt += '（再放大看公車）';
         }
         if (garbage.on) {
@@ -843,11 +877,66 @@ export async function initRailMap(els) {
         }
     }
 
+    /* 目前地圖中心涵蓋到的公車城市群組。拉遠到全台（zoom 未進門檻）
+       只預載雙北，維持擴張前的行為；進門檻後照中心涵蓋範圍逐群載，
+       一個群組都沒涵蓋到（外海等）也退回雙北，不要整片空白。 */
+    function wantedBusGroups() {
+        if (!map || map.getZoom() < TPE_MIN_ZOOM) return [BUS_CITY_GROUPS[0]];
+        const c = map.getCenter();
+        const hit = BUS_CITY_GROUPS.filter((g) =>
+            Math.abs(c.lng - g.center[0]) <= 0.55 && Math.abs(c.lat - g.center[1]) <= 0.45);
+        return hit.length ? hit : [BUS_CITY_GROUPS[0]];
+    }
+
+    /* 逐群組載入公車（18 秒內有新鮮快取就不重打，節奏對齊 20 秒刷新
+       迴圈），合併進 lastBuses（車牌去重）。單一群組失敗只跳過該群組：
+       有舊資料留舊的、沒有就空白，不報錯、不拖累其他城市。
+       回傳本輪是否有任何群組真的抓到新資料（moveend 決定要不要重畫）。 */
+    async function loadBusGroups() {
+        const wanted = wantedBusGroups();
+        tpe.busLabel = wanted.map((g) => g.label).join('・');
+        const now = Date.now();
+        let fetched = false;
+        await Promise.all(wanted.map(async (g) => {
+            const cur = tpe.busByGroup.get(g.key);
+            if (cur && now - cur.at < 18000) return;
+            try {
+                let buses;
+                if (!g.cities) {
+                    const d = await fetchJson('/api/rail/bus/positions');
+                    buses = d.buses || [];
+                } else {
+                    const parts = await Promise.all(g.cities.map((c) =>
+                        fetchJson('/api/rail/bus/positions?city=' + c)
+                            .then((d) => d.buses || [])
+                            .catch(() => [])));
+                    buses = parts.flat();
+                }
+                tpe.busByGroup.set(g.key, { buses, at: Date.now() });
+                fetched = true;
+            } catch { /* 該群組維持舊資料（沒有就空白） */ }
+        }));
+        const seen = new Set();
+        const merged = [];
+        for (const g of BUS_CITY_GROUPS) {
+            const e = tpe.busByGroup.get(g.key);
+            if (!e) continue;
+            for (const b of e.buses) {
+                if (seen.has(b.plate)) continue;
+                seen.add(b.plate);
+                merged.push(b);
+            }
+        }
+        tpe.lastBuses = merged;
+        tpe.busTotal = merged.length;
+        return fetched;
+    }
+
     async function refreshTpe() {
         await loadTpeNetwork();
-        const [board, bus] = await Promise.all([
+        const [board] = await Promise.all([
             fetchJson('/api/rail/metro/board').catch(() => null),
-            fetchJson('/api/rail/bus/positions'),
+            loadBusGroups(),
         ]);
         if (board) {
             tpe.boardLoaded = true;
@@ -855,8 +944,6 @@ export async function initRailMap(els) {
             tpe.pendingTrains = board.trains || [];
             anchorMetroTrains();
         }
-        tpe.lastBuses = bus.buses || [];
-        tpe.busTotal = tpe.lastBuses.length;
         updateBusMotion(performance.now());
         renderBuses();
         ensureBusTick();
@@ -1344,6 +1431,14 @@ export async function initRailMap(els) {
         map.on('moveend', () => {
             syncTpeVisibility(); // 縮放跨過門檻就開/關捷運公車圖層
             renderBuses(); // 視窗變了：重算範圍內的公車
+            // 移到新城市：立刻補載該市公車（18 秒內已載過的群組會跳過），
+            // 不必等下一輪 20 秒刷新；真的抓到新資料才重算滑行與狀態。
+            loadBusGroups().then((fetched) => {
+                if (!fetched) return;
+                updateBusMotion(performance.now());
+                renderBuses();
+                updateStatus();
+            }).catch(() => {});
             if (garbage.on) loadGarbagePoints(); // 視窗變了：重抓範圍內的台北清運點
             updateStatus();
         });
