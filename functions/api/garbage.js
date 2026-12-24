@@ -391,6 +391,26 @@ async function buildLive() {
   return { trucks: [...ntpc, ...tc, ...tn], at: Date.now() };
 }
 
+/* 桌機種子中繼（LINE 後端）：CF 抓不到的來源（台南/高雄/宜蘭清運點、
+   台中/台南即時車）改由桌機（台灣 IP）抓取正規化後送進中繼，這裡讀回
+   併入。種子是政府公開資料的轉載；中繼或桌機不在時自動缺席、不影響
+   雙北。2026-12-24 使用者核准此架構。 */
+const SEED_URL = "https://line-bot-api-sxhz.onrender.com/api/garbage-seed.json";
+const SEED_POINT_CITIES = new Set(["TN", "KH", "YL"]);
+async function loadSeed() {
+  const d = await fetchUp(SEED_URL);
+  return {
+    points: Array.isArray(d.points) ? d.points : [],
+    pointsAt: d.pointsAt || null,
+    trucks: Array.isArray(d.trucks) ? d.trucks : [],
+    liveAt: d.liveAt || null,
+  };
+}
+async function readSeed(env, context) {
+  const s = await getRailSnapshot(env, context, "garbage:seed", 300, loadSeed, { optional: true });
+  return s.data || null;
+}
+
 /* 台北時間的星期（週一=0）與當日分鐘數。 */
 function taipeiNow() {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -436,10 +456,19 @@ export async function onRequestGet(context) {
     if (mode === "live") {
       const snap = await getRailSnapshot(env, context, "garbage:live:v2", 60, buildLive, { optional: true });
       if (!snap.data) return json({ ok: false, error: "live unavailable" }, 503);
-      return json({ ok: true, at: snap.data.at, trucks: snap.data.trucks });
+      let trucks = snap.data.trucks;
+      const seed = await readSeed(env, context);
+      // 種子即時車只認 10 分鐘內的新鮮度：桌機關機就自動缺席。
+      if (seed && seed.liveAt && Date.now() - seed.liveAt < 10 * 60 * 1000 && seed.trucks.length) {
+        trucks = trucks.concat(seed.trucks);
+      }
+      return json({ ok: true, at: snap.data.at, trucks });
     }
     const snap = await getRailSnapshot(env, context, "garbage:points:v2", 86400, buildPoints);
-    const all = snap.data.points;
+    const seed = await readSeed(env, context);
+    const all = seed && seed.points.length
+      ? snap.data.points.concat(seed.points.filter((p) => SEED_POINT_CITIES.has(p.c)))
+      : snap.data.points;
     if (mode === "points") {
       const bbox = (url.searchParams.get("bbox") || "").split(",").map(Number);
       if (bbox.length !== 4 || bbox.some((v) => !Number.isFinite(v))) {
