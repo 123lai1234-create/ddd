@@ -1291,12 +1291,32 @@ function buildMetroBoard(stPer, solPer, linePer, boardPer) {
 /* metro:firstlast payload：{ rows: [{stationId, lineId, destName, headSign, first, last, serviceDay}] }
    stationId / lineId 都是營運者命名空間（KRTC:R01 / KRTC:R）。 */
 async function loadMetroFirstLast(env) {
-  const per = await fetchMetroByOperator(env, (e, op) =>
+  // 主路徑（2026-12-24 改，同 loadMetroNetwork/loadMetroBoard）：跟
+  // LINE 機器人橋接借 FirstLastTimetable 原始列（機器人端 metro-raw
+  // 的 per[op].firstLast，額度獨立、近靜態走它自己的 6h 快取），
+  // 1 次 subrequest 解決。舊版是唯一還繞過橋接、用本站 TDX app 直打
+  // 的 loader：那組 app 對捷運資料集限流最兇，南部站（高雄/台中，
+  // 多半無即時看板）點站必走首末班路徑，直打失敗 → 快照同步 throw
+  // → 整支端點 502（使用者回報的「南部站時刻表 502」）。
+  try {
+    const per = await loadMetroRawViaBot(env);
+    const flPer = metroPerArrays(per, "firstLast");
+    if (flPer.some((x) => x !== null)) return buildMetroFirstLast(flPer);
+  } catch {
+    /* 橋接拿不到 → 退直打 TDX 備援 */
+  }
+  // 備援：直打 TDX 有界版（每家只試一次、不重試）：token 1 + 8 家
+  // = 9 次 fetch，加橋接 1 次與 DB 存取，worst case 遠低於上限。
+  const per = await fetchMetroByOperatorOnce(env, (e, op) =>
     cachedJson("tdx/metro/first-last/" + op, 86400, () =>
       tdxGet(e, "/v2/Rail/Metro/FirstLastTimetable/" + op + "?$format=JSON"),
     ),
   );
   if (!per) throw new Error("tdx metro firstlast unavailable");
+  return buildMetroFirstLast(per);
+}
+
+function buildMetroFirstLast(per) {
   const rows = mergeMetroRows(tagMetroPer(per), null);
   const out = [];
   for (const r of rows || []) {
@@ -1406,14 +1426,16 @@ async function handleMetroStation(env, ctx, url) {
     return json({ ok: false, error: "unknown_station" }, 404, "no-store");
   }
 
+  // 看板同步失敗（冷啟動＋上游全滅）不要整支 502：當作查無即時班次，
+  // 繼續往下退首末班（比照 getMetroNetworkSnapshot 的降級哲學）。
   const board = await getRailSnapshot(
     env,
     ctx,
     "metro:board2",
     SNAPSHOT_TTL["metro:board2"],
     () => loadMetroBoard(env),
-  );
-  const mine = (board.data.stations || []).find(
+  ).catch(() => null);
+  const mine = ((board && board.data.stations) || []).find(
     (s) => s.id === group.id || s.name === group.name,
   );
   if (mine && mine.next.length) {
@@ -1424,14 +1446,15 @@ async function handleMetroStation(env, ctx, url) {
     );
   }
 
-  // 查無即時班次是常態 → 退首末班車，不讓使用者撲空。
+  // 查無即時班次是常態 → 退首末班車，不讓使用者撲空。首末班同步
+  // 也失敗時回空表（前端顯示「首末班資料未提供」），不要 502。
   const fl = await getRailSnapshot(
     env,
     ctx,
     "metro:firstlast2",
     SNAPSHOT_TTL["metro:firstlast2"],
     () => loadMetroFirstLast(env),
-  );
+  ).catch(() => ({ data: { rows: [] } }));
   const wdKey = WEEKDAY_KEYS[taipeiWeekdayIdx()];
   const idSet = new Set(group.ids || []);
   const seen = new Set();
