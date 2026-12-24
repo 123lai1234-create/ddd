@@ -98,7 +98,7 @@ function json(data, status = 200) {
 
 async function fetchUp(url, asText) {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 60000);
+  const timer = setTimeout(() => ctrl.abort(), 8000);
   try {
     const res = await fetch(url, {
       signal: ctrl.signal,
@@ -434,11 +434,11 @@ export async function onRequestGet(context) {
   const mode = url.searchParams.get("mode") || "points";
   try {
     if (mode === "live") {
-      const snap = await getRailSnapshot(env, context, "garbage:live", 60, buildLive, { optional: true });
+      const snap = await getRailSnapshot(env, context, "garbage:live:v2", 60, buildLive, { optional: true });
       if (!snap.data) return json({ ok: false, error: "live unavailable" }, 503);
       return json({ ok: true, at: snap.data.at, trucks: snap.data.trucks });
     }
-    const snap = await getRailSnapshot(env, context, "garbage:points", 86400, buildPoints);
+    const snap = await getRailSnapshot(env, context, "garbage:points:v2", 86400, buildPoints);
     const all = snap.data.points;
     if (mode === "points") {
       const bbox = (url.searchParams.get("bbox") || "").split(",").map(Number);
