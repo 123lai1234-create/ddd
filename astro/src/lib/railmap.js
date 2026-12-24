@@ -9,7 +9,8 @@
  *
  * 單一地圖（2026-12-21 改版）：台鐵全時顯示；捷運/輕軌/公車圖層依縮放
  * 自動出現——zoom ≥ 10.5 顯示捷運圖層、公車點 zoom ≥ 12 才畫（徽章 ≥13.5），
- * 拉遠自動隱藏，沒有模式切換。工具列兩顆鈕只是視角快跳（全台/台北）。
+ * 拉遠自動隱藏，沒有模式切換。工具列是視角快跳（全台鈕＋城市下拉：
+ * 雙北/桃園/台中/台南/高雄/基隆，2026-12-24 加城市切換）。
  *   /api/rail/metro/network  捷運/輕軌路網（全台：北/桃/新北/台中/高雄，官方線色）
  *   /api/rail/metro/board    即時看板彙總（狀態列站數）＋ trains[]：
  *                            後端用看板推估的行駛列車（正要進哪站、從哪站來、
@@ -338,7 +339,7 @@ export async function initRailMap(els) {
        地圖一開就一起載、一起刷新，拉近任一城市立刻有東西看。 ── */
     const TPE_MIN_ZOOM = 10.5; // 捷運/公車圖層出現的門檻（公車點本身 zoom≥12 才畫）
     let tpeActive = false; // 目前縮放下捷運/公車圖層是否顯示中（tick 的啟停看它）
-    let view = 'tra'; // 最後按的視角快跳（'tra' 全台 / 'tpe' 台北），只記給 getMode 相容
+    let view = 'tra'; // 最後選的視角快跳（'tra' 全台 / 城市 key 見 CITY_VIEWS），只記給 getMode 相容
     const tpe = {
         networkLoaded: false,
         networkLoading: false,
@@ -876,18 +877,35 @@ export async function initRailMap(els) {
         }, 20000);
     }
 
-    /* 視角快跳（RailMap.astro 工具列的兩顆鈕呼叫它，名稱沿用 setMode 相容）：
-       只移動相機，不切任何圖層——捷運/公車圖層由 syncTpeVisibility 依 zoom
-       在 moveend 自動開關。 */
+    /* 城市視角（2026-12-24 新增城市切換）：flyTo 的目標中心與 zoom。
+       zoom 一律 ≥ 12：捷運/輕軌圖層門檻 10.5、公車點 12，跳過去就直接
+       聚焦該市的捷運/公車圖層，不用再手動放大。基隆沒有捷運，12.5
+       看台鐵＋市區街廓。 */
+    const CITY_VIEWS = {
+        tpe: { center: [121.55, 25.03], zoom: 12 }, // 雙北
+        tyn: { center: [121.30, 24.99], zoom: 12 }, // 桃園
+        txg: { center: [120.68, 24.14], zoom: 12 }, // 台中
+        tnn: { center: [120.20, 22.99], zoom: 12 }, // 台南
+        khh: { center: [120.31, 22.62], zoom: 12 }, // 高雄
+        kee: { center: [121.74, 25.13], zoom: 12.5 }, // 基隆
+    };
+
+    /* 視角快跳（RailMap.astro 工具列的全台鈕＋城市下拉呼叫它，名稱沿用
+       setMode 相容）：只移動相機，不切任何圖層——捷運/公車圖層由
+       syncTpeVisibility 依 zoom 在 moveend 自動開關，資料本來就是全台
+       一份，聚焦城市＝相機跳過去＋圖層依新 zoom 自動亮起。 */
     function setMode(next) {
-        if (next !== 'tra' && next !== 'tpe') return;
+        if (next === 'tra') {
+            view = 'tra';
+            if (!map) return;
+            map.fitBounds([[118.05, 21.85], [122.35, 25.45]], { padding: 12, duration: 1200 });
+            return;
+        }
+        const city = CITY_VIEWS[next];
+        if (!city) return;
         view = next;
         if (!map) return;
-        if (next === 'tpe') {
-            map.flyTo({ center: [121.53, 25.05], zoom: 13, duration: 1200 });
-        } else {
-            map.fitBounds([[118.05, 21.85], [122.35, 25.45]], { padding: 12, duration: 1200 });
-        }
+        map.flyTo({ center: city.center, zoom: city.zoom, duration: 1200 });
     }
 
     map.on('load', async () => {

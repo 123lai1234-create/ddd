@@ -2774,6 +2774,22 @@ html {
 .rail-mode-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .rail-mode-btn[aria-pressed="true"] { background: #ebd18d; }
 
+/* 城市切換下拉（2026-12-24）：跟視角鈕同一套紙感 pill 樣式 */
+.rail-city-sel {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.8rem;
+    letter-spacing: 0.05em;
+    color: var(--ink);
+    background: var(--paper-card);
+    border: 1.6px solid var(--rule);
+    border-radius: 999px;
+    min-height: 44px;
+    padding: 10px 12px;
+    cursor: pointer;
+    box-shadow: 2px 3px 0 var(--rule);
+    max-width: 44vw;
+}
+
 /* 圖層下拉選單：收納公車/垃圾車開關，少佔地圖畫面（紙感卡片＋實體邊框） */
 .rail-layer-wrap { position: relative; }
 
@@ -2848,6 +2864,7 @@ html {
 @media (max-width: 640px) {
     .rail-mode-switch { left: 8px; transform: none; justify-content: flex-start; }
     .rail-mode-btn { font-size: 0.74rem; padding: 10px 12px; }
+    .rail-city-sel { font-size: 0.74rem; padding: 10px 8px; }
 }
 
 /* 底部資訊列（2026-12-24 精簡）：原本左統計／中分類／右說明三欄分開

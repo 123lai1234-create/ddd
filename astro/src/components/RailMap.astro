@@ -18,7 +18,15 @@
     <div class="rail-map" data-rail-map role="application" aria-label="台灣鐵道即時地圖"></div>
     <div class="rail-mode-switch" role="group" aria-label="視角快跳">
         <button type="button" class="rail-mode-btn" data-rail-mode="tra" aria-pressed="true">🗾 全台</button>
-        <button type="button" class="rail-mode-btn" data-rail-mode="tpe" aria-pressed="false">🚇 台北</button>
+        <select class="rail-city-sel" data-rail-city aria-label="城市切換">
+            <option value="">🏙️ 城市</option>
+            <option value="tpe">雙北</option>
+            <option value="tyn">桃園</option>
+            <option value="txg">台中</option>
+            <option value="tnn">台南</option>
+            <option value="khh">高雄</option>
+            <option value="kee">基隆</option>
+        </select>
         <div class="rail-layer-wrap">
             <button type="button" class="rail-mode-btn" data-rail-layers aria-expanded="false" aria-haspopup="true">圖層 ▾</button>
             <div class="rail-layer-menu" data-rail-layer-menu hidden>
@@ -112,30 +120,45 @@
         b.addEventListener('click', function () { setParkView(b.getAttribute('data-park-view')); });
     });
 
-    /* 視角快跳（全台／台北）：地圖只有一張，台鐵全時顯示，捷運/公車依
-       縮放自動出現；這兩顆鈕只移動相機（railmap.js 的 handle.setMode()），
-       按鈕狀態與說明文字在這裡換。地圖還沒初始化完就先按也沒關係：
-       railMode 記著，init 完成後補套用。 */
+    /* 視角快跳（全台鈕＋城市下拉）：地圖只有一張，台鐵全時顯示，捷運/公車依
+       縮放自動出現；快跳只移動相機（railmap.js 的 handle.setMode()），
+       按鈕狀態與說明文字在這裡換。地圖還沒初始化完就先選也沒關係：
+       railMode 記著，init 完成後補套用。城市清單跟 railmap.js 的
+       CITY_VIEWS 同步：tpe 雙北、tyn 桃園、txg 台中、tnn 台南、
+       khh 高雄、kee 基隆。 */
     var railMode = 'tra';
+    var RAIL_CITY_NAMES = { tpe: '雙北', tyn: '桃園', txg: '台中', tnn: '台南', khh: '高雄', kee: '基隆' };
     var RAIL_NOTES = {
         tra: '火車位置依台鐵時刻表推算 · 每班車都載著一樣遊樂設施，點火車看看 · 拉近城市會自動出現捷運與公車',
-        tpe: '台北視角 · 捷運班次是即時看板資料（全台捷運都看得到）· 公車位置每 25 秒更新，點車站或公車看看',
     };
 
     function setRailMode(m) {
-        if (m !== 'tra' && m !== 'tpe') return;
+        if (m !== 'tra' && !RAIL_CITY_NAMES[m]) return;
         railMode = m;
         document.querySelectorAll('[data-rail-mode]').forEach(function (b) {
             b.setAttribute('aria-pressed', b.getAttribute('data-rail-mode') === m ? 'true' : 'false');
         });
+        var citySel = document.querySelector('[data-rail-city]');
+        if (citySel) citySel.value = m === 'tra' ? '' : m;
         var note = document.querySelector('[data-rail-note]');
-        if (note && !garbageOn) note.textContent = RAIL_NOTES[m];
+        if (note && !garbageOn) {
+            note.textContent = m === 'tra'
+                ? RAIL_NOTES.tra
+                : RAIL_CITY_NAMES[m] + '視角 · 捷運班次是即時看板資料（全台捷運都看得到）· 公車位置每 25 秒更新，點車站或公車看看';
+        }
         if (railHandle && railHandle.setMode) railHandle.setMode(m);
     }
 
     document.querySelectorAll('[data-rail-mode]').forEach(function (b) {
         b.addEventListener('click', function () { setRailMode(b.getAttribute('data-rail-mode')); });
     });
+
+    var railCitySel = document.querySelector('[data-rail-city]');
+    if (railCitySel) {
+        railCitySel.addEventListener('change', function () {
+            if (railCitySel.value) setRailMode(railCitySel.value);
+        });
+    }
 
     /* 底部說明展開鈕（2026-12-24 精簡）：說明文字預設收起不占版面，
        點「說明」才在資訊列下方展開，再點收回。文字內容照舊由
