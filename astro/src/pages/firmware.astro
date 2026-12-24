@@ -82,6 +82,7 @@ const labPosition = navIndex < 0 ? 0 : navIndex + nav.length;
     <Fragment set:html={bodyHtml.slice(0, labPosition)} />
     <div class="firmware-jumps" role="navigation" aria-label="韌體實驗">
         <a href="#dt-uart-01">自製板 DT-UART-01</a>
+        <a href="#dt-esp32-env">自製板 DT-ESP32-ENV</a>
         <a href="#fw-skill-map">韌體技能版圖</a>
         <a href="#nano130-circuit-lab">NANO130 開發板電路模擬</a>
         <a href="#browser-mcu-lab">Wokwi 韌體實驗</a>
@@ -106,6 +107,27 @@ const labPosition = navIndex < 0 ? 0 : navIndex + nav.length;
             <a href="/files/dt-uart-01-gerber.zip" download>下載 Gerber（zip）</a>
         </p>
     </section>
+    <section class="firmware-lab dt-board" id="dt-esp32-env" aria-labelledby="dt-esp32-env-title">
+        <h2 id="dt-esp32-env-title">自製電路板 DT-ESP32-ENV（ESP32 環境感測站）</h2>
+        <p>把先在 Wokwi 模擬器實跑驗證通過的 ESP32 環境感測站做成真板：DHT22 溫濕度、BMP180 氣壓、SSD1306 OLED 顯示與 LDR 光照感測，韌體跑 FreeRTOS 多工。用 KiCad 9 從電路圖、佈線到 Gerber 一條龍完成，DRC 檢查 0 違規、0 未連接，Gerber 已匯出，可直接送洗板廠。</p>
+        <img class="dt-board-img" src="/images/dt-esp32-env-front.png" alt="DT-ESP32-ENV 電路板正面 3D 渲染圖" loading="lazy" />
+        <img class="dt-board-img" src="/images/dt-esp32-env-back.png" alt="DT-ESP32-ENV 電路板背面 3D 渲染圖" loading="lazy" />
+        <ul class="dt-board-specs">
+            <li>主控：ESP32-WROOM-32（Wi-Fi／BLE），板上標示天線淨空區</li>
+            <li>感測：DHT22 溫濕度（GPIO4）、BMP180 氣壓（I2C 位址 0x77）、LDR 光敏電阻＋10kΩ 分壓（GPIO34 ADC）</li>
+            <li>顯示：SSD1306 OLED 排針座（I2C 位址 0x3C，與 BMP180 共用 SDA／SCL 匯流排）</li>
+            <li>互動：紅色 LED PWM 調光（GPIO25＋220Ω 限流）、按鈕切換顯示頁（GPIO27，10kΩ 上拉＋100nF 去彈跳）</li>
+            <li>供電：USB-C 5V 輸入（CC1／CC2 各 5.1kΩ 下拉）→ AMS1117-3.3 LDO</li>
+            <li>燒錄：UART 6 針排針（3V3／GND／TX／RX／EN／IO0），可直接接 USB-UART 刷韌體</li>
+            <li>板子：雙層板 84 × 58 mm，雙面 GND 鋪銅，四角 M3 安裝孔</li>
+            <li>韌體：FreeRTOS 3 個 task＋queue，每 3 秒取樣一輪（Wokwi 實跑驗證：開機自我測試、雙頁 OLED 切換、光照連動 LED 亮度皆通過）</li>
+            <li>狀態：DRC 0 違規 · Gerber＋鑽孔已匯出（2026-12-24）</li>
+        </ul>
+        <p class="firmware-lab-links">
+            <a href="/files/dt-esp32-env-gerber.zip" download>下載 Gerber（zip）</a>
+            <a href="/files/dt-esp32-env-bom.csv" download>下載 BOM（csv）</a>
+        </p>
+    </section>
     <section class="firmware-lab" id="fw-skill-map" aria-labelledby="fw-skill-map-title">
         <h2 id="fw-skill-map-title">韌體技能版圖（2026-12-24 盤點）</h2>
         <p>對照 104 韌體工程師職缺條件盤點目前的實作版圖：已具備的部分都有實機作品或實跑紀錄支撐，進修路線也照職缺標配排定。</p>
@@ -115,7 +137,7 @@ const labPosition = navIndex < 0 ? 0 : navIndex + nav.length;
             <li>工具鏈：Keil µVision＋J-Link SWD 除錯，走完規格理解→暫存器層級實作→上機驗證完整流程</li>
             <li>通訊介面：UART 傳輸模組（Verilog 8N1 TX/RX、framing error 偵測、參數化鮑率），testbench 迴環驗證 4 組向量全 PASS；開發板介面 EBI／SPI／I2C／UART 完整支援</li>
             <li>數位電路：Verilog RTL 設計、計算機架構、密碼學硬體加速；開源 EDA 流程（Icarus Verilog／Verilator／Yosys）</li>
-            <li>電路板設計：KiCad 自製 DT-UART-01（DRC 0 違規、Gerber 已匯出）</li>
+            <li>電路板設計：KiCad 自製 DT-UART-01 與 DT-ESP32-ENV（皆 DRC 0 違規、Gerber 已匯出）</li>
             <li>驗證紀律：5 年以上 production 系統經驗——Fortify 靜態掃描、GitLab CI/CD、ISO8583 電文規格與批次測試驗證</li>
         </ul>
         <h3>進修路線（下一件作品一次補齊）</h3>
