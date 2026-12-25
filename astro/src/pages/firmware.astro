@@ -83,6 +83,9 @@ const labPosition = navIndex < 0 ? 0 : navIndex + nav.length;
     <div class="firmware-jumps" role="navigation" aria-label="韌體實驗">
         <a href="#dt-uart-01">自製板 DT-UART-01</a>
         <a href="#dt-esp32-env">自製板 DT-ESP32-ENV</a>
+        <a href="#eda-opamp">EDA 作品：CMOS 運算放大器</a>
+        <a href="#eda-bandgap">EDA 作品：Bandgap 參考電壓源</a>
+        <a href="#eda-bpf">EDA 作品：2.4GHz 帶通濾波器</a>
         <a href="#fw-skill-map">韌體技能版圖</a>
         <a href="#nano130-circuit-lab">NANO130 開發板電路模擬</a>
         <a href="#browser-mcu-lab">Wokwi 韌體實驗</a>
@@ -127,6 +130,52 @@ const labPosition = navIndex < 0 ? 0 : navIndex + nav.length;
             <a href="/files/dt-esp32-env-gerber.zip" download>下載 Gerber（zip）</a>
             <a href="/files/dt-esp32-env-bom.csv" download>下載 BOM（csv）</a>
         </p>
+    </section>
+    <section class="firmware-lab dt-board" id="eda-opamp" aria-labelledby="eda-opamp-title">
+        <h2 id="eda-opamp-title">EDA 設計作品：CMOS 兩級運算放大器（PTM 90nm）</h2>
+        <p>以 PTM 90nm BSIM4 模型設計的兩級 Miller 補償運算放大器（ngspice 模擬）：第一級差動對＋電流鏡負載、第二級共源極增益級，偏壓電路一併設計。完成開迴路 AC、暫態階梯、ICMR 與輸出擺幅量測，並跑完 27 組 PVT corner（TT／SS／FF × −40／27／125°C × VDD ±10%）。</p>
+        <img class="dt-board-img" src="/images/eda-opamp-bode.png" alt="運算放大器開迴路 Bode 圖（TT、27°C、1.2V）" loading="lazy" />
+        <img class="dt-board-img" src="/images/eda-opamp-tran.png" alt="運算放大器大訊號階梯響應" loading="lazy" />
+        <ul class="dt-board-specs">
+            <li>DC 增益：71.4 dB（目標 ≥ 60 dB）</li>
+            <li>相位裕度：71.3°（目標 ≥ 55°）；GBW 36.5 MHz</li>
+            <li>Slew rate：+36.3／−34.2 V/µs；小訊號安定時間 11.5 ns</li>
+            <li>ICMR：0.11–0.85 V；輸出擺幅 0–0.906 V（VDD 1.2 V、CL 2 pF）</li>
+            <li>功耗：0.578 mW（Idd 482 µA）；8 顆電晶體工作點全數飽和，手算增益 71.5 dB 與模擬 71.4 dB 互相印證</li>
+            <li>已知弱點（PVT 實測）：125°C 增益明顯退化，最差 corner（SS／125°C／1.08 V）僅 17.4 dB，主因高溫 ro 與遷移率退化＋無溫度補償的偏壓；改進方向為 PTAT 偏壓與折疊疊接架構</li>
+            <li>工具：ngspice 47；corner 以 Vth0／u0 參數縮放模擬（PTM 僅提供 nominal 模型），方法於設計報告中註明</li>
+        </ul>
+    </section>
+    <section class="firmware-lab dt-board" id="eda-bandgap" aria-labelledby="eda-bandgap-title">
+        <h2 id="eda-bandgap-title">EDA 設計作品：Bandgap 參考電壓源（PTM 90nm）</h2>
+        <p>Banba 式電流加總 sub-bandgap 參考電壓源（ngspice 模擬）：PTAT ΔVBE 電流與 CTAT VBE 電流在支路直接相加，於 1.2 V 電源下輸出約 0.66 V 參考電壓。完成溫度掃描、line regulation、PSRR 與 startup 行為驗證（包含強制關斷態脫困）。</p>
+        <img class="dt-board-img" src="/images/eda-bandgap-temp.png" alt="Bandgap 參考電壓對溫度曲線（−40 至 125°C）" loading="lazy" />
+        <img class="dt-board-img" src="/images/eda-bandgap-psrr.png" alt="Bandgap PSRR 頻率響應" loading="lazy" />
+        <ul class="dt-board-specs">
+            <li>Vref：0.6599 V（TT、27°C、VDD 1.2 V）</li>
+            <li>溫度係數：5.9 ppm/°C（−40~125°C，box method；全程漂移僅 0.65 mV）</li>
+            <li>Line regulation：0.69 mV/V（VDD 1.08–1.32 V）</li>
+            <li>PSRR：62.9 dB（DC）、62.5 dB（1 kHz）、32.3 dB（100 kHz）、15.4 dB（1 MHz）</li>
+            <li>功耗：121 µW（Idd 101 µA）；startup 約 1.7 µs 穩定、無 overshoot，三個溫度點皆驗證</li>
+            <li>PVT corners（9 組）：Vref 展幅僅 0.27 mV；最差 TC 31.7 ppm/°C（SS／1.32 V）</li>
+            <li>已知弱點：高頻 PSRR 偏低（迴路補償頻寬所限）；PNP 採 generic Gummel-Poon 基板模型（PTM 卡無 BJT 元件），corner 僅含 MOS 參數縮放，數字不可外推量產分布</li>
+            <li>工具：ngspice 47、PTM 90nm</li>
+        </ul>
+    </section>
+    <section class="firmware-lab dt-board" id="eda-bpf" aria-labelledby="eda-bpf-title">
+        <h2 id="eda-bpf-title">EDA 設計作品：2.4 GHz 微帶帶通濾波器（Keysight ADS）</h2>
+        <p>以 Keysight ADS 2024 設計的 3 階 Chebyshev（0.1 dB 波紋）平行耦合半波長諧振器帶通濾波器，基板 Rogers RO4003C（Er 3.38、厚 0.813 mm）。耦合段尺寸以 ADS MCLIN 模型萃取模態阻抗反解（W, S），再全電路調諧收斂；實體尺寸 83.45 × 10.53 mm。</p>
+        <img class="dt-board-img" src="/images/eda-bpf-sparams.png" alt="2.4 GHz 帶通濾波器 S 參數模擬結果（ADS 2024）" loading="lazy" />
+        <img class="dt-board-img" src="/images/eda-bpf-layout.png" alt="2.4 GHz 帶通濾波器實體版圖俯視圖（含尺寸標註）" loading="lazy" />
+        <ul class="dt-board-specs">
+            <li>中心頻率：2.397 GHz（目標 2.400 GHz，偏差 −0.13%）</li>
+            <li>3 dB 頻寬：240 MHz（2.280–2.520 GHz，FBW 10%）</li>
+            <li>插入損耗：0.85 dB @ 2.4 GHz；S11 −21.5 dB @ 2.4 GHz（通帶內最差 −11.7 dB，三個 Chebyshev 反射零點清晰）</li>
+            <li>群延遲：3.04 ns @ 2.4 GHz；帶外抑制 −37.3 dB @ 2.0 GHz、−35.0 dB @ 2.9 GHz</li>
+            <li>驗證：ADS 冒煙測試（50 Ω 系統串聯 25 Ω）回讀 S11／S21 與理論值完全一致後才開始設計</li>
+            <li>待補：Momentum EM 場模擬（ADS 2024 Python API 未開放 EM 設定，需於 GUI 手工建立版圖技術後補做；授權本身包含 Momentum）</li>
+            <li>工具：Keysight ADS 2024（Python API 自動化設計與模擬）</li>
+        </ul>
     </section>
     <section class="firmware-lab" id="fw-skill-map" aria-labelledby="fw-skill-map-title">
         <h2 id="fw-skill-map-title">韌體技能版圖（2026-12-24 盤點）</h2>
