@@ -39,3 +39,12 @@
 /games/facility-survival/world/ /facility-world/ 301
 /games/facility-survival/review /facility-review/ 301
 /games/facility-survival/review/ /facility-review/ 301
+# 2026-12-26 生醫四頁整合 → /bio-lab/（主題 hash 深連結）
+/ngs /bio-lab/#ngs 301
+/ngs/ /bio-lab/#ngs 301
+/gene-ai /bio-lab/#gene-ai 301
+/gene-ai/ /bio-lab/#gene-ai 301
+/protein-mpnn /bio-lab/#protein-mpnn 301
+/protein-mpnn/ /bio-lab/#protein-mpnn 301
+/stem-cell /bio-lab/#stem-cell 301
+/stem-cell/ /bio-lab/#stem-cell 301
