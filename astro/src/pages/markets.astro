@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>國際行情 · 不說的網站</title>
+<meta name="description" content="黃金、匯率、美股指數、原油、比特幣即時行情（XM MT5 終端橋接）">
+<style>
+  *,*::before,*::after { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #0d1117; color: #e6edf3; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", sans-serif; }
+  .bar { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: #161b22; border-bottom: 1px solid #30363d; font-size: 13px; position: sticky; top: 0; z-index: 5; }
+  .bar .dot { width: 10px; height: 10px; border-radius: 50%; background: #8b949e; flex: 0 0 auto; }
+  .bar .dot.on { background: #3fb950; box-shadow: 0 0 6px rgba(63,185,80,0.55); }
+  .bar .dot.off { background: #ff5f56; box-shadow: 0 0 6px rgba(255,95,86,0.6); }
+  .bar .label { font-weight: 600; }
+  .bar .sub { color: #8b949e; }
+  .bar .spacer { flex: 1; }
+  .bar a { color: #58a6ff; text-decoration: none; }
+  .bar a:hover { text-decoration: underline; }
+  main { max-width: 980px; margin: 0 auto; padding: 16px; }
+  .banner { padding: 10px 14px; border: 1px solid #ff9100; background: rgba(255,145,0,0.12); color: #ffb84d; border-radius: 6px; font-size: 13px; line-height: 1.6; margin-bottom: 14px; }
+  .banner[hidden] { display: none; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+  .card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 14px 16px; }
+  .card .head { display: flex; align-items: baseline; gap: 8px; }
+  .card .name { font-size: 15px; font-weight: 600; }
+  .card .sym { color: #8b949e; font-size: 12px; }
+  .card .price { font-size: 26px; font-weight: 700; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+  .card .chg { font-size: 13px; font-variant-numeric: tabular-nums; }
+  .up { color: #f85149; }
+  .down { color: #3fb950; }
+  .flat { color: #8b949e; }
+  .card .meta { color: #8b949e; font-size: 12px; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .card canvas { width: 100%; height: 44px; display: block; margin-top: 8px; }
+  .empty { color: #8b949e; text-align: center; padding: 48px 16px; font-size: 14px; line-height: 1.8; }
+  footer { color: #8b949e; font-size: 12px; text-align: center; padding: 20px 16px 32px; line-height: 1.7; }
+  @media (max-width: 600px) { .bar .sub { display: none; } }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <span class="dot" id="statusDot"></span>
+    <span class="label">🌐 國際行情</span>
+    <span class="sub" id="statusText">連線中…</span>
+    <span class="spacer"></span>
+    <a href="/stock">台股訊號 →</a>
+  </div>
+  <main>
+    <div class="banner" id="offlineBanner" hidden>
+      📡 <b>終端未連線</b> — 筆電上的 XM MT5 終端目前沒有送出新報價（終端未開啟或未登入）。下面顯示的是最後收到的價格，可能不是即時行情。
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="empty" id="emptyState">載入中…</div>
+  </main>
+  <footer>
+    資料來源：XM Global MT5 終端（筆電橋接，每 15 秒更新；本頁每 30 秒自動刷新）<br>
+    漲跌以台北時間當日第一筆報價為基準。行情僅供參考，不構成投資建議。
+  </footer>
+
+<script>
+  const API = 'https://line-bot-api-sxhz.onrender.com/api/mt5-quotes';
+  const LABELS = {
+    GOLD:   { name: '黃金', digits: 2 },
+    EURUSD: { name: '歐元 / 美元', digits: 5 },
+    USDJPY: { name: '美元 / 日圓', digits: 3 },
+    GBPUSD: { name: '英鎊 / 美元', digits: 5 },
+    SP500:  { name: 'S&P 500', digits: 2 },
+    NAS100: { name: 'Nasdaq 100', digits: 2 },
+    OIL:    { name: '原油 (WTI)', digits: 2 },
+    BTCUSD: { name: '比特幣', digits: 1 },
+  };
+  const grid = document.getElementById('grid');
+  const emptyState = document.getElementById('emptyState');
+  const banner = document.getElementById('offlineBanner');
+  const dot = document.getElementById('statusDot');
+  const statusText = document.getElementById('statusText');
+
+  function fmt(v, digits) {
+    return v.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  }
+  function fmtTime(ms) {
+    return new Date(ms).toLocaleString('zh-TW', { hour12: false });
+  }
+  function drawSpark(canvas, spark, up) {
+    const dpr = window.devicePixelRatio || 1;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w) return;
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+    if (!spark || spark.length < 2) {
+      ctx.strokeStyle = '#30363d';
+      ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
+      return;
+    }
+    const vals = spark.map(s => s.mid);
+    let min = Math.min(...vals), max = Math.max(...vals);
+    if (max - min < 1e-12) { min -= 0.5; max += 0.5; }
+    const pad = (max - min) * 0.1; min -= pad; max += pad;
+    ctx.strokeStyle = up === null ? '#8b949e' : (up ? '#f85149' : '#3fb950');
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    vals.forEach((v, i) => {
+      const x = (i / (vals.length - 1)) * (w - 2) + 1;
+      const y = h - 3 - ((v - min) / (max - min)) * (h - 6);
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  }
+
+  function render(data) {
+    const quotes = data.quotes || [];
+    const stale = data.stale !== false;
+    dot.className = 'dot ' + (!stale && quotes.length ? 'on' : 'off');
+    statusText.textContent = quotes.length
+      ? (stale ? '終端未連線（顯示最後報價）' : '已連線 · 更新於 ' + fmtTime(data.updatedAt))
+      : '尚無報價';
+    banner.hidden = !(quotes.length && stale);
+    emptyState.style.display = quotes.length ? 'none' : 'block';
+    if (!quotes.length) {
+      emptyState.textContent = '目前沒有任何報價。等筆電的 XM 終端開啟並登入、橋接開始送資料後，這裡就會出現即時行情。';
+      grid.innerHTML = '';
+      return;
+    }
+    grid.innerHTML = '';
+    for (const q of quotes) {
+      const meta = LABELS[q.key] || { name: q.key, digits: 2 };
+      const card = document.createElement('article');
+      card.className = 'card';
+      let chgHtml = '<span class="chg flat">當日基準資料不足</span>';
+      let up = null;
+      if (q.change !== null && q.changePct !== null) {
+        up = q.change > 0 ? true : (q.change < 0 ? false : null);
+        const cls = up === null ? 'flat' : (up ? 'up' : 'down');
+        const arrow = up === null ? '→' : (up ? '▲' : '▼');
+        const sign = q.change > 0 ? '+' : '';
+        chgHtml = `<span class="chg ${cls}">${arrow} ${sign}${fmt(q.change, meta.digits)} (${sign}${q.changePct.toFixed(2)}%) 今日</span>`;
+      }
+      card.innerHTML = `
+        <div class="head"><span class="name">${meta.name}</span><span class="sym">${q.key} · ${q.symbol}</span></div>
+        <div class="price">${fmt(q.mid, meta.digits)}</div>
+        ${chgHtml}
+        <canvas></canvas>
+        <div class="meta">買 ${fmt(q.bid, meta.digits)} · 賣 ${fmt(q.ask, meta.digits)}<br>報價時間 ${fmtTime(q.quoteTime)}</div>`;
+      grid.appendChild(card);
+      drawSpark(card.querySelector('canvas'), q.spark, up);
+    }
+  }
+
+  async function load() {
+    try {
+      const res = await fetch(API, { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      render(await res.json());
+    } catch (e) {
+      dot.className = 'dot off';
+      statusText.textContent = '後端連不上';
+      banner.hidden = true;
+      emptyState.style.display = 'block';
+      emptyState.textContent = '後端服務暫時連不上，請稍後再試。';
+      grid.innerHTML = '';
+    }
+  }
+  load();
+  setInterval(load, 30000);
+</script>
+</body>
+</html>
