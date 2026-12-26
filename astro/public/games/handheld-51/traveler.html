@@ -90,6 +90,16 @@
   .panel .msg{ font-size:13.5px; line-height:1.65; color:#efe6cd; white-space:pre-line; }
   .panel .rowbtns{ display:flex; gap:8px; margin-top:9px; flex-wrap:wrap; }
   .panel .rowbtns .btn{ flex:1; min-width:100px; }
+  /* 編隊面板（八方旅人化第 0 期）：列高與按鈕熱區 ≥40px、沿用 .btn 的按壓反饋 */
+  .pmrow{ display:flex; align-items:center; gap:9px; padding:7px 8px; border:1px solid #4c4361;
+    border-radius:9px; margin-top:7px; background:#171126; }
+  .pmrow.leader{ border-color:#ffcf5e; background:#2b2110; }
+  .pmrow.fainted{ opacity:.55; }
+  .pmrow img{ width:44px; height:44px; border-radius:7px; background:#0f0c18; }
+  .pmrow .inf{ flex:1; min-width:0; }
+  .pmrow .nm{ font-size:14.5px; font-weight:800; color:#ffe9b0; }
+  .pmrow .st{ font-size:12px; color:#cfc4e8; line-height:1.5; }
+  .pmrow .btn{ min-height:44px; min-width:64px; padding:9px 10px; flex:none; }
   /* 戰鬥 */
   #battleUI{ position:absolute; inset:0; display:none; }
   #battleUI.on{ display:block; }
@@ -483,23 +493,110 @@ function showScreen(id){
 /* 確定性亂數（地圖佈置用） */
 function mulberry(seed){ return function(){ seed|=0; seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 
-/* ================= 玩家狀態 ================= */
-const SAVE_KEY = 'traveler51-save-v1';
+/* ================= 玩家狀態（存檔 v2：八方旅人化第 0 期地基） =================
+   v2 = 共用層（gold/inv/map/x/y/bossDown/kills）＋領隊鏡像（charId/lv/exp/hp/sp，
+   值即領隊現值，讓既有單人程式原樣沿用）＋ members/party/chapters/flags/steps。
+   領隊的另一份副本在 members[leader]，saveGame() 寫檔前由 syncLeader() 同步。 */
+const SAVE_KEY = 'traveler51-save-v2';
+const SAVE_KEY_V1 = 'traveler51-save-v1';
 let P = null; // player
+function memberRec(lv, exp, hp, sp){ return { lv:lv, exp:exp, hp:hp, sp:sp, joined:true }; }
 function newPlayer(charId){
   const j = JOBS[charId];
-  return { charId, lv:1, exp:0, gold:60, hp:j.hp, sp:j.sp,
-    inv:{potionS:2, potionM:0, ether:1}, map:'field', x:6, y:11, bossDown:false, kills:0 };
+  const p = { ver:2, charId, lv:1, exp:0, gold:60, hp:j.hp, sp:j.sp,
+    inv:{potionS:2, potionM:0, ether:1}, map:'field', x:6, y:11, bossDown:false, kills:0,
+    leader:charId, members:{}, party:[charId], chapters:{}, flags:{}, steps:0 };
+  p.members[charId] = memberRec(1, 0, j.hp, j.sp);
+  return p;
 }
-function jobOf(){ return JOBS[P.charId]; }
-function maxHp(){ const j=jobOf(); return j.hp + (P.lv-1)*j.ghp; }
-function maxSp(){ const j=jobOf(); return j.sp + (P.lv-1)*2; }
+function jobOf(id){ return JOBS[id||P.charId]; }
+function maxHpFor(id, lv){ const j=JOBS[id]; return j.hp + (lv-1)*j.ghp; }
+function maxSpFor(id, lv){ const j=JOBS[id]; return j.sp + (lv-1)*2; }
+function maxHp(){ return maxHpFor(P.charId, P.lv); }
+function maxSp(){ return maxSpFor(P.charId, P.lv); }
 function powOf(){ const j=jobOf(); return j.pow + (P.lv-1)*j.gpow; }
 function defOf(){ return 4 + P.lv*1.2; }
 function expNeed(lv){ return Math.round(18*Math.pow(lv,1.55)); }
-function saveGame(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(P)); }catch(e){} }
-function loadGame(){ try{ const s=localStorage.getItem(SAVE_KEY); return s?JSON.parse(s):null; }catch(e){ return null; } }
-function wipeSave(){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} }
+/* 領隊鏡像 → members[leader] 同步（存檔、換領隊前呼叫） */
+function syncLeader(){
+  if(!P || !P.members || !P.leader) return;
+  P.members[P.leader] = memberRec(P.lv, P.exp, P.hp, P.sp);
+}
+/* v1 → v2 遷移：單角進度直搬成領隊＋唯一成員、共用欄位同名直抄；v1 原檔保留不刪，可回退 */
+function migrateV1(v1){
+  const p = { ver:2, charId:v1.charId, lv:v1.lv, exp:v1.exp, gold:v1.gold, hp:v1.hp, sp:v1.sp,
+    inv:v1.inv, map:v1.map, x:v1.x, y:v1.y, bossDown:!!v1.bossDown, kills:v1.kills||0,
+    leader:v1.charId, members:{}, party:[v1.charId], chapters:{}, flags:{}, steps:0 };
+  p.members[v1.charId] = memberRec(v1.lv, v1.exp, v1.hp, v1.sp);
+  return p;
+}
+function saveGame(){ try{ syncLeader(); localStorage.setItem(SAVE_KEY, JSON.stringify(P)); }catch(e){} }
+function loadGame(){
+  try{
+    const s = localStorage.getItem(SAVE_KEY);
+    if(s){ const p = JSON.parse(s); if(p && p.ver===2 && p.members && p.party) return p; }
+    const s1 = localStorage.getItem(SAVE_KEY_V1);
+    if(s1){ const p = migrateV1(JSON.parse(s1)); try{ localStorage.setItem(SAVE_KEY, JSON.stringify(p)); }catch(e){} return p; }
+    return null;
+  }catch(e){ return null; }
+}
+function wipeSave(){ try{ localStorage.removeItem(SAVE_KEY); localStorage.removeItem(SAVE_KEY_V1); }catch(e){} }
+
+/* ---------- 編隊（第 0 期地基；戰鬥 4 人化在第 1 期接上） ---------- */
+function joinedIds(){ return Object.keys(P.members).filter(id=>P.members[id] && P.members[id].joined); }
+/* 新成員入隊：等級 = 領隊等級 −1（下限 1，照草案第 5 項）；章節系統（第 3 期）會呼叫這支 */
+function joinMember(id){
+  if(!P || !JOBS[id] || (P.members[id] && P.members[id].joined)) return false;
+  const lv = Math.max(1, P.lv-1);
+  P.members[id] = memberRec(lv, 0, maxHpFor(id, lv), maxSpFor(id, lv));
+  return true;
+}
+/* 換領隊：現領隊狀態先寫回 members，再把新領隊狀態載入鏡像；編隊順序領隊恆第一 */
+function setLeader(id){
+  if(!P || id===P.leader || !P.members[id] || !P.members[id].joined) return false;
+  syncLeader();
+  const m = P.members[id];
+  P.leader = id; P.charId = id; P.lv = m.lv; P.exp = m.exp; P.hp = m.hp; P.sp = m.sp;
+  P.party = [id].concat(P.party.filter(c=>c!==id));
+  saveGame(); updateHUD();
+  return true;
+}
+function addToParty(id){
+  if(!P || P.party.length>=4 || P.party.includes(id) || !P.members[id] || !P.members[id].joined) return false;
+  P.party.push(id); saveGame(); return true;
+}
+function removeFromParty(id){
+  if(!P || id===P.leader || P.party.length<=1) return false;
+  P.party = P.party.filter(c=>c!==id); saveGame(); return true;
+}
+/* 經驗結算接口（裁決⑤：上場＝編隊成員全額同得、未上場不給）。
+   現行 victory() 已改走 awardExpToParty；第 1 期戰鬥改 4 人回合制後結算仍走這裡，不必再動。 */
+function grantExp(id, amount){
+  const j = JOBS[id]; if(!j) return 0;
+  const isLeader = (id===P.leader);
+  let lv, exp, hp, sp;
+  if(isLeader){ lv=P.lv; exp=P.exp; hp=P.hp; sp=P.sp; }
+  else { const m=P.members[id]; if(!m || !m.joined) return 0; lv=m.lv; exp=m.exp; hp=m.hp; sp=m.sp; }
+  exp += amount;
+  let ups = 0;
+  while(exp >= expNeed(lv)){ exp -= expNeed(lv); lv++; ups++; hp = Math.min(maxHpFor(id, lv), hp + j.ghp + 10); sp = maxSpFor(id, lv); }
+  if(isLeader){ P.lv=lv; P.exp=exp; P.hp=hp; P.sp=sp; }
+  if(P.members[id]) P.members[id] = memberRec(lv, exp, hp, sp);
+  return ups;
+}
+function awardExpToParty(amount){
+  const ups = {};
+  P.party.forEach(id=>{ const n = grantExp(id, amount); if(n>0) ups[id]=n; });
+  return ups;
+}
+/* 全隊回復（旅店/敗北送回小鎮用）：領隊走鏡像、其餘成員走 members，最後同步 */
+function healPartyFull(){
+  joinedIds().forEach(id=>{
+    if(id===P.leader){ P.hp=maxHp(); P.sp=maxSp(); }
+    else { const m=P.members[id]; m.hp=maxHpFor(id, m.lv); m.sp=maxSpFor(id, m.lv); }
+  });
+  syncLeader();
+}
 
 /* ================= 標題 / 選角 ================= */
 (function initTitle(){
@@ -597,6 +694,7 @@ function updateHUD(){
     '<span class="chip">'+NAME[P.charId]+'（'+jobOf().job+'）Lv'+P.lv+'</span>' +
     '<span class="chip">💰 '+P.gold+'</span>' +
     '<span class="chip">🧪 '+P.inv.potionS+'/'+P.inv.potionM+'/'+P.inv.ether+'</span>' +
+    '<span class="chip">👥 '+(P.party?P.party.length:1)+'/4</span>' +
     '<span class="chip zone">'+(P.map==='field'?'🌿 原野':'🕳️ 地城')+'</span>';
   $('#worldBar').innerHTML =
     'HP '+P.hp+'/'+maxHp()+'<div class="bar"><i style="width:'+(100*P.hp/maxHp())+'%"></i></div>' +
@@ -628,14 +726,44 @@ function panelMsg(title, msg, btns, opts){
 /* ---------- 城鎮 ---------- */
 function openTown(){
   const j=jobOf();
-  panelMsg('🏘️ 旅人小鎮', NAME[P.charId]+' 回到鎮上。\n旅店休息 30G 全回復；商店有補給品。', [
-    {label:'🛏️ 旅店（30G）', fn:()=>{
-      if(P.gold<30){ panelMsg('🏘️ 旅人小鎮','金幣不夠，老闆搖搖頭。',[{label:'離開',fn:leaveTown}]); return; }
-      P.gold-=30; P.hp=maxHp(); P.sp=maxSp(); saveGame(); updateHUD(); sfx('heal');
-      panelMsg('🛏️ 旅店','睡了個好覺，HP／SP 全部回復！',[{label:'離開',fn:leaveTown}]); }},
+  panelMsg('🏘️ 旅人小鎮', NAME[P.charId]+' 回到鎮上。\n旅店休息 50G 全隊回復；酒館可以調整編隊。', [
+    {label:'🛏️ 旅店（50G・全隊）', fn:()=>{
+      if(P.gold<50){ panelMsg('🏘️ 旅人小鎮','金幣不夠，老闆搖搖頭。',[{label:'離開',fn:leaveTown}]); return; }
+      P.gold-=50; healPartyFull(); saveGame(); updateHUD(); sfx('heal');
+      panelMsg('🛏️ 旅店','睡了個好覺，全隊 HP／SP 全部回復！',[{label:'離開',fn:leaveTown}]); }},
+    {label:'👥 編隊', fn:openParty},
     {label:'🛒 商店', fn:openShop},
     {label:'🚪 離開小鎮', fn:leaveTown}
   ], {avatar:'bartender'});
+}
+/* 編隊面板（酒館換編，照草案第 5 項）：領隊恆第一位、編隊上限 4 人、戰鬥中不可換 */
+function openParty(){
+  const inParty = id=>P.party.includes(id);
+  const row = id=>{
+    const m = P.members[id], j = JOBS[id], isL = id===P.leader;
+    const btns = [];
+    if(!isL && m.hp>0) btns.push('<button class="btn small" data-act="leader" data-id="'+id+'">領隊</button>');
+    if(inParty(id) && !isL) btns.push('<button class="btn small ghost" data-act="out" data-id="'+id+'">離隊</button>');
+    if(!inParty(id)) btns.push('<button class="btn small" data-act="in" data-id="'+id+'"'+(P.party.length>=4?' disabled':'')+'>入隊</button>');
+    return '<div class="pmrow'+(isL?' leader':'')+(m.hp<=0?' fainted':'')+'"><img src="'+AVA+id+'.webp" alt="">'+
+      '<div class="inf"><div class="nm">'+NAME[id]+(isL?' 👑 領隊':'')+'</div>'+
+      '<div class="st">'+j.job+' Lv'+m.lv+'　HP '+m.hp+'/'+maxHpFor(id, m.lv)+'　SP '+m.sp+'/'+maxSpFor(id, m.lv)+'</div></div>'+
+      btns.join('')+'</div>';
+  };
+  const bench = joinedIds().filter(id=>!inParty(id));
+  openPanel('<h3>👥 編隊（'+P.party.length+'/4）</h3>'+
+    '<div class="msg">領隊是地圖上操控的角色（隊友不跟隨顯示）。\n換編隊只能在小鎮，戰鬥中不能換人。</div>'+
+    P.party.map(row).join('')+
+    (bench.length ? '<div class="msg" style="margin-top:10px">已入隊・未編入：</div>'+bench.map(row).join('') : '')+
+    '<div class="rowbtns"><button class="btn small" data-act="back">回小鎮</button></div>');
+  $('#panel').querySelectorAll('[data-act]').forEach(b=>{ b.onclick=()=>{
+    const act=b.dataset.act, id=b.dataset.id;
+    if(act==='back'){ closePanel(); openTown(); return; }
+    if(act==='leader') setLeader(id);
+    if(act==='in') addToParty(id);
+    if(act==='out') removeFromParty(id);
+    saveGame(); updateHUD(); openParty();
+  }; });
 }
 function leaveTown(){ P.x=5; P.y=12; world.tx=5; world.ty=12; world.px=5*TILE; world.py=12*TILE; saveGame(); resetMonsters(); }
 function openShop(){
@@ -683,6 +811,7 @@ function stepWorld(dt){
       const nx=world.tx+dx, ny=world.ty+dy, t=tileAt(nx,ny);
       if(!BLOCKED[P.map].has(t)){
         world.tx=nx; world.ty=ny; world.moving=true;
+        P.steps = (P.steps||0)+1;   // 步數：路徑動作冷卻/時段推算用（存檔 v2）
         onEnterTile(t);
       }
     }
@@ -1316,13 +1445,12 @@ async function battleMain(){
 function victory(){
   const exp = battle.enemies.reduce((s,e)=>s+e.exp,0), gold = battle.enemies.reduce((s,e)=>s+e.gold,0);
   P.kills += battle.enemies.length;
-  P.exp += exp; P.gold += gold;
+  P.gold += gold;
+  const lvBefore = P.lv;
+  const ups = awardExpToParty(exp);   // 裁決⑤：編隊成員全額同得（結算接口 grantExp/awardExpToParty）
   let lvMsg='';
-  while(P.exp >= expNeed(P.lv)){
-    P.exp -= expNeed(P.lv); P.lv++;
-    P.hp = Math.min(maxHp(), P.hp + jobOf().ghp + 10); P.sp = maxSp();
-    lvMsg += '\n⭐ 等級提升！現在是 Lv'+P.lv+'（HP／SP 成長並回復）。';
-  }
+  for(let i=1;i<=(ups[P.leader]||0);i++) lvMsg += '\n⭐ 等級提升！現在是 Lv'+(lvBefore+i)+'（HP／SP 成長並回復）。';
+  Object.keys(ups).forEach(id=>{ if(id!==P.leader) lvMsg += '\n⭐ '+NAME[id]+' 也升到了 Lv'+P.members[id].lv+'！'; });
   const wasBoss = battle.isBoss;
   if(wasBoss) P.bossDown = true;
   saveGame();
@@ -1340,7 +1468,7 @@ function defeat(){
   cmdsHTML('', '<button class="btn" id="btnBtlOk">在小鎮醒來 →</button>');
   $('#btnBtlOk').onclick = ()=>{
     P.gold = Math.floor(P.gold*0.9);
-    P.hp = maxHp(); P.sp = maxSp(); P.map='field';
+    healPartyFull(); P.map='field';
     endBattleUI(); leaveTown(); updateHUD();
     panelMsg('🏘️ 旅人小鎮','你在鎮上醒來，金幣少了 10%（醫療費）。下次小心一點。',[{label:'繼續冒險',fn:()=>{}}]);
   };
@@ -1396,6 +1524,12 @@ window.__TV = {
     enemies:battle.enemies.map(e=>({name:e.name,hp:e.hp,shield:e.shield,broken:e.broken,dead:e.dead,weak:e.weak.slice(),revealed:[...e.revealed]})) },
     screen:document.querySelector('.screen.on')?.id }; },
   newGame(id){ P=newPlayer(id||'boy'); saveGame(); enterWorld(); },
+  join(id){ if(!P) return false; const ok=joinMember(id); if(ok) saveGame(); return ok; },
+  setLeader(id){ return P ? setLeader(id) : false; },
+  setParty(ids){ if(!P || !Array.isArray(ids)) return false;
+    const ok = ids.filter(id=>P.members[id] && P.members[id].joined);
+    if(!ok.length || ok.length>4 || !ok.includes(P.leader)) return false;
+    P.party = [P.leader].concat(ok.filter(c=>c!==P.leader)); saveGame(); return true; },
   spawnBattle(ids, ov){ startBattle(ids, {override:ov}); },
   spawnBoss(){ startBattle(['boss'],{boss:true}); },
   giveBP(n){ battle.bp=clamp(n,0,5); updateBattleUI(); },
