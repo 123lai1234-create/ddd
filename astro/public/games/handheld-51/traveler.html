@@ -62,6 +62,15 @@
   #cv{ position:absolute; inset:0; width:100%; height:100%; image-rendering:pixelated; }
   #stage.flash{ animation:encflash .45s steps(1) 2; }
   @keyframes encflash{ 50%{ filter:brightness(2.1) saturate(.35); } }
+  /* 遇怪轉場：閃光＋短震屏（比照經典 JRPG 的遭遇演出） */
+  #stage.encshake{ animation:encshake .4s steps(3) 1; }
+  @keyframes encshake{ 0%{ transform:translate(0,0); } 30%{ transform:translate(-5px,2px); }
+    55%{ transform:translate(5px,-2px); } 80%{ transform:translate(-3px,-1px); } 100%{ transform:translate(0,0); } }
+  #battleUI.on{ animation:btlIn .3s ease-out; }
+  @keyframes btlIn{ from{ transform:scale(1.05); opacity:.3; } }
+  /* 對話頭像（面板左側） */
+  .panel .pava{ width:54px; height:54px; border-radius:9px; border:1px solid #8a6d2f; float:left;
+    margin:1px 10px 4px 0; background:#0f0c18; }
   .hud{ position:absolute; top:6px; left:6px; right:6px; display:flex; gap:6px; flex-wrap:wrap; pointer-events:none; }
   .chip{ background:rgba(10,8,18,.78); border:1px solid #8a6d2f; border-radius:999px; padding:3px 9px;
     font-size:12px; color:#ffe9b0; }
@@ -69,7 +78,7 @@
   .barwrap{ position:absolute; left:6px; bottom:6px; background:rgba(10,8,18,.8); border:1px solid #8a6d2f;
     border-radius:8px; padding:6px 9px; font-size:12px; min-width:172px; pointer-events:none; }
   .bar{ height:8px; border-radius:4px; background:#3a1620; margin:3px 0 5px; overflow:hidden; }
-  .bar>i{ display:block; height:100%; background:linear-gradient(90deg,#ff7d6b,#ffb35e); }
+  .bar>i{ display:block; height:100%; background:linear-gradient(90deg,#ff7d6b,#ffb35e); transition:width .45s ease; }
   .bar.sp{ background:#12263a; } .bar.sp>i{ background:linear-gradient(90deg,#57b6ff,#8ae2ff); }
   .obj{ position:absolute; left:6px; right:6px; top:38px; text-align:center; font-size:12.5px; color:#ffe9b0;
     text-shadow:0 1px 4px #000; pointer-events:none; }
@@ -104,8 +113,9 @@
   #cmds .btn.sel, #cmds .boostctl button.sel{ border-color:#ffd75e; filter:brightness(1.45);
     box-shadow:0 0 0 2px #ffd75e, 0 0 12px rgba(255,215,94,.55); }
   .boostctl{ display:flex; align-items:center; gap:8px; }
-  .boostctl button{ width:34px; height:34px; border-radius:8px; border:2px solid #8a6d2f; background:#241b0a;
+  .boostctl button{ width:40px; height:40px; border-radius:8px; border:2px solid #8a6d2f; background:#241b0a;
     color:#ffe9b0; font-size:18px; font-weight:900; }
+  .boostctl button:active{ transform:translateY(1px); filter:brightness(1.3); }
   .dmgnum{ position:absolute; font-weight:900; font-size:21px; color:#fff; pointer-events:none;
     text-shadow:0 0 6px #ff9d00,0 2px 0 #7a2d00; animation:dmgup 1s ease-out forwards; z-index:5; }
   .dmgnum.heal{ color:#b6ffb0; text-shadow:0 0 6px #2da32d,0 2px 0 #0d4d0d; }
@@ -439,6 +449,33 @@ ROSTER.concat(PROPS.map(p=>p[0])).forEach(id=>{
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const irnd=(a,b)=>Math.floor(rnd(a,b+1));
+/* ---------- WebAudio 合成音效（無外部音檔；第一次互動時才建立 context） ---------- */
+let AC = null;
+function tone(f0, f1, dur, type, vol, delay){
+  try{
+    if(!AC) AC = new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==='suspended') AC.resume();
+    const t0 = AC.currentTime + (delay||0);
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type||'square';
+    o.frequency.setValueAtTime(f0, t0);
+    if(f1 && f1!==f0) o.frequency.exponentialRampToValueAtTime(Math.max(30,f1), t0+dur);
+    g.gain.setValueAtTime(vol||0.06, t0);
+    g.gain.exponentialRampToValueAtTime(0.0008, t0+dur);
+    o.connect(g); g.connect(AC.destination);
+    o.start(t0); o.stop(t0+dur+0.02);
+  }catch(e){}
+}
+function sfx(name){
+  if(name==='enc'){ tone(660,110,0.28,'sawtooth',0.05); tone(440,73,0.28,'square',0.04,0.02); }
+  else if(name==='hit'){ tone(190,90,0.09,'square',0.07); }
+  else if(name==='brk'){ tone(300,60,0.3,'sawtooth',0.09); tone(1200,200,0.18,'square',0.05,0.03); }
+  else if(name==='win'){ [523,659,784,1046].forEach((f,i)=>tone(f,f,0.16,'triangle',0.08,i*0.09)); }
+  else if(name==='lvup'){ [392,523,659,784,1046,1318].forEach((f,i)=>tone(f,f,0.14,'triangle',0.07,i*0.07)); }
+  else if(name==='lose'){ [330,262,196,131].forEach((f,i)=>tone(f,f,0.22,'triangle',0.07,i*0.13)); }
+  else if(name==='heal'){ tone(520,880,0.18,'sine',0.07); }
+  else if(name==='sel'){ tone(880,880,0.05,'square',0.03); }
+}
 function showScreen(id){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
   $('#scr-'+id).classList.add('on');
@@ -541,13 +578,14 @@ function buildDungeon(){
 }
 const MAPS = { field:buildField(), dungeon:buildDungeon() };
 const BLOCKED = { field:new Set(['T','W']), dungeon:new Set(['#']) };
-let world = { active:false, px:0, py:0, tx:6, ty:11, face:1, dir:'down', moving:false, stepAcc:0, lastTile:'' };
+let world = { active:false, px:0, py:0, tx:6, ty:11, face:1, dir:'down', moving:false, stepAcc:0, lastTile:'', camX:null, camY:null };
 
 function enterWorld(){
   showScreen('game');
   world.active = true;
   world.tx = P.x; world.ty = P.y;
   world.px = P.x*TILE; world.py = P.y*TILE;
+  world.camX = null; world.camY = null; // 進場第一幀鏡頭直接吸附，不滑行
   updateHUD(); updateObj();
   resetMonsters();
   requestAnimationFrame(worldLoop);
@@ -570,10 +608,21 @@ function updateObj(){
 }
 /* ---------- 面板 ---------- */
 function openPanel(html){ const p=$('#panel'); p.innerHTML=html; p.classList.add('on'); }
-function closePanel(){ $('#panel').classList.remove('on'); }
-function panelMsg(title, msg, btns){
-  openPanel('<h3>'+title+'</h3><div class="msg">'+msg+'</div><div class="rowbtns">'+
+let typeTimer = null;
+function stopType(){ if(typeTimer){ clearInterval(typeTimer); typeTimer=null; } }
+function closePanel(){ stopType(); $('#panel').classList.remove('on'); }
+function panelMsg(title, msg, btns, opts){
+  opts = opts||{};
+  openPanel('<h3>'+title+'</h3>'+
+    (opts.avatar?'<img class="pava" src="'+AVA+opts.avatar+'.webp" alt="">':'')+
+    '<div class="msg"></div><div class="rowbtns">'+
     btns.map((b,i)=>'<button class="btn small" data-pi="'+i+'">'+b.label+'</button>').join('')+'</div>');
+  // 打字機效果（地球冒險/JRPG 慣例）：逐字顯示，點訊息或按 A 立刻顯示全文
+  const el = $('#panel .msg');
+  el.dataset.full = msg; el.textContent = '';
+  let i = 0; stopType();
+  typeTimer = setInterval(()=>{ i += 2; el.textContent = msg.slice(0, i); if(i>=msg.length) stopType(); }, 16);
+  el.onclick = ()=>{ if(typeTimer){ stopType(); el.textContent = msg; } };
   btns.forEach((b,i)=>{ $('#panel [data-pi="'+i+'"]').onclick=()=>{ closePanel(); b.fn&&b.fn(); }; });
 }
 /* ---------- 城鎮 ---------- */
@@ -582,11 +631,11 @@ function openTown(){
   panelMsg('🏘️ 旅人小鎮', NAME[P.charId]+' 回到鎮上。\n旅店休息 30G 全回復；商店有補給品。', [
     {label:'🛏️ 旅店（30G）', fn:()=>{
       if(P.gold<30){ panelMsg('🏘️ 旅人小鎮','金幣不夠，老闆搖搖頭。',[{label:'離開',fn:leaveTown}]); return; }
-      P.gold-=30; P.hp=maxHp(); P.sp=maxSp(); saveGame(); updateHUD();
+      P.gold-=30; P.hp=maxHp(); P.sp=maxSp(); saveGame(); updateHUD(); sfx('heal');
       panelMsg('🛏️ 旅店','睡了個好覺，HP／SP 全部回復！',[{label:'離開',fn:leaveTown}]); }},
     {label:'🛒 商店', fn:openShop},
     {label:'🚪 離開小鎮', fn:leaveTown}
-  ]);
+  ], {avatar:'bartender'});
 }
 function leaveTown(){ P.x=5; P.y=12; world.tx=5; world.ty=12; world.px=5*TILE; world.py=12*TILE; saveGame(); resetMonsters(); }
 function openShop(){
@@ -608,7 +657,18 @@ function worldLoop(ts){
   if(!world.active) return;
   const dt = Math.min(50, ts-(lastTs||ts)); lastTs = ts;
   stepWorld(dt);
-  if(!battle.active) drawWorld(ts);
+  if(!battle.active){
+    // 鏡頭平滑跟隨（lerp）：目標夾在地圖範圍內；傳送/換圖距離過大時直接吸附
+    const m = curMap();
+    const camTX = clamp(world.px+16-240, 0, m.w*TILE-480), camTY = clamp(world.py+16-216, 0, m.h*TILE-432);
+    if(world.camX===null || Math.abs(camTX-world.camX)>TILE*3 || Math.abs(camTY-world.camY)>TILE*3){
+      world.camX = camTX; world.camY = camTY;
+    } else {
+      const k = 1-Math.pow(0.0025, dt/1000);
+      world.camX += (camTX-world.camX)*k; world.camY += (camTY-world.camY)*k;
+    }
+    drawWorld(ts);
+  }
   requestAnimationFrame(worldLoop);
 }
 function stepWorld(dt){
@@ -629,7 +689,9 @@ function stepWorld(dt){
   }
   if(world.moving){
     const gx=world.tx*TILE, gy=world.ty*TILE;
-    const dx=gx-world.px, dy=gy-world.py, dist=Math.hypot(dx,dy), step=spd;
+    const dx=gx-world.px, dy=gy-world.py, dist=Math.hypot(dx,dy);
+    // 逐格緩動：起步與煞車放慢、中段加速，取代原本的等速滑行（經典 JRPG 手感）
+    const prog = clamp(1-dist/TILE, 0, 1), step = spd*(0.70+0.55*Math.sin(Math.PI*prog));
     if(dist<=step){ world.px=gx; world.py=gy; world.moving=false; P.x=world.tx; P.y=world.ty; }
     else { world.px+=dx/dist*step; world.py+=dy/dist*step; }
   }
@@ -698,7 +760,14 @@ function updateMonsters(dt){
       const dx=gx-o.px, dy=gy-o.py, dist=Math.hypot(dx,dy);
       if(dist<=mSpd){ o.px=gx; o.py=gy; o.moving=false; o.nextAct=now+rnd(400,1500); }
       else { o.px+=dx/dist*mSpd; o.py+=dy/dist*mSpd; }
-    } else if(now>=o.nextAct){
+    } else {
+      // 待機時若主角在 2 格內，轉身面對主角（寶可夢/薩爾達式：角色會「看著」玩家）
+      const fdx = world.tx-o.tx, fdy = world.ty-o.ty, fpd = Math.abs(fdx)+Math.abs(fdy);
+      if(fpd>0 && fpd<=2){
+        if(Math.abs(fdx)>=Math.abs(fdy)){ o.dir = fdx>0?'right':'left'; o.face = fdx>0?1:-1; }
+        else o.dir = fdy>0?'down':'up';
+      }
+      if(now>=o.nextAct){
       let dir=null;
       const pd = Math.abs(world.tx-o.tx)+Math.abs(world.ty-o.ty);
       if(pd<=6 && Math.random()<0.5){ // 主角在附近時，一半機會緩慢靠近
@@ -717,6 +786,7 @@ function updateMonsters(dt){
         o.tx=nx; o.ty=ny; o.moving=true;
       } else {
         o.nextAct = now + rnd(300,900);
+      }
       }
     }
   }
@@ -738,30 +808,95 @@ function checkContact(now){
     }
   }
 }
+/* ---------- 靜態地圖預渲染（離屏 canvas） ----------
+   靜態磚與程序裝飾只畫一次、每幀 blit 可見區，避免每幀逐格重繪；
+   只有水花與火把火焰這類動畫磚留在每幀覆蓋層。裝飾以座標為種子，同格永遠同樣。 */
+const mapCvCache = {};
+function hash2(x,y,s){ let h=(x*374761393 + y*668265263 + (s||0)*974711)|0; h=Math.imul(h^(h>>>13),1274126177); return ((h^(h>>>16))>>>0)/4294967296; }
+function getMapCanvas(name){
+  if(mapCvCache[name]) return mapCvCache[name];
+  const m = MAPS[name];
+  const c = document.createElement('canvas'); c.width = m.w*TILE; c.height = m.h*TILE;
+  const g = c.getContext('2d');
+  if(name==='field'){
+    const gr = g.createLinearGradient(0,0,0,c.height); gr.addColorStop(0,'#79a85b'); gr.addColorStop(1,'#4d7a38');
+    g.fillStyle = gr; g.fillRect(0,0,c.width,c.height);
+  } else { g.fillStyle = '#17141f'; g.fillRect(0,0,c.width,c.height); }
+  for(let y=0;y<m.h;y++) for(let x=0;x<m.w;x++) drawTileStatic(g, name, m.t[y][x], x*TILE, y*TILE, x, y);
+  mapCvCache[name] = c;
+  return c;
+}
+function drawTileStatic(g, mapName, t, sx, sy, tx, ty){
+  if(mapName==='field'){
+    if(t==='W'){ g.fillStyle='#3d6f9e'; g.fillRect(sx,sy,32,32); return; }
+    if(t===','){ g.fillStyle='#c9b083'; g.fillRect(sx,sy,32,32); g.fillStyle='#b89a6c'; g.fillRect(sx+3,sy+14,5,3); g.fillRect(sx+20,sy+24,6,3);
+      g.fillStyle='rgba(120,90,50,.35)'; g.fillRect(sx+6+Math.floor(hash2(tx,ty,7)*18), sy+6+Math.floor(hash2(tx,ty,8)*20), 3, 2); return; }
+    if(t==='H'){ g.fillStyle='#8a6a42'; g.fillRect(sx+2,sy+12,28,19);
+      g.fillStyle='#b5432f'; g.beginPath(); g.moveTo(sx, sy+14); g.lineTo(sx+16, sy+1); g.lineTo(sx+32, sy+14); g.fill();
+      g.fillStyle='#ffd98a'; g.fillRect(sx+12,sy+19,8,12); return; }
+    if(t==='D'){ g.fillStyle='#241d2e'; g.fillRect(sx,sy,32,32);
+      g.fillStyle='#0a0810'; g.fillRect(sx+5,sy+3,22,29);
+      g.fillStyle='rgba(150,90,255,.5)'; g.fillRect(sx+8,sy+6,16,3); return; }
+    if(t==='T'){ g.fillStyle='#3c6428'; g.beginPath(); g.arc(sx+16,sy+15,14,0,7); g.fill();
+      g.fillStyle='#2c4d1d'; g.beginPath(); g.arc(sx+10,sy+20,9,0,7); g.fill();
+      g.fillStyle='#5d4020'; g.fillRect(sx+14,sy+24,4,8); return; }
+    if(t==='f'){ g.fillStyle='#e88bb0'; [[8,10],[22,16],[14,24]].forEach(([a,b])=>{ g.fillRect(sx+a,sy+b,3,3); }); return; }
+    // 草地程序裝飾：草葉叢＋偶爾的小石/野花
+    const r1=hash2(tx,ty,1), r2=hash2(tx,ty,2), r3=hash2(tx,ty,3);
+    g.fillStyle='rgba(0,0,0,0.05)'; if((tx*7+ty*13)%5===0) g.fillRect(sx+6,sy+8,10,2);
+    g.strokeStyle='rgba(34,70,24,0.55)'; g.lineWidth=1; g.beginPath();
+    const bx=sx+4+Math.floor(r1*20), by=sy+9+Math.floor(r2*16);
+    g.moveTo(bx,by+5); g.lineTo(bx+1,by); g.moveTo(bx+4,by+6); g.lineTo(bx+6,by+1); g.stroke();
+    if(r3<0.13){ g.fillStyle='rgba(215,210,195,0.5)'; g.fillRect(sx+7+Math.floor(r1*17), sy+19+Math.floor(r2*7), 3, 2); }
+    else if(r3<0.21){ g.fillStyle='rgba(255,244,170,0.9)'; g.fillRect(sx+9+Math.floor(r1*14), sy+7+Math.floor(r2*15), 2, 2); }
+  } else {
+    if(t==='#'){ g.fillStyle='#2c2739'; g.fillRect(sx,sy,32,32); g.fillStyle='#38324c'; g.fillRect(sx,sy,28,4); return; }
+    g.fillStyle='#241f31'; g.fillRect(sx,sy,32,32);
+    g.fillStyle='rgba(255,255,255,0.04)'; g.fillRect(sx, sy+15, 32, 1);
+    // 地磚裝飾：汙漬斑點（座標種子）
+    if(hash2(tx,ty,5)<0.30){ g.fillStyle='rgba(0,0,0,0.16)'; g.fillRect(sx+5+Math.floor(hash2(tx,ty,6)*20), sy+6+Math.floor(hash2(tx,ty,9)*20), 3, 2); }
+    if(t==='X'){ g.fillStyle='#0d2b18'; g.fillRect(sx+3,sy+3,26,26); g.fillStyle='#7dff9a'; g.font='bold 15px sans-serif'; g.fillText('↩', sx+9, sy+22); }
+    if(t==='B'){ g.fillStyle='#4a1020'; g.fillRect(sx,sy,32,32); g.fillStyle='#ff5e5e'; g.font='bold 16px sans-serif'; g.fillText('👑', sx+6, sy+23); }
+    if(t==='t'){ g.fillStyle='#6b4a20'; g.fillRect(sx+14,sy+14,4,9); } // 火把座；火焰由每幀覆蓋層畫
+  }
+}
 /* ---------- 世界繪圖 ---------- */
 const cv = $('#cv'), ctx = cv.getContext('2d');
 function drawWorld(ts){
   const m = curMap();
-  const camX = clamp(world.px+16-240, 0, m.w*TILE-480), camY = clamp(world.py+16-216, 0, m.h*TILE-432);
+  const camX = world.camX||0, camY = world.camY||0;
   ctx.clearRect(0,0,480,432);
-  if(P.map==='field'){
-    const g = ctx.createLinearGradient(0,0,0,432); g.addColorStop(0,'#79a85b'); g.addColorStop(1,'#4d7a38');
-    ctx.fillStyle=g; ctx.fillRect(0,0,480,432);
-  } else {
-    ctx.fillStyle='#17141f'; ctx.fillRect(0,0,480,432);
-  }
+  // 靜態層：整張地圖預渲染後只 blit 可見區
+  ctx.drawImage(getMapCanvas(P.map), camX, camY, 480, 432, 0, 0, 480, 432);
+  // 覆蓋層：動畫磚（水花/火把）＋互動地點浮標（城鎮/地城口/出口上方金色 ▼）
   const x0=Math.floor(camX/TILE), y0=Math.floor(camY/TILE);
+  ctx.save(); ctx.font='bold 13px sans-serif'; ctx.textAlign='center';
   for(let y=y0;y<=y0+VH+1;y++) for(let x=x0;x<=x0+VW+1;x++){
     if(x<0||y<0||x>=m.w||y>=m.h) continue;
     const t=m.t[y][x], sx=x*TILE-camX, sy=y*TILE-camY;
-    drawTile(t, sx, sy, ts, x, y);
+    if(t==='W'||t==='t') drawTile(t, sx, sy, ts, x, y);
+    if(t==='H'||t==='D'||t==='X'){
+      const mx=sx+16, my=sy-5+Math.sin(ts/280+x*1.7+y)*2.5;
+      ctx.fillStyle='rgba(0,0,0,.55)'; ctx.fillText('▼', mx, my+1);
+      ctx.fillStyle='#ffd75e'; ctx.fillText('▼', mx, my);
+    }
   }
-  // 可見怪物（在地圖上遊走）
+  ctx.restore();
+  // 可見怪物（在地圖上遊走）；貼近時頭上冒警戒「！」（經典 JRPG 的索敵提示）
   if(monstersMap===P.map) for(const o of monsters){
     drawCharSprite(o.id, o.px-camX+16, o.py-camY+32, 36, o.face, o.moving, ts, o.dir);
+    const adx=o.px-world.px, ady=o.py-world.py;
+    if(adx*adx+ady*ady < 52*52){
+      const ax=o.px-camX+16, ay=o.py-camY-8+Math.sin(ts/150)*2;
+      ctx.save(); ctx.font='900 16px sans-serif'; ctx.textAlign='center';
+      ctx.fillStyle='rgba(0,0,0,.6)'; ctx.fillText('!', ax+1, ay+1);
+      ctx.fillStyle='#ffd75e'; ctx.fillText('!', ax, ay);
+      ctx.restore();
+    }
   }
-  // 玩家
-  drawCharSprite(P.charId, world.px-camX+16, world.py-camY+32, 40, world.face, world.moving, ts, world.dir);
+  // 玩家（移動時加一點上下微浮，腳步感更明顯）
+  const bob = world.moving ? Math.round(Math.abs(Math.sin(ts/68))*2) : 0;
+  drawCharSprite(P.charId, world.px-camX+16, world.py-camY+32-bob, 40, world.face, world.moving, ts, world.dir);
   // 氛圍：原野雲影 / 地城光暈 + 暗角
   if(P.map==='field'){
     ctx.fillStyle='rgba(255,255,240,0.05)';
@@ -848,15 +983,16 @@ function makeEnemy(id, idx, ov){
 }
 function startBossIntro(){
   panelMsg('👑 黑社會老大・影','王座上的影子緩緩起身。\n「敢走到這裡……就拿出真本事吧。」\n弱點似乎是 '+BOSS_DEF.weak.map(a=>ATTRS[a]).join('、')+'——但盾厚達 '+BOSS_DEF.shield+' 層，只能慢慢敲。',
-    [{label:'⚔️ 迎戰！', fn:()=>startBattle(['boss'],{boss:true})}]);
+    [{label:'⚔️ 迎戰！', fn:()=>startBattle(['boss'],{boss:true})}], {avatar:'boss'});
 }
 function startBattle(ids, opts){
   opts = opts||{};
   battle.active = true; battle.isBoss = !!opts.boss; battle.round = 0; battle.bp = 1; battle.defending=false;
   battle.zone = P.map;
   battle.enemies = ids.map((id,i)=>makeEnemy(id,i,opts.override));
-  $('#stage').classList.add('flash');
-  setTimeout(()=>$('#stage').classList.remove('flash'), 1000);
+  $('#stage').classList.add('flash'); $('#stage').classList.add('encshake');
+  setTimeout(()=>{ $('#stage').classList.remove('flash'); $('#stage').classList.remove('encshake'); }, 1000);
+  sfx('enc');
   $('#battleUI').classList.add('on');
   $('#worldBar').style.display='none'; $('#objLine').style.display='none';
   const loop=(ts)=>{ if(!battle.active) return; drawBattle(ts); battle.raf=requestAnimationFrame(loop); };
@@ -1081,9 +1217,11 @@ function hitEnemy(e, attr, mult, boostPow){
   e.hp -= dmg; e.flash = performance.now();
   const p = enemyPct(e);
   dmgNum(p.x+rnd(-4,4), p.y, dmg+(e.weak.includes(attr)?' 💥':''), '');
+  sfx('hit');
   if(broke){
     const bb=$('#breakBanner'); bb.style.display='block';
     bb.style.animation='none'; void bb.offsetWidth; bb.style.animation='';
+    sfx('brk');
     setTimeout(()=>bb.style.display='none', 950);
     elog('💥 <b>'+e.name+'</b> 的盾被敲碎了 — <b>BREAK!!</b>');
   }
@@ -1188,6 +1326,7 @@ function victory(){
   const wasBoss = battle.isBoss;
   if(wasBoss) P.bossDown = true;
   saveGame();
+  sfx(lvMsg ? 'lvup' : 'win');
   elog('🎉 勝利！獲得 '+exp+' 經驗、'+gold+' G。'+lvMsg.replace(/\n/g,'<br>'));
   cmdsHTML('', '<button class="btn" id="btnBtlOk">繼續 →</button>');
   $('#btnBtlOk').onclick = ()=>{
@@ -1196,6 +1335,7 @@ function victory(){
   };
 }
 function defeat(){
+  sfx('lose');
   elog('💀 '+NAME[P.charId]+' 倒下了……');
   cmdsHTML('', '<button class="btn" id="btnBtlOk">在小鎮醒來 →</button>');
   $('#btnBtlOk').onclick = ()=>{
@@ -1234,6 +1374,7 @@ document.addEventListener('keydown', (e)=>{
 document.addEventListener('keyup', (e)=>{ if(KEYMAP[e.code]) held[KEYMAP[e.code]]=false; });
 function pressA(){
   if(battle.active){ bnavOK(); return; }
+  if(typeTimer){ stopType(); const el=$('#panel .msg'); if(el) el.textContent = el.dataset.full||''; return; }
   if($('#panel').classList.contains('on')){ const b=$('#panel .rowbtns .btn'); if(b) b.click(); }
 }
 function pressB(){

@@ -356,7 +356,8 @@
 從頭頂踩下去就能抓住那隻角色、登錄<b>圖鑑</b>（SELECT 查看）；被從側邊撞到會少一條命。<br>
 頂磚看圖案：<b>？</b>＝道具、<b>🪙</b>＝金幣、<b>🔥</b>＝火焰花（吃到按 <b>B</b> 噴火球打怪，還能頂破磚塊）、<b>⭐</b>＝無敵星星（8 秒撞誰抓誰）、<b>🗡️</b>＝寶劍（吃到後按 <b>B</b> 揮砍抓人，被打到會掉劍）、<b>🧲</b>＝磁鐵（12 秒自動吸金幣）、<b>🛡️</b>＝護盾（擋下一次傷害）、<b>🌟</b>＝連擊星（8 秒內連抓加倍計分）。<br>
 路上金幣一枚 +100 分，集滿 <b>20 枚 +1 命</b>。抵達終點旗桿會滑下來結算時間獎勵。手機點右上角 ⛶ 可全螢幕沉浸遊玩。<br>
-全 10 關：第 3、6 關有<b>守衛戰</b>（狂戰士、吸血鬼守在旗桿前，打倒抓到才開放旗桿）、第 7 關是<b>魔王殿</b>、第 10 關是<b>最終決戰</b>。Boss 都會衝刺、丟擲暗器，踩頭／火球／寶劍都能扣血，血條見底後趁牠虛弱碰一下就能抓回來登圖鑑！<br>
+全 10 關：第 3、6、10 關有<b>守衛戰</b>——怪物三巨頭守在旗桿前：第 3 關<b>基因怪人</b>、第 6 關<b>暗影使者</b>、第 10 關<b>吸血鬼</b>（最終決戰，三階段越打越兇），打倒抓到才開放旗桿；第 7 關<b>魔王殿</b>盤踞的是吸血鬼的<b>分身</b>。Boss 都會衝刺、丟擲暗器，踩頭／火球／寶劍都能扣血，血條見底後趁牠虛弱碰一下就能抓回來登圖鑑！<br>
+<b>劇情道具</b>（共 6 件，路上發光的就是）：<b>🔦 壞掉的手電筒</b>（照亮暗林、定時閃爍暈敵）、<b>🥫 過期罐頭</b>（+1 命，小機率拉肚子變慢）、<b>🛏️ 發霉棉被</b>（防禦罩＋站著休息回命）、<b>🧦 一雙襪子</b>（加速滑行）、<b>🪑 斷腿椅子</b>（按 B 丟出去攻擊）、<b>🚪 空的鐵櫃</b>（藏身 8 秒怪物看不到你）。每關起點附近有<b>鄰居 NPC</b>（頭上有 💬／❗），靠近就能對話：幫<b>郵差送信</b>、找<b>醫官補給</b>、吃<b>廚師料理</b>完成支線。結局依「道具收集／支線完成」分<b>完美／普通／留憾</b>三種，全收集有驚喜！<br>
 結算畫面按 <b>SELECT</b> 可看<b>分數排行榜</b>（全站前 10 名＋你的名次，需登入）。<br>
 鍵盤：方向鍵移動、上/Z＝跳、X＝疾跑、Enter＝START、Shift＝SELECT；標題畫面按 ←→ 可選關、按 ↓ 可選角色。<br>
 實體手把：插上 USB-C 手把、按任意鍵即連接（十字鍵／左搖桿移動、A＝跳、B＝疾跑、START＝開始、SELECT＝圖鑑），橫放時自動隱藏虛擬按鍵。<br>
@@ -649,12 +650,13 @@ const BOSS_LEVEL = 6; // MAP4: boss level (castle arena, no flag — catch the b
 const BOSS_TRIGGER_X = 63 * 30; // walking past this x wakes the boss
 const BOSS_SPAWN_X = 90 * 30;
 const ARENA_LEFT = 62 * 30; // arena left wall while the fight is on
-/* 關卡守衛戰：第 3、6、10 關各有一隻 Boss 守在旗桿前，打倒（抓到）才開放旗桿。
-   id 用 51 隻角色、name 顯示在血條上；clear=true 的那隻抓到後結算畫面顯示討伐成功。 */
+/* 關卡守衛戰（分類別改版 2026-12-26）：第 3、6、10 關的守衛改由「怪物」類三隻擔任，
+   守在旗桿前，打倒（抓到）才開放旗桿。id 用 51 隻角色、name 顯示在血條上；
+   clear=true 的那隻抓到後結算畫面顯示討伐成功；final=true 是第 10 關吸血鬼三階段最終戰。 */
 const LEVEL_BOSSES = {
-  2: { id:'berserker', name:'狂戰士', hp:5 },
-  5: { id:'vampire', name:'吸血鬼', hp:6 },
-  9: { id:'boss', name:'黑社會老大', hp:10, clear:true }
+  2: { id:'geneFreak', name:'基因怪人', hp:6 },
+  5: { id:'shade', name:'暗影使者', hp:7 },
+  9: { id:'vampire', name:'吸血鬼', hp:12, clear:true, final:true }
 };
 let levelIdx = 0;
 let COLS = MAP[0].length;
@@ -665,6 +667,16 @@ let player, enemies, pickups, camX, score, lives, timeLeft, chain, roundCaught, 
 let coins = 0, oneUp = false, items = [], fireballs = [], particles = [], bumps = [], prevB = false, flagTimer = 0, flagBonus = false;
 let boss = null, bossShots = [], bossWinT = 0, bossClear = false, titleLevel = 0;
 let hitStop = 0, magCoins = [], flagLockT = 0, levelBossDown = false;
+/* ---------- 分類別改版：劇情道具／NPC 支線／三幕劇情／三結局（2026-12-26） ---------- */
+let gear = [];        // 本關場上的劇情道具（含郵差包裹 kind:'parcel'）
+let npcs = [];        // 本關休息點 NPC
+let runGear = {};     // 本局已收集的劇情道具（跨關保留，startGame 重置）
+let runQuests = {};   // 本局支線狀態：parcel（撿到包裹）/ letter / medic / chef
+let torchFxT = 0;     // 手電筒自動閃爍暈敵計時
+const GEAR_KINDS = ['torch','tin','quilt','sock','chair','locker'];
+const QUEST_KINDS = ['letter','medic','chef'];
+function gearCount(){ return GEAR_KINDS.filter(k=>runGear[k]).length; }
+function questCount(){ return QUEST_KINDS.filter(k=>runQuests[k]).length; }
 /* ---------- waves mode state (endless guard-the-arena run) ---------- */
 let waveMode = false, wave = 0, waveKills = 0, waveToSpawn = 0, waveSpawnT = 0, waveSpawnSide = 1;
 let waveCards = null, cardSel = 0, waveNewBest = false;
@@ -785,9 +797,10 @@ function buildLevel(){
   COLS = LEVELS[levelIdx][0].length;
   grid = LEVELS[levelIdx].map(r=>r.split(''));
   enemies = []; pickups = []; items = []; fireballs = []; particles = []; bumps = [];
+  gear = []; npcs = [];
   boss = null; bossShots = []; bossWinT = 0; goalX = -99999; // boss level has no flag
-  // assign characters to C slots: uncaught first (boss level: 'boss' is the boss, not a minion)
-  const pool = CHARS.filter(([id])=>id!==PLAYER_ID && !(levelIdx===BOSS_LEVEL && id==='boss') && id!==(LEVEL_BOSSES[levelIdx]||{}).id);
+  // assign characters to C slots: uncaught first (boss level: 'vampire' clone is the boss, not a minion)
+  const pool = CHARS.filter(([id])=>id!==PLAYER_ID && !(levelIdx===BOSS_LEVEL && id==='vampire') && id!==(LEVEL_BOSSES[levelIdx]||{}).id);
   const missing = pool.filter(([id])=>!dex[id]);
   const owned = pool.filter(([id])=>dex[id]);
   const shuffled = a => a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
@@ -809,12 +822,18 @@ function buildLevel(){
       goalX = x*TILE; grid[y][x]=' ';
     }
   }
-  player = {x:startPos.x, y:startPos.y, w:26, h:26, vx:0, vy:0, face:1, ground:false, inv:0, coyote:0, state:'normal', star:0, airCap:2.2, sword:false, swingT:-9999, walkPh:0, squashT:0, dustT:0, wasGround:false, prevVy:0, magnet:0, shield:false, comboT:0, comboN:0};
+  player = {x:startPos.x, y:startPos.y, w:26, h:26, vx:0, vy:0, face:1, ground:false, inv:0, coyote:0, state:'normal', star:0, airCap:2.2, sword:false, swingT:-9999, walkPh:0, squashT:0, dustT:0, wasGround:false, prevVy:0, magnet:0, shield:false, comboT:0, comboN:0, hideT:0, bellyT:0, chairN:0, quiltRest:0, quiltUsed:false};
   camX = 0; chain = 0; roundCaught = {}; magCoins = []; levelBossDown = false;
-  if (levelIdx === BOSS_LEVEL) boss = makeBoss();
+  if (levelIdx === BOSS_LEVEL) boss = makeBoss(true); // 魔王殿＝吸血鬼分身（本體在第 10 關）
   else if (LEVEL_BOSSES[levelIdx]) boss = makeLevelBoss();
+  spawnGearAndNpcs();
 }
-function makeBoss(){
+function makeBoss(clone){
+  // clone=true：魔王殿的吸血鬼分身（分類別改版）；無參數＝波次守衛沿用黑社會老大魔王
+  if (clone) return { id:'vampire', name:'吸血鬼分身', clone:true, x:BOSS_SPAWN_X, y:10*TILE - 52, w:52, h:52, vx:0, vy:0, ground:false,
+    hp:8, maxHp:8, state:'dormant', phase:'stalk', phaseT:0, atkFlip:false,
+    invulnT:0, flashT:0, caught:false, face:-1, walkPh:0,
+    triggerX:BOSS_TRIGGER_X, arenaL:ARENA_LEFT, arenaR:null, drawSize:108, levelBoss:false };
   return { id:'boss', name:'黑社會老大', x:BOSS_SPAWN_X, y:10*TILE - 52, w:52, h:52, vx:0, vy:0, ground:false,
     hp:8, maxHp:8, state:'dormant', phase:'stalk', phaseT:0, atkFlip:false,
     invulnT:0, flashT:0, caught:false, face:-1, walkPh:0,
@@ -827,7 +846,7 @@ function makeLevelBoss(){
   const tx = Math.max(0, Math.floor((goalX - 4.5*TILE) / TILE));
   let gy = 10 * TILE;
   for (let ty = 8; ty < ROWS; ty++){ if (tileAt(tx, ty) === '#'){ gy = ty * TILE; break; } }
-  return { id: cfg.id, name: cfg.name, levelBoss: true, cfgClear: !!cfg.clear,
+  return { id: cfg.id, name: cfg.name, levelBoss: true, cfgClear: !!cfg.clear, final: !!cfg.final, phaseStage: 1,
     x: goalX - 4.5*TILE, y: gy - 52, w:52, h:52, vx:0, vy:0, ground:false,
     hp: cfg.hp, maxHp: cfg.hp, state:'dormant', phase:'stalk', phaseT:0, atkFlip:false,
     invulnT:0, flashT:0, caught:false, face:-1, walkPh:0,
@@ -835,20 +854,26 @@ function makeLevelBoss(){
 }
 function resetBoss(){
   if (!boss) return;
-  const keepCaught = boss.caught;
-  boss = makeBoss();
+  const keepCaught = boss.caught, keepClone = !!boss.clone;
+  boss = makeBoss(keepClone);
   boss.caught = keepCaught;
   bossShots = []; bossWinT = 0;
 }
 function startGame(startLevel){
   waveMode = false;
   levelIdx = startLevel || 0;
+  runGear = {}; runQuests = {}; torchFxT = 0; // 分類別改版：本局道具/支線收集重置
   buildLevel();
   score = 0; lives = 3; timeLeft = 200; coins = 0; oneUp = false; prevB = false; isNewBest = false; bossClear = false;
   mode = 'play';
   bgmStart();
-  flash(levelIdx === BOSS_LEVEL ? '魔王殿！打倒魔王把牠抓回來！' : (LEVEL_BOSSES[levelIdx] ? '第 ' + (levelIdx+1) + ' 關！打倒守衛「' + LEVEL_BOSSES[levelIdx].name + '」才能通關！' : '第 ' + (levelIdx+1) + ' 關！出發，把大家都抓回來！'), 1100);
+  flash(levelIdx === BOSS_LEVEL ? '魔王殿！打倒吸血鬼分身把牠抓回來！' : (LEVEL_BOSSES[levelIdx] ? '第 ' + (levelIdx+1) + ' 關！打倒守衛「' + LEVEL_BOSSES[levelIdx].name + '」才能通關！' : '第 ' + (levelIdx+1) + ' 關！出發，把大家都抓回來！'), 1100);
   beep(523,523,.08); setTimeout(()=>beep(784,784,.08),90); setTimeout(()=>beep(1046,1046,.14),180);
+  if (levelIdx === 0) playStory('open', 1300);
+  else if (levelIdx === 3) playStory('dark', 1300);
+  else if (levelIdx === 5) playStory('temple', 1300);
+  else if (levelIdx === BOSS_LEVEL) playStory('castle', 1300);
+  else if (levelIdx === 9) playStory('final', 1300);
 }
 function nextLevel(){
   levelIdx++;
@@ -858,6 +883,10 @@ function nextLevel(){
   bgmStart();
   flash(levelIdx === BOSS_LEVEL ? '魔王殿 👑' : (LEVEL_BOSSES[levelIdx] ? '第 ' + (levelIdx+1) + ' 關！守衛「' + LEVEL_BOSSES[levelIdx].name + '」在等你 ⚔' : '第 ' + (levelIdx+1) + ' 關！'), 1200);
   beep(659,659,.09); setTimeout(()=>beep(880,880,.12), 95);
+  if (levelIdx === 3) playStory('dark', 1400);
+  else if (levelIdx === 5) playStory('temple', 1400);
+  else if (levelIdx === BOSS_LEVEL) playStory('castle', 1400);
+  else if (levelIdx === 9) playStory('final', 1400);
 }
 function endGame(clear){
   bgmStop();
@@ -906,11 +935,145 @@ function getProp(p){
   flash(NAME[p.id] + ' +50', 600); beep(520,780,.12,'triangle');
 }
 
+/* ---------- 分類別改版：劇情道具配置／NPC／支線／劇情節點 ---------- */
+/* 道具配置：at:'S' 以起點為準、'G' 以旗桿為準，dx 為格數偏移（照設計草案的關卡配置） */
+const GEAR_PLAN = {
+  0: [{kind:'torch', at:'S', dx:7}],
+  1: [{kind:'torch', at:'S', dx:9}],
+  2: [{kind:'tin',   at:'G', dx:-7}],
+  3: [{kind:'quilt', at:'S', dx:11}, {kind:'sock', at:'S', dx:30}],
+  4: [{kind:'sock',  at:'S', dx:12}, {kind:'quilt', at:'S', dx:32}],
+  5: [{kind:'chair', at:'G', dx:-7}],
+  7: [{kind:'locker',at:'S', dx:13}],
+  8: [{kind:'locker',at:'S', dx:15}],
+  9: [{kind:'chair', at:'G', dx:-17}]
+};
+/* NPC 配置：出現在每關起點附近的休息點；quest 為支線 id（其餘為劇情對話） */
+const NPC_PLAN = {
+  0: [{id:'leader', dx:3}, {id:'courier', dx:6, quest:'letter'}],
+  3: [{id:'herbalist', dx:4}],
+  5: [{id:'detective', dx:4}],
+  7: [{id:'medic', dx:4, quest:'medic'}],
+  8: [{id:'chef', dx:4, quest:'chef'}],
+  9: [{id:'witch', dx:4}]
+};
+const STORY = {
+  open:  ['🏘️ 第一幕・平靜小鎮', '團長：三隻怪物佔據了實驗室、影之神殿和古堡……', '收集 6 件道具、幫鄰居完成 3 件支線，再去挑戰吸血鬼！'],
+  dark:  ['🌲 第二幕・收集與討伐', '暗林裡視線很差——手電筒和棉被會是你的好夥伴。'],
+  temple:['🕯️ 影之神殿就在前面，暗影使者速度很快，小心牠的衝刺！'],
+  castle:['🏰 魔王殿：盤踞在這裡的是吸血鬼的分身，本體還在第 10 關古堡！'],
+  final: ['🦇 第三幕・古堡決戰', '吸血鬼有三個階段，血越少打得越兇——道具集滿了嗎？']
+};
+function playStory(key, base){
+  const lines = STORY[key]; if (!lines) return;
+  lines.forEach((ln, i)=> setTimeout(()=>{ if (mode === 'play') flash(ln, 1750); }, (base || 1300) + i * 1850));
+}
+function groundTopY(tx){
+  for (let ty = 0; ty < ROWS; ty++) if (solid(tileAt(tx, ty))) return ty * TILE;
+  return 10 * TILE;
+}
+function spawnGearAndNpcs(){
+  gear = []; npcs = [];
+  const plan = GEAR_PLAN[levelIdx] || [];
+  for (const g of plan){
+    if (runGear[g.kind] && g.kind !== 'chair' && g.kind !== 'tin') continue; // 裝備型已持有就不重複出（椅子/罐頭是消耗品，照出）
+    const baseX = g.at === 'G' ? (goalX >= 0 ? goalX : startPos.x) : startPos.x;
+    const tx = Math.max(1, Math.floor((baseX + g.dx * TILE) / TILE));
+    gear.push({kind: g.kind, id: g.kind, x: tx * TILE + 3, y: groundTopY(tx) - 26, w:24, h:24, got:false});
+  }
+  // 郵差支線：第 1 關起點往右 30 格放包裹（還沒完成送信才出）
+  if (levelIdx === 0 && !runQuests.letter && !runQuests.parcel){
+    const tx = Math.floor(startPos.x / TILE) + 30;
+    gear.push({kind:'parcel', id:'parcel', x: tx * TILE + 3, y: groundTopY(tx) - 26, w:24, h:24, got:false});
+  }
+  const nplan = NPC_PLAN[levelIdx] || [];
+  for (const nd of nplan){
+    let id = nd.id;
+    if (id === PLAYER_ID) id = (id === 'leader') ? 'boy' : 'leader'; // 自己選的角色不當 NPC，換團長/男孩替補
+    const tx = Math.floor(startPos.x / TILE) + nd.dx;
+    npcs.push({id, x: tx * TILE + 2, y: groundTopY(tx) - 26, w:26, h:26, quest: nd.quest || null, talkT: 0});
+  }
+}
+function applyGear(kind){
+  const cx = player.x + player.w/2, cy = player.y + player.h/2;
+  score += 100;
+  ringAt(cx, cy, '#ffd94d', 8, 70, 0.4);
+  burstAt(cx, cy, '#fff3c4', 7, 'spark', 3, 0.45);
+  if (kind === 'parcel'){
+    runQuests.parcel = 1;
+    flash('📦 撿到郵差的包裹！帶回去給起點的郵差', 1500);
+    beep(660,990,.12,'triangle');
+    return;
+  }
+  dex[kind] = 1; roundCaught[kind] = 1; saveDex();
+  runGear[kind] = 1;
+  if (kind === 'torch'){
+    flash('🔦 壞掉的手電筒：照亮暗處，還會定時閃爍暈敵！', 1600);
+    beep(880,1320,.12,'triangle');
+  } else if (kind === 'tin'){
+    if (Math.random() < 0.15){
+      player.bellyT = 3;
+      flash('🥫 過期罐頭……拉肚子了！3 秒移動變慢', 1500);
+      beep(300,140,.22,'sawtooth');
+    } else {
+      lives = Math.min(5, lives + 1);
+      flash('🥫 過期罐頭：意外地還能吃，+1 條命！（命 ' + lives + '）', 1500);
+      beep(523,523,.08); setTimeout(()=>beep(784,784,.12), 80);
+    }
+  } else if (kind === 'quilt'){
+    player.shield = true;
+    flash('🛏️ 發霉棉被：防禦罩開啟！站著休息 2.5 秒還能回 1 條命', 1700);
+    beep(440,660,.12,'triangle');
+  } else if (kind === 'sock'){
+    flash('🧦 一雙襪子：移動加速，還會滑行！', 1500);
+    beep(587,880,.12,'triangle');
+  } else if (kind === 'chair'){
+    player.chairN = (player.chairN || 0) + 2;
+    flash('🪑 斷腿椅子：按 B 丟椅子攻擊！（剩 ' + player.chairN + ' 張）', 1500);
+    beep(392,587,.12,'triangle');
+  } else if (kind === 'locker'){
+    player.hideT = 8;
+    flash('🚪 空的鐵櫃：藏身 8 秒，怪物看不到你！', 1500);
+    beep(330,495,.12,'triangle');
+  }
+}
+function talkNpc(n){
+  let line = '';
+  if (n.quest === 'letter'){
+    if (runQuests.letter) line = '郵差：信送到了，謝謝你！小鎮的大家都靠你了。';
+    else if (runQuests.parcel){
+      runQuests.letter = 1; score += 500;
+      line = '郵差：包裹找到了！這封信就拜託你帶著——+500（支線完成：郵差送信 📮）';
+      beep(660,660,.07); setTimeout(()=>beep(880,880,.07), 80); setTimeout(()=>beep(1320,1320,.12), 160);
+    } else line = '郵差：我的包裹掉在前面路上（往右約 30 格），幫我撿回來好嗎？';
+  } else if (n.quest === 'medic'){
+    if (runQuests.medic) line = '醫官：補給站隨時歡迎你，路上小心。';
+    else {
+      runQuests.medic = 1; lives = Math.min(5, lives + 1);
+      line = '醫官：幫你補給好了，+1 條命！（支線完成：醫官補給 ⛑️）';
+      beep(523,523,.08); setTimeout(()=>beep(784,784,.12), 80);
+    }
+  } else if (n.quest === 'chef'){
+    if (runQuests.chef) line = '廚師：吃飽了才有力氣打吸血鬼，加油！';
+    else if (coins >= 10){
+      coins -= 10; lives = 5; runQuests.chef = 1;
+      line = '廚師：熱騰騰的料理上桌！命回滿了！（支線完成：廚師料理 🍳）';
+      beep(523,523,.08); setTimeout(()=>beep(659,659,.08), 90); setTimeout(()=>beep(784,784,.12), 180);
+    } else line = '廚師：10 枚金幣請你吃頓好的、回滿命！（你有 ' + coins + ' 枚，還不夠）';
+  } else if (n.id === 'leader') line = '團長：三隻怪物分別在第 3、6、10 關。先收集道具、幫鄰居的忙，再去決戰！';
+  else if (n.id === 'herbalist') line = '草藥師：暗林很黑，手電筒的光能暈敵；裹著棉被站著休息還能回命喔。';
+  else if (n.id === 'detective') line = '偵探：暗影使者衝刺撞牆會暈，趁那時踩牠！牠的暗器是往上拋的，別站太近。';
+  else if (n.id === 'witch') line = '女巫：吸血鬼有三個階段，越打越快。道具 ' + gearCount() + '/6、支線 ' + questCount() + '/3——集滿結局會不一樣喔。';
+  else line = NAME[n.id] + '：加油！小鎮的和平就靠你了。';
+  flash(line, 1900);
+}
+
 /* ---------- boss (level 7) ---------- */
 function overlap(a, b){ return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y; }
 function hurtPlayer(){
   // same shield rules as normal enemy contact; returns true if the player died
   if (player.inv > 0 || player.star > 0) return false;
+  if (player.hideT > 0) return false; // 鐵櫃藏身中：怪物看不到你
   if (player.shield){
     player.shield = false; player.inv = 2.5;
     burstAt(player.x + player.w/2, player.y + player.h/2, '#8fc1f0', 9, 'spark', 3.4, 0.4);
@@ -940,6 +1103,14 @@ function damageBoss(now, bounce){
   if (boss.invulnT > 0) return;
   boss.hp--;
   boss.invulnT = 0.9; boss.flashT = now;
+  if (boss.final){ // 吸血鬼最終戰：跨階段時警告（速度/暗器在 updateBoss 依血量段位提升）
+    const st = boss.hp > boss.maxHp * 2/3 ? 1 : (boss.hp > boss.maxHp / 3 ? 2 : 3);
+    if (boss.phaseStage && st > boss.phaseStage){
+      setTimeout(()=>flash('🦇 吸血鬼進入第 ' + st + ' 階段！速度和暗器都變強了！', 1400), 350);
+      beep(147,73,.4,'sawtooth');
+    }
+    boss.phaseStage = st;
+  }
   boss.x += (player ? player.face : -1) * 5; // knockback nudge (arena clamps keep it in bounds)
   hitStop = Math.max(hitStop, 0.06);
   for (let i=0;i<6;i++) particles.push({type:'spark', x:boss.x+boss.w/2, y:boss.y+10, vx:(Math.random()*5-2.5), vy:-(1+Math.random()*3.5), life:0.35});
@@ -957,12 +1128,12 @@ function damageBoss(now, bounce){
 function catchBoss(now){
   if (!boss || boss.caught) return;
   boss.caught = true; bossWinT = now; bossShots = [];
-  const bname = boss.name, isLevelBoss = !!boss.levelBoss;
+  const bname = boss.name, isLevelBoss = !!boss.levelBoss, isClone = !!boss.clone;
   if (boss.cfgClear) bossClear = true;
   score += 1000;
   for (let i=0;i<14;i++) particles.push({type:'spark', x:boss.x+boss.w/2, y:boss.y+boss.h/2, vx:(Math.random()*7-3.5), vy:-(1+Math.random()*5), life:0.6});
   catchChar(boss);
-  setTimeout(()=>flash(isLevelBoss ? '⚔ ' + bname + '討伐成功！' : '👑 魔王討伐成功！', 1400), 600);
+  setTimeout(()=>flash(isLevelBoss ? '⚔ ' + bname + '討伐成功！' : (isClone ? '👑 分身討伐成功！本體還在第 10 關古堡！' : '👑 魔王討伐成功！'), 1400), 600);
 }
 function updateBoss(dt, now){
   if (!boss || waveMode) return;
@@ -983,7 +1154,7 @@ function updateBoss(dt, now){
   if (boss.state === 'dormant'){
     if (player.x + player.w > (boss.triggerX != null ? boss.triggerX : BOSS_TRIGGER_X)){
       boss.state = 'intro'; boss.phaseT = 0;
-      flash(boss.levelBoss ? '⚔ 守衛「' + boss.name + '」現身！' : '👑 魔王「黑社會老大」現身！', 1400);
+      flash(boss.levelBoss ? '⚔ 守衛「' + boss.name + '」現身！' : '👑 魔王「' + boss.name + '」現身！', 1400);
       beep(98,49,.5,'sawtooth'); setTimeout(()=>beep(147,73,.4,'sawtooth'), 160);
     }
     return;
@@ -1003,7 +1174,13 @@ function updateBoss(dt, now){
   // --- fight ---
   boss.face = player.x + player.w/2 < boss.x + boss.w/2 ? -1 : 1;
   boss.phaseT += dt;
-  const speedMul = boss.hp <= 3 ? 1.3 : 1; // enrage at low HP
+  let speedMul = boss.hp <= 3 ? 1.3 : 1; // enrage at low HP
+  let shotN = 3;
+  if (boss.final){ // 吸血鬼三階段：血量段位決定速度與暗器數
+    const fr = boss.hp / boss.maxHp;
+    if (fr <= 1/3){ speedMul = 1.55; shotN = 5; }
+    else if (fr <= 2/3){ speedMul = 1.3; shotN = 4; }
+  }
   if (boss.phase === 'stalk'){
     boss.vx = boss.face * 1.05 * speedMul;
     if (boss.phaseT > 1.5 / speedMul){
@@ -1029,8 +1206,8 @@ function updateBoss(dt, now){
     boss.vx = 0;
     if (boss.phaseT > 0.35 && !boss.thrown){
       boss.thrown = true;
-      for (let i=0;i<3;i++)
-        bossShots.push({x:boss.x + boss.w/2 - 6, y:boss.y + 6, w:12, h:12, vx: boss.face * (2.1 + i*0.85), vy: -(4.2 + i*0.9), dead:false});
+      for (let i=0;i<shotN;i++)
+        bossShots.push({x:boss.x + boss.w/2 - 6, y:boss.y + 6, w:12, h:12, vx: boss.face * (2.1 + i*0.7), vy: -(4.2 + (i%3)*0.9), dead:false});
       beep(500,900,.12,'square');
     }
     if (boss.phaseT > 0.9){ boss.phase = 'stalk'; boss.phaseT = 0; boss.thrown = false; }
@@ -1073,6 +1250,7 @@ function updateBoss(dt, now){
 const WAVE_COLS = 16;
 function buildWaveArena(){
   COLS = WAVE_COLS;
+  gear = []; npcs = []; // 波次模式沒有劇情道具/NPC
   grid = [];
   for (let y=0;y<ROWS;y++){
     const row = [];
@@ -1402,6 +1580,7 @@ function waveStep(dt, now){
   let stomped = false;
   const byTop = enemies.filter(e=>!e.dead).sort((a,b)=>a.y-b.y);
   for (const e of byTop){
+    if (player.hideT > 0) break; // 鐵櫃藏身中：怪物完全看不到你（不接觸、不受傷也不能踩）
     if (player.x < e.x + e.w && player.x + player.w > e.x && player.y < e.y + e.h && player.y + player.h > e.y){
       if (player.star > 0){
         e.dead = true; e.squash = now; waveKills++;
@@ -1522,7 +1701,11 @@ function step(dt, now){
   if (mode !== 'play') return;
   timeLeft -= dt;
   if (timeLeft <= 0){ timeLeft = 0; endGame(false); return; }
-  const maxSpd = keys.b ? 3.4 : 2.2;
+  // 分類別改版道具：襪子加速、罐頭拉肚子減速
+  if (player.bellyT > 0) player.bellyT -= dt;
+  if (player.hideT > 0) player.hideT -= dt;
+  const maxSpd = (keys.b ? 3.4 : 2.2) * (runGear.sock ? 1.35 : 1) * (player.bellyT > 0 ? 0.6 : 1);
+  const fric = runGear.sock ? 0.045 : 0.12; // 襪子：地面摩擦變小、會滑行
   const dirIn = keys.left ? -1 : (keys.right ? 1 : 0);
   if (dirIn !== 0){
     player.face = dirIn;
@@ -1531,14 +1714,44 @@ function step(dt, now){
       else if (Math.abs(player.vx) <= maxSpd) player.vx = dirIn * Math.min(maxSpd, Math.abs(player.vx) + 0.14);
       else player.vx -= dirIn * 0.08;
     } else {
-      const cap = Math.max(player.airCap || 0, 2.2);
+      const cap = Math.max(player.airCap || 0, 2.2) * (runGear.sock ? 1.35 : 1);
       player.vx += dirIn * 0.10;
       if (dirIn > 0 && player.vx > cap) player.vx = cap;
       if (dirIn < 0 && player.vx < -cap) player.vx = -cap;
     }
   } else if (player.ground){
-    if (player.vx > 0) player.vx = Math.max(0, player.vx - 0.12);
-    else if (player.vx < 0) player.vx = Math.min(0, player.vx + 0.12);
+    if (player.vx > 0) player.vx = Math.max(0, player.vx - fric);
+    else if (player.vx < 0) player.vx = Math.min(0, player.vx + fric);
+  }
+  // 手電筒：每 3.5 秒自動閃爍，暈住附近的怪 1.2 秒
+  if (runGear.torch){
+    torchFxT -= dt;
+    if (torchFxT <= 0){
+      torchFxT = 3.5;
+      let stunned = 0;
+      for (const e of enemies){
+        if (e.dead) continue;
+        const dx = (e.x + e.w/2) - (player.x + player.w/2), dy = (e.y + e.h/2) - (player.y + player.h/2);
+        if (dx*dx + dy*dy < 140 * 140){ e.stunT = 1.2; stunned++; }
+      }
+      if (stunned){
+        ringAt(player.x + player.w/2, player.y + player.h/2, '#fff6bf', 10, 120, 0.35);
+        flash('🔦 手電筒閃爍！附近的怪暈了', 700);
+        beep(1200,1200,.05,'square');
+      }
+    }
+  }
+  // 發霉棉被：站著不動休息 2.5 秒回 1 條命（每關一次）
+  if (runGear.quilt && !player.quiltUsed){
+    if (player.ground && dirIn === 0 && Math.abs(player.vx) < 0.1){
+      player.quiltRest += dt;
+      if (player.quiltRest >= 2.5){
+        player.quiltUsed = true; player.quiltRest = 0;
+        if (lives < 5){ lives++; flash('🛏️ 裹著棉被休息好了，+1 條命！（命 ' + lives + '）', 1300); }
+        else flash('🛏️ 休息好了，精神飽滿！', 900);
+        beep(523,523,.08); setTimeout(()=>beep(784,784,.12), 80);
+      }
+    } else player.quiltRest = 0;
   }
   if (player.ground) player.coyote = 0.09; else player.coyote -= dt;
   const grav = player.vy < 0 ? (keys.a ? 0.355 : 0.95) : 0.75;
@@ -1608,6 +1821,12 @@ function step(dt, now){
           sx < boss.x + boss.w && sx + 36 > boss.x && player.y - 8 < boss.y + boss.h && player.y + player.h + 6 > boss.y){
         damageBoss(now, false);
       }
+    } else if (player.chairN > 0){
+      // 斷腿椅子：丟出去當投擲武器（打怪、打 Boss 都有效，落地就壞掉）
+      player.chairN--;
+      fireballs.push({kind:'chair', x: player.x + player.w/2 + player.face*10, y: player.y + 4, w:16, h:16, vx: player.face*5.4, vy:-1.2, ground:false, dead:false});
+      flash('🪑 丟出斷腿椅子！（剩 ' + player.chairN + ' 張）', 600);
+      beep(500,240,.12,'square');
     }
   }
   prevB = !!keys.b;
@@ -1616,6 +1835,7 @@ function step(dt, now){
   // enemies
   for (const e of enemies){
     if (e.dead) continue;
+    if (e.stunT > 0){ e.stunT -= dt; continue; } // 手電筒閃爍暈眩中：原地不動
     e.vy = Math.min(13, (e.vy||0) + 0.62);
     e.hitWall = false;
     const oldVx = e.vx;
@@ -1636,6 +1856,7 @@ function step(dt, now){
   let stomped = false;
   const byTop = enemies.filter(e=>!e.dead).sort((a,b)=>a.y-b.y);
   for (const e of byTop){
+    if (player.hideT > 0) break; // 鐵櫃藏身中：怪物完全看不到你（不接觸、不受傷也不能踩）
     if (player.x < e.x + e.w && player.x + player.w > e.x && player.y < e.y + e.h && player.y + player.h > e.y){
       if (player.star > 0){
         e.dead = true; e.squash = now;
@@ -1737,14 +1958,32 @@ function step(dt, now){
     }
   }
   items = items.filter(it=>!it.got && it.y < ROWS*TILE + 80);
+  // 劇情道具拾取（分類別改版）
+  for (const g of gear){
+    if (g.got) continue;
+    if (player.x < g.x + g.w && player.x + player.w > g.x && player.y < g.y + g.h && player.y + player.h > g.y){
+      g.got = true; applyGear(g.kind);
+    }
+  }
+  gear = gear.filter(g=>!g.got);
+  // NPC 對話：靠近自動講話（每位 2.6 秒冷卻，避免洗版）
+  for (const n of npcs){
+    if (player.x < n.x + n.w + 10 && player.x + player.w > n.x - 10 && player.y < n.y + n.h + 6 && player.y + player.h > n.y - 6){
+      if (now - n.talkT > 2600){ n.talkT = now; talkNpc(n); }
+    }
+  }
   // fireballs
   for (const f of fireballs){
     f.vy = Math.min(11, f.vy + 0.5);
     if (f.ground) f.vy = -3.6;
     f.hitWall = false;
     collideMove(f, dt);
-    addP({type:'flame', x: f.x + 5 + (Math.random()*4-2), y: f.y + 5 + (Math.random()*4-2), vx: -f.vx*0.12, vy: -0.3, life: 0.22, size: 3 + Math.random()*2.5});
-    if (f.hitWall){ f.dead = true; burstAt(f.x + 5, f.y + 5, '#ff9d2f', 5, 'flame', 2.4, 0.4); }
+    if (f.kind === 'chair'){
+      if (f.ground || f.hitWall){ f.dead = true; burstAt(f.x + 8, f.y + 8, '#c9a06a', 5, 'shard', 2.6, 0.4); }
+    } else {
+      addP({type:'flame', x: f.x + 5 + (Math.random()*4-2), y: f.y + 5 + (Math.random()*4-2), vx: -f.vx*0.12, vy: -0.3, life: 0.22, size: 3 + Math.random()*2.5});
+      if (f.hitWall){ f.dead = true; burstAt(f.x + 5, f.y + 5, '#ff9d2f', 5, 'flame', 2.4, 0.4); }
+    }
     if (f.y > ROWS*TILE + 40) f.dead = true;
     if (!f.dead) for (const e of enemies){
       if (e.dead) continue;
@@ -2292,6 +2531,36 @@ function drawWorld(now){
     ctx.save(); ctx.globalAlpha = 0.45 + 0.55 * pulse;
     ctx.strokeStyle = icol; ctx.lineWidth = 1.8; rr(ix, iy, it.w, it.h, 7); ctx.stroke(); ctx.restore();
   }
+  // 劇情道具（分類別改版）：發光底座＋角色圖，包裹另外畫紙箱
+  if (!waveMode) for (const g of gear){
+    if (g.got) continue;
+    const gx = g.x - camX, gy = g.y + Math.sin(now/300 + g.x) * 2;
+    if (gx < -40 || gx > W + 40) continue;
+    ctx.save(); ctx.globalAlpha = 0.15 + 0.09 * Math.sin(now/170 + g.x * 0.7);
+    ctx.fillStyle = '#ffd94d'; rr(gx - 4, gy - 4, g.w + 8, g.h + 8, 10); ctx.fill(); ctx.restore();
+    if (g.kind === 'parcel'){
+      ctx.fillStyle = '#b07a3f'; rr(gx + 1, gy + 3, g.w - 2, g.h - 4, 3); ctx.fill();
+      ctx.fillStyle = '#8a5a28'; ctx.fillRect(gx + g.w/2 - 2, gy + 3, 4, g.h - 4); ctx.fillRect(gx + 1, gy + g.h/2 - 2, g.w - 2, 4);
+    } else drawToken(g.id, gx, gy, g.w, false);
+    ctx.fillStyle = '#ffe9a8'; ctx.font = '900 10px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(g.kind === 'parcel' ? '包裹' : '道具', gx + g.w/2, gy - 5);
+  }
+  // 休息點 NPC（分類別改版）：未被選到的角色在起點附近等你，靠近自動對話
+  if (!waveMode) for (const n of npcs){
+    const nx = n.x - camX;
+    if (nx < -60 || nx > W + 60) continue;
+    const faceP = player && (player.x + player.w/2 < n.x + n.w/2) ? -1 : 1;
+    if (!drawSpriteChar(n.id, nx + n.w/2, n.y + n.h, 46, faceP, false, now)) drawToken(n.id, nx, n.y, n.w, faceP < 0);
+    const near = player && Math.abs((player.x + player.w/2) - (n.x + n.w/2)) < 46;
+    ctx.font = '13px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(near ? '💬' : (n.quest ? '❗' : '💬'), nx + n.w/2 + Math.sin(now/300 + n.x) * 2, n.y - 26 + (near ? Math.sin(now/160) * 2 : 0));
+    ctx.fillStyle = 'rgba(16,20,18,.72)';
+    const nm = NAME[n.id] || n.id;
+    ctx.font = '700 11px "PingFang TC","Microsoft JhengHei",sans-serif';
+    const nw2 = ctx.measureText(nm).width + 12;
+    rr(nx + n.w/2 - nw2/2, n.y - 22, nw2, 15, 4); ctx.fill();
+    ctx.fillStyle = '#ffe9a8'; ctx.fillText(nm, nx + n.w/2, n.y - 11);
+  }
   // magnet-pulled coins (homing to the player)
   for (const c of magCoins){
     const mx = c.x - camX + 5;
@@ -2300,9 +2569,15 @@ function drawWorld(now){
     ctx.strokeStyle = '#c99612'; ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.ellipse(mx, c.y + 5, 6, 8, 0, 0, 7); ctx.stroke();
   }
-  // fireballs
+  // fireballs (+ thrown chairs)
   for (const f of fireballs){
     const fx2 = f.x - camX + 5, fy2 = f.y + 5;
+    if (f.kind === 'chair'){
+      ctx.save(); ctx.translate(f.x - camX + 8, f.y + 8); ctx.rotate(now/90 + f.x * 0.05);
+      drawToken('chair', -12, -12, 24, false);
+      ctx.restore();
+      continue;
+    }
     ctx.fillStyle = '#ff7b2f';
     ctx.beginPath(); ctx.arc(fx2, fy2, 6 + Math.sin(now/45 + f.x * 0.8) * 1.2, 0, 7); ctx.fill();
     ctx.fillStyle = '#ffd94d';
@@ -2379,6 +2654,10 @@ function drawWorld(now){
       ctx.rotate(e.ground ? Math.sin(eph) * 0.055 : 0);
       drawToken(e.id, -e.w/2, -e.h, e.w, e.vx < 0);
       ctx.restore();
+    }
+    if (e.stunT > 0){ // 手電筒暈眩標記
+      ctx.font = '13px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('💫', ex + e.w/2 + Math.sin(now/150 + e.x) * 3, e.y - 8);
     }
   }
   // boss projectiles
@@ -2498,6 +2777,14 @@ function drawWorld(now){
         ctx.beginPath(); ctx.arc(px2 + player.w/2, py2 + player.h/2, 23, 0, 7); ctx.stroke();
         ctx.restore();
       }
+      if (player.hideT > 0){
+        // 鐵櫃藏身：櫃子本體蓋在玩家前面（怪物看不到你）
+        const lim = sprites['locker'];
+        ctx.save(); ctx.globalAlpha = 0.96;
+        if (lim && lim.complete && lim.naturalWidth) ctx.drawImage(lim, 0, 128, 64, 64, px2 + player.w/2 - 20, py2 + player.h - 44, 40, 44);
+        else { ctx.fillStyle = '#5a6270'; rr(px2 + player.w/2 - 17, py2 + player.h - 44, 34, 44, 4); ctx.fill(); }
+        ctx.restore();
+      }
     }
   }
   // HUD
@@ -2522,6 +2809,11 @@ function drawWorld(now){
     if (player.magnet > 0){ ctx.fillStyle = '#7fe0d4'; ctx.fillText('🧲' + Math.ceil(player.magnet), hx, 23); hx += 44; }
     if (player.shield){ ctx.fillStyle = '#a9cdf2'; ctx.fillText('🛡️', hx, 23); hx += 30; }
     if (player.comboT > 0){ ctx.fillStyle = '#ffb3d9'; ctx.fillText('🌟×' + (player.comboN || 0), hx, 23); hx += 44; }
+    if (runGear.torch){ ctx.fillStyle = '#ffe9a8'; ctx.fillText('🔦', hx, 23); hx += 30; }
+    if (runGear.sock){ ctx.fillStyle = '#cfe3ff'; ctx.fillText('🧦', hx, 23); hx += 30; }
+    if (player.chairN > 0){ ctx.fillStyle = '#e8c9a8'; ctx.fillText('🪑×' + player.chairN, hx, 23); hx += 48; }
+    if (player.hideT > 0){ ctx.fillStyle = '#a9cdf2'; ctx.fillText('🚪' + Math.ceil(player.hideT), hx, 23); hx += 44; }
+    if (player.bellyT > 0){ ctx.fillStyle = '#ffb3a0'; ctx.fillText('🤢' + Math.ceil(player.bellyT), hx, 23); hx += 44; }
     ctx.font = '900 16px "PingFang TC","Microsoft JhengHei",sans-serif';
   }
   ctx.textAlign = 'center';
@@ -2547,6 +2839,15 @@ function drawWorld(now){
     }
     ctx.fillStyle = '#ffe9a8'; ctx.font = '900 12px "PingFang TC","Microsoft JhengHei",sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(boss.state === 'catchable' ? '👑 ' + boss.name + '・虛弱了，快抓牠！' : '👑 ' + boss.name + ' HP ' + boss.hp + '/' + boss.maxHp, W/2, by0 + 5);
+  }
+  // 暗林（第 4、5 關）：黑暗罩住全場，只有玩家周圍看得見；有手電筒視野大得多
+  if (!waveMode && (levelIdx === 3 || levelIdx === 4) && player && (mode === 'play' || mode === 'flag')){
+    const dcx = player.x - camX + player.w/2, dcy = player.y + player.h/2;
+    const dR = runGear.torch ? 170 : 84;
+    const dg = ctx.createRadialGradient(dcx, dcy, dR * 0.45, dcx, dcy, dR);
+    dg.addColorStop(0, 'rgba(4,6,16,0)');
+    dg.addColorStop(1, 'rgba(4,6,16,.93)');
+    ctx.fillStyle = dg; ctx.fillRect(0, 0, W, H);
   }
   // flash
   if (now < flashUntil && flashMsg){
@@ -2598,15 +2899,29 @@ function drawEnd(clear){
   ctx.font = '900 36px "PingFang TC","Microsoft JhengHei",sans-serif';
   ctx.fillText(clear ? (bossClear ? '👑 魔王討伐成功！' : '🎉 抵達終點！') : '遊戲結束', W/2, 92);
   ctx.fillStyle = '#fff'; ctx.font = '900 30px sans-serif';
-  ctx.fillText('SCORE ' + score, W/2, 148);
+  ctx.fillText('SCORE ' + score, W/2, 140);
   ctx.font = '700 17px "PingFang TC","Microsoft JhengHei",sans-serif'; ctx.fillStyle = '#cfe3d2';
-  ctx.fillText('本局抓到 ' + Object.keys(roundCaught).length + ' 隻・圖鑑 ' + dexCount() + ' / 51', W/2, 186);
-  if (isNewBest){ ctx.fillStyle = '#ffd94d'; ctx.font='900 17px sans-serif'; ctx.fillText('★ 新紀錄！ ★', W/2, 216); }
+  ctx.fillText('本局抓到 ' + Object.keys(roundCaught).length + ' 隻・圖鑑 ' + dexCount() + ' / 51', W/2, 172);
+  if (clear){
+    // 分類別改版：收集統計＋三結局（道具 /6 ＋支線 /3）
+    const g = gearCount(), q = questCount();
+    ctx.font = '700 16px "PingFang TC","Microsoft JhengHei",sans-serif'; ctx.fillStyle = '#ffe9a8';
+    ctx.fillText('🧰 劇情道具 ' + g + ' / 6 ・ 📜 支線完成 ' + q + ' / 3', W/2, 200);
+    let endTitle, endDesc, endColor;
+    if (g === 6 && q === 3){ endTitle = '🌟 完美結局'; endDesc = '道具全收集、鄰居全幫到——小鎮恢復和平，你是大家的英雄！'; endColor = '#ffd94d'; }
+    else if (g + q >= 5){ endTitle = '☀️ 普通結局'; endDesc = '怪物被打倒了，但旅程還留著一些遺憾。'; endColor = '#a8e07f'; }
+    else { endTitle = '🌙 留憾結局'; endDesc = '雖然打倒吸血鬼，收集還差一大截——再玩一次補完吧！'; endColor = '#9db8e8'; }
+    ctx.fillStyle = endColor; ctx.font = '900 22px "PingFang TC","Microsoft JhengHei",sans-serif';
+    ctx.fillText(endTitle, W/2, 232);
+    ctx.font = '700 13px "PingFang TC","Microsoft JhengHei",sans-serif'; ctx.fillStyle = '#cfe3d2';
+    ctx.fillText(endDesc, W/2, 256);
+    if (isNewBest){ ctx.fillStyle = '#ffd94d'; ctx.font = '900 14px sans-serif'; ctx.fillText('★ 新紀錄！ ★', W/2, 276); }
+  } else if (isNewBest){ ctx.fillStyle = '#ffd94d'; ctx.font='900 17px sans-serif'; ctx.fillText('★ 新紀錄！ ★', W/2, 216); }
   const ids = Object.keys(roundCaught).slice(0, 12);
   ids.forEach((id,i)=>{
-    const s = 52, per = 6;
-    const x = W/2 + ((i%per) - (Math.min(per, ids.length)-1)/2) * 60 - s/2;
-    const y = 240 + ((i/per)|0) * 62;
+    const s = clear ? 44 : 52, per = 6;
+    const x = W/2 + ((i%per) - (Math.min(per, ids.length)-1)/2) * (clear ? 56 : 60) - s/2;
+    const y = (clear ? 284 : 240) + ((i/per)|0) * (clear ? 50 : 62);
     drawToken(id, x, y, s, false);
   });
   ctx.fillStyle = '#9db8a6'; ctx.font = '700 13px sans-serif';
