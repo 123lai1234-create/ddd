@@ -39,7 +39,7 @@ const rides = [
         id: 'coaster',
         name: '蛋白質雲霄飛車',
         tag: 'Protein AI',
-        url: '/protein-mpnn',
+        url: '/bio-lab/#protein-mpnn',
         color: '#c44536',
         softColor: '#e76f51',
         sub: 'ESM-2 · MPNN',
@@ -57,7 +57,7 @@ const rides = [
         id: 'castle',
         name: '基因城堡',
         tag: 'Gene AI',
-        url: '/gene-ai',
+        url: '/bio-lab/#gene-ai',
         color: '#8b6f9c',
         softColor: '#b58ecc',
         sub: '序列 · RAG · 變異',
@@ -66,7 +66,7 @@ const rides = [
         id: 'lab',
         name: 'NGS 實驗小屋',
         tag: 'NGS',
-        url: '/ngs',
+        url: '/bio-lab/#ngs',
         color: '#6a8c4f',
         softColor: '#7fb069',
         sub: '定序 · QC · 圖表',
@@ -1073,9 +1073,10 @@ const pickIndex = dayOfYear % rides.length;
             <h2 class="park-about-title">關於不說</h2>
             <p class="park-about-text">不說具備電資工程與生物醫學雙碩士背景，整合蛋白質 AI 設計、基因分析、NGS 流程與互動平台開發，把生醫研究轉成可操作的 AI 系統與網站作品。</p>
             <nav class="park-about-links" aria-label="代表作品">
-                <a href="/gene-ai" class="park-about-link">基因 AI 分析平台</a>
-                <a href="/protein-mpnn" class="park-about-link">蛋白質 AI 設計系統</a>
-                <a href="/ngs" class="park-about-link">NGS 次世代定序工作站</a>
+                <a href="/bio-lab/#gene-ai" class="park-about-link">基因 AI 分析平台</a>
+                <a href="/bio-lab/#protein-mpnn" class="park-about-link">蛋白質 AI 設計系統</a>
+                <a href="/bio-lab/#ngs" class="park-about-link">NGS 次世代定序工作站</a>
+                <a href="/bio-lab/#stem-cell" class="park-about-link">幹細胞研究</a>
                 <a href="/works" class="park-about-link">全部作品 →</a>
             </nav>
         </section>

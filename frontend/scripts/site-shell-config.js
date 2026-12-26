@@ -2,11 +2,8 @@ window.SITE_SHELL_CONFIG = (function () {
     var STD_NAV = [
         { href: '/about', label: 'About Me' },
         { href: '/works', label: '作品總覽' },
-        { href: '/ngs', label: 'NGS 定序' },
-        { href: '/gene-ai', label: '基因 AI' },
+        { href: '/bio-lab', label: '🧬 生醫實驗室' },
         { href: '/firmware', label: '🔌 韌體' },
-        { href: '/stem-cell', label: '🧫 幹細胞' },
-        { href: '/protein-mpnn', label: 'ProteinMPNN' },
         { href: '/music', label: '🎵 音樂' },
         { href: '/games', label: '🎮 遊戲' },
         { href: '/3d-mascot', label: '🧊 3D 模型', classes: 'nav-cta' }
@@ -16,14 +13,11 @@ window.SITE_SHELL_CONFIG = (function () {
         { href: '/', label: '首頁' },
         { href: '/about', label: 'About Me' },
         { href: '/works', label: '作品總覽' },
-        { href: '/ngs', label: 'NGS 定序' },
-        { href: '/gene-ai', label: '基因 AI' },
+        { href: '/bio-lab', label: '🧬 生醫實驗室' },
         { href: '/report', label: '專案報告' },
-        { href: '/protein-mpnn', label: 'ProteinMPNN' },
         { href: '/music', label: '🎵 音樂播放' },
         { href: '/firmware', label: '🔌 韌體 MCU' },
         { href: '/interview', label: '面試準備' },
-        { href: '/stem-cell', label: '🧫 幹細胞研究' },
         { href: '/games', label: '🎮 遊戲館' },
         { href: '/3d-mascot', label: '🧊 3D mascot 模型' }
     ];
@@ -32,13 +26,10 @@ window.SITE_SHELL_CONFIG = (function () {
         { href: '/', label: '首頁' },
         { href: '/about', label: 'About Me' },
         { href: '/works', label: '作品總覽' },
-        { href: '/gene-ai', label: '基因 AI' },
-        { href: '/ngs', label: 'NGS 定序' },
-        { href: '/protein-mpnn', label: 'ProteinMPNN' },
+        { href: '/bio-lab', label: '🧬 生醫實驗室' },
         { href: '/music', label: '🎵 音樂播放' },
         { href: '/report', label: '專案報告' },
         { href: '/firmware', label: '韌體' },
-        { href: '/stem-cell', label: '幹細胞研究' }
     ];
 
     function stdFooter(title, note) {
