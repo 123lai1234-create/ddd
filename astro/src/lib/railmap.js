@@ -50,7 +50,7 @@ export const RAIL_RIDES = [
 const RIDE_URL_FALLBACK = {
     ferris: '/stock',
     carousel: '/blog',
-    coaster: '/protein-mpnn',
+    coaster: '/bio-lab/#protein-mpnn',
     balloon: '/music',
 };
 

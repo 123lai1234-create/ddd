@@ -5,7 +5,8 @@ import RailMap from '../components/RailMap.astro';
 
 /**
  * 不說樂園 — App 入口網站
- * 9 個遊樂設施，每個對應一個 app／頁面
+ * 7 個遊樂設施，每個對應一個 app／頁面
+ * （生醫四頁已整合為 /bio-lab/，設施合併成一座「生醫實驗室」）
  */
 const rides = [
     {
@@ -36,15 +37,6 @@ const rides = [
         sub: '技術筆記 · 研究',
     },
     {
-        id: 'coaster',
-        name: '蛋白質雲霄飛車',
-        tag: 'Protein AI',
-        url: '/bio-lab/#protein-mpnn',
-        color: '#c44536',
-        softColor: '#e76f51',
-        sub: 'ESM-2 · MPNN',
-    },
-    {
         id: 'tower',
         name: '面試鐘塔',
         tag: 'Interview',
@@ -54,22 +46,13 @@ const rides = [
         sub: '六週衝刺 · Q&A',
     },
     {
-        id: 'castle',
-        name: '基因城堡',
-        tag: 'Gene AI',
-        url: '/bio-lab/#gene-ai',
-        color: '#8b6f9c',
-        softColor: '#b58ecc',
-        sub: '序列 · RAG · 變異',
-    },
-    {
         id: 'lab',
-        name: 'NGS 實驗小屋',
-        tag: 'NGS',
-        url: '/bio-lab/#ngs',
+        name: '生醫實驗室',
+        tag: 'Bio Lab',
+        url: '/bio-lab',
         color: '#6a8c4f',
         softColor: '#7fb069',
-        sub: '定序 · QC · 圖表',
+        sub: 'NGS · 基因 AI · ProteinMPNN · 幹細胞',
     },
     {
         id: 'teacups',
@@ -160,7 +143,7 @@ const pickIndex = dayOfYear % rides.length;
         </header>
 
         <!-- Theme Park Map -->
-        <section class="park-map" aria-label="9 個 app 入口設施">
+        <section class="park-map" aria-label="7 個 app 入口設施">
             <div class="park-sky">
                 <div class="park-sun" aria-hidden="true">
                     <svg viewBox="0 0 60 60" width="60" height="60">
