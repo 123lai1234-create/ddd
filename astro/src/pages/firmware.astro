@@ -87,6 +87,7 @@ const labPosition = navIndex < 0 ? 0 : navIndex + nav.length;
         <a href="#eda-bandgap">EDA 作品：Bandgap 參考電壓源</a>
         <a href="#eda-bpf">EDA 作品：2.4GHz 帶通濾波器</a>
         <a href="#fw-skill-map">韌體技能版圖</a>
+        <a href="#fw-uart-term">UART 終端機（可打字）</a>
         <a href="#nano130-circuit-lab">NANO130 開發板電路模擬</a>
         <a href="#browser-mcu-lab">Wokwi 韌體實驗</a>
         <a href="#fw-sim">TFT 更新模擬</a>
@@ -130,6 +131,16 @@ const labPosition = navIndex < 0 ? 0 : navIndex + nav.length;
             <a href="/files/dt-esp32-env-gerber.zip" download>下載 Gerber（zip）</a>
             <a href="/files/dt-esp32-env-bom.csv" download>下載 BOM（csv）</a>
         </p>
+        <div class="fwi-panel" id="fwi-esp32">
+            <div class="fwi-head"><span class="fwi-title">感測站即時面板 — DT-ESP32-ENV</span><span class="fwi-badge fwi-badge-warn">模擬示範・非真機連線</span></div>
+            <div class="fwi-seg" role="group" aria-label="切換感測器">
+                <button type="button" class="fwi-seg-btn active" id="fwiBtnDht">DHT22 溫濕度</button>
+                <button type="button" class="fwi-seg-btn" id="fwiBtnBmp">BMP180 氣壓</button>
+            </div>
+            <div class="fwi-sensor-grid" id="fwiSensorGrid"></div>
+            <p class="fwi-note" id="fwiSensorNote"></p>
+            <p class="fwi-note">數值由程式模擬每 3 秒取樣一輪（對應韌體 FreeRTOS SensorTask 的節奏），僅供介面與資料流示範，未連接任何真實硬體。</p>
+        </div>
     </section>
     <section class="firmware-lab dt-board" id="eda-opamp" aria-labelledby="eda-opamp-title">
         <h2 id="eda-opamp-title">EDA 設計作品：CMOS 兩級運算放大器（PTM 90nm）</h2>
@@ -145,6 +156,20 @@ const labPosition = navIndex < 0 ? 0 : navIndex + nav.length;
             <li>已知弱點（PVT 實測）：125°C 增益明顯退化，最差 corner（SS／125°C／1.08 V）僅 17.4 dB，主因高溫 ro 與遷移率退化＋無溫度補償的偏壓；改進方向為 PTAT 偏壓與折疊疊接架構</li>
             <li>工具：ngspice 47；corner 以 Vth0／u0 參數縮放模擬（PTM 僅提供 nominal 模型），方法於設計報告中註明</li>
         </ul>
+        <div class="fwi-panel" id="fwi-opamp">
+            <div class="fwi-head"><span class="fwi-title">互動 Bode 圖 — 自己動手調</span><span class="fwi-badge">互動示意・近似模型</span></div>
+            <canvas class="fwi-canvas" id="fwiOpampCanvas" height="340" aria-label="運算放大器 Bode 圖（增益與相位）"></canvas>
+            <div class="fwi-controls">
+                <label class="fwi-ctl">負載電容 CL <span class="fwi-val" id="fwiClVal">2.0 pF</span>
+                    <input type="range" id="fwiCl" min="0.5" max="10" step="0.5" value="2" />
+                </label>
+                <label class="fwi-ctl">偏壓電流 <span class="fwi-val" id="fwiBiasVal">100 %</span>
+                    <input type="range" id="fwiBias" min="25" max="200" step="5" value="100" />
+                </label>
+            </div>
+            <div class="fwi-readout" id="fwiOpampReadout"></div>
+            <p class="fwi-note">二階近似模型（主極點＋第二極點），錨點為 ngspice 實測值：CL = 2 pF、偏壓 100% 時 DC 增益 71.4 dB、GBW 36.5 MHz、相位裕度 71.3°。灰線為 ac_tt.csv 實測曲線（TT、27°C）。偏壓影響以 gm ∝ √I、ro ∝ 1/I 近似；CL 主要移動第二極點。</p>
+        </div>
     </section>
     <section class="firmware-lab dt-board" id="eda-bandgap" aria-labelledby="eda-bandgap-title">
         <h2 id="eda-bandgap-title">EDA 設計作品：Bandgap 參考電壓源（PTM 90nm）</h2>
@@ -161,6 +186,17 @@ const labPosition = navIndex < 0 ? 0 : navIndex + nav.length;
             <li>已知弱點：高頻 PSRR 偏低（迴路補償頻寬所限）；PNP 採 generic Gummel-Poon 基板模型（PTM 卡無 BJT 元件），corner 僅含 MOS 參數縮放，數字不可外推量產分布</li>
             <li>工具：ngspice 47、PTM 90nm</li>
         </ul>
+        <div class="fwi-panel" id="fwi-bandgap">
+            <div class="fwi-head"><span class="fwi-title">互動溫度掃描 — 拖看 Vref 漂移</span><span class="fwi-badge">實測數據</span></div>
+            <canvas class="fwi-canvas" id="fwiBgCanvas" height="240" aria-label="Bandgap 參考電壓對溫度曲線"></canvas>
+            <div class="fwi-controls">
+                <label class="fwi-ctl">溫度 <span class="fwi-val" id="fwiTempVal">27 °C</span>
+                    <input type="range" id="fwiTemp" min="-40" max="125" step="1" value="27" />
+                </label>
+            </div>
+            <div class="fwi-readout" id="fwiBgReadout"></div>
+            <p class="fwi-note">曲線為 ngspice 實測掃描數據（vref_temp.csv，−40~125°C、步進 5°C，讀數以線性內插呈現）。錨點實測：Vref = 0.6599 V（27°C）、TC = 5.9 ppm/°C（box method、全程展幅 0.65 mV）。</p>
+        </div>
     </section>
     <section class="firmware-lab dt-board" id="eda-bpf" aria-labelledby="eda-bpf-title">
         <h2 id="eda-bpf-title">EDA 設計作品：2.4 GHz 微帶帶通濾波器（Keysight ADS）</h2>
@@ -176,10 +212,32 @@ const labPosition = navIndex < 0 ? 0 : navIndex + nav.length;
             <li>待補：Momentum EM 場模擬（ADS 2024 Python API 未開放 EM 設定，需於 GUI 手工建立版圖技術後補做；授權本身包含 Momentum）</li>
             <li>工具：Keysight ADS 2024（Python API 自動化設計與模擬）</li>
         </ul>
+        <div class="fwi-panel" id="fwi-bpf">
+            <div class="fwi-head"><span class="fwi-title">互動 S 參數 — 拖動頻率游標讀數</span><span class="fwi-badge">ADS 實測數據</span></div>
+            <canvas class="fwi-canvas" id="fwiBpfCanvas" height="260" aria-label="2.4 GHz 帶通濾波器 S 參數圖，可拖動游標"></canvas>
+            <div class="fwi-controls">
+                <label class="fwi-ctl">頻率游標 <span class="fwi-val" id="fwiFreqVal">2.400 GHz</span>
+                    <input type="range" id="fwiFreq" min="1.6" max="3.2" step="0.005" value="2.4" />
+                </label>
+            </div>
+            <div class="fwi-readout" id="fwiBpfReadout"></div>
+            <p class="fwi-note">曲線為 ADS 2024 模擬原始數據（sparams.csv，161 個頻點）。錨點實測：中心 2.397 GHz、插入損耗 0.85 dB @2.4 GHz、S11 = −21.5 dB @2.4 GHz、群延遲 3.04 ns。游標可直接在圖上拖，也可用下方滑桿。</p>
+        </div>
     </section>
     <section class="firmware-lab" id="fw-skill-map" aria-labelledby="fw-skill-map-title">
         <h2 id="fw-skill-map-title">韌體技能版圖（2026-12-24 盤點）</h2>
         <p>對照 104 韌體工程師職缺條件盤點目前的實作版圖：已具備的部分都有實機作品或實跑紀錄支撐，進修路線也照職缺標配排定。</p>
+        <div class="fwi-chips" aria-label="技能快速跳轉">
+            <a class="fwi-chip" href="#verilog-lab">UART／Verilog 傳輸模組</a>
+            <a class="fwi-chip" href="#dt-uart-01">KiCad 板：DT-UART-01</a>
+            <a class="fwi-chip" href="#dt-esp32-env">KiCad 板：DT-ESP32-ENV</a>
+            <a class="fwi-chip" href="#eda-opamp">ngspice 運放模擬</a>
+            <a class="fwi-chip" href="#eda-bandgap">ngspice Bandgap 模擬</a>
+            <a class="fwi-chip" href="#eda-bpf">ADS 濾波器設計</a>
+            <a class="fwi-chip" href="#browser-mcu-lab">Wokwi 韌體實驗</a>
+            <a class="fwi-chip" href="#fw-works">NANO130 實作作品</a>
+            <a class="fwi-chip" href="#fw-uart-term">UART 終端機</a>
+        </div>
         <h3>已具備（有作品實證）</h3>
         <ul class="dt-board-specs">
             <li>MCU 開發：Nuvoton Cortex-M0／NANO130 兩件實作——心律血氧檢測（EBI 並列匯流排、RGB565 顯示、記憶體規劃）與電子履歷看板（TFT 驅動）</li>
@@ -197,7 +255,26 @@ const labPosition = navIndex < 0 ? 0 : navIndex + nav.length;
             <li>後續：Embedded Linux、BLE／Wi-Fi、Bootloader／OTA 與低功耗設計</li>
         </ul>
     </section>
-    <section class="firmware-lab" id="nano130-circuit-lab" aria-labelledby="nano130-circuit-title">
+        <section class="firmware-lab" id="fw-uart-term" aria-labelledby="fw-uart-term-title">
+        <h2 id="fw-uart-term-title">UART 終端機 — 對 Arduino 下指令</h2>
+        <p>用上面 Pi ↔ Arduino 模擬器同一套封包協定（UART @ 115200、幀格式 <b>AA 55 ＋ CMD ＋ payload ＋ CRC-16/CCITT</b>），直接打字下指令，看封包真的組出來、Arduino 真的回應。可用指令：<b>PING</b>、<b>READ_SENSOR</b>、<b>SET_PWM 0–100</b>、<b>SET_SAMPLE_RATE 50／100／200／250</b>、<b>READ_IRQ</b>、<b>RESET</b>，或輸入 <b>HELP</b>。示意模擬，非實機連線。</p>
+        <div class="fwi-panel">
+            <div class="fwi-term" id="fwiTerm" aria-live="polite"></div>
+            <form class="fwi-term-form" id="fwiTermForm">
+                <span class="fwi-term-prompt" aria-hidden="true">Pi ▸</span>
+                <input type="text" id="fwiTermInput" class="fwi-term-input" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="輸入指令，例如 PING 或 SET_PWM 60" aria-label="UART 指令輸入" />
+                <button type="submit" class="fwi-term-send">送出</button>
+            </form>
+            <div class="fwi-quick">
+                <button type="button" class="fwi-qbtn" data-cmd="PING">PING</button>
+                <button type="button" class="fwi-qbtn" data-cmd="READ_SENSOR">READ_SENSOR</button>
+                <button type="button" class="fwi-qbtn" data-cmd="READ_IRQ">READ_IRQ</button>
+                <button type="button" class="fwi-qbtn" data-cmd="IRQ">模擬 Arduino 觸發 IRQ</button>
+                <button type="button" class="fwi-qbtn" data-cmd="RESET">RESET</button>
+            </div>
+        </div>
+    </section>
+<section class="firmware-lab" id="nano130-circuit-lab" aria-labelledby="nano130-circuit-title">
         <h2 id="nano130-circuit-title">NANO130 開發板電路模擬</h2>
         <p>選擇燈環、溫濕度、人體感應或自動照明範例，也可以新增元件並自行接線。</p>
         <p class="firmware-lab-links">
@@ -257,6 +334,449 @@ const labPosition = navIndex < 0 ? 0 : navIndex + nav.length;
             task.textContent = selected.dataset.task ?? '';
         });
     }
+</script>
+<script>
+(function () {
+    'use strict';
+    var INK = '#e8edf8', INK2 = '#b0bbd4', INK3 = '#5e6c88',
+        CYAN = '#00e5ff', MINT = '#22ffa7', AMBER = '#fbbf24', PINK = '#ff2d95',
+        GRID = 'rgba(255,255,255,0.08)', MEAS = '#8f9bb8';
+
+    function setupCanvas(cv) {
+        var dpr = window.devicePixelRatio || 1;
+        var w = cv.clientWidth || cv.parentNode.clientWidth || 600;
+        var h = parseInt(cv.getAttribute('height'), 10) || 260;
+        cv.style.height = h + 'px';
+        cv.width = Math.round(w * dpr);
+        cv.height = Math.round(h * dpr);
+        var ctx = cv.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx: ctx, w: w, h: h };
+    }
+    function interp(data, x, col) {
+        if (x <= data[0][0]) return data[0][col];
+        for (var i = 1; i < data.length; i++) {
+            if (x <= data[i][0]) {
+                var a = data[i - 1], b = data[i];
+                var t = (x - a[0]) / (b[0] - a[0]);
+                return a[col] + t * (b[col] - a[col]);
+            }
+        }
+        return data[data.length - 1][col];
+    }
+    function fmt(n, d) { return n.toFixed(d); }
+
+    /* ── 1) 運放互動 Bode ─────────────────────────── */
+    var AC_MEAS = [[1,71.42,0.2],[1.20247,71.42,0.2],[1.44593,71.42,0.2],[1.73869,71.42,0.1],[2.09072,71.42,0.1],[2.51403,71.42,0.1],[3.02304,71.42,0.1],[3.63512,71.42,0.0],[4.37112,71.42,0.0],[5.25613,71.42,0.0],[6.32034,71.42,0.0],[7.60002,71.42,-0.0],[9.13879,71.42,-0.0],[10.9891,71.42,-0.0],[13.2141,71.42,-0.1],[15.8895,71.42,-0.1],[19.1067,71.42,-0.1],[22.9752,71.42,-0.1],[27.627,71.42,-0.1],[33.2206,71.42,-0.2],[39.9467,71.42,-0.2],[48.0347,71.42,-0.3],[57.7603,71.42,-0.3],[69.455,71.42,-0.4],[83.5175,71.42,-0.5],[100.427,71.42,-0.6],[120.761,71.42,-0.7],[145.211,71.42,-0.8],[174.612,71.42,-1.0],[209.965,71.42,-1.2],[252.477,71.42,-1.4],[303.596,71.42,-1.7],[365.065,71.41,-2.0],[438.979,71.41,-2.4],[527.859,71.41,-2.9],[634.734,71.40,-3.5],[763.249,71.40,-4.2],[917.783,71.39,-5.1],[1103.61,71.37,-6.1],[1327.05,71.35,-7.3],[1595.74,71.32,-8.8],[1918.83,71.27,-10.6],[2307.33,71.21,-12.6],[2774.5,71.11,-15.1],[3336.25,70.99,-18.0],[4011.74,70.81,-21.3],[4823.99,70.56,-25.1],[5800.7,70.22,-29.4],[6975.17,69.78,-34.1],[8387.43,69.21,-39.2],[10085.6,68.50,-44.4],[12127.7,67.64,-49.7],[14583.1,66.64,-54.8],[17535.8,65.51,-59.6],[21086.2,64.26,-64.0],[25355.6,62.93,-67.9],[30489.3,61.52,-71.4],[36662.4,60.06,-74.3],[44085.4,58.55,-76.9],[53011.4,57.02,-79.0],[63744.6,55.47,-80.9],[76650.9,53.90,-82.4],[92170.4,52.32,-83.7],[110832,50.74,-84.8],[133272,49.15,-85.7],[160256,47.56,-86.4],[192703,45.96,-87.0],[231719,44.36,-87.6],[278635,42.76,-88.0],[335050,41.16,-88.4],[402888,39.56,-88.8],[484460,37.96,-89.0],[582548,36.36,-89.3],[700497,34.76,-89.5],[842326,33.16,-89.7],[1.01287e+06,31.56,-90.0],[1.21795e+06,29.96,-90.2],[1.46454e+06,28.35,-90.4],[1.76107e+06,26.75,-90.6],[2.11763e+06,25.15,-90.8],[2.54639e+06,23.55,-91.1],[3.06195e+06,21.95,-91.4],[3.6819e+06,20.34,-91.8],[4.42738e+06,18.74,-92.2],[5.32379e+06,17.14,-92.7],[6.40169e+06,15.53,-93.3],[7.69784e+06,13.92,-94.0],[9.25642e+06,12.31,-94.8],[1.11306e+07,10.70,-95.8],[1.33842e+07,9.08,-97.0],[1.6094e+07,7.45,-98.5],[1.93526e+07,5.81,-100.2],[2.32709e+07,4.15,-102.2],[2.79825e+07,2.48,-104.5],[3.36482e+07,0.77,-107.3],[4.04609e+07,-0.99,-110.6],[4.8653e+07,-2.79,-114.3],[5.85037e+07,-4.67,-118.5],[7.03489e+07,-6.63,-123.2],[8.45924e+07,-8.70,-128.2],[1.0172e+08,-10.86,-133.5],[1.22315e+08,-13.11,-138.9],[1.4708e+08,-15.44,-144.4],[1.76859e+08,-17.80,-149.8],[2.12668e+08,-20.16,-155.3],[2.55727e+08,-22.48,-160.8],[3.07503e+08,-24.72,-166.7],[3.69763e+08,-26.84,-173.1],[4.44629e+08,-28.84,179.8],[5.34653e+08,-30.73,172.0],[6.42904e+08,-32.50,163.6],[7.73072e+08,-34.20,154.7],[9.29596e+08,-35.85,145.7],[1.11781e+09,-37.48,136.8]];
+    (function initOpamp() {
+        var cv = document.getElementById('fwiOpampCanvas');
+        if (!cv) return;
+        var clEl = document.getElementById('fwiCl'), biasEl = document.getElementById('fwiBias');
+        var clVal = document.getElementById('fwiClVal'), biasVal = document.getElementById('fwiBiasVal');
+        var out = document.getElementById('fwiOpampReadout');
+        var A0_0 = Math.pow(10, 71.4 / 20), P1_0 = 10372.6, P2_0 = 107.73e6;
+        function model(cl, biasPct) {
+            var is = biasPct / 100, gs = Math.sqrt(is);
+            var a0 = A0_0 / gs;
+            var p1 = P1_0 * is;
+            var p2 = P2_0 * gs * (2 / cl);
+            return { a0: a0, p1: p1, p2: p2 };
+        }
+        function magDb(m, f) {
+            return 20 * Math.log10(m.a0 / Math.sqrt(1 + Math.pow(f / m.p1, 2)) / Math.sqrt(1 + Math.pow(f / m.p2, 2)));
+        }
+        function phase(m, f) {
+            return -(Math.atan(f / m.p1) + Math.atan(f / m.p2)) * 180 / Math.PI;
+        }
+        function findFu(m) {
+            var lo = 0, hi = 9, mid;
+            for (var i = 0; i < 60; i++) {
+                mid = (lo + hi) / 2;
+                if (magDb(m, Math.pow(10, mid)) > 0) lo = mid; else hi = mid;
+            }
+            return Math.pow(10, (lo + hi) / 2);
+        }
+        function draw() {
+            var cl = parseFloat(clEl.value), bias = parseFloat(biasEl.value);
+            clVal.textContent = fmt(cl, 1) + ' pF';
+            biasVal.textContent = bias + ' %';
+            var m = model(cl, bias);
+            var fu = findFu(m), pm = 180 + phase(m, fu);
+            out.innerHTML =
+                '<div><span>DC 增益</span><b>' + fmt(20 * Math.log10(m.a0), 1) + ' dB</b></div>' +
+                '<div><span>GBW</span><b>' + fmt(fu / 1e6, 1) + ' MHz</b></div>' +
+                '<div><span>相位裕度</span><b>' + fmt(pm, 1) + '°</b></div>' +
+                '<div><span>主極點</span><b>' + fmt(m.p1 / 1e3, 1) + ' kHz</b></div>' +
+                '<div><span>第二極點</span><b>' + fmt(m.p2 / 1e6, 0) + ' MHz</b></div>';
+            var s = setupCanvas(cv), ctx = s.ctx, W = s.w, H = s.h;
+            var L = 46, R = 12, T = 8, gap = 26, plotW = W - L - R;
+            var magH = (H - T * 2 - gap) * 0.55, phH = (H - T * 2 - gap) - magH;
+            var magY0 = T, phY0 = T + magH + gap;
+            function X(f) { return L + (Math.log10(f) / 9) * plotW; }
+            function Ymag(db) { return magY0 + (90 - db) / 140 * magH; }
+            function Yph(p) { return phY0 + (20 - p) / 220 * phH; }
+            ctx.font = '10px "JetBrains Mono", monospace';
+            var f, i;
+            for (f = 1; f <= 9; f++) {
+                var x = L + f / 9 * plotW;
+                ctx.strokeStyle = GRID; ctx.beginPath(); ctx.moveTo(x, magY0); ctx.lineTo(x, phY0 + phH); ctx.stroke();
+                ctx.fillStyle = INK3; ctx.textAlign = 'center';
+                ctx.fillText(f >= 6 ? (Math.pow(10, f - 6)) + 'M' : (Math.pow(10, f)) + '', x, phY0 + phH + 14);
+            }
+            [-40, 0, 40, 80].forEach(function (db) {
+                var y = Ymag(db);
+                ctx.strokeStyle = db === 0 ? 'rgba(255,255,255,0.22)' : GRID;
+                ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + plotW, y); ctx.stroke();
+                ctx.fillStyle = INK3; ctx.textAlign = 'right'; ctx.fillText(db + '', L - 5, y + 3);
+            });
+            [-180, -90, 0].forEach(function (p) {
+                var y = Yph(p);
+                ctx.strokeStyle = GRID; ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + plotW, y); ctx.stroke();
+                ctx.fillStyle = INK3; ctx.textAlign = 'right'; ctx.fillText(p + '°', L - 5, y + 3);
+            });
+            ctx.fillStyle = INK2; ctx.textAlign = 'left';
+            ctx.fillText('增益 dB', L, magY0 + 10);
+            ctx.fillText('相位', L, phY0 + 10);
+            // measured reference (magnitude only)
+            ctx.strokeStyle = MEAS; ctx.lineWidth = 1; ctx.setLineDash([4, 4]); ctx.beginPath();
+            AC_MEAS.forEach(function (pt, idx) {
+                var x = X(pt[0]), y = Ymag(Math.max(-50, Math.min(95, pt[1])));
+                if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            });
+            ctx.stroke(); ctx.setLineDash([]);
+            // model magnitude
+            ctx.strokeStyle = CYAN; ctx.lineWidth = 2; ctx.beginPath();
+            for (i = 0; i <= 180; i++) {
+                var ff = Math.pow(10, i / 20);
+                var x2 = X(ff), y2 = Ymag(Math.max(-50, Math.min(95, magDb(m, ff))));
+                if (i === 0) ctx.moveTo(x2, y2); else ctx.lineTo(x2, y2);
+            }
+            ctx.stroke();
+            // model phase
+            ctx.strokeStyle = MINT; ctx.lineWidth = 2; ctx.beginPath();
+            for (i = 0; i <= 180; i++) {
+                var fp = Math.pow(10, i / 20);
+                var x3 = X(fp), y3 = Yph(Math.max(-200, phase(m, fp)));
+                if (i === 0) ctx.moveTo(x3, y3); else ctx.lineTo(x3, y3);
+            }
+            ctx.stroke();
+            // GBW marker
+            ctx.strokeStyle = PINK; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+            ctx.beginPath(); ctx.moveTo(X(fu), magY0); ctx.lineTo(X(fu), phY0 + phH); ctx.stroke(); ctx.setLineDash([]);
+            ctx.fillStyle = PINK; ctx.textAlign = 'center';
+            ctx.fillText('GBW', X(fu), magY0 + magH + 14);
+            ctx.lineWidth = 1;
+        }
+        clEl.addEventListener('input', draw);
+        biasEl.addEventListener('input', draw);
+        window.addEventListener('resize', draw);
+        draw();
+    })();
+
+    /* ── 2) Bandgap 互動溫度掃描 ─────────────────── */
+    var BG = [[-40,659.886],[-35,659.904],[-30,659.920],[-25,659.934],[-20,659.948],[-15,659.954],[-10,659.959],[-5,659.960],[0,659.958],[5,659.953],[10,659.944],[15,659.932],[20,659.914],[25,659.893],[27,659.884],[30,659.869],[35,659.841],[40,659.810],[45,659.782],[50,659.739],[55,659.701],[60,659.671],[65,659.621],[70,659.584],[75,659.555],[80,659.549],[85,659.510],[90,659.511],[95,659.534],[100,659.589],[105,659.695],[110,659.731],[115,659.846],[120,659.987],[125,660.156]];
+    (function initBandgap() {
+        var cv = document.getElementById('fwiBgCanvas');
+        if (!cv) return;
+        var tEl = document.getElementById('fwiTemp'), tVal = document.getElementById('fwiTempVal');
+        var out = document.getElementById('fwiBgReadout');
+        var v27 = interp(BG, 27, 1);
+        function draw() {
+            var T = parseFloat(tEl.value);
+            tVal.textContent = T + ' °C';
+            var v = interp(BG, T, 1);
+            var vPrev = interp(BG, Math.max(-40, T - 5), 1), vNext = interp(BG, Math.min(125, T + 5), 1);
+            var slope = (vNext - vPrev) / (Math.min(125, T + 5) - Math.max(-40, T - 5)) * 1000; // µV/°C
+            out.innerHTML =
+                '<div><span>溫度</span><b>' + T + ' °C</b></div>' +
+                '<div><span>Vref</span><b>' + fmt(v, 3) + ' mV</b></div>' +
+                '<div><span>相對 27°C 漂移</span><b>' + (v - v27 >= 0 ? '+' : '') + fmt((v - v27) * 1000, 0) + ' µV</b></div>' +
+                '<div><span>局部斜率</span><b>' + fmt(slope, 2) + ' µV/°C</b></div>' +
+                '<div><span>全程 TC（實測）</span><b>5.9 ppm/°C</b></div>';
+            var s = setupCanvas(cv), ctx = s.ctx, W = s.w, H = s.h;
+            var L = 52, R = 14, Tp = 12, B = 24, plotW = W - L - R, plotH = H - Tp - B;
+            var yMin = 659.2, yMax = 660.4;
+            function X(t) { return L + (t + 40) / 165 * plotW; }
+            function Y(vv) { return Tp + (yMax - vv) / (yMax - yMin) * plotH; }
+            ctx.font = '10px "JetBrains Mono", monospace';
+            [659.4, 659.8, 660.2].forEach(function (g) {
+                var y = Y(g);
+                ctx.strokeStyle = GRID; ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + plotW, y); ctx.stroke();
+                ctx.fillStyle = INK3; ctx.textAlign = 'right'; ctx.fillText(g.toFixed(1), L - 5, y + 3);
+            });
+            [-40, 0, 27, 85, 125].forEach(function (t) {
+                ctx.fillStyle = INK3; ctx.textAlign = 'center'; ctx.fillText(t + '°', X(t), Tp + plotH + 14);
+            });
+            ctx.fillStyle = INK2; ctx.textAlign = 'left'; ctx.fillText('Vref (mV)', L, Tp + 2);
+            ctx.strokeStyle = CYAN; ctx.lineWidth = 2; ctx.beginPath();
+            BG.forEach(function (pt, i) {
+                var x = X(pt[0]), y = Y(pt[1]);
+                if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            });
+            ctx.stroke();
+            ctx.strokeStyle = PINK; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+            ctx.beginPath(); ctx.moveTo(X(T), Tp); ctx.lineTo(X(T), Tp + plotH); ctx.stroke(); ctx.setLineDash([]);
+            ctx.fillStyle = PINK; ctx.beginPath(); ctx.arc(X(T), Y(v), 4.5, 0, 7); ctx.fill();
+            ctx.lineWidth = 1;
+        }
+        tEl.addEventListener('input', draw);
+        window.addEventListener('resize', draw);
+        draw();
+    })();
+
+    /* ── 3) ADS 濾波器 S 參數游標 ────────────────── */
+    var SP = [[1.600,-0.06,-58.78,0.303],[1.620,-0.06,-57.97,0.305],[1.640,-0.06,-57.13,0.309],[1.660,-0.06,-56.28,0.313],[1.680,-0.06,-55.41,0.316],[1.700,-0.06,-54.52,0.321],[1.720,-0.06,-53.61,0.325],[1.740,-0.06,-52.66,0.330],[1.760,-0.07,-51.70,0.336],[1.780,-0.07,-50.70,0.341],[1.800,-0.07,-49.68,0.348],[1.820,-0.07,-48.63,0.355],[1.840,-0.07,-47.54,0.363],[1.860,-0.07,-46.42,0.371],[1.880,-0.08,-45.26,0.381],[1.900,-0.08,-44.05,0.392],[1.920,-0.08,-42.81,0.404],[1.940,-0.09,-41.51,0.418],[1.960,-0.09,-40.16,0.434],[1.980,-0.09,-38.75,0.452],[2.000,-0.10,-37.27,0.474],[2.020,-0.11,-35.72,0.500],[2.040,-0.11,-34.09,0.530],[2.060,-0.12,-32.37,0.567],[2.080,-0.13,-30.55,0.613],[2.100,-0.15,-28.62,0.670],[2.120,-0.17,-26.55,0.743],[2.140,-0.20,-24.32,0.839],[2.160,-0.24,-21.91,0.970],[2.180,-0.30,-19.30,1.154],[2.200,-0.42,-16.43,1.425],[2.220,-0.64,-13.28,1.843],[2.240,-1.11,-9.87,2.501],[2.260,-2.24,-6.36,3.464],[2.280,-5.08,-3.32,4.411],[2.300,-11.72,-1.55,4.539],[2.320,-27.68,-1.01,3.948],[2.340,-20.95,-0.91,3.430],[2.360,-21.35,-0.86,3.194],[2.380,-31.38,-0.82,3.107],[2.400,-21.50,-0.85,3.038],[2.420,-15.64,-0.94,2.966],[2.440,-13.80,-1.03,2.972],[2.460,-15.18,-1.03,3.176],[2.480,-23.91,-1.04,3.633],[2.500,-13.42,-1.45,4.094],[2.520,-6.03,-2.88,3.961],[2.540,-2.88,-5.34,3.196],[2.560,-1.53,-8.23,2.379],[2.580,-0.92,-11.07,1.786],[2.600,-0.62,-13.70,1.394],[2.620,-0.45,-16.08,1.135],[2.640,-0.36,-18.24,0.957],[2.660,-0.30,-20.20,0.830],[2.680,-0.25,-21.99,0.736],[2.700,-0.22,-23.63,0.664],[2.720,-0.20,-25.15,0.609],[2.740,-0.19,-26.55,0.564],[2.760,-0.17,-27.86,0.528],[2.780,-0.16,-29.08,0.499],[2.800,-0.16,-30.21,0.474],[2.820,-0.15,-31.28,0.453],[2.840,-0.14,-32.29,0.435],[2.860,-0.14,-33.23,0.420],[2.880,-0.13,-34.13,0.406],[2.900,-0.13,-34.97,0.394],[2.920,-0.13,-35.77,0.384],[2.940,-0.13,-36.53,0.375],[2.960,-0.12,-37.25,0.366],[2.980,-0.12,-37.93,0.359],[3.000,-0.12,-38.57,0.352],[3.020,-0.12,-39.19,0.346],[3.040,-0.12,-39.77,0.341],[3.060,-0.11,-40.33,0.336],[3.080,-0.11,-40.86,0.331],[3.100,-0.11,-41.36,0.327],[3.120,-0.11,-41.84,0.323],[3.140,-0.11,-42.30,0.319],[3.160,-0.11,-42.73,0.315],[3.180,-0.11,-43.15,0.312],[3.200,-0.11,-43.54,0.310]];
+    (function initBpf() {
+        var cv = document.getElementById('fwiBpfCanvas');
+        if (!cv) return;
+        var fEl = document.getElementById('fwiFreq'), fVal = document.getElementById('fwiFreqVal');
+        var out = document.getElementById('fwiBpfReadout');
+        function draw() {
+            var F = parseFloat(fEl.value);
+            fVal.textContent = fmt(F, 3) + ' GHz';
+            var s11 = interp(SP, F, 1), s21 = interp(SP, F, 2), gd = interp(SP, F, 3);
+            out.innerHTML =
+                '<div><span>頻率</span><b>' + fmt(F, 3) + ' GHz</b></div>' +
+                '<div><span>S21（插入損耗）</span><b>' + fmt(s21, 2) + ' dB</b></div>' +
+                '<div><span>S11（反射）</span><b>' + fmt(s11, 2) + ' dB</b></div>' +
+                '<div><span>群延遲</span><b>' + fmt(gd, 2) + ' ns</b></div>';
+            var s = setupCanvas(cv), ctx = s.ctx, W = s.w, H = s.h;
+            var L = 40, R = 12, Tp = 14, B = 24, plotW = W - L - R, plotH = H - Tp - B;
+            function X(f) { return L + (f - 1.6) / 1.6 * plotW; }
+            function Y(db) { return Tp + (0 - db) / 60 * plotH; }
+            ctx.font = '10px "JetBrains Mono", monospace';
+            [0, -20, -40, -60].forEach(function (g) {
+                var y = Y(g);
+                ctx.strokeStyle = g === 0 ? 'rgba(255,255,255,0.22)' : GRID;
+                ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + plotW, y); ctx.stroke();
+                ctx.fillStyle = INK3; ctx.textAlign = 'right'; ctx.fillText(g + '', L - 5, y + 3);
+            });
+            [1.6, 2.0, 2.4, 2.8, 3.2].forEach(function (f) {
+                ctx.fillStyle = INK3; ctx.textAlign = 'center'; ctx.fillText(f.toFixed(1), X(f), Tp + plotH + 14);
+            });
+            function curve(col, color) {
+                ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath();
+                SP.forEach(function (pt, i) {
+                    var x = X(pt[0]), y = Y(Math.max(-62, pt[col]));
+                    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                });
+                ctx.stroke();
+            }
+            curve(2, CYAN); curve(1, AMBER);
+            ctx.fillStyle = CYAN; ctx.textAlign = 'left'; ctx.fillText('S21', L + 4, Tp + 10);
+            ctx.fillStyle = AMBER; ctx.fillText('S11', L + 36, Tp + 10);
+            ctx.strokeStyle = PINK; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+            ctx.beginPath(); ctx.moveTo(X(F), Tp); ctx.lineTo(X(F), Tp + plotH); ctx.stroke(); ctx.setLineDash([]);
+            ctx.fillStyle = PINK;
+            ctx.beginPath(); ctx.arc(X(F), Y(Math.max(-62, s21)), 4, 0, 7); ctx.fill();
+            ctx.beginPath(); ctx.arc(X(F), Y(Math.max(-62, s11)), 4, 0, 7); ctx.fill();
+            ctx.lineWidth = 1;
+        }
+        fEl.addEventListener('input', draw);
+        var dragging = false;
+        function fromEvent(e) {
+            var r = cv.getBoundingClientRect();
+            var L = 40, plotW = r.width - 40 - 12;
+            var f = 1.6 + (e.clientX - r.left - L) / plotW * 1.6;
+            f = Math.max(1.6, Math.min(3.2, f));
+            fEl.value = f.toFixed(3);
+            draw();
+        }
+        cv.addEventListener('pointerdown', function (e) { dragging = true; cv.setPointerCapture(e.pointerId); fromEvent(e); });
+        cv.addEventListener('pointermove', function (e) { if (dragging) fromEvent(e); });
+        cv.addEventListener('pointerup', function () { dragging = false; });
+        window.addEventListener('resize', draw);
+        draw();
+    })();
+
+    /* ── 4) ESP32 感測站模擬面板 ─────────────────── */
+    (function initEsp32() {
+        var grid = document.getElementById('fwiSensorGrid');
+        if (!grid) return;
+        var note = document.getElementById('fwiSensorNote');
+        var bD = document.getElementById('fwiBtnDht'), bB = document.getElementById('fwiBtnBmp');
+        var st = { t: 25.4, h: 52.3, p: 1013.2, ldr: 62, seq: 0, sensor: 'dht' };
+        function walk() {
+            st.seq++;
+            st.t = Math.max(23, Math.min(28, st.t + (Math.random() - 0.5) * 0.3));
+            st.h = Math.max(40, Math.min(65, st.h + (Math.random() - 0.5) * 1.6));
+            st.p = Math.max(1005, Math.min(1022, st.p + (Math.random() - 0.5) * 0.8));
+            st.ldr = Math.max(5, Math.min(95, st.ldr + Math.round((Math.random() - 0.5) * 6)));
+        }
+        function render() {
+            if (st.sensor === 'dht') {
+                grid.innerHTML =
+                    '<div class="fwi-sensor-card"><span>溫度（DHT22）</span><b>' + fmt(st.t, 1) + ' °C</b></div>' +
+                    '<div class="fwi-sensor-card"><span>濕度（DHT22）</span><b>' + fmt(st.h, 1) + ' %RH</b></div>' +
+                    '<div class="fwi-sensor-card"><span>光照 LDR</span><b>' + st.ldr + ' %</b></div>' +
+                    '<div class="fwi-sensor-card"><span>取樣序號</span><b>#' + st.seq + '</b></div>';
+                note.textContent = 'DHT22：單線介面・資料腳 GPIO4・DHTesp 函式庫（讀取間隔 ≥ 2 s）；目前感測器狀態 OK。';
+            } else {
+                grid.innerHTML =
+                    '<div class="fwi-sensor-card"><span>氣壓（BMP180）</span><b>' + fmt(st.p, 1) + ' hPa</b></div>' +
+                    '<div class="fwi-sensor-card"><span>晶片溫度（BMP180）</span><b>' + fmt(st.t + 0.4, 1) + ' °C</b></div>' +
+                    '<div class="fwi-sensor-card"><span>光照 LDR</span><b>' + st.ldr + ' %</b></div>' +
+                    '<div class="fwi-sensor-card"><span>取樣序號</span><b>#' + st.seq + '</b></div>';
+                note.textContent = 'BMP180：I2C 位址 0x77・SDA GPIO21／SCL GPIO22・與 SSD1306 OLED（0x3C）共用 I2C 匯流排。';
+            }
+        }
+        bD.addEventListener('click', function () { st.sensor = 'dht'; bD.classList.add('active'); bB.classList.remove('active'); render(); });
+        bB.addEventListener('click', function () { st.sensor = 'bmp'; bB.classList.add('active'); bD.classList.remove('active'); render(); });
+        walk(); render();
+        setInterval(function () { walk(); render(); }, 3000);
+    })();
+
+    /* ── 5) UART 終端機（Pi ↔ Arduino 協定） ─────── */
+    (function initUart() {
+        var term = document.getElementById('fwiTerm');
+        if (!term) return;
+        var form = document.getElementById('fwiTermForm');
+        var input = document.getElementById('fwiTermInput');
+        var ar = { duty: 60, rate: 100, irqFlag: 0, irqCount: 0 };
+        function crc16(bytes) {
+            var crc = 0xFFFF;
+            for (var i = 0; i < bytes.length; i++) {
+                crc ^= bytes[i] << 8;
+                for (var b = 0; b < 8; b++) {
+                    crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xFFFF : (crc << 1) & 0xFFFF;
+                }
+            }
+            return crc;
+        }
+        function hexB(v) { return ('0' + (v & 0xFF).toString(16).toUpperCase()).slice(-2); }
+        function frameStr(bytes) { return bytes.map(hexB).join(' '); }
+        function buildReq(cmd, payload) {
+            var body = [cmd].concat(payload), c = crc16(body);
+            return [0xAA, 0x55].concat(body, [(c >> 8) & 0xFF, c & 0xFF]);
+        }
+        function buildRsp(status, payload) {
+            var body = [status].concat(payload), c = crc16(body);
+            return [0xAA, 0x55].concat(body, [(c >> 8) & 0xFF, c & 0xFF]);
+        }
+        function nextRaw() {
+            var v = 2048 + 900 * Math.sin(Date.now() / 9000) + (Math.random() * 160 - 80);
+            return Math.max(0, Math.min(4095, Math.round(v)));
+        }
+        function print(cls, text) {
+            var div = document.createElement('div');
+            div.className = 'fwi-tl ' + cls;
+            div.textContent = text;
+            term.appendChild(div);
+            while (term.children.length > 80) term.removeChild(term.firstChild);
+            term.scrollTop = term.scrollHeight;
+        }
+        function transact(cmd, payload, label, rspPayload, note) {
+            print('tx', 'TX ▸ ' + frameStr(buildReq(cmd, payload)) + '   (' + label + ')');
+            print('rx', 'RX ▸ ' + frameStr(buildRsp(0x00, rspPayload)) + '   (STATUS 0x00 OK' + (note ? ' · ' + note : '') + ')');
+        }
+        function doIrqEvent() {
+            ar.irqFlag = 1; ar.irqCount++;
+            var body = [0xFF, 0x01], c = crc16(body);
+            var bytes = [0xAA, 0x55].concat(body, [(c >> 8) & 0xFF, c & 0xFF]);
+            print('rx', 'RX ▸ ' + frameStr(bytes) + '   (IRQ_EVENT · Arduino 主動回報中斷，第 ' + ar.irqCount + ' 次；READ_IRQ 可讀取旗標）');
+        }
+        function help() {
+            print('sys', '可用指令（CMD 為 Pi ↔ Arduino 範例協定）:');
+            print('sys', '  PING                      連線測試（CMD 0x04，回 0x5A）');
+            print('sys', '  READ_SENSOR               讀 ADC 感測值（CMD 0x01）');
+            print('sys', '  SET_PWM <0-100>           設定 PWM duty（CMD 0x02）');
+            print('sys', '  SET_SAMPLE_RATE <Hz>      採樣率 50／100／200／250（CMD 0x03）');
+            print('sys', '  READ_IRQ                  讀中斷旗標（CMD 0x05，讀後清除）');
+            print('sys', '  RESET                     重置 Arduino 狀態（CMD 0x06）');
+            print('sys', '  IRQ                       模擬 Arduino 端觸發中斷（主動送 IRQ_EVENT）');
+            print('sys', '  也可直接輸入原始指令位元，如 0x04');
+        }
+        function run(rawInput) {
+            var text = rawInput.trim();
+            if (!text) return;
+            print('cmd', 'Pi ▸ ' + text);
+            var tokens = text.split(/\s+/), head = tokens[0].toUpperCase();
+            if (head === 'HELP') { help(); return; }
+            if (head === 'PING') { transact(0x04, [], 'CMD 0x04 PING', [0x5A], 'PING ACK 0x5A'); return; }
+            if (head === 'READ_SENSOR') {
+                var raw = nextRaw();
+                transact(0x01, [], 'CMD 0x01 READ_SENSOR', [(raw >> 8) & 0xFF, raw & 0xFF],
+                    'ADC raw = ' + raw + ' / 4095 · ' + fmt(raw / 4095 * 3.3, 3) + ' V');
+                return;
+            }
+            if (head === 'SET_PWM') {
+                var d = parseInt(tokens[1], 10);
+                if (isNaN(d) || d < 0 || d > 100) { print('err', '參數錯誤：SET_PWM 需要 0–100 的整數（範例滑桿範圍），例如 SET_PWM 60'); return; }
+                ar.duty = d;
+                transact(0x02, [d], 'CMD 0x02 SET_PWM ' + d + '%', [d], 'Arduino PWM duty 已設為 ' + d + ' %');
+                return;
+            }
+            if (head === 'SET_SAMPLE_RATE') {
+                var r = parseInt(tokens[1], 10);
+                if ([50, 100, 200, 250].indexOf(r) < 0) { print('err', '參數錯誤：採樣率僅支援 50／100／200／250 Hz（範例下拉選單），例如 SET_SAMPLE_RATE 100'); return; }
+                ar.rate = r;
+                transact(0x03, [r / 2], 'CMD 0x03 SET_SAMPLE_RATE ' + r + ' Hz', [r / 2], 'payload = rate/2 = ' + (r / 2) + '，Arduino 採樣率已設為 ' + r + ' Hz');
+                return;
+            }
+            if (head === 'READ_IRQ') {
+                var flag = ar.irqFlag;
+                transact(0x05, [], 'CMD 0x05 READ_IRQ', [flag], 'IRQ 旗標 = ' + flag + (flag ? '（有未處理中斷，讀後清除）' : '（無中斷）'));
+                ar.irqFlag = 0;
+                return;
+            }
+            if (head === 'RESET') {
+                ar.duty = 0; ar.rate = 0; ar.irqFlag = 0; ar.irqCount = 0;
+                transact(0x06, [], 'CMD 0x06 RESET', [0x00], 'Arduino 狀態已重置（PWM duty／採樣率／感測值／IRQ 歸零）');
+                return;
+            }
+            if (head === 'IRQ') { doIrqEvent(); return; }
+            var hm = head.match(/^0X([0-9A-F]{1,2})$/);
+            if (hm) {
+                var byte = parseInt(hm[1], 16);
+                if (byte === 0x01) { run('READ_SENSOR'); return; }
+                if (byte === 0x04) { run('PING'); return; }
+                if (byte === 0x05) { run('READ_IRQ'); return; }
+                if (byte === 0x06) { run('RESET'); return; }
+                if (byte === 0x02 || byte === 0x03) {
+                    var pv = parseInt(tokens[1], 10);
+                    if (isNaN(pv) || pv < 0 || pv > 255) { print('err', 'CMD 0x' + hexB(byte) + ' 需要 1 byte payload，例如 0x02 60'); return; }
+                    transact(byte, [pv], 'CMD 0x' + hexB(byte) + '（原始）', [pv], 'payload echo');
+                    return;
+                }
+                print('tx', 'TX ▸ ' + frameStr(buildReq(byte, [])) + '   (CMD 0x' + hexB(byte) + ')');
+                print('err', 'RX ▸ （無回應）NACK／逾時 5 ms — 未知 CMD 0x' + hexB(byte) + '，Arduino 不回應；Pi 重送 1 次後放棄（比照範例的 NACK 行為）');
+                return;
+            }
+            print('err', '未知指令「' + tokens[0] + '」— 輸入 HELP 查看可用指令（範例指令集 CMD 0x01–0x06）');
+        }
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            run(input.value);
+            input.value = '';
+            input.focus();
+        });
+        document.querySelectorAll('.fwi-qbtn').forEach(function (b) {
+            b.addEventListener('click', function () { run(b.getAttribute('data-cmd')); });
+        });
+        print('sys', 'UART @ 115200 8N1 · 幀格式 AA 55 ＋ CMD ＋ payload ＋ CRC-16/CCITT（poly 0x1021）');
+        print('sys', '協定與本頁「Raspberry Pi ↔ Arduino 通訊模擬器」相同 · 示意模擬，非實機連線');
+        print('sys', '輸入 HELP 查看指令，或按下方快捷鈕。');
+    })();
+
+    /* ── 6) 技能 chips / 導覽：平滑捲動＋高亮 ─────── */
+    (function initJumps() {
+        document.querySelectorAll('.fwi-chips a, .firmware-jumps a').forEach(function (a) {
+            var href = a.getAttribute('href') || '';
+            if (href.charAt(0) !== '#') return;
+            a.addEventListener('click', function (e) {
+                var target = document.getElementById(href.slice(1));
+                if (!target) return;
+                e.preventDefault();
+                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                try { history.replaceState(null, '', href); } catch (err) {}
+                target.classList.remove('fwi-flash');
+                void target.offsetWidth;
+                target.classList.add('fwi-flash');
+                setTimeout(function () { target.classList.remove('fwi-flash'); }, 2000);
+            });
+        });
+    })();
+})();
 </script>
 
 <style>
