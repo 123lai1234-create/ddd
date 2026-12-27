@@ -86,6 +86,7 @@ const labPosition = navIndex < 0 ? 0 : navIndex + nav.length;
         <a href="#eda-opamp">EDA 作品：CMOS 運算放大器</a>
         <a href="#eda-bandgap">EDA 作品：Bandgap 參考電壓源</a>
         <a href="#eda-bpf">EDA 作品：2.4GHz 帶通濾波器</a>
+        <a href="/firmware/gearbox">產品一條龍：無人機雲台驅動模組</a>
         <a href="#fw-skill-map">韌體技能版圖</a>
         <a href="#fw-uart-term">UART 終端機（可打字）</a>
         <a href="#nano130-circuit-lab">NANO130 開發板電路模擬</a>
@@ -224,7 +225,14 @@ const labPosition = navIndex < 0 ? 0 : navIndex + nav.length;
             <p class="fwi-note">曲線為 ADS 2024 模擬原始數據（sparams.csv，161 個頻點）。錨點實測：中心 2.397 GHz、插入損耗 0.85 dB @2.4 GHz、S11 = −21.5 dB @2.4 GHz、群延遲 3.04 ns。游標可直接在圖上拖，也可用下方滑桿。</p>
         </div>
     </section>
-    <section class="firmware-lab" id="fw-skill-map" aria-labelledby="fw-skill-map-title">
+        <section class="firmware-lab" id="fw-gearbox" aria-labelledby="fw-gearbox-title">
+        <h2 id="fw-gearbox-title">產品一條龍：無人機雲台驅動模組（晶片 → 開發板 → 機構 → 產品）</h2>
+        <p>從 Verilog 晶片邏輯（PWM 產生、編碼器計數）、自製開發板（MCU＋馬達驅動＋編碼器介面）、9:1 兩段齒輪減速機構，到無人機雲台穩定應用——一條完整產品鏈的互動示意頁：調整開發板韌體參數（目標轉速、PWM、方向），整組機構即時連動，輸出軸角度與編碼器計數同步讀出。</p>
+        <p class="firmware-lab-links">
+            <a href="/firmware/gearbox">開啟互動頁：雲台驅動模組</a>
+        </p>
+    </section>
+<section class="firmware-lab" id="fw-skill-map" aria-labelledby="fw-skill-map-title">
         <h2 id="fw-skill-map-title">韌體技能版圖（2026-12-24 盤點）</h2>
         <p>對照 104 韌體工程師職缺條件盤點目前的實作版圖：已具備的部分都有實機作品或實跑紀錄支撐，進修路線也照職缺標配排定。</p>
         <div class="fwi-chips" aria-label="技能快速跳轉">
