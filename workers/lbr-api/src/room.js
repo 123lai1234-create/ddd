@@ -8,6 +8,7 @@
  * 契約：~/workspace/lbr-mirror-full/SNAPSHOT-CONTRACT.md
  * ──────────────────────────────────────────────────────────────── */
 import { LS, E, C, B, D, serializeEngineState, rehydrateEngineState, roomSeed } from "./engine-host.js";
+import { evaluateSiteAchv, siteDefId } from "./achv-defs-site.js";
 import { identityFromRequest, authMode } from "./auth.js";
 import {
   floorToClient, floorToVendor, itemToClient, itemToVendor,
@@ -2445,6 +2446,7 @@ export class RoomDO {
     const players = [];
     const trades = {};
     const flags = {};
+    const site = {};
     for (const x of st.result.ranking) {
       const p = byId.get(x.id);
       const seat = this.seatByEngineId(x.id);
@@ -2466,10 +2468,16 @@ export class RoomDO {
         flyer: (stats.flights || 0) >= 2,
         vsAi: minBotRank != null && x.rank < minBotRank,
       };
+      /* 本站自建成就（achv-defs-site.js）：用局終引擎玩家本體跑
+       * 來源 achievementsFor＋移植修正，達成清單隨 game 送 LobbyDO
+       * 入帳。引擎玩家不在 byId 時（理論上不發生）跳過不擋結算。 */
+      if (p) {
+        site[sub] = evaluateSiteAchv(E, p, { playerCount: st.players.length }).map(siteDefId);
+      }
     }
     const game = {
       id: `${r.code}-${r.createdAt}`, code: r.code, endedAt: Date.now(),
-      kind, rounds: st.round, trades, flags, players,
+      kind, rounds: st.round, trades, flags, players, site,
     };
     try {
       const stub = this.env.LOBBY.get(this.env.LOBBY.idFromName("lobby"));

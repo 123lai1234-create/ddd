@@ -10,6 +10,7 @@
  * sub = 站台登入身分（dt_session 的 sub，經 ws-token 橋接進房間座位）。
  * ──────────────────────────────────────────────────────────────── */
 import { ACHV_DEFS } from "./achv-defs.js";
+import { SITE_ACHV_DEFS, SITE_DEF_BY_ID } from "./achv-defs-site.js";
 
 const GAMES_KEY = "lbr:games";
 const GAMES_CAP = 500;
@@ -136,6 +137,16 @@ export async function recordGame(storage, game) {
         fresh.push({ id: def.id, at: rec.at, room: rec.room });
       }
     }
+    /* 本站自建目錄（achv-defs-site.js）：room.js 局終已用引擎
+     * achievementsFor＋移植修正算好達成清單（game.site[sub] 是
+     * st_ 前綴 id 陣列），這裡只負責入帳與推播清單，不重算條件。 */
+    const siteIds = (game.site && game.site[sub]) || [];
+    for (const id of siteIds) {
+      if (!SITE_DEF_BY_ID.has(id) || have[id]) continue;
+      const rec = { at: game.endedAt, room: game.code };
+      have[id] = rec;
+      fresh.push({ id, at: rec.at, room: rec.room });
+    }
     if (fresh.length) await storage.put(achvKey(sub), have);
     if (fresh.length) unlocked[sub] = fresh;
   }
@@ -213,3 +224,6 @@ export async function acctDelete(storage, sub) {
 }
 
 export { ACHV_DEFS };
+/* /api/me defs 用：原版 46 項在前、本站 80 項在後（並存、零覆蓋；
+ * ksever 註冊表條件未公開，不進 defs）。 */
+export const ALL_ACHV_DEFS = [...ACHV_DEFS, ...SITE_ACHV_DEFS];
