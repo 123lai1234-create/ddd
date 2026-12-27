@@ -251,6 +251,7 @@ button { font-family: inherit; cursor: pointer; }
   border: 2px solid var(--line); background: #fff; border-radius: 12px;
   padding: 10px 12px; margin-bottom: 10px;
 }
+.fm-fish.shrimp { border-color: #dfa04f; background: #fffaf3; }
 .fm-fish.keept { border-color: var(--gold); background: #fffaf0; }
 .fm-fish.cullt { border-color: #d8cfb2; background: #f7f2e2; opacity: 0.82; }
 .fm-fish-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
