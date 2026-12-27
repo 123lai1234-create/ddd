@@ -479,7 +479,7 @@ export async function onRequestGet(context) {
       }
       return json({ ok: true, at: snap.data.at, trucks });
     }
-    const snap = await getRailSnapshot(env, context, "garbage:points:v2", 86400, buildPoints);
+    const snap = await getRailSnapshot(env, context, "garbage:points:v3", 86400, buildPoints);
     const seed = await readSeed(env, context);
     const all = seed && seed.points.length
       ? snap.data.points.concat(seed.points.filter((p) => SEED_POINT_CITIES.has(p.c)))
