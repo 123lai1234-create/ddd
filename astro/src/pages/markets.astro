@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>國際行情 · 不說的網站</title>
-<meta name="description" content="黃金、匯率、美股指數、原油、比特幣即時行情（XM MT5 終端橋接）">
+<meta name="description" content="黃金、匯率、美股指數、原油、比特幣即時行情（Yahoo Finance 公開報價）">
 <style>
   *,*::before,*::after { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; background: #0d1117; color: #e6edf3; }
@@ -44,17 +44,18 @@
     <span class="label">🌐 國際行情</span>
     <span class="sub" id="statusText">連線中…</span>
     <span class="spacer"></span>
+    <a href="/markets/backtest">量化回測 →</a>
     <a href="/stock">台股訊號 →</a>
   </div>
   <main>
     <div class="banner" id="offlineBanner" hidden>
-      📡 <b>終端未連線</b> — 筆電上的 XM MT5 終端目前沒有送出新報價（終端未開啟或未登入）。下面顯示的是最後收到的價格，可能不是即時行情。
+      📡 <b>報價未更新</b> — 後端報價來源目前沒有送出新價格。下面顯示的是最後收到的價格，可能不是即時行情。
     </div>
     <div class="grid" id="grid"></div>
     <div class="empty" id="emptyState">載入中…</div>
   </main>
   <footer>
-    資料來源：XM Global MT5 終端（筆電橋接，每 15 秒更新；本頁每 30 秒自動刷新）<br>
+    資料來源：Yahoo Finance 公開報價（後端每 60 秒更新；本頁每 30 秒自動刷新）<br>
     漲跌以台北時間當日第一筆報價為基準。行情僅供參考，不構成投資建議。
   </footer>
 
@@ -114,12 +115,12 @@
     const stale = data.stale !== false;
     dot.className = 'dot ' + (!stale && quotes.length ? 'on' : 'off');
     statusText.textContent = quotes.length
-      ? (stale ? '終端未連線（顯示最後報價）' : '已連線 · 更新於 ' + fmtTime(data.updatedAt))
+      ? (stale ? '報價未更新（顯示最後報價）' : '已連線 · 更新於 ' + fmtTime(data.updatedAt))
       : '尚無報價';
     banner.hidden = !(quotes.length && stale);
     emptyState.style.display = quotes.length ? 'none' : 'block';
     if (!quotes.length) {
-      emptyState.textContent = '目前沒有任何報價。等筆電的 XM 終端開啟並登入、橋接開始送資料後，這裡就會出現即時行情。';
+      emptyState.textContent = '目前沒有任何報價。後端報價來源開始送資料後，這裡就會出現即時行情。';
       grid.innerHTML = '';
       return;
     }

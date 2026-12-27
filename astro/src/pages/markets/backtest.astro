@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>量化回測 · 國際行情 · 不說的網站</title>
+<meta name="description" content="雙均線與網格策略對歐元、黃金、比特幣的五年日線回測（Yahoo Finance 資料、程式回測示意）">
+<style>
+  *,*::before,*::after { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #0d1117; color: #e6edf3; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", sans-serif; }
+  .bar { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: #161b22; border-bottom: 1px solid #30363d; font-size: 13px; position: sticky; top: 0; z-index: 5; }
+  .bar .label { font-weight: 600; }
+  .bar .sub { color: #8b949e; }
+  .bar .spacer { flex: 1; }
+  .bar a { color: #58a6ff; text-decoration: none; padding: 10px 4px; }
+  .bar a:hover { text-decoration: underline; }
+  main { max-width: 980px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 22px; margin: 8px 0 4px; }
+  h2 { font-size: 18px; margin: 26px 0 8px; }
+  p, li { font-size: 14px; line-height: 1.75; color: #c9d1d9; }
+  .card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 14px 16px; margin-bottom: 14px; }
+  .tblwrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th, td { border-bottom: 1px solid #30363d; padding: 8px 10px; text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: #8b949e; font-weight: 600; }
+  .pos { color: #f85149; }
+  .neg { color: #3fb950; }
+  canvas.chart { width: 100%; height: 260px; display: block; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: #8b949e; margin: 6px 0 2px; }
+  .legend .sw { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 5px; border-radius: 2px; }
+  .note { font-size: 13px; color: #8b949e; line-height: 1.7; }
+  .empty { color: #8b949e; text-align: center; padding: 48px 16px; font-size: 14px; }
+  footer { color: #8b949e; font-size: 12px; text-align: center; padding: 20px 16px 32px; line-height: 1.8; }
+  @media (max-width: 600px) { .bar .sub { display: none; } canvas.chart { height: 210px; } }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <a href="/markets">← 國際行情</a>
+    <span class="label">📊 量化回測</span>
+    <span class="sub" id="rangeText">載入中…</span>
+    <span class="spacer"></span>
+    <a href="/stock">台股訊號 →</a>
+  </div>
+  <main>
+    <h1>兩個簡單策略，五年實測</h1>
+    <p>把兩個最常被提到的機械式策略，放到歐元/美元、黃金、比特幣過去約五年的<b>真實日線</b>上跑一遍：
+    不預測行情、不用未來資料（訊號當天收盤判定、次日收盤才成交），買賣各扣 0.05% 成本，
+    期末一律強制結算，並和「第一天買進、抱到底」的買入持有對照。結果是好是壞都照實列，數字全部由回測程式產生。</p>
+
+    <h2>策略說明</h2>
+    <div class="card">
+      <p><b>① 雙均線（MA20 / MA60）</b>：20 日均線由下往上穿過 60 日均線（黃金交叉）→ 次日收盤全倉買進；
+      由上往下跌破（死亡交叉）→ 次日收盤全倉賣出。沒訊號就抱著現金或部位不動。</p>
+      <p><b>② 網格</b>：以回測第一天的價格為中樑，上下各放 10 格；格距依各標的自己的波動定：
+      格距 ＝ 起點價 × 近一年日報酬標準差 × 5（歐元 3.10%、黃金 4.95%、比特幣 17.51%）。
+      收盤向下穿過一條格線就買一格（每格用總資金的 1/20），向上穿過格線就把低一格買的部位賣掉；
+      期末剩下的部位強制結算。</p>
+      <p><b>③ 買入持有（對照組）</b>：第一天收盤買進（扣一次成本），中途不動，期末結算（再扣一次成本）。</p>
+    </div>
+
+    <div id="content"></div>
+    <div class="empty" id="emptyState">載入回測資料中…</div>
+  </main>
+  <footer>
+    資料來源：Yahoo Finance 日線（程式回測示意）；淨值以起始資金 1.0 正規化，Sharpe 以日報酬計算、無風險利率設 0。<br>
+    過去績效不代表未來表現，本頁僅為程式作品展示，非投資建議。
+  </footer>
+
+<script>
+  const DATA_URL = '/markets/backtest-data.json';
+  const STRATS = [
+    { key: 'ma', label: '雙均線 MA20/60', color: '#58a6ff' },
+    { key: 'grid', label: '網格', color: '#ff9100' },
+    { key: 'buyhold', label: '買入持有', color: '#8b949e' },
+  ];
+  const content = document.getElementById('content');
+  const emptyState = document.getElementById('emptyState');
+
+  function pct(v) { return v === null || v === undefined ? '—' : (v > 0 ? '+' : '') + v.toFixed(2) + '%'; }
+  function cls(v) { return v === null || v === undefined || v === 0 ? '' : (v > 0 ? 'pos' : 'neg'); }
+  function num(v, d) { return v === null || v === undefined ? '—' : v.toFixed(d); }
+
+  function commentary(sym) {
+    const s = sym.strategies, bh = s.buyhold;
+    const lines = [];
+    const best = STRATS.map(t => ({ ...t, m: s[t.key] }))
+      .sort((a, b) => b.m.totalReturnPct - a.m.totalReturnPct)[0];
+    lines.push(`這段期間表現最好的是「${best.label}」，總報酬 ${pct(best.m.totalReturnPct)}；買入持有是 ${pct(bh.totalReturnPct)}。`);
+    if (s.ma.maxDrawdownPct > bh.maxDrawdownPct)
+      lines.push(`雙均線的最大回撤 ${pct(s.ma.maxDrawdownPct)}，比買入持有的 ${pct(bh.maxDrawdownPct)} 小——它在下跌段多半是空手。`);
+    else
+      lines.push(`雙均線的最大回撤 ${pct(s.ma.maxDrawdownPct)}，和買入持有的 ${pct(bh.maxDrawdownPct)} 相比沒有明顯優勢。`);
+    lines.push(`網格完成 ${s.grid.trades} 個回合、勝率 ${s.grid.winRatePct === null ? '—' : s.grid.winRatePct + '%'}，總報酬 ${pct(s.grid.totalReturnPct)}、最大回撤 ${pct(s.grid.maxDrawdownPct)}——網格靠多次小額買低賣高累積，遇到單邊大行情時容易太早賣光或一路套牢。`);
+    return lines.join('');
+  }
+
+  function drawChart(canvas, sym) {
+    const dpr = window.devicePixelRatio || 1;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w) return;
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+    const curves = STRATS.map(t => sym.curves[t.key]);
+    let min = Infinity, max = -Infinity;
+    for (const c of curves) for (const p of c) { min = Math.min(min, p[1]); max = Math.max(max, p[1]); }
+    if (max - min < 1e-9) { max += 0.01; min -= 0.01; }
+    const pad = (max - min) * 0.06; min -= pad; max += pad;
+    const X = (i, n) => 34 + (i / (n - 1)) * (w - 40);
+    const Y = v => 8 + (1 - (v - min) / (max - min)) * (h - 30);
+    ctx.strokeStyle = '#30363d'; ctx.fillStyle = '#8b949e'; ctx.font = '11px sans-serif'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(34, Y(1)); ctx.lineTo(w - 6, Y(1)); ctx.stroke();
+    ctx.fillText(max.toFixed(2), 2, Y(max) + 10);
+    ctx.fillText(min.toFixed(2), 2, Y(min) + 2);
+    ctx.fillText('1.0', 12, Y(1) + 3);
+    const first = curves[0][0][0], last = curves[0][curves[0].length - 1][0];
+    ctx.fillText(first, 34, h - 4);
+    const tail = ctx.measureText(last).width;
+    ctx.fillText(last, w - 6 - tail, h - 4);
+    STRATS.forEach((t, si) => {
+      const c = curves[si];
+      ctx.strokeStyle = t.color; ctx.lineWidth = si === 2 ? 1.2 : 1.6;
+      ctx.beginPath();
+      c.forEach((p, i) => { const x = X(i, c.length), y = Y(p[1]); i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); });
+      ctx.stroke();
+    });
+  }
+
+  const charts = [];
+  function render(data) {
+    document.getElementById('rangeText').textContent =
+      '資料 ' + (data.symbols.EURUSD ? data.symbols.EURUSD.dataStart : '') + ' 起 · 五年日線';
+    emptyState.style.display = 'none';
+    for (const key of Object.keys(data.symbols)) {
+      const sym = data.symbols[key];
+      const sec = document.createElement('section');
+      let rows = '';
+      for (const t of STRATS) {
+        const m = sym.strategies[t.key];
+        rows += `<tr><td>${t.label}</td>`
+          + `<td class="${cls(m.totalReturnPct)}">${pct(m.totalReturnPct)}</td>`
+          + `<td class="${cls(m.annualReturnPct)}">${pct(m.annualReturnPct)}</td>`
+          + `<td class="neg">${pct(m.maxDrawdownPct)}</td>`
+          + `<td>${num(m.sharpe, 2)}</td>`
+          + `<td>${m.trades === null ? '—' : m.trades}</td>`
+          + `<td>${m.winRatePct === null ? '—' : m.winRatePct + '%'}</td></tr>`;
+      }
+      sec.innerHTML = `
+        <h2>${sym.name}（${key}）</h2>
+        <div class="card">
+          <div class="tblwrap"><table>
+            <thead><tr><th>策略</th><th>總報酬</th><th>年化報酬</th><th>最大回撤</th><th>Sharpe</th><th>交易回合</th><th>勝率</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table></div>
+          <div class="legend">${STRATS.map(t => `<span><span class="sw" style="background:${t.color}"></span>${t.label}</span>`).join('')}<span>淨值曲線（起始 = 1.0）</span></div>
+          <canvas class="chart"></canvas>
+          <p class="note">${commentary(sym)}</p>
+          <p class="note">資料期間 ${sym.dataStart} ～ ${sym.dataEnd}，共 ${sym.tradingDays} 個交易日；本標的網格格距 ${sym.gridInfo.gridSpacingPct}%。</p>
+        </div>`;
+      content.appendChild(sec);
+      const canvas = sec.querySelector('canvas');
+      charts.push([canvas, sym]);
+      drawChart(canvas, sym);
+    }
+  }
+
+  let lastData = null;
+  async function load() {
+    try {
+      const res = await fetch(DATA_URL, { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      lastData = await res.json();
+      render(lastData);
+    } catch (e) {
+      emptyState.textContent = '回測資料載入失敗，請稍後再試。';
+    }
+  }
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => { for (const [c, s] of charts) drawChart(c, s); }, 150);
+  });
+  load();
+</script>
+</body>
+</html>
