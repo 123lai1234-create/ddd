@@ -140,6 +140,61 @@
     rod: { name: '釣竿', max: 3, costs: [0, 180, 380], desc: '釣魚命中圈每級加寬' }
   };
 
+  /* ---------- 養殖場系統（品系選育＋生態模擬＋訂單交易） ---------- */
+  /* 品系：稀有度色階 白（野生）→綠（緋紅）→藍（墨紋）→紫（雪花）→金（鎏金） */
+  var STRAINS = {
+    wild: { name: '野生系', cls: '',     mult: 1.00, traits: [] },
+    red:  { name: '緋紅系', cls: 'red',  mult: 1.06, traits: ['紅斑', '漸層'] },
+    ink:  { name: '墨紋系', cls: 'ink',  mult: 1.10, traits: ['墨紋', '虎紋'] },
+    snow: { name: '雪花系', cls: 'snow', mult: 1.14, traits: ['雪花', '長鰭'] },
+    gold: { name: '鎏金系', cls: 'gold', mult: 1.20, traits: ['金鱗', '螢光'] }
+  };
+  var STRAIN_KEYS = Object.keys(STRAINS);
+  var ALL_TRAITS = ['紅斑', '漸層', '墨紋', '虎紋', '雪花', '長鰭', '金鱗', '螢光'];
+  var RARE_TRAITS = { '金鱗': 1, '螢光': 1 };
+  /* 難度路線：照魚種 diff 分三線（易 diff≤2／中 diff=3／難 diff≥4） */
+  function speciesTier(f) { return f.diff <= 2 ? 'easy' : f.diff === 3 ? 'mid' : 'hard'; }
+  var TIER_LABEL = { easy: '入門線', mid: '進階線', hard: '高手線' };
+  var FRY_COST = { easy: 30, mid: 90, hard: 220 };
+
+  /* 擴建路線：小農場 → 工作室 → 專業養殖場 → 展示館 */
+  var FACILITIES = [
+    { name: '小農場', cap: 10, cost: 0, lv: 1 },
+    { name: '工作室', cap: 20, cost: 800, lv: 3 },
+    { name: '專業養殖場', cap: 36, cost: 2200, lv: 5 },
+    { name: '展示館', cap: 60, cost: 5500, lv: 8 }
+  ];
+  /* 造景佈置（比賽評分用） */
+  var DECOR = [
+    { id: 'grass', name: '水草叢', emoji: '🌿', cost: 80, pts: 5 },
+    { id: 'wood', name: '沉木', emoji: '🪵', cost: 150, pts: 9 },
+    { id: 'rock', name: '石景', emoji: '🪨', cost: 220, pts: 13 },
+    { id: 'light', name: '景觀燈', emoji: '💡', cost: 300, pts: 16 },
+    { id: 'coral', name: '珊瑚礁', emoji: '🪸', cost: 420, pts: 21 },
+    { id: 'castle', name: '水中城堡', emoji: '🏰', cost: 650, pts: 27 }
+  ];
+  var DECOR_BY_ID = {};
+  DECOR.forEach(function (d) { DECOR_BY_ID[d.id] = d; });
+  /* 訂單買家（依玩家現有品系上門收購） */
+  var BUYERS = [
+    { name: '海鮮餐廳・阿海師', avatar: '👨‍🍳' },
+    { name: '水族館・林館長', avatar: '🏛️' },
+    { name: '收藏家・陳董', avatar: '🎩' },
+    { name: '熱炒店・珠姐', avatar: '🍳' },
+    { name: '壽司店・小林師傅', avatar: '🍣' }
+  ];
+  /* 獎章 */
+  var MEDALS = [
+    { id: 'firstBreed', emoji: '🐣', name: '初次繁殖', desc: '完成第一次繁殖', test: function (s) { return s.stats.bred >= 1; } },
+    { id: 'gen5', emoji: '🌳', name: '五代同堂', desc: '擁有第 5 代個體', test: function (s) { return s.stats.maxGen >= 5; } },
+    { id: 'orders10', emoji: '📦', name: '訂單達人', desc: '完成 10 張訂單', test: function (s) { return s.ordersDone >= 10; } },
+    { id: 'rich', emoji: '💰', name: '金幣破萬', desc: '金幣曾達到 10000', test: function (s) { return s.stats.maxGold >= 10000; } },
+    { id: 'photo10', emoji: '📸', name: '攝影師', desc: '拍下 10 張照片', test: function (s) { return s.stats.photos >= 10; } },
+    { id: 'auction5', emoji: '🔨', name: '拍賣常客', desc: '拍賣成交 5 次', test: function (s) { return s.stats.auctions >= 5; } },
+    { id: 'traits8', emoji: '🌈', name: '花紋收藏家', desc: '集滿 8 種遺傳特徵', test: function (s) { return Object.keys(s.traitSeen).length >= 8; } },
+    { id: 'showcase', emoji: '🏛️', name: '展示館主', desc: '擴建到展示館', test: function (s) { return s.facility >= 3; } }
+  ];
+
   var SAVE_KEY = 'farmGameV1';
   var BUG_SPOTS = [
     { x: 8, y: 12 }, { x: 34, y: 26 }, { x: 58, y: 10 },
@@ -149,7 +204,7 @@
   /* ---------- 狀態 ---------- */
   function defaultState() {
     return {
-      gold: 100, xp: 0, level: 1, day: 1,
+      gold: 300, xp: 0, level: 1, day: 1,
       plots: Array.from({ length: 12 }, function () { return { crop: null, growth: 0, watered: false, pest: false }; }),
       seeds: { cabbage: 2, carrot: 1, corn: 0, tomato: 0, strawberry: 0, pumpkin: 0 },
       bag: {},
@@ -163,19 +218,40 @@
       trophies: 0, contestDone: false,
       npcDone: {},
       todayEvent: null,
-      eventLog: []
+      eventLog: [],
+      /* 養殖場（老存檔沒有這些欄位時，load 會自動補預設值） */
+      pond: { fish: [], feed: 2, pollution: 8, temp: 24, speed: 1, paused: false, hours: 0, nextId: 1 },
+      facility: 0,
+      autoFeed: false, autoFilter: false,
+      orders: [], orderSeq: 1, ordersDone: 0,
+      photos: [],
+      medals: {},
+      challenge: null, challengesDone: 0,
+      tradeOffer: null,
+      decorOwned: [],
+      lastDecorDay: 0, lastAuctionDay: 0, collectLeft: 3,
+      strainSeen: {}, traitSeen: {},
+      stats: { bred: 0, sold: 0, auctions: 0, photos: 0, maxGen: 0, maxGold: 0 }
     };
   }
   var state = defaultState();
+  var hadSave = false;
   var selectedSeed = 'cabbage';
   var activeTab = 'farm';
   var npcLineIdx = {};
+  /* 養殖場 UI / 模擬用（不存檔） */
+  var pondSort = 'power';
+  var pondTank = 'all';
+  var selSireId = 0, selDamId = 0;
+  var pondAccum = 0, pondRenderAt = 0, pondDeaths = 0;
+  var auction = null;
   var fishing = { phase: 'idle', fish: null, zoneStart: 30, zoneWidth: 30, marker: 0, raf: 0, waitTimer: 0, startT: 0 };
 
   function load() {
     try {
       var raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return;
+      hadSave = true;
       var saved = JSON.parse(raw);
       var fresh = defaultState();
       for (var k in fresh) if (saved[k] !== undefined) fresh[k] = saved[k];
@@ -251,6 +327,7 @@
 
   /* ---------- 渲染 ---------- */
   function renderTop() {
+    if (state.gold > state.stats.maxGold) state.stats.maxGold = state.gold;
     $('goldVal').textContent = state.gold;
     $('dayVal').textContent = '第 ' + state.day + ' 天';
     $('xpVal').textContent = state.xp + '/' + (state.level * 100);
@@ -422,11 +499,34 @@
         (got ? esc(f.name) + ' ×' + n : '???') + '<br><span class="fm-rarity' + (f.rarity === 'rare' || f.rarity === 'legendary' ? ' ' + f.rarity : '') + '">' +
         RARITY_LABEL[f.rarity] + '・售價 ' + f.price + ' 金</span></div>';
     }).join('');
+    var strainHtml = STRAIN_KEYS.map(function (k) {
+      var got = !!state.strainSeen[k];
+      return '<div class="fm-dex-item' + (got ? '' : ' locked') + '"><span class="fm-dex-emoji">' + (got ? '🐠' : '❓') + '</span>' +
+        (got ? STRAINS[k].name : '???') + '<br><span class="fm-rarity">售價倍率 ×' + STRAINS[k].mult.toFixed(2) + '</span></div>';
+    }).join('');
+    var traitHtml = ALL_TRAITS.map(function (t) {
+      var got = !!state.traitSeen[t];
+      return '<div class="fm-dex-item' + (got ? '' : ' locked') + '"><span class="fm-dex-emoji">' + (got ? '✨' : '❓') + '</span>' +
+        (got ? t : '???') + '<br><span class="fm-rarity">遺傳特徵</span></div>';
+    }).join('');
+    var photoHtml = state.photos.length ? '<div class="fm-photos">' + state.photos.slice(0, 12).map(function (ph) {
+      return '<div class="fm-photo"><span class="fm-photo-emoji">' + FISH_BY_ID[ph.sp].emoji + '</span><b>' + esc(FISH_BY_ID[ph.sp].name) + '</b>' +
+        STRAINS[ph.strain].name + '・第 ' + ph.gen + ' 代<br>體型 ' + ph.size + '・品質 ' + ph.quality + '<br>評分 ' + ph.score + ' 分・第 ' + ph.day + ' 天</div>';
+    }).join('') + '</div>' : '<p class="fm-sub">還沒有照片。去養殖場幫你的魚拍照，第一張照片等你來拍 📷</p>';
+    var medalHtml = '<div class="fm-medals">' + MEDALS.map(function (m) {
+      var got = !!state.medals[m.id];
+      return '<div class="fm-medal ' + (got ? 'got' : 'locked') + '"><span class="fm-medal-emoji">' + (got ? m.emoji : '🔒') + '</span>' +
+        (got ? esc(m.name) : '???') + '<br><span class="fm-rarity">' + esc(m.desc) + (got ? '・第 ' + state.medals[m.id] + ' 天' : '') + '</span></div>';
+    }).join('') + '</div>';
     el.innerHTML =
       '<h2>📖 圖鑑</h2>' +
       '<p class="fm-sub">昆蟲圖鑑 ' + bugsCaught + ' / 30・魚圖鑑 ' + fishCaught + ' / 10・獎盃 ' + state.trophies + ' 座・等級 Lv.' + state.level + '</p>' +
       '<div class="fm-card"><h3>🦋 昆蟲圖鑑</h3><div class="fm-dex">' + bugHtml + '</div></div>' +
       '<div class="fm-card"><h3>🐟 魚圖鑑</h3><div class="fm-dex">' + fishHtml + '</div></div>' +
+      '<div class="fm-card"><h3>🧬 品系與遺傳特徵圖鑑</h3><div class="fm-dex">' + strainHtml + traitHtml + '</div>' +
+      '<p class="fm-sub">品系 ' + Object.keys(state.strainSeen).length + ' / 5・特徵 ' + Object.keys(state.traitSeen).length + ' / 8：不同品系混配繁殖有機會讓子代帶上新特徵，也可能返祖。</p></div>' +
+      '<div class="fm-card"><h3>📸 攝影收藏（' + state.photos.length + ' 張）</h3>' + photoHtml + '</div>' +
+      '<div class="fm-card"><h3>🏅 獎章牆（' + Object.keys(state.medals).length + ' / ' + MEDALS.length + '）</h3>' + medalHtml + '</div>' +
       '<div class="fm-card"><h3>📜 事件紀錄</h3><ul class="fm-log">' +
       (state.eventLog.length ? state.eventLog.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') : '<li>還沒有事件紀錄。</li>') +
       '</ul></div>';
@@ -444,6 +544,7 @@
     else if (activeTab === 'fish') renderFish();
     else if (activeTab === 'dig') renderDig();
     else if (activeTab === 'npc') renderNpc();
+    else if (activeTab === 'pond') renderPond();
     else if (activeTab === 'dex') renderDex();
   }
   function renderAll() { renderTop(); renderTab(); }
@@ -736,10 +837,11 @@
       return;
     }
     if (r < 0.8) {
-      var gift = 60;
-      state.gold += gift;
-      state.todayEvent = { kind: 'visitor', good: true, text: '🎁 突發事件：路過的旅人很喜歡你的農場，送了你 ' + gift + ' 金幣！' };
-      logEvent('訪客送禮 ＋' + gift + ' 金幣');
+      state.fertilizer += 1;
+      var giftSeed = CROP_KEYS[rand(CROP_KEYS.length)];
+      state.seeds[giftSeed] = (state.seeds[giftSeed] || 0) + 2;
+      state.todayEvent = { kind: 'visitor', good: true, text: '🎁 突發事件：路過的旅人很喜歡你的農場，送了你肥料 ×1 和' + CROPS[giftSeed].name + '種子 ×2！（農場沒有保底收入，物資就是最好的禮物）' };
+      logEvent('訪客送禮：肥料 ×1、' + CROPS[giftSeed].name + '種子 ×2');
       return;
     }
     state.plots.forEach(function (p) { if (p.crop) p.watered = true; });
@@ -759,15 +861,42 @@
     state.contestDone = false;
     state.npcDone = {};
     state.todayEvent = null;
+    state.collectLeft = 3;
     spawnBugs(0);
     newDigSpots();
+    /* 經濟：每日營運成本（農場維護＋養殖飼料），收入全靠產出、沒有保底 */
+    var upkeep = 8 + state.pond.fish.length * 2 + state.facility * 6;
+    state.gold -= upkeep;
+    logEvent('營運成本 －' + upkeep + ' 金（維護＋飼料）');
+    if (state.gold < 60 && state.gold >= 0) toast('⚠️ 金幣只剩 ' + state.gold + '，快把產出賣掉，扣成負數會破產歸零！');
+    /* 訂單：到期扣天數、過期移除、新訂單照現有品系上門 */
+    state.orders.forEach(function (o) { o.daysLeft -= 1; });
+    var expired = state.orders.filter(function (o) { return o.daysLeft <= 0; });
+    if (expired.length) logEvent(expired.length + ' 張訂單過期未交');
+    state.orders = state.orders.filter(function (o) { return o.daysLeft > 0; });
+    var newOrder = genOrder(false) || (state.orders.length === 0 ? genOrder(true) : null);
+    if (newOrder) toast('📋 新訂單！' + newOrder.buyer + ' 想收購' + newOrder.label + '，去養殖場訂單板看看');
+    /* 限時挑戰：過期換新 */
+    if (state.challenge) {
+      state.challenge.daysLeft -= 1;
+      if (state.challenge.daysLeft <= 0) { logEvent('限時挑戰過期'); state.challenge = null; }
+    }
+    if (!state.challenge) genChallenge();
+    /* 私藏交換：每天新提議 */
+    if (!state.tradeOffer || Math.random() < 0.5) genTradeOffer();
+    /* 水溫隨季節緩慢變化（環境因素） */
+    var seasonTarget = 24 + Math.round(4 * Math.sin(state.day / 9));
+    if (state.pond.temp < seasonTarget) state.pond.temp += 1;
+    else if (state.pond.temp > seasonTarget) state.pond.temp -= 1;
     rollEvent();
+    checkMedals();
     var summary = '第 ' + state.day + ' 天開始了！';
     if (grown > 0) summary += ' ' + grown + ' 株作物長大了。';
     if (withered > 0) summary += ' ' + withered + ' 株作物被菜蟲吃枯了……';
     if (state.todayEvent) summary += ' ' + state.todayEvent.text;
     toast(summary);
     save(); renderAll();
+    checkBankrupt();
   }
 
   /* ---------- 商店與說明 ---------- */
@@ -778,8 +907,31 @@
     backdrop.firstChild.addEventListener('click', handleModalClick);
   }
   function handleModalClick(e) {
-    var t = e.target.closest('[data-buy-seed],[data-buy-upgrade],[data-buy-fertilizer],[data-action]');
+    var t = e.target.closest('[data-buy-seed],[data-buy-upgrade],[data-buy-fertilizer],[data-action],[data-auction],[data-auction-sell],[data-buy-fry],[data-buy-auto]');
     if (!t) return;
+    if (t.hasAttribute('data-auction')) { auctionAction(t.getAttribute('data-auction')); return; }
+    if (t.hasAttribute('data-auction-sell')) { startAuctionSell(parseInt(t.getAttribute('data-auction-sell'), 10)); return; }
+    if (t.hasAttribute('data-buy-fry')) {
+      var fsp = FISH_BY_ID[t.getAttribute('data-buy-fry')];
+      var fcost = FRY_COST[speciesTier(fsp)];
+      if (state.pond.fish.length >= pondCap()) { toast('池塘滿了，先清出空間'); return; }
+      if (state.gold < fcost) { toast('金幣不夠'); return; }
+      state.gold -= fcost;
+      var nf = makeFish(fsp.id, Math.random() < 0.75 ? 'wild' : 'red', { tank: 'nursery' });
+      save(); showShop(); renderTop();
+      toast('買了' + fsp.name + '魚苗（' + STRAINS[nf.strain].name + '・' + (nf.sex === 'M' ? '♂' : '♀') + '），已放進育苗池 🐟');
+      return;
+    }
+    if (t.hasAttribute('data-buy-auto')) {
+      var kind = t.getAttribute('data-buy-auto');
+      var acost = kind === 'feeder' ? 600 : 900;
+      if (state.gold < acost) { toast('金幣不夠'); return; }
+      state.gold -= acost;
+      if (kind === 'feeder') state.autoFeed = true; else state.autoFilter = true;
+      save(); showShop(); renderTop();
+      toast((kind === 'feeder' ? '自動餵食器' : '自動濾水器') + '安裝完成！⚙️');
+      return;
+    }
     if (t.hasAttribute('data-buy-seed')) {
       var k = t.getAttribute('data-buy-seed');
       if (state.gold < CROPS[k].seed) { toast('金幣不夠'); return; }
@@ -809,6 +961,19 @@
       toast('買了肥料 ×1 💩');
       return;
     }
+    if (t.getAttribute('data-action') === 'bankrupt-reset') {
+      localStorage.removeItem(SAVE_KEY);
+      state = defaultState();
+      selSireId = 0; selDamId = 0; auction = null;
+      seedStarterFish();
+      genChallenge();
+      spawnBugs(5);
+      newDigSpots();
+      closeModal();
+      save(); renderAll();
+      toast('新的農場開始了！🌱 開局資金 300 金，記得留周轉金');
+      return;
+    }
     if (t.getAttribute('data-action') === 'close-modal') closeModal();
   }
   function closeModal() { $('modalRoot').innerHTML = ''; }
@@ -826,11 +991,24 @@
       return '<div class="fm-shop-item"><div class="fm-shop-info"><b>' + u.name + ' Lv.' + lv + ' → Lv.' + (lv + 1) + '</b><small>' + u.desc + '</small></div>' +
         '<button type="button" class="fm-btn small" data-buy-upgrade="' + k + '"' + (state.gold < cost ? ' disabled' : '') + '>' + cost + ' 金升級</button></div>';
     }).join('');
+    var fryHtml = FISH.map(function (f) {
+      var tier = speciesTier(f);
+      var cost = FRY_COST[tier];
+      return '<div class="fm-shop-item"><div class="fm-shop-info"><b>' + f.emoji + ' ' + f.name + '魚苗</b><small>' + TIER_LABEL[tier] + '・品系隨機（多為野生系）・養大後售價基準 ' + f.price + ' 金</small></div>' +
+        '<button type="button" class="fm-btn small" data-buy-fry="' + f.id + '"' + (state.gold < cost || state.pond.fish.length >= pondCap() ? ' disabled' : '') + '>' + cost + ' 金買 1 隻</button></div>';
+    }).join('');
+    var autoHtml =
+      '<div class="fm-shop-item"><div class="fm-shop-info"><b>⚙️ 自動餵食器' + (state.autoFeed ? '（已安裝）' : '') + '</b><small>餵食量低於「正常」時自動補到正常（需工作室以上規模購買）</small></div>' +
+      (state.autoFeed ? '<span class="fm-chip">✅</span>' : '<button type="button" class="fm-btn small" data-buy-auto="feeder"' + (state.gold < 600 || state.facility < 1 ? ' disabled' : '') + '>600 金安裝</button>') + '</div>' +
+      '<div class="fm-shop-item"><div class="fm-shop-info"><b>⚙️ 自動濾水器' + (state.autoFilter ? '（已安裝）' : '') + '</b><small>持續降低殘餌污染（需工作室以上規模購買）</small></div>' +
+      (state.autoFilter ? '<span class="fm-chip">✅</span>' : '<button type="button" class="fm-btn small" data-buy-auto="filter"' + (state.gold < 900 || state.facility < 1 ? ' disabled' : '') + '>900 金安裝</button>') + '</div>';
     openModal('<h2>🛒 商店</h2><p class="fm-sub">金幣：' + state.gold + ' 🪙・肥料持有 ' + state.fertilizer + '</p>' +
       '<h3>🌱 種子</h3>' + seedHtml +
       '<h3>🧰 工具升級</h3>' + upHtml +
       '<div class="fm-shop-item"><div class="fm-shop-info"><b>💩 肥料</b><small>讓一株長最慢的作物立刻長大 1 天</small></div>' +
       '<button type="button" class="fm-btn small" data-buy-fertilizer ' + (state.gold < 25 ? 'disabled' : '') + '>25 金買 1 包</button></div>' +
+      '<h3>🐟 魚苗（養殖場）</h3>' + fryHtml +
+      '<h3>⚙️ 養殖自動化</h3>' + autoHtml +
       '<div class="fm-row" style="margin-top:14px"><button type="button" class="fm-btn ghost" data-action="close-modal">關閉</button></div>');
   }
   function showHelp() {
@@ -840,9 +1018,733 @@
       '<p><b>🎣 釣魚：</b>拋竿等魚上鉤，紅色標記進綠區時收竿。魚有 10 種，越難釣的越值錢。</p>' +
       '<p><b>⛏️ 挖寶：</b>每天 3 個藏寶點，點了就挖，可能挖到金幣、種子或肥料。</p>' +
       '<p><b>🧑‍🌾 村民：</b>每天可找三位村民各完成一次小任務；每天一場競賽，跟冠軍阿哲比今天的成績。</p>' +
+      '<p><b>🐠 養殖場：</b>養魚是農場的大生意。餵食量、殘餌污染、密度與水溫會影響成長與存活；把一公一母移到種魚池配對繁殖，子代會繼承雙親的潛力與品質，偶爾突變、混品系還可能返祖。好個體標記保留、弱的標記淘汰批量出售，逐代把整群表現拉高。</p>' +
+      '<p><b>📋 訂單與拍賣：</b>買家會照你養的品系送來高價收購訂單（指定品系/表現/性別/數量），是主要收入來源；好魚也能送拍賣會讓 NPC 競標。還有私藏交換、限時挑戰與造景比賽可以賺外快。</p>' +
+      '<p><b>💸 經濟：</b>開局資金固定 300 金，沒有保底收入，收入全靠賣產出；每天結算要扣營運成本，金幣被扣成負數就會破產歸零，記得留周轉金。</p>' +
+      '<p><b>🕐 時間：</b>養殖場有自己的時鐘（×1/×5/×15/×60、暫停、快轉 7 天）；離開頁面時養殖時間暫停，回來不會偷偷死魚。</p>' +
       '<p><b>⚠️ 突發事件：</b>換天時可能遇到菜蟲偷吃（當天點掉田裡的蟲就沒事）、豐收日、訪客送禮或午後陣雨。</p>' +
       '<p>進度會自動存在瀏覽器裡，關掉再開還在。</p>' +
       '<div class="fm-row"><button type="button" class="fm-btn" data-action="close-modal">知道了</button></div>');
+  }
+
+  /* ---------- 養殖場：個體與生態 ---------- */
+  function fishById(id) {
+    for (var i = 0; i < state.pond.fish.length; i++) if (state.pond.fish[i].id === id) return state.pond.fish[i];
+    return null;
+  }
+  function markSeen(f) {
+    state.strainSeen[f.strain] = true;
+    f.traits.forEach(function (t) { state.traitSeen[t] = true; });
+  }
+  function makeFish(spId, strain, opts) {
+    opts = opts || {};
+    var sp = FISH_BY_ID[spId];
+    var st = STRAINS[strain] || STRAINS.wild;
+    var f = {
+      id: state.pond.nextId++,
+      sp: spId, strain: strain,
+      sex: opts.sex || (Math.random() < 0.5 ? 'M' : 'F'),
+      ageH: opts.ageH !== undefined ? opts.ageH : 0,
+      health: opts.health !== undefined ? opts.health : 100,
+      size: opts.size !== undefined ? opts.size : 6 + rand(5),
+      pot: opts.pot !== undefined ? opts.pot : Math.round((34 + rand(30)) * st.mult),
+      quality: opts.quality !== undefined ? opts.quality : Math.round((38 + rand(28)) * st.mult),
+      gen: opts.gen || 1,
+      sire: opts.sire || 0, dam: opts.dam || 0,
+      traits: (opts.traits || []).slice(),
+      tank: opts.tank || 'main',
+      mark: null, restH: 0
+    };
+    if (f.pot > 100) f.pot = 100;
+    if (f.quality > 100) f.quality = 100;
+    if (!opts.traits && strain !== 'wild' && Math.random() < 0.6) {
+      var pool = st.traits;
+      if (pool.length) f.traits.push(pool[rand(pool.length)]);
+    }
+    state.pond.fish.push(f);
+    markSeen(f);
+    if (f.gen > state.stats.maxGen) state.stats.maxGen = f.gen;
+    return f;
+  }
+  function fishStage(f) {
+    if (f.ageH < 72) return '幼魚';
+    if (f.ageH < 240) return '成長中';
+    if (f.ageH > 1440) return '老魚';
+    return '成魚';
+  }
+  function fishPower(f) { return Math.round(f.size * 0.6 + f.quality * 0.4); }
+  function fishPrice(f) {
+    var sp = FISH_BY_ID[f.sp];
+    var base = sp.price * (0.35 + f.size / 100) * (0.35 + f.quality / 100) * (1 + f.traits.length * 0.3) * STRAINS[f.strain].mult;
+    return Math.max(3, Math.round(base));
+  }
+  function pondCap() { return FACILITIES[state.facility].cap; }
+  function tankName(t) { return t === 'nursery' ? '育苗池' : t === 'breeder' ? '種魚池' : '主池'; }
+
+  function seedStarterFish() {
+    makeFish('tilapia', 'wild', { sex: 'M', ageH: 200, size: 46, pot: 58, quality: 55 });
+    makeFish('tilapia', 'wild', { sex: 'F', ageH: 200, size: 42, pot: 62, quality: 58 });
+    makeFish('crucian', 'wild', { sex: 'M', ageH: 160, size: 34, pot: 50, quality: 50 });
+    makeFish('crucian', 'red', { sex: 'F', ageH: 160, size: 36, pot: 55, quality: 52 });
+  }
+
+  /* 生態模擬：每 1 遊戲小時推一格。餵食/污染/密度/水溫共同決定成長、品質、健康與存活。 */
+  function pondTickHour() {
+    var p = state.pond;
+    p.hours += 1;
+    var n = p.fish.length;
+    var density = n / pondCap();
+    var feedEff = state.autoFeed && p.feed < 2 ? 2 : p.feed;
+    p.pollution += feedEff * 0.55 + density * 0.9 - 0.55 - (state.autoFilter ? 1.3 : 0);
+    if (p.pollution < 0) p.pollution = 0;
+    if (p.pollution > 100) p.pollution = 100;
+    if (Math.random() < 0.12) { p.temp += Math.random() < 0.5 ? -1 : 1; if (p.temp < 14) p.temp = 14; if (p.temp > 34) p.temp = 34; }
+    var feedF = [0, 0.45, 1, 1.3][feedEff];
+    var envF = (p.temp >= 20 && p.temp <= 28) ? 1 : (p.temp >= 16 && p.temp <= 31) ? 0.75 : 0.5;
+    var denF = density > 1 ? 0.45 : density > 0.85 ? 0.75 : 1;
+    var polF = p.pollution > 70 ? 0.35 : p.pollution > 40 ? 0.7 : 1;
+    var qTarget = 25 + feedF * 35 + polF * 25 + (density <= 0.85 ? 12 : 0);
+    var died = [];
+    p.fish.forEach(function (f) {
+      f.ageH += 1;
+      if (f.size < f.pot) {
+        f.size = Math.min(f.pot, f.size + 0.3 * feedF * envF * denF * polF * (f.ageH < 72 ? 1.6 : 1));
+        f.size = Math.round(f.size * 10) / 10;
+      }
+      f.quality += (qTarget - f.quality) * 0.01;
+      if (f.quality < 5) f.quality = 5;
+      if (f.quality > 100) f.quality = 100;
+      var dh = 0;
+      if (feedEff === 0) dh -= 0.9;
+      if (p.pollution > 75) dh -= 1.1; else if (p.pollution > 55) dh -= 0.4;
+      if (density > 1.15) dh -= 0.5;
+      if (dh === 0) dh = 0.5;
+      f.health += dh;
+      if (f.health > 100) f.health = 100;
+      if (f.health <= 0) died.push(f);
+    });
+    if (died.length) {
+      var deadIds = {};
+      died.forEach(function (f) { deadIds[f.id] = true; pondDeaths += 1; });
+      p.fish = p.fish.filter(function (f) { return !deadIds[f.id]; });
+      logEvent('養殖場有 ' + died.length + ' 隻魚因環境不良死亡（' + died.map(function (f) { return FISH_BY_ID[f.sp].name; }).join('、') + '）');
+    }
+  }
+  var pondLastSave = 0;
+  function pondAfterTicks() {
+    if (pondDeaths > 0 && activeTab === 'pond') { toast('⚠️ 養殖場有 ' + pondDeaths + ' 隻魚死亡，先檢查餵食與水質！'); pondDeaths = 0; }
+    var now = Date.now();
+    if (now - pondLastSave > 2000) { pondLastSave = now; save(); }
+    if (activeTab === 'pond' && !$('modalRoot').innerHTML && now - pondRenderAt > 900) { pondRenderAt = now; renderTab(); }
+  }
+  function startPondTimer() {
+    setInterval(function () {
+      if (state.pond.paused) return;
+      pondAccum += state.pond.speed * 0.0625; /* 250ms × 速度；×1 = 每 4 秒 1 遊戲小時 */
+      var whole = Math.floor(pondAccum);
+      if (whole > 0) {
+        pondAccum -= whole;
+        for (var i = 0; i < whole; i++) pondTickHour();
+        pondAfterTicks();
+      }
+    }, 250);
+  }
+  function fastForward7() {
+    var before = state.pond.fish.length;
+    pondDeaths = 0;
+    for (var i = 0; i < 168; i++) pondTickHour();
+    var died = pondDeaths; pondDeaths = 0;
+    save();
+    toast('⏩ 快轉 7 天養殖時間：魚隻 ' + before + ' → ' + state.pond.fish.length + ' 隻' + (died ? '，期間死亡 ' + died + ' 隻' : '，全員存活') + '。');
+    renderAll();
+  }
+  function changeWater() {
+    if (state.gold < 15) { toast('金幣不夠換水（15 金）'); return; }
+    state.gold -= 15;
+    state.pond.pollution = Math.max(0, state.pond.pollution - 35);
+    toast('換水完成，污染降到 ' + Math.round(state.pond.pollution) + ' 💧');
+    save(); renderAll();
+  }
+
+  /* ---------- 基因選育 ---------- */
+  function breedFish() {
+    var sire = fishById(selSireId), dam = fishById(selDamId);
+    if (!sire || !dam) { toast('先在種魚池裡選好一公一母當親本'); return; }
+    if (sire.tank !== 'breeder' || dam.tank !== 'breeder') { toast('親本要先移到「種魚池」才能配對繁殖'); return; }
+    if (sire.ageH < 96 || dam.ageH < 96) { toast('親本還沒成熟（需成長 4 天以上）'); return; }
+    if (sire.health < 40 || dam.health < 40) { toast('親本健康太差，先把環境顧好再繁殖'); return; }
+    if (state.pond.hours < dam.restH) { toast('母魚還在休息，等牠恢復後再配對'); return; }
+    if (state.gold < 20) { toast('金幣不夠繁殖飼料（20 金）'); return; }
+    var room = pondCap() - state.pond.fish.length;
+    if (room <= 0) { toast('池塘滿了，先出售或淘汰一些魚再繁殖'); return; }
+    state.gold -= 20;
+    var litter = Math.min(room, 2 + rand(3));
+    var kids = [];
+    for (var i = 0; i < litter; i++) {
+      var strain;
+      var r = Math.random();
+      if (sire.strain === dam.strain) strain = sire.strain;
+      else if (r < 0.15) strain = 'wild'; /* 混養不同品系：返祖 */
+      else strain = r < 0.575 ? sire.strain : dam.strain;
+      var pot = Math.round((sire.pot + dam.pot) / 2) + rand(17) - 8;
+      var quality = Math.round((sire.quality + dam.quality) / 2) + rand(17) - 8;
+      var traits = [];
+      var pool = {};
+      sire.traits.concat(dam.traits).forEach(function (t) { pool[t] = true; });
+      Object.keys(pool).forEach(function (t) { if (Math.random() < 0.5) traits.push(t); });
+      if (strain === 'wild' && (sire.strain !== 'wild' || dam.strain !== 'wild') && Math.random() < 0.6) traits = []; /* 返祖多半失去特殊花紋 */
+      var mut = Math.random();
+      if (mut < 0.04) { /* 優良突變 */
+        pot += 12;
+        var extra = ALL_TRAITS[rand(ALL_TRAITS.length)];
+        if (traits.indexOf(extra) < 0) traits.push(extra);
+        kids.push('突變');
+      } else if (mut < 0.10) {
+        var t2 = ALL_TRAITS[rand(ALL_TRAITS.length)];
+        if (traits.indexOf(t2) < 0) traits.push(t2);
+      }
+      var kid = makeFish(sire.sp, strain, {
+        pot: Math.max(15, Math.min(100, pot)),
+        quality: Math.max(5, Math.min(100, quality)),
+        gen: Math.max(sire.gen, dam.gen) + 1,
+        sire: sire.id, dam: dam.id, traits: traits, tank: 'nursery'
+      });
+      kids.push(kid);
+    }
+    dam.restH = state.pond.hours + 24;
+    state.stats.bred += 1;
+    addXp(10);
+    var hadMut = kids.indexOf('突變') >= 0;
+    logEvent('繁殖成功：' + FISH_BY_ID[sire.sp].name + ' 第 ' + (Math.max(sire.gen, dam.gen) + 1) + ' 代 ×' + litter + (hadMut ? '（出現優良突變！）' : ''));
+    toast('繁殖成功！生了 ' + litter + ' 隻第 ' + (Math.max(sire.gen, dam.gen) + 1) + ' 代魚苗，已放進育苗池' + (hadMut ? '，其中有優良突變！✨' : '') + ' 🐣');
+    checkMedals();
+    save(); renderAll();
+  }
+  function sellFish(id, silent) {
+    var f = fishById(id);
+    if (!f) return 0;
+    var price = fishPrice(f);
+    state.pond.fish = state.pond.fish.filter(function (x) { return x.id !== id; });
+    if (selSireId === id) selSireId = 0;
+    if (selDamId === id) selDamId = 0;
+    state.gold += price;
+    state.stats.sold += 1;
+    if (!silent) { toast('賣出' + FISH_BY_ID[f.sp].name + '（' + STRAINS[f.strain].name + '），＋' + price + ' 金 💰'); save(); renderAll(); }
+    return price;
+  }
+  function bulkSellCull() {
+    var culls = state.pond.fish.filter(function (f) { return f.mark === 'cull'; });
+    if (!culls.length) { toast('還沒有標記「淘汰」的魚'); return; }
+    var total = 0;
+    culls.forEach(function (f) { total += sellFish(f.id, true); });
+    toast('批量出售 ' + culls.length + ' 隻淘汰魚，共 ＋' + total + ' 金 💰');
+    logEvent('批量出售淘汰魚 ' + culls.length + ' 隻，＋' + total + ' 金');
+    checkMedals();
+    save(); renderAll();
+  }
+  function takePhoto(id) {
+    var f = fishById(id);
+    if (!f) return;
+    var score = Math.round(f.size + f.quality + f.traits.length * 15);
+    state.photos.unshift({
+      sp: f.sp, strain: f.strain, sex: f.sex, gen: f.gen,
+      size: Math.round(f.size), quality: Math.round(f.quality),
+      traits: f.traits.slice(), score: score, day: state.day
+    });
+    if (state.photos.length > 60) state.photos.length = 60;
+    state.stats.photos += 1;
+    toast('📸 拍下了' + FISH_BY_ID[f.sp].name + '！照片評分 ' + score + ' 分，已收進圖鑑的攝影收藏');
+    checkMedals();
+    save(); renderAll();
+  }
+  function collectWild() {
+    if (state.collectLeft <= 0) { toast('今天的野外採集次數用完了，明天再來 🌿'); return; }
+    if (state.pond.fish.length >= pondCap()) { toast('池塘滿了，先清出空間'); return; }
+    state.collectLeft -= 1;
+    var pool = FISH.filter(function (f) { return speciesTier(f) === (Math.random() < 0.7 ? 'easy' : 'mid'); });
+    var sp = pool[rand(pool.length)];
+    var strain = Math.random() < 0.8 ? 'wild' : (Math.random() < 0.5 ? 'red' : 'ink');
+    var f = makeFish(sp.id, strain, { tank: 'nursery' });
+    toast('🌿 野外採集：在溪邊撈到一隻' + sp.name + '魚苗（' + STRAINS[strain].name + '），已放進育苗池');
+    logEvent('野外採集到' + sp.name + '魚苗（' + STRAINS[strain].name + '）');
+    save(); renderAll();
+    return f;
+  }
+
+  /* ---------- 訂單交易 ---------- */
+  function ownedGroups() {
+    var bySp = {}, byStrain = {};
+    state.pond.fish.forEach(function (f) {
+      bySp[f.sp] = (bySp[f.sp] || 0) + 1;
+      byStrain[f.strain] = (byStrain[f.strain] || 0) + 1;
+    });
+    return { sp: bySp, strain: byStrain };
+  }
+  function genOrder(force) {
+    if (state.orders.length >= 3) return null;
+    var g = ownedGroups();
+    var spCands = Object.keys(g.sp).filter(function (k) { return g.sp[k] >= 2; });
+    var stCands = Object.keys(g.strain).filter(function (k) { return g.strain[k] >= 2 && k !== 'wild'; });
+    if (!spCands.length && !stCands.length) return null;
+    if (!force && Math.random() < 0.35) return null;
+    var buyer = BUYERS[rand(BUYERS.length)];
+    var useStrain = stCands.length && (Math.random() < 0.45 || !spCands.length);
+    var o = {
+      id: state.orderSeq++, buyer: buyer.name, avatar: buyer.avatar,
+      minPower: 35 + rand(41), count: 1 + rand(3),
+      sex: Math.random() < 0.4 ? (Math.random() < 0.5 ? 'M' : 'F') : null,
+      daysLeft: 3 + rand(3)
+    };
+    if (useStrain) {
+      o.strain = stCands[rand(stCands.length)];
+      o.label = STRAINS[o.strain].name + '・任意魚種';
+      o.price = Math.round(55 * STRAINS[o.strain].mult * (0.9 + o.minPower / 100));
+    } else {
+      o.sp = spCands[rand(spCands.length)];
+      o.label = FISH_BY_ID[o.sp].name;
+      o.price = Math.round(FISH_BY_ID[o.sp].price * 2.2 * (0.9 + o.minPower / 100));
+    }
+    state.orders.push(o);
+    logEvent('新訂單：' + o.buyer + ' 收購' + o.label + '（' + o.price + ' 金/隻）');
+    return o;
+  }
+  function orderMatches(o) {
+    return state.pond.fish.filter(function (f) {
+      if (o.sp && f.sp !== o.sp) return false;
+      if (o.strain && f.strain !== o.strain) return false;
+      if (o.sex && f.sex !== o.sex) return false;
+      return fishPower(f) >= o.minPower;
+    }).sort(function (a, b) { return fishPower(a) - fishPower(b); });
+  }
+  function fulfillOrder(id) {
+    var o = null;
+    state.orders.forEach(function (x) { if (x.id === id) o = x; });
+    if (!o) return;
+    var match = orderMatches(o);
+    if (match.length < o.count) { toast('符合條件的魚還不夠（' + match.length + ' / ' + o.count + '），先選育出更強的個體'); return; }
+    var chosen = match.slice(0, o.count);
+    var ids = {};
+    chosen.forEach(function (f) { ids[f.id] = true; });
+    state.pond.fish = state.pond.fish.filter(function (f) { return !ids[f.id]; });
+    var pay = o.price * o.count;
+    state.gold += pay;
+    state.ordersDone += 1;
+    state.stats.sold += o.count;
+    addXp(15);
+    state.orders = state.orders.filter(function (x) { return x.id !== id; });
+    logEvent('完成訂單：' + o.buyer + '（' + o.label + ' ×' + o.count + '），＋' + pay + ' 金');
+    toast('📦 訂單完成！' + o.buyer + ' 收走 ' + o.count + ' 隻，＋' + pay + ' 金幣');
+    checkMedals();
+    save(); renderAll();
+  }
+
+  /* ---------- 副玩法：限時挑戰／私藏交換／拍賣會／造景比賽 ---------- */
+  function genChallenge() {
+    var g = ownedGroups();
+    var spCands = Object.keys(g.sp).filter(function (k) { return g.sp[k] >= 1; });
+    var c = { daysLeft: 3, reward: 150 + rand(151) };
+    if (spCands.length && Math.random() < 0.6) {
+      c.sp = spCands[rand(spCands.length)];
+      c.minPower = 45 + rand(31);
+      c.label = '育成一隻表現 ' + c.minPower + '+ 的' + FISH_BY_ID[c.sp].name;
+    } else {
+      var sts = Object.keys(g.strain).filter(function (k) { return g.strain[k] >= 1; });
+      if (!sts.length) { c.sp = 'tilapia'; c.minPower = 40; c.label = '育成一隻表現 40+ 的吳郭魚'; }
+      else {
+        c.strain = sts[rand(sts.length)];
+        c.minPower = 45 + rand(31);
+        c.label = '育成一隻表現 ' + c.minPower + '+ 的' + STRAINS[c.strain].name + '魚';
+      }
+    }
+    state.challenge = c;
+    return c;
+  }
+  function challengeMet() {
+    var c = state.challenge;
+    if (!c) return false;
+    return state.pond.fish.some(function (f) {
+      if (c.sp && f.sp !== c.sp) return false;
+      if (c.strain && f.strain !== c.strain) return false;
+      return fishPower(f) >= c.minPower;
+    });
+  }
+  function claimChallenge() {
+    if (!state.challenge || !challengeMet()) return;
+    state.gold += state.challenge.reward;
+    state.challengesDone += 1;
+    toast('🎯 限時挑戰完成！＋' + state.challenge.reward + ' 金幣');
+    logEvent('完成限時挑戰，＋' + state.challenge.reward + ' 金');
+    state.challenge = null;
+    checkMedals();
+    save(); renderAll();
+  }
+  function genTradeOffer() {
+    var pool = FISH.filter(function (f) { return speciesTier(f) !== 'easy' || Math.random() < 0.4; });
+    var sp = pool[rand(pool.length)];
+    var strainKeys = STRAIN_KEYS.filter(function (k) { return k !== 'wild'; });
+    var strain = strainKeys[rand(strainKeys.length)];
+    var st = STRAINS[strain];
+    var traits = st.traits.length ? [st.traits[rand(st.traits.length)]] : [];
+    state.tradeOffer = {
+      from: BUYERS[rand(BUYERS.length)],
+      sp: sp.id, strain: strain, sex: Math.random() < 0.5 ? 'M' : 'F',
+      pot: 55 + rand(36), quality: 55 + rand(36), traits: traits,
+      wantPower: 45 + rand(21)
+    };
+    return state.tradeOffer;
+  }
+  function acceptTrade() {
+    var t = state.tradeOffer;
+    if (!t) return;
+    var cands = state.pond.fish.filter(function (f) { return fishPower(f) >= t.wantPower; })
+      .sort(function (a, b) { return fishPower(a) - fishPower(b); });
+    if (!cands.length) { toast('你還沒有表現 ' + t.wantPower + '+ 的魚可以交換'); return; }
+    if (state.pond.fish.length >= pondCap() && cands[0]) { /* 換出換入同數，容量不變 */ }
+    var give = cands[0];
+    state.pond.fish = state.pond.fish.filter(function (f) { return f.id !== give.id; });
+    var got = makeFish(t.sp, t.strain, { sex: t.sex, ageH: 240, size: 40 + rand(21), pot: t.pot, quality: t.quality, traits: t.traits, tank: 'main' });
+    state.tradeOffer = null;
+    toast('🔄 交換完成！送出' + FISH_BY_ID[give.sp].name + '，換到' + t.from.avatar + t.from.name + ' 的' + FISH_BY_ID[got.sp].name + '（' + STRAINS[got.strain].name + '）');
+    logEvent('私藏交換：換入' + FISH_BY_ID[got.sp].name + '（' + STRAINS[got.strain].name + '）');
+    save(); renderAll();
+  }
+  function decorScore() {
+    var pts = state.decorOwned.reduce(function (s, id) { return s + (DECOR_BY_ID[id] ? DECOR_BY_ID[id].pts : 0); }, 0);
+    var species = {};
+    state.pond.fish.forEach(function (f) { species[f.sp] = true; });
+    var avgQ = state.pond.fish.length ? state.pond.fish.reduce(function (s, f) { return s + f.quality; }, 0) / state.pond.fish.length : 0;
+    return Math.round(pts + Object.keys(species).length * 3 + avgQ / 5);
+  }
+  function decorContest() {
+    if (state.day - state.lastDecorDay < 7) { toast('造景比賽每 7 天辦一次，下次在第 ' + (state.lastDecorDay + 7) + ' 天'); return; }
+    state.lastDecorDay = state.day;
+    var mine = decorScore();
+    var rivals = [40 + rand(50), 55 + rand(55), 70 + rand(50)];
+    var rank = 1 + rivals.filter(function (r) { return r > mine; }).length;
+    var prize = rank === 1 ? 400 : rank === 2 ? 200 : rank === 3 ? 80 : 30;
+    state.gold += prize;
+    addXp(15);
+    logEvent('造景比賽第 ' + rank + ' 名（評分 ' + mine + '），＋' + prize + ' 金');
+    toast('🏆 造景比賽結果：你的池塘評分 ' + mine + ' 分，第 ' + rank + ' 名，＋' + prize + ' 金！');
+    checkMedals();
+    save(); renderAll();
+  }
+  /* 拍賣會：賣魚模式（NPC 輪流出價）／買魚模式（競標稀有魚） */
+  function auctionNames() { return ['阿海師', '林館長', '陳董', '珠姐', '小林師傅']; }
+  function showAuction() {
+    if (!auction) return;
+    var a = auction;
+    var logHtml = a.log.map(function (x) { return '<div>' + esc(x) + '</div>'; }).join('');
+    var body = '';
+    if (a.mode === 'sell') {
+      var f = fishById(a.fishId);
+      if (!f) { auction = null; closeModal(); return; }
+      body = '<h2>🔨 拍賣會・出售</h2>' +
+        '<p class="fm-sub">拍品：' + FISH_BY_ID[f.sp].emoji + ' ' + esc(FISH_BY_ID[f.sp].name) + '（' + STRAINS[f.strain].name + '・表現 ' + fishPower(f) + '・第 ' + f.gen + ' 代）</p>' +
+        '<p>目前最高價：<b>' + a.bid + ' 金</b>' + (a.leader ? '（' + esc(a.leader) + '）' : '（尚無人出價）') + '・第 ' + a.round + ' / 5 輪</p>' +
+        '<div class="fm-auction-log">' + logHtml + '</div>' +
+        '<div class="fm-row">' +
+        (a.round < 5 ? '<button type="button" class="fm-btn" data-auction="next">下一輪出價</button>' : '') +
+        '<button type="button" class="fm-btn gold" data-auction="settle" ' + (a.leader ? '' : 'disabled') + '>✅ 成交</button>' +
+        '<button type="button" class="fm-btn ghost" data-auction="cancel">撤回拍品</button></div>';
+    } else {
+      body = '<h2>🔨 拍賣會・競標稀有魚</h2>' +
+        '<p class="fm-sub">拍品：' + FISH_BY_ID[a.sp].emoji + ' ' + esc(FISH_BY_ID[a.sp].name) + '（' + STRAINS[a.strain].name + '・特徵：' + (a.traits.join('、') || '無') + '・潛力 ' + a.pot + '）</p>' +
+        '<p>目前最高價：<b>' + a.bid + ' 金</b>' + (a.leader ? '（' + esc(a.leader) + '）' : '') + '・第 ' + a.round + ' / 5 輪・你的金幣 ' + state.gold + '</p>' +
+        '<div class="fm-auction-log">' + logHtml + '</div>' +
+        '<div class="fm-row">' +
+        (a.round < 5 ? '<button type="button" class="fm-btn" data-auction="bid50">＋50 出價</button><button type="button" class="fm-btn" data-auction="bid100">＋100 出價</button>' : '') +
+        '<button type="button" class="fm-btn gold" data-auction="settle">✅ 結算</button>' +
+        '<button type="button" class="fm-btn ghost" data-auction="cancel">離開拍賣</button></div>' +
+        '<p class="fm-sub">第 5 輪結束自動結算：你領先就付錢帶魚回家，被超價就不花錢。</p>';
+    }
+    openModal(body);
+  }
+  function auctionNpcBid(a, prob, minUp, maxUp) {
+    var names = auctionNames();
+    var name = names[rand(names.length)];
+    if (name === a.leader) return;
+    if (Math.random() < prob) {
+      a.bid = Math.round(a.bid * (minUp + Math.random() * (maxUp - minUp)));
+      a.leader = name;
+      a.log.push('🔨 ' + name + ' 出價 ' + a.bid + ' 金');
+    } else {
+      a.log.push(name + ' 這輪觀望');
+    }
+  }
+  function startAuctionSell(fishId) {
+    var f = fishById(fishId);
+    if (!f) return;
+    auction = { mode: 'sell', fishId: fishId, round: 1, bid: fishPrice(f), leader: '', log: ['起拍價 ' + fishPrice(f) + ' 金（市場估價）'] };
+    showAuction();
+  }
+  function startAuctionBuy() {
+    var pool = FISH.filter(function (f) { return speciesTier(f) === 'hard'; });
+    var sp = pool[rand(pool.length)];
+    var strainKeys = ['snow', 'gold', 'ink'];
+    var strain = strainKeys[rand(strainKeys.length)];
+    var st = STRAINS[strain];
+    var traits = st.traits.slice(0, 2);
+    auction = { mode: 'buy', sp: sp.id, strain: strain, traits: traits, pot: 65 + rand(31), quality: 60 + rand(31),
+      round: 1, bid: 150 + rand(151), leader: '陳董', log: ['起拍價由陳董開出'] };
+    showAuction();
+  }
+  function openAuctionHall() {
+    if (state.day === state.lastAuctionDay) { toast('今天的拍賣會已經參加過了，明天再來 🔨'); return; }
+    var mine = state.pond.fish.length
+      ? '<p class="fm-sub">選一隻你的魚送拍，NPC 會輪流出價 5 輪：</p>' + state.pond.fish.slice().sort(function (a, b) { return fishPower(b) - fishPower(a); }).slice(0, 6).map(function (f) {
+          return '<div class="fm-shop-item"><div class="fm-shop-info"><b>' + FISH_BY_ID[f.sp].emoji + ' ' + esc(FISH_BY_ID[f.sp].name) + '（' + STRAINS[f.strain].name + '）</b><small>表現 ' + fishPower(f) + '・估價 ' + fishPrice(f) + ' 金</small></div>' +
+            '<button type="button" class="fm-btn small" data-auction-sell="' + f.id + '">送拍</button></div>';
+        }).join('')
+      : '<p class="fm-sub">你還沒有魚可以送拍。</p>';
+    openModal('<h2>🔨 拍賣會</h2><p class="fm-sub">每天可參加一場。可以送拍自己的魚，或競標今天的稀有魚。</p>' +
+      mine +
+      '<div class="fm-shop-item"><div class="fm-shop-info"><b>🎩 今日稀有魚競標</b><small>高手線魚種＋特殊品系，5 輪競標</small></div>' +
+      '<button type="button" class="fm-btn small gold" data-auction="buylot">進場競標</button></div>' +
+      '<div class="fm-row" style="margin-top:14px"><button type="button" class="fm-btn ghost" data-action="close-modal">關閉</button></div>');
+  }
+  function auctionAction(act) {
+    var a = auction;
+    if (!a) return;
+    if (act === 'cancel') {
+      if (a.mode === 'sell') state.lastAuctionDay = state.day;
+      auction = null; closeModal(); renderAll();
+      return;
+    }
+    if (act === 'buylot') { startAuctionBuy(); return; }
+    if (a.mode === 'sell') {
+      if (act === 'next' && a.round < 5) {
+        a.round += 1;
+        auctionNpcBid(a, 0.6, 1.08, 1.3);
+        auctionNpcBid(a, 0.35, 1.05, 1.2);
+        showAuction();
+        return;
+      }
+      if (act === 'settle') {
+        var f = fishById(a.fishId);
+        var price = a.bid, leader = a.leader;
+        auction = null;
+        state.lastAuctionDay = state.day;
+        closeModal();
+        if (f && leader) {
+          state.pond.fish = state.pond.fish.filter(function (x) { return x.id !== f.id; });
+          state.gold += price;
+          state.stats.auctions += 1;
+          state.stats.sold += 1;
+          toast('🔨 成交！' + leader + ' 以 ' + price + ' 金標下' + FISH_BY_ID[f.sp].name + '（市場估價 ' + fishPrice(f) + ' 金）');
+          logEvent('拍賣成交：' + FISH_BY_ID[f.sp].name + ' ＋' + price + ' 金');
+        }
+        checkMedals();
+        save(); renderAll();
+        return;
+      }
+    } else {
+      if (act === 'bid50' || act === 'bid100') {
+        var add = act === 'bid50' ? 50 : 100;
+        if (state.gold < a.bid + add) { toast('金幣不夠出這個價'); return; }
+        a.bid += add;
+        a.leader = '你';
+        a.log.push('🙋 你出價 ' + a.bid + ' 金');
+        a.round += 1;
+        if (a.round <= 5) auctionNpcBid(a, 0.55, 1.06, 1.22);
+        showAuction();
+        return;
+      }
+      if (act === 'settle') {
+        var won = a.leader === '你';
+        var price2 = a.bid;
+        var lot = a;
+        auction = null;
+        state.lastAuctionDay = state.day;
+        closeModal();
+        if (won) {
+          if (state.pond.fish.length >= pondCap()) { toast('池塘滿了，競標到的魚沒地方放，交易取消'); renderAll(); return; }
+          state.gold -= price2;
+          var got = makeFish(lot.sp, lot.strain, { ageH: 240, size: 45, pot: lot.pot, quality: lot.quality, traits: lot.traits, tank: 'main' });
+          state.stats.auctions += 1;
+          toast('🔨 競標成功！以 ' + price2 + ' 金標下' + FISH_BY_ID[got.sp].name + '（' + STRAINS[got.strain].name + '）');
+          logEvent('拍賣標下' + FISH_BY_ID[got.sp].name + '（' + STRAINS[got.strain].name + '），－' + price2 + ' 金');
+        } else {
+          toast('競標結束，稀有魚被 ' + lot.leader + ' 以 ' + price2 + ' 金標走');
+        }
+        checkMedals();
+        save(); renderAll();
+        return;
+      }
+    }
+  }
+
+  /* ---------- 擴建與獎章 ---------- */
+  function upgradeFacility() {
+    var next = FACILITIES[state.facility + 1];
+    if (!next) { toast('已經是最高規模「展示館」了 🏛️'); return; }
+    if (state.level < next.lv) { toast('升級到' + next.name + '需要等級 Lv.' + next.lv); return; }
+    if (state.gold < next.cost) { toast('金幣不夠升級（需要 ' + next.cost + ' 金）'); return; }
+    state.gold -= next.cost;
+    state.facility += 1;
+    addXp(30);
+    toast('🏗️ 擴建完成！農場升級為「' + next.name + '」，養殖容量 ' + next.cap + ' 隻');
+    logEvent('擴建為' + next.name + '，容量 ' + next.cap);
+    checkMedals();
+    save(); renderAll();
+  }
+  function checkMedals() {
+    var got = [];
+    MEDALS.forEach(function (m) {
+      if (!state.medals[m.id] && m.test(state)) { state.medals[m.id] = state.day; got.push(m); }
+    });
+    got.forEach(function (m) { toast('🏅 獲得獎章：' + m.emoji + ' ' + m.name + '（' + m.desc + '）'); logEvent('獲得獎章：' + m.name); });
+    return got;
+  }
+  function checkBankrupt() {
+    if (state.gold >= 0) return false;
+    openModal('<h2>💸 農場破產了</h2>' +
+      '<p>營運成本把資金燒光了（金幣 ' + state.gold + '）。這座農場只能歸零重來——記得：收入全靠產出，沒有保底收入，手邊要留周轉金。</p>' +
+      '<div class="fm-row"><button type="button" class="fm-btn gold" data-action="bankrupt-reset">🌱 歸零重開新農場</button></div>');
+    return true;
+  }
+
+  /* ---------- 養殖場渲染 ---------- */
+  function strainBadge(f) {
+    return '<span class="fm-strain ' + STRAINS[f.strain].cls + '">' + STRAINS[f.strain].name + '</span>';
+  }
+  function traitBadges(f) {
+    return f.traits.map(function (t) { return '<span class="fm-trait' + (RARE_TRAITS[t] ? ' rare' : '') + '">' + esc(t) + '</span>'; }).join(' ');
+  }
+  function fishCardHtml(f) {
+    var sp = FISH_BY_ID[f.sp];
+    var hpCls = f.health > 55 ? '' : f.health > 30 ? ' mid' : ' low';
+    var ageD = Math.floor(f.ageH / 24);
+    var parents = (f.sire || f.dam) ? '親本 ♂#' + (f.sire || '?') + ' × ♀#' + (f.dam || '?') : '野生／購入';
+    var isSire = selSireId === f.id, isDam = selDamId === f.id;
+    return '<div class="fm-fish' + (f.mark === 'keep' ? ' keept' : f.mark === 'cull' ? ' cullt' : '') + '">' +
+      '<div class="fm-fish-head"><span class="fm-fish-name">' + sp.emoji + ' ' + esc(sp.name) + ' #' + f.id + '</span>' +
+      strainBadge(f) +
+      '<span class="fm-sex ' + (f.sex === 'M' ? 'm' : 'f') + '">' + (f.sex === 'M' ? '♂ 公' : '♀ 母') + '</span>' +
+      '<span class="fm-fish-sub">' + tankName(f.tank) + '・第 ' + f.gen + ' 代・' + fishStage(f) + '（' + ageD + ' 天）</span></div>' +
+      '<div class="fm-fish-stats">' +
+      '<span>表現 <b>' + fishPower(f) + '</b></span><span>體型 <b>' + Math.round(f.size) + '</b>/潛力 ' + f.pot + '</span><span>品質 <b>' + Math.round(f.quality) + '</b></span>' +
+      '<span>售價 <b>' + fishPrice(f) + '</b> 金</span><span style="grid-column: span 2">' + parents + '</span></div>' +
+      '<div class="fm-meter hp' + hpCls + '"><i style="width:' + Math.max(0, Math.round(f.health)) + '%"></i></div>' +
+      '<div style="font-size:12px;color:var(--muted)">健康 ' + Math.round(f.health) + (f.traits.length ? '・特徵：' : '') + '</div>' +
+      (f.traits.length ? '<div style="margin:2px 0">' + traitBadges(f) + '</div>' : '') +
+      (f.mark ? '<div style="font-size:12px;font-weight:700">' + (f.mark === 'keep' ? '⭐ 已標記保留' : '🗑️ 已標記淘汰') + '</div>' : '') +
+      '<div class="fm-fish-acts">' +
+      (f.sex === 'M'
+        ? '<button type="button" class="fm-fish-act' + (isSire ? ' sel' : '') + '" data-fish-sire="' + f.id + '">' + (isSire ? '✅ 種公' : '選為種公') + '</button>'
+        : '<button type="button" class="fm-fish-act' + (isDam ? ' sel' : '') + '" data-fish-dam="' + f.id + '">' + (isDam ? '✅ 種母' : '選為種母') + '</button>') +
+      '<button type="button" class="fm-fish-act" data-fish-move="' + f.id + '">🚚 移池</button>' +
+      '<button type="button" class="fm-fish-act" data-fish-mark="keep:' + f.id + '">⭐ 保留</button>' +
+      '<button type="button" class="fm-fish-act warn" data-fish-mark="cull:' + f.id + '">🗑️ 淘汰</button>' +
+      '<button type="button" class="fm-fish-act" data-fish-photo="' + f.id + '">📷 拍照</button>' +
+      '<button type="button" class="fm-fish-act" data-fish-sell="' + f.id + '">💰 賣 ' + fishPrice(f) + '</button>' +
+      '</div></div>';
+  }
+  function renderPond() {
+    var el = $('tab-pond');
+    var p = state.pond;
+    var cap = pondCap();
+    var density = p.fish.length / cap;
+    var fac = FACILITIES[state.facility];
+    var nextFac = FACILITIES[state.facility + 1];
+    /* 時間列 */
+    var speeds = [1, 5, 15, 60];
+    var timeHtml = '<div class="fm-timebar">' +
+      '<button type="button" class="fm-time-btn' + (p.paused ? ' sel' : '') + '" data-action="pond-pause">' + (p.paused ? '▶ 繼續' : '⏸ 暫停') + '</button>' +
+      speeds.map(function (s) { return '<button type="button" class="fm-time-btn' + (!p.paused && p.speed === s ? ' sel' : '') + '" data-speed="' + s + '">×' + s + '</button>'; }).join('') +
+      '<button type="button" class="fm-time-btn wide" data-action="pond-ff7">⏩ 快轉 7 天</button>' +
+      '<span class="fm-clock">🕐 養殖第 ' + Math.floor(p.hours / 24) + ' 天 ' + (p.hours % 24) + ' 時</span></div>';
+    /* 環境卡 */
+    var polCls = p.pollution > 55 ? ' dirty' : '';
+    var feedNames = ['不餵', '少量', '正常', '加量'];
+    var envHtml = '<div class="fm-card"><h3>🌡️ 生態環境（' + fac.name + '・容量 ' + p.fish.length + ' / ' + cap + '）</h3>' +
+      '<p class="fm-sub">餵太多污染升、餵太少長不大；密度太高、污染太重都會掉健康甚至死亡。離開頁面時時間暫停，不會偷偷死魚。</p>' +
+      '<div class="fm-env-grid">' +
+      '<span>🦠 殘餌污染 <b>' + Math.round(p.pollution) + '</b></span><span>🌡️ 水溫 <b>' + p.temp + '°C</b>（適溫 20–28）</span>' +
+      '<span>🐟 密度 <b>' + Math.round(density * 100) + '%</b></span><span>⚙️ 自動化 ' + (state.autoFeed ? '餵食器✅' : '餵食器✖') + '／' + (state.autoFilter ? '濾水器✅' : '濾水器✖') + '</span></div>' +
+      '<div class="fm-meter' + polCls + '" style="margin:8px 0"><i style="width:' + Math.round(p.pollution) + '%"></i></div>' +
+      '<div style="font-size:13px;margin-bottom:6px">🍽️ 餵食量</div><div class="fm-seg">' +
+      [0, 1, 2, 3].map(function (n) { return '<button type="button" data-feed="' + n + '" class="' + (p.feed === n ? 'sel' : '') + '">' + feedNames[n] + '</button>'; }).join('') +
+      '</div>' +
+      '<div class="fm-row" style="margin-top:10px"><button type="button" class="fm-pd-btn blue" data-action="change-water">💧 換水（15 金，污染 −35）</button>' +
+      '<span class="fm-chip">主池 ' + p.fish.filter(function (f) { return f.tank === 'main'; }).length + '・育苗 ' + p.fish.filter(function (f) { return f.tank === 'nursery'; }).length + '・種魚 ' + p.fish.filter(function (f) { return f.tank === 'breeder'; }).length + '</span></div></div>';
+    /* 訂單板 */
+    var ordersHtml = state.orders.length ? state.orders.map(function (o) {
+      var match = orderMatches(o);
+      return '<div class="fm-order"><h4>' + o.avatar + ' ' + esc(o.buyer) + '</h4>' +
+        '<div class="fm-req">收購：' + esc(o.label) + (o.sex ? '・' + (o.sex === 'M' ? '♂ 公' : '♀ 母') : '・不限性別') + '・表現 ≥ ' + o.minPower + '・' + o.count + ' 隻・' + o.price + ' 金/隻（高於市價）</div>' +
+        '<div class="fm-prog">符合：' + match.length + ' / ' + o.count + ' 隻・剩 ' + o.daysLeft + ' 天</div>' +
+        '<div class="fm-row" style="margin-top:8px"><button type="button" class="fm-pd-btn gold" data-order-fulfill="' + o.id + '" ' + (match.length < o.count ? 'disabled' : '') + '>📦 交貨（＋' + (o.price * o.count) + ' 金）</button></div></div>';
+    }).join('') : '<p class="fm-sub">目前沒有訂單。買家會照你養的品系找上門——先養出 2 隻以上同品系/同魚種，訂單就會來。</p>';
+    var ordersCard = '<div class="fm-card"><h3>📋 訂單板（已完成 ' + state.ordersDone + ' 張）</h3>' + ordersHtml + '</div>';
+    /* 挑戰＋交換 */
+    var chHtml = '<div class="fm-card"><h3>🎯 限時挑戰</h3>';
+    if (state.challenge) {
+      var met = challengeMet();
+      chHtml += '<p class="fm-sub">' + esc(state.challenge.label) + '（剩 ' + state.challenge.daysLeft + ' 天・獎勵 ' + state.challenge.reward + ' 金）</p>' +
+        '<button type="button" class="fm-pd-btn gold" data-action="challenge-claim" ' + (met ? '' : 'disabled') + '>' + (met ? '✅ 交差領獎' : '尚未達成') + '</button>';
+    } else chHtml += '<p class="fm-sub">新挑戰會在換天時送來。</p>';
+    chHtml += '</div>';
+    var trHtml = '<div class="fm-card"><h3>🔄 私藏交換</h3>';
+    if (state.tradeOffer) {
+      var t = state.tradeOffer;
+      trHtml += '<p class="fm-sub">' + t.from.avatar + ' ' + esc(t.from.name) + ' 想用他的「' + FISH_BY_ID[t.sp].name + '（' + STRAINS[t.strain].name + '・潛力 ' + t.pot + '・特徵 ' + (t.traits.join('、') || '無') + '）」換你一隻表現 ' + t.wantPower + '+ 的魚。</p>' +
+        '<div class="fm-row"><button type="button" class="fm-pd-btn" data-action="trade-accept">🔄 交換（送出最弱的符合魚）</button>' +
+        '<button type="button" class="fm-pd-btn ghost" data-action="trade-decline">婉拒</button></div>';
+    } else trHtml += '<p class="fm-sub">目前沒有交換提議，換天後可能有藏家上門。</p>';
+    trHtml += '</div>';
+    /* 擴建＋造景 */
+    var decorHtml = DECOR.map(function (d) {
+      var owned = state.decorOwned.indexOf(d.id) >= 0;
+      return '<div class="fm-shop-item"><div class="fm-shop-info"><b>' + d.emoji + ' ' + d.name + '</b><small>美觀 +' + d.pts + ' 分' + (owned ? '・已佈置' : '') + '</small></div>' +
+        (owned ? '<span class="fm-chip">✅</span>' : '<button type="button" class="fm-pd-btn small" data-decor-buy="' + d.id + '"' + (state.gold < d.cost ? ' disabled' : '') + '>' + d.cost + ' 金</button>') + '</div>';
+    }).join('');
+    var facHtml = '<div class="fm-card"><h3>🏗️ 擴建與造景</h3>' +
+      '<p class="fm-sub">目前規模：<b>' + fac.name + '</b>（容量 ' + cap + ' 隻）' +
+      (nextFac ? '・下一階「' + nextFac.name + '」需 Lv.' + nextFac.lv + '＋' + nextFac.cost + ' 金' : '・已是最高規模') + '</p>' +
+      (nextFac ? '<div class="fm-row"><button type="button" class="fm-pd-btn" data-action="facility-up">🏗️ 擴建為' + nextFac.name + '</button>' +
+        '<button type="button" class="fm-pd-btn gold" data-action="auction-open">🔨 拍賣會</button></div>' :
+        '<div class="fm-row"><button type="button" class="fm-pd-btn gold" data-action="auction-open">🔨 拍賣會</button></div>') +
+      '<h3 style="margin-top:14px">🎨 造景佈置（評分 ' + decorScore() + ' 分）</h3>' + decorHtml +
+      '<div class="fm-row" style="margin-top:8px"><button type="button" class="fm-pd-btn blue" data-action="decor-contest">🏆 參加造景比賽（每 7 天）</button></div></div>';
+    /* 繁殖卡 */
+    var sire = fishById(selSireId), dam = fishById(selDamId);
+    var breedHtml = '<div class="fm-card"><h3>🧬 基因選育・繁殖</h3>' +
+      '<p class="fm-sub">把要配對的一公一母移到「種魚池」，在下面魚隻卡片選為種公/種母再繁殖。子代繼承雙親的潛力與品質（±變異），有機會突變出新特徵；不同品系混配有 15% 返祖成野生系。分池飼養、標記保留好個體、淘汰弱的，逐代把整群拉高。</p>' +
+      '<div class="fm-row"><span class="fm-chip">種公：' + (sire ? FISH_BY_ID[sire.sp].name + ' #' + sire.id + '（表現 ' + fishPower(sire) + '）' : '未選') + '</span>' +
+      '<span class="fm-chip">種母：' + (dam ? FISH_BY_ID[dam.sp].name + ' #' + dam.id + '（表現 ' + fishPower(dam) + '）' : '未選') + '</span>' +
+      '<button type="button" class="fm-pd-btn gold" data-action="breed">🧬 繁殖（20 金）</button></div></div>';
+    /* 魚隻列表 */
+    var list = p.fish.slice();
+    if (pondTank !== 'all') list = list.filter(function (f) { return f.tank === pondTank; });
+    var sorters = {
+      power: function (a, b) { return fishPower(b) - fishPower(a); },
+      size: function (a, b) { return b.size - a.size; },
+      quality: function (a, b) { return b.quality - a.quality; },
+      gen: function (a, b) { return b.gen - a.gen || fishPower(b) - fishPower(a); },
+      age: function (a, b) { return b.ageH - a.ageH; }
+    };
+    list.sort(sorters[pondSort] || sorters.power);
+    var cullCount = p.fish.filter(function (f) { return f.mark === 'cull'; }).length;
+    var listHtml = '<div class="fm-card"><h3>🐟 魚隻名冊（' + list.length + ' / ' + p.fish.length + ' 隻）</h3>' +
+      '<div class="fm-sortbar"><label style="font-size:13px">排序 <select id="pondSortSel">' +
+      [['power', '表現值'], ['size', '體型'], ['quality', '品質'], ['gen', '世代'], ['age', '年齡']].map(function (x) {
+        return '<option value="' + x[0] + '"' + (pondSort === x[0] ? ' selected' : '') + '>' + x[1] + '</option>';
+      }).join('') + '</select></label>' +
+      [['all', '全部池'], ['main', '主池'], ['nursery', '育苗池'], ['breeder', '種魚池']].map(function (x) {
+        return '<button type="button" class="fm-pd-btn ' + (pondTank === x[0] ? '' : 'ghost') + '" data-tank-filter="' + x[0] + '">' + x[1] + '</button>';
+      }).join('') + '</div>' +
+      '<div class="fm-row" style="margin-bottom:10px">' +
+      '<button type="button" class="fm-pd-btn gold" data-action="bulk-sell-cull" ' + (cullCount ? '' : 'disabled') + '>💰 批量出售淘汰標記（' + cullCount + ' 隻）</button>' +
+      '<button type="button" class="fm-pd-btn" data-action="collect-wild" ' + (state.collectLeft > 0 ? '' : 'disabled') + '>🌿 野外採集魚苗（今日剩 ' + state.collectLeft + ' 次）</button>' +
+      '<span class="fm-chip">魚苗也能在商店買</span></div>' +
+      (list.length ? list.map(fishCardHtml).join('') : '<p class="fm-sub">這個池子目前沒有魚。</p>') +
+      '</div>';
+    el.innerHTML = '<h2>🐠 養殖場</h2>' +
+      '<p class="fm-sub">養魚選育賺大錢：顧好餵食與水質，配對繁殖把表現一代代拉高，再交訂單、送拍賣，讓買家用高價收走你的好魚。</p>' +
+      timeHtml + envHtml + ordersCard + chHtml + trHtml + facHtml + breedHtml + listHtml;
+    var sel = $('pondSortSel');
+    if (sel) sel.addEventListener('change', function () { pondSort = sel.value; renderTab(); });
   }
 
   /* ---------- 事件綁定 ---------- */
@@ -854,6 +1756,10 @@
       if (window.confirm('確定要重開新局嗎？現在的進度會全部清除。')) {
         localStorage.removeItem(SAVE_KEY);
         state = defaultState();
+        selSireId = 0; selDamId = 0; auction = null;
+        seedStarterFish();
+        genChallenge();
+        genOrder(true);
         spawnBugs(5);
         newDigSpots();
         save(); renderAll();
@@ -864,8 +1770,42 @@
       b.addEventListener('click', function () { switchTab(b.getAttribute('data-tab')); });
     });
     $('main').addEventListener('click', function (e) {
-      var t = e.target.closest('[data-plot],[data-seed],[data-action],[data-bug],[data-dig],[data-talk],[data-task],[data-fish3d],[data-npc3d]');
+      var t = e.target.closest('[data-plot],[data-seed],[data-action],[data-bug],[data-dig],[data-talk],[data-task],[data-fish3d],[data-npc3d],[data-feed],[data-speed],[data-fish-sire],[data-fish-dam],[data-fish-move],[data-fish-mark],[data-fish-photo],[data-fish-sell],[data-order-fulfill],[data-decor-buy],[data-tank-filter]');
       if (!t) return;
+      /* 養殖場操作 */
+      if (t.hasAttribute('data-feed')) { state.pond.feed = parseInt(t.getAttribute('data-feed'), 10); save(); renderTab(); return; }
+      if (t.hasAttribute('data-speed')) { state.pond.speed = parseInt(t.getAttribute('data-speed'), 10); state.pond.paused = false; save(); renderTab(); return; }
+      if (t.hasAttribute('data-tank-filter')) { pondTank = t.getAttribute('data-tank-filter'); renderTab(); return; }
+      if (t.hasAttribute('data-fish-sire')) { selSireId = parseInt(t.getAttribute('data-fish-sire'), 10); renderTab(); return; }
+      if (t.hasAttribute('data-fish-dam')) { selDamId = parseInt(t.getAttribute('data-fish-dam'), 10); renderTab(); return; }
+      if (t.hasAttribute('data-fish-move')) {
+        var mf = fishById(parseInt(t.getAttribute('data-fish-move'), 10));
+        if (mf) {
+          mf.tank = mf.tank === 'main' ? 'nursery' : mf.tank === 'nursery' ? 'breeder' : 'main';
+          toast(FISH_BY_ID[mf.sp].name + ' #' + mf.id + ' 移到' + tankName(mf.tank));
+          save(); renderTab();
+        }
+        return;
+      }
+      if (t.hasAttribute('data-fish-mark')) {
+        var parts = t.getAttribute('data-fish-mark').split(':');
+        var kf = fishById(parseInt(parts[1], 10));
+        if (kf) { kf.mark = kf.mark === parts[0] ? null : parts[0]; save(); renderTab(); }
+        return;
+      }
+      if (t.hasAttribute('data-fish-photo')) { takePhoto(parseInt(t.getAttribute('data-fish-photo'), 10)); return; }
+      if (t.hasAttribute('data-fish-sell')) { sellFish(parseInt(t.getAttribute('data-fish-sell'), 10)); return; }
+      if (t.hasAttribute('data-order-fulfill')) { fulfillOrder(parseInt(t.getAttribute('data-order-fulfill'), 10)); return; }
+      if (t.hasAttribute('data-decor-buy')) {
+        var d = DECOR_BY_ID[t.getAttribute('data-decor-buy')];
+        if (d && state.gold >= d.cost && state.decorOwned.indexOf(d.id) < 0) {
+          state.gold -= d.cost;
+          state.decorOwned.push(d.id);
+          toast('佈置了' + d.emoji + ' ' + d.name + '，造景評分 ' + decorScore() + ' 分 🎨');
+          save(); renderAll();
+        }
+        return;
+      }
       if (t.hasAttribute('data-fish3d')) { var ff = FISH_BY_ID[t.getAttribute('data-fish3d')]; if (ff) showFish3D(ff); return; }
       if (t.hasAttribute('data-npc3d')) { var nn = NPC_BY_ID[t.getAttribute('data-npc3d')]; if (nn) showNpc3D(nn); return; }
       if (t.hasAttribute('data-plot')) { plotClick(parseInt(t.getAttribute('data-plot'), 10)); return; }
@@ -889,6 +1829,18 @@
       else if (a === 'reel') reelIn();
       else if (a === 'cancel-fish') cancelFishing();
       else if (a === 'contest') enterContest();
+      else if (a === 'pond-pause') { state.pond.paused = !state.pond.paused; save(); renderTab(); }
+      else if (a === 'pond-ff7') fastForward7();
+      else if (a === 'change-water') changeWater();
+      else if (a === 'breed') breedFish();
+      else if (a === 'bulk-sell-cull') bulkSellCull();
+      else if (a === 'collect-wild') collectWild();
+      else if (a === 'challenge-claim') claimChallenge();
+      else if (a === 'trade-accept') acceptTrade();
+      else if (a === 'trade-decline') { state.tradeOffer = null; save(); renderTab(); toast('婉拒了交換提議'); }
+      else if (a === 'facility-up') upgradeFacility();
+      else if (a === 'decor-contest') decorContest();
+      else if (a === 'auction-open') openAuctionHall();
       else if (a === 'close-modal') closeModal();
     });
   }
@@ -900,20 +1852,52 @@
   /* ---------- 對外測試介面（不影響玩法） ---------- */
   window.Farm = {
     state: function () { return state; },
-    CROPS: CROPS, BUGS: BUGS, FISH: FISH,
+    CROPS: CROPS, BUGS: BUGS, FISH: FISH, STRAINS: STRAINS, FACILITIES: FACILITIES, MEDALS: MEDALS,
     switchTab: switchTab, plotClick: plotClick, catchBug: catchBug,
     startFishing: startFishing, reelIn: reelIn, showFish3D: showFish3D, showNpc3D: showNpc3D, digSpot: digSpot,
     completeTask: completeTask, enterContest: enterContest,
     endDay: endDay, rollEvent: rollEvent, spawnBugs: spawnBugs,
-    fishing: function () { return fishing; }
+    fishing: function () { return fishing; },
+    /* 養殖場測試介面 */
+    makeFish: makeFish, fishById: fishById, fishPower: fishPower, fishPrice: fishPrice,
+    pondTickHour: pondTickHour, fastForward7: fastForward7, breedFish: breedFish,
+    setParents: function (s, d) { selSireId = s; selDamId = d; },
+    sellFish: sellFish, bulkSellCull: bulkSellCull, takePhoto: takePhoto, collectWild: collectWild,
+    genOrder: genOrder, orderMatches: orderMatches, fulfillOrder: fulfillOrder,
+    genChallenge: genChallenge, challengeMet: challengeMet, claimChallenge: claimChallenge,
+    genTradeOffer: genTradeOffer, acceptTrade: acceptTrade,
+    decorScore: decorScore, decorContest: decorContest, upgradeFacility: upgradeFacility,
+    openAuctionHall: openAuctionHall, startAuctionSell: startAuctionSell, startAuctionBuy: startAuctionBuy,
+    auctionAction: auctionAction, checkMedals: checkMedals, checkBankrupt: checkBankrupt
   };
   window.__farm = window.Farm;
 
   /* ---------- 啟動 ---------- */
   load();
+  /* 老存檔正規化：新系統欄位缺什麼補什麼（pond 子欄位逐項補預設） */
+  (function normalize() {
+    var fresh = defaultState();
+    for (var k in fresh) if (state[k] === undefined) state[k] = fresh[k];
+    for (var pk in fresh.pond) if (!state.pond || state.pond[pk] === undefined) {
+      if (!state.pond) state.pond = {};
+      state.pond[pk] = fresh.pond[pk];
+    }
+    if (!Array.isArray(state.pond.fish)) state.pond.fish = [];
+  })();
   if (!state.fieldBugs.length) spawnBugs(5);
   if (!state.digSpots.length) newDigSpots();
   else if (state.digsLeft === undefined) state.digsLeft = 3;
+  if (!hadSave) {
+    /* 新局：給 4 隻起始種魚，讓選育線第一天就能開工 */
+    if (!state.pond.fish.length) seedStarterFish();
+    if (!state.challenge) genChallenge();
+    genOrder(true);
+  } else {
+    if (!state.challenge) genChallenge();
+    /* 離線暫停：養殖時鐘只在頁面開啟時走，離線期間不推進、不死魚 */
+    setTimeout(function () { toast('🕐 養殖時間在離線期間是暫停的，魚都好好的'); }, 600);
+  }
   bind();
   renderAll();
+  startPondTimer();
 })();
