@@ -10,7 +10,7 @@
  * 單一地圖（2026-12-21 改版）：台鐵全時顯示；捷運/輕軌/公車圖層依縮放
  * 自動出現——zoom ≥ 10.5 顯示捷運圖層、公車點 zoom ≥ 12 才畫（徽章 ≥13.5），
  * 拉遠自動隱藏，沒有模式切換。工具列是視角快跳（全台鈕＋城市下拉：
- * 雙北/桃園/台中/台南/高雄/基隆，2026-12-24 加城市切換）。
+ * 2026-12-24 加城市切換、2026-12-27 擴充到公車資料涵蓋的全部縣市）。
  *   /api/rail/metro/network  捷運/輕軌路網（全台：北/桃/新北/台中/高雄，官方線色）
  *   /api/rail/metro/board    即時看板彙總（狀態列站數）＋ trains[]：
  *                            後端用看板推估的行駛列車（正要進哪站、從哪站來、
@@ -563,7 +563,10 @@ export async function initRailMap(els) {
             txt += garbage.trucks.length
                 ? ' · 垃圾車 ' + garbage.trucks.length + ' 台出勤中'
                 : ' · 垃圾車目前無出勤（即時）';
-            if (garbage.shownPts) txt += ' · 今日接下來清運點 ' + garbage.shownPts + ' 個';
+            // 放大到清運點門檻（zoom ≥ 12）就固定顯示筆數，0 個也照實
+            // 寫（例：台北週三/週日不收運），不要沒數字讓人以為壞掉。
+            if (map && map.getZoom() >= 12) txt += ' · 今日接下來清運點 ' + garbage.shownPts + ' 個';
+            else if (garbage.shownPts) txt += ' · 今日接下來清運點 ' + garbage.shownPts + ' 個';
         }
         txt += ' · 每 20 秒更新';
         status.textContent = txt;
@@ -974,14 +977,29 @@ export async function initRailMap(els) {
     /* 城市視角（2026-12-24 新增城市切換）：flyTo 的目標中心與 zoom。
        zoom 一律 ≥ 12：捷運/輕軌圖層門檻 10.5、公車點 12，跳過去就直接
        聚焦該市的捷運/公車圖層，不用再手動放大。基隆沒有捷運，12.5
-       看台鐵＋市區街廓。 */
+       看台鐵＋市區街廓。2026-12-27 擴充：中心座標與 BUS_CITY_GROUPS
+       對齊，下拉補齊公車資料涵蓋的全部縣市（切過去 moveend 會照新
+       中心逐市補載公車、照新 bbox 重抓垃圾車清運點）。 */
     const CITY_VIEWS = {
+        kee: { center: [121.74, 25.13], zoom: 12.5 }, // 基隆
         tpe: { center: [121.55, 25.03], zoom: 12 }, // 雙北
         tyn: { center: [121.30, 24.99], zoom: 12 }, // 桃園
+        hsc: { center: [120.97, 24.80], zoom: 12 }, // 新竹
+        mil: { center: [120.82, 24.56], zoom: 12 }, // 苗栗
         txg: { center: [120.68, 24.14], zoom: 12 }, // 台中
+        chg: { center: [120.54, 24.05], zoom: 12 }, // 彰化
+        nan: { center: [120.99, 23.97], zoom: 12 }, // 南投
+        yun: { center: [120.43, 23.71], zoom: 12 }, // 雲林
+        cyi: { center: [120.45, 23.48], zoom: 12 }, // 嘉義
         tnn: { center: [120.20, 22.99], zoom: 12 }, // 台南
         khh: { center: [120.31, 22.62], zoom: 12 }, // 高雄
-        kee: { center: [121.74, 25.13], zoom: 12.5 }, // 基隆
+        pth: { center: [120.49, 22.67], zoom: 12 }, // 屏東
+        ila: { center: [121.75, 24.76], zoom: 12 }, // 宜蘭
+        hua: { center: [121.60, 23.97], zoom: 12 }, // 花蓮
+        ttt: { center: [121.15, 22.75], zoom: 12 }, // 台東
+        pen: { center: [119.58, 23.57], zoom: 12 }, // 澎湖
+        kin: { center: [118.32, 24.44], zoom: 12 }, // 金門
+        lie: { center: [119.95, 26.16], zoom: 12 }, // 連江
     };
 
     /* 視角快跳（RailMap.astro 工具列的全台鈕＋城市下拉呼叫它，名稱沿用

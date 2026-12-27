@@ -2913,6 +2913,11 @@ html {
 
 @media (max-width: 640px) {
     .rail-panel { height: clamp(380px, 58vh, 560px); }
+    /* 手機版底部資訊列（2026-12-27）：公車分類下拉出現時不要跟狀態
+       文字擠同一列（390px 會把狀態擠到剩幾個字），讓它換到第二列
+       整列寬；狀態＋說明鈕維持第一列一行，note 展開仍在最下方。 */
+    .rail-bar { flex-wrap: wrap; }
+    .rail-bar > div { order: 3; flex: 1 1 100%; }
 }
 
 /* MapLibre 彈出資訊卡：紙色 + 墨線，跟樂園同一套視覺 */

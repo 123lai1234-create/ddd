@@ -20,12 +20,25 @@
         <button type="button" class="rail-mode-btn" data-rail-mode="tra" aria-pressed="true">🗾 全台</button>
         <select class="rail-city-sel" data-rail-city aria-label="城市切換">
             <option value="">🏙️ 城市</option>
+            <option value="kee">基隆</option>
             <option value="tpe">雙北</option>
             <option value="tyn">桃園</option>
+            <option value="hsc">新竹</option>
+            <option value="mil">苗栗</option>
             <option value="txg">台中</option>
+            <option value="chg">彰化</option>
+            <option value="nan">南投</option>
+            <option value="yun">雲林</option>
+            <option value="cyi">嘉義</option>
             <option value="tnn">台南</option>
             <option value="khh">高雄</option>
-            <option value="kee">基隆</option>
+            <option value="pth">屏東</option>
+            <option value="ila">宜蘭</option>
+            <option value="hua">花蓮</option>
+            <option value="ttt">台東</option>
+            <option value="pen">澎湖</option>
+            <option value="kin">金門</option>
+            <option value="lie">連江</option>
         </select>
         <div class="rail-layer-wrap">
             <button type="button" class="rail-mode-btn" data-rail-layers aria-expanded="false" aria-haspopup="true">圖層 ▾</button>
@@ -124,10 +137,13 @@
        縮放自動出現；快跳只移動相機（railmap.js 的 handle.setMode()），
        按鈕狀態與說明文字在這裡換。地圖還沒初始化完就先選也沒關係：
        railMode 記著，init 完成後補套用。城市清單跟 railmap.js 的
-       CITY_VIEWS 同步：tpe 雙北、tyn 桃園、txg 台中、tnn 台南、
-       khh 高雄、kee 基隆。 */
+       CITY_VIEWS 同步（2026-12-27 擴充到公車資料涵蓋的全部縣市）：
+       kee 基隆、tpe 雙北、tyn 桃園、hsc 新竹、mil 苗栗、txg 台中、
+       chg 彰化、nan 南投、yun 雲林、cyi 嘉義、tnn 台南、khh 高雄、
+       pth 屏東、ila 宜蘭、hua 花蓮、ttt 台東、pen 澎湖、kin 金門、
+       lie 連江。 */
     var railMode = 'tra';
-    var RAIL_CITY_NAMES = { tpe: '雙北', tyn: '桃園', txg: '台中', tnn: '台南', khh: '高雄', kee: '基隆' };
+    var RAIL_CITY_NAMES = { kee: '基隆', tpe: '雙北', tyn: '桃園', hsc: '新竹', mil: '苗栗', txg: '台中', chg: '彰化', nan: '南投', yun: '雲林', cyi: '嘉義', tnn: '台南', khh: '高雄', pth: '屏東', ila: '宜蘭', hua: '花蓮', ttt: '台東', pen: '澎湖', kin: '金門', lie: '連江' };
     var RAIL_NOTES = {
         tra: '火車位置依台鐵時刻表推算 · 每班車都載著一樣遊樂設施，點火車看看 · 拉近城市會自動出現捷運與公車',
     };
