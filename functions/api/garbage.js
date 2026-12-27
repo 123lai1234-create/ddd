@@ -151,6 +151,19 @@ function inServiceArea(la, lo) {
   return la > 21.8 && la < 26.4 && lo > 118.0 && lo < 122.1;
 }
 
+/* 逐市行政區範圍守門：來源資料有同名街道 geocoding 誤配（高雄點被配到
+   台北同名街道），全台範圍擋不住；逐市再擋一層，範圍外直接丟棄。 */
+const CITY_BBOX = {
+  KH: { la: [22.45, 23.50], lo: [120.05, 121.10] },
+  TN: { la: [22.55, 23.45], lo: [119.95, 120.70] },
+  YL: { la: [24.25, 25.12], lo: [121.15, 122.05] },
+};
+function inCityBBox(city, la, lo) {
+  const b = CITY_BBOX[city];
+  if (!b) return true;
+  return la >= b.la[0] && la <= b.la[1] && lo >= b.lo[0] && lo <= b.lo[1];
+}
+
 function round5(v) {
   return Math.round(v * 1e5) / 1e5;
 }
@@ -166,7 +179,7 @@ async function buildTainanPoints() {
     const la = parseFloat(pick(r, "LATITUDE", "latitude"));
     const lo = parseFloat(pick(r, "LONGITUDE", "longitude"));
     const t = normTime(pick(r, "TIME", "time"));
-    if (!Number.isFinite(la) || !Number.isFinite(lo) || !t || !inServiceArea(la, lo)) continue;
+    if (!Number.isFinite(la) || !Number.isFinite(lo) || !t || !inServiceArea(la, lo) || !inCityBBox("TN", la, lo)) continue;
     pts.push({
       c: "TN", d: pick(r, "AREA", "area"), v: pick(r, "VILLAGE", "village"),
       n: pick(r, "POINTNAME", "pointname"),
@@ -193,7 +206,7 @@ async function buildKaohsiungPoints() {
         const la = parseFloat(pick(r, "緯度", "LATITUDE", "latitude"));
         const lo = parseFloat(pick(r, "經度", "LONGITUDE", "longitude"));
         const t = normTime(pick(r, "停留時間", "TIME", "time"));
-        if (!Number.isFinite(la) || !Number.isFinite(lo) || !t || !inServiceArea(la, lo)) continue;
+        if (!Number.isFinite(la) || !Number.isFinite(lo) || !t || !inServiceArea(la, lo) || !inCityBBox("KH", la, lo)) continue;
         const d = pick(r, "行政區") || district;
         pts.push({
           c: "KH", d, v: pick(r, "村里"), n: pick(r, "停留地點"),
@@ -227,7 +240,7 @@ async function buildYilanPoints() {
     const lo = parseFloat(r[8]);
     const t = normTime(r[3]);
     if (!(day >= 1 && day <= 7) || !Number.isFinite(la) || !Number.isFinite(lo) ||
-        !t || !inServiceArea(la, lo)) continue;
+        !t || !inServiceArea(la, lo) || !inCityBBox("YL", la, lo)) continue;
     const key = [r[1], r[5], r[2], r[6], r[3]].join("|");
     let p = byKey.get(key);
     if (!p) {
