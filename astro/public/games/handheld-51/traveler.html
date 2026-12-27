@@ -1407,11 +1407,12 @@ let battle = { active:false, enemies:[], units:[], round:0, isBoss:false, raf:0,
 const ES = [{x:348,y:268},{x:414,y:212},{x:282,y:186}];
 /* 我方站位（Canvas 座標：左側 2×2） */
 const PS = [{x:64,y:240},{x:122,y:240},{x:64,y:326},{x:122,y:326}];
-/* 敵人 HP 編隊倍率（差異清單 #10＋裁決⑦）：Boss 4 人 ×3.2（430→1376）；菁英（地城池）4 人 ×3.25；
+/* 敵人 HP 編隊倍率（差異清單 #10＋裁決⑦）：Boss 4 人 ×18（430→7740；原 ×3.2 實測 3 回合就倒，
+   使用者裁決「加血撐到約 6 回合」後以 Node vm 模擬定版：×17 中位 5 回合、×18 中位 6 回合（16 種子 6–7）、×19 中位 8 回合過長，見 BOSS-HP-REPORT）；菁英（地城池）4 人 ×3.25；
    雜兵（原野池）4 人 ×2.8——草案演示證實現行公式下雜兵會被編隊輾壓，故雜兵也照編隊尺度調整。單人皆 ×1 不變 */
 function partyHpMul(id){
   const n = (P && P.party) ? P.party.length : 1;
-  if(id==='boss') return 1 + 2.2*(n-1)/3;
+  if(id==='boss') return 1 + 17*(n-1)/3;
   if(DUNGEON_POOL.includes(id)) return 1 + 0.75*(n-1);
   return 1 + 0.6*(n-1);
 }
