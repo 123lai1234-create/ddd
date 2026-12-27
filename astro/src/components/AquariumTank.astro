@@ -1,0 +1,52 @@
+---
+/**
+ * 首頁水族缸場景（與樂園 .park-map 並存，由 index.astro 的場景切換鈕控制顯示）
+ *
+ * 每隻生物是一顆 <a> 名牌：無 JS 時停在初始位置（left/top %），
+ * JS（src/lib/aquarium.js）接手後逐幀跟著 canvas 裡游動的生物跑。
+ * 生物造型/顏色/深度在 aquarium.js 的 SPECIES/CONF 表，兩邊以 id 對應。
+ * 樣式寫在 index.astro 的 global style 裡（比照 ParkMap3D 的跨檔慣例）。
+ *
+ * 配對（生物 → 主題頁）：皆為農場既有的魚蝦種類，每頁只配一隻。
+ */
+const creatures = [
+    { id: 'tilapia', name: '吳郭魚', page: '不說農場', url: '/games/farm', emoji: '🐟', x: 22, y: 36 },
+    { id: 'bream', name: '台灣鯛', page: '生醫實驗室', url: '/bio-lab', emoji: '🐠', x: 58, y: 27 },
+    { id: 'eel', name: '鰻魚', page: '韌體一條龍', url: '/firmware', emoji: '🐟', x: 74, y: 50 },
+    { id: 'ayu', name: '香魚', page: '音樂 MV', url: '/music', emoji: '🐟', x: 38, y: 17 },
+    { id: 'grouper', name: '石斑', page: '作品頁', url: '/works', emoji: '🐠', x: 85, y: 30 },
+    { id: 'crystal', name: '水晶蝦', page: '3D 畫廊', url: '/3d-gallery', emoji: '🦐', x: 30, y: 68 },
+    { id: 'prawn', name: '泰國蝦', page: '遊戲區', url: '/games', emoji: '🦐', x: 66, y: 76 },
+    { id: 'rice', name: '米蝦', page: 'LINE 機器人', url: '/life', emoji: '🦐', x: 50, y: 53 },
+];
+---
+
+<section class="aqua-map" data-scene-panel="aqua" aria-label="水族缸：8 隻魚蝦，每隻通往一個主題頁">
+    <div class="aqua-tank" data-aqua-tank>
+        <canvas class="aqua-canvas" data-aqua-canvas aria-hidden="true"></canvas>
+        <div class="aqua-links">
+            {creatures.map((c) => (
+                <a
+                    class="aqua-creature"
+                    href={c.url}
+                    data-aqua-creature={c.id}
+                    style={`left:${c.x}%;top:${c.y}%`}
+                    aria-label={`${c.name} — 前往${c.page}`}
+                >
+                    <span class="aqua-plate">
+                        <span class="aqua-plate-name">{c.emoji} {c.name}</span>
+                        <span class="aqua-plate-page">→ {c.page}</span>
+                    </span>
+                </a>
+            ))}
+        </div>
+        <p class="aqua-hint">點魚蝦頭上的名牌，直達那一頁</p>
+    </div>
+</section>
+
+<script>
+    // 動態載入：不擋首屏；預設場景是樂園時這支只做延遲建置的監聽。
+    import('../lib/aquarium.js')
+        .then((m) => { m.initAquarium(); })
+        .catch(() => {});
+</script>
