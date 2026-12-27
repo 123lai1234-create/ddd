@@ -861,6 +861,7 @@ let lastTs = 0;
 function worldLoop(ts){
   if(!world.active) return;
   const dt = Math.min(50, ts-(lastTs||ts)); lastTs = ts;
+  fxFps(ts);
   stepWorld(dt);
   if(!battle.active){
     // 鏡頭平滑跟隨（lerp）：目標夾在地圖範圍內；傳送/換圖距離過大時直接吸附
@@ -1086,14 +1087,146 @@ function drawTileStatic(g, mapName, t, sx, sy, tx, ty){
     if(t==='t'){ g.fillStyle='#6b4a20'; g.fillRect(sx+14,sy+14,4,9); } // 火把座；火焰由每幀覆蓋層畫
   }
 }
+/* ---------- 第 5 期：HD-2D 近似（純畫面層；不動玩法、數值、存檔） ----------
+   內容：遠景視差帶（低解析預渲染放大＝景深近似）／前景遮擋層（1.28× 視差）／
+   時段色調＋暖色光暈／粒子（落葉・螢火・地城火花・腳步揚塵）／水面倒影／角色描邊＋時段影子。
+   畫質模式存 localStorage 'tv51-fx'（auto|high|low|off，獨立於遊戲存檔）：
+   tier 2=全開（粒子 56）／1=精簡（粒子 24、無前景層）／0=全關（退回第 4 期畫面）。
+   auto 模式每 2 秒量一次實測 FPS：<42 降一級、>57 升一級（上限 2），低階裝置自動退到精簡。 */
+const FX = { mode:'auto', tier:2, frames:0, lastEval:0, lastTs:0, parts:[], dust:[], bparts:[], tod:1, lastTile:'' };
+try{ const m = localStorage.getItem('tv51-fx'); if(m && ['auto','high','low','off'].includes(m)) FX.mode = m; }catch(e){}
+function fxTier(){ return FX.mode==='high'?2 : FX.mode==='low'?1 : FX.mode==='off'?0 : FX.tier; }
+function fxDt(ts){ const d = FX.lastTs ? Math.min(50, ts-FX.lastTs) : 16; FX.lastTs = ts; return d; }
+function fxFps(ts){
+  if(FX.mode!=='auto') return;
+  FX.frames++;
+  if(!FX.lastEval){ FX.lastEval = ts; return; }
+  const el = ts - FX.lastEval;
+  if(el >= 2000){
+    const fps = FX.frames*1000/el;
+    if(fps < 42 && FX.tier>0) FX.tier--;
+    else if(fps > 57 && FX.tier<2) FX.tier++;
+    FX.frames = 0; FX.lastEval = ts;
+  }
+}
+/* 時段：步數推算（720 步一輪 晨→晝→昏→夜），只影響色調、影子方向與粒子種類 */
+const TOD_TINT = ['rgba(255,176,92,0.10)','rgba(255,246,214,0.04)','rgba(255,116,52,0.13)','rgba(14,22,60,0.26)'];
+function fxTodUpdate(){ const s = ((P&&P.steps)||0)%720; FX.tod = s<150?0 : s<420?1 : s<570?2 : 3; }
+/* 遠景帶：以 1/2 解析預渲染、繪製時放大 → 天然微糊（只套靜態預渲染層，不逐幀模糊） */
+let farCv = null;
+function getFarStrip(){
+  if(farCv) return farCv;
+  const c = document.createElement('canvas'); c.width = 240; c.height = 28;
+  const g = c.getContext('2d');
+  g.fillStyle = 'rgba(107,133,96,0.85)';
+  g.beginPath(); g.moveTo(0,28);
+  for(let x=0;x<=240;x+=20) g.lineTo(x, 15-((x*29)%9));
+  g.lineTo(240,28); g.closePath(); g.fill();
+  g.fillStyle = 'rgba(84,110,74,0.9)';
+  g.beginPath(); g.moveTo(0,28);
+  for(let x=0;x<=240;x+=17) g.lineTo(x, 21-((x*41)%6));
+  g.lineTo(240,28); g.closePath(); g.fill();
+  g.globalCompositeOperation = 'destination-out';   // 底部羽化，避免硬邊
+  const gr = g.createLinearGradient(0,13,0,28); gr.addColorStop(0,'rgba(0,0,0,0)'); gr.addColorStop(1,'rgba(0,0,0,1)');
+  g.fillStyle = gr; g.fillRect(0,13,240,15);
+  farCv = c; return c;
+}
+/* 前景遮擋層：樹冠（原野）/岩簷（地城）剪影，離屏預渲染、半透明 */
+const fgCvCache = {};
+function getFgStrip(kind){
+  if(fgCvCache[kind]) return fgCvCache[kind];
+  const c = document.createElement('canvas'); c.width = 512; c.height = 36;
+  const g = c.getContext('2d');
+  g.fillStyle = kind==='field' ? 'rgba(18,38,16,0.85)' : 'rgba(8,6,14,0.9)';
+  for(let x=0;x<512;x+=26){
+    const r = 15+hash2(x,3,kind==='field'?21:22)*15, cy = 1+hash2(x,5,23)*6;
+    g.beginPath(); g.arc(x+13, cy, r, 0, 7); g.fill();
+  }
+  fgCvCache[kind] = c; return c;
+}
+/* 粒子（世界座標，跟著鏡頭回收重生；上限 tier2=56 / tier1=24） */
+function fxPartsUpdate(ts){
+  const tier = fxTier(), cap = tier===2?56 : tier===1?24 : 0;
+  const dts = fxDt(ts)/1000;
+  const inD = P.map!=='field';
+  const kind = inD ? 'ember' : (FX.tod===3 ? 'fire' : 'leaf');
+  const camX = world.camX||0, camY = world.camY||0;
+  while(FX.parts.length<cap) FX.parts.push({ x:camX-40+Math.random()*560, y:camY-40+Math.random()*512, ph:Math.random()*6.28, sp:0.6+Math.random()*0.9, kind });
+  if(FX.parts.length>cap) FX.parts.length = cap;
+  for(const p of FX.parts){
+    p.kind = kind;
+    if(kind==='leaf'){ p.y += 15*p.sp*dts; p.x += Math.sin(ts/700+p.ph)*10*dts; }
+    else if(kind==='fire'){ p.x += Math.sin(ts/900+p.ph)*9*dts; p.y += Math.cos(ts/1100+p.ph)*7*dts; }
+    else { p.y -= 17*p.sp*dts; p.x += Math.sin(ts/500+p.ph)*6*dts; }
+    if(p.x<camX-48) p.x += 576; if(p.x>camX+528) p.x -= 576;
+    if(p.y<camY-48) p.y += 528; if(p.y>camY+480) p.y -= 528;
+  }
+  // 腳步揚塵：短命粒子，獨立陣列
+  for(let i=FX.dust.length-1;i>=0;i--){ const d = FX.dust[i]; d.y -= 6*dts; d.x += d.vx*dts; if(ts-d.born>550) FX.dust.splice(i,1); }
+}
+function fxPartsDraw(ts, camX, camY){
+  for(const p of FX.parts){
+    const sx = p.x-camX, sy = p.y-camY;
+    if(p.kind==='leaf'){
+      ctx.fillStyle = (Math.floor(p.ph*10)%2) ? 'rgba(214,178,84,0.75)' : 'rgba(140,180,90,0.75)';
+      ctx.save(); ctx.translate(sx,sy); ctx.rotate(Math.sin(ts/600+p.ph)*0.9); ctx.fillRect(-2,-1,4,2); ctx.restore();
+    } else if(p.kind==='fire'){
+      const a = 0.35+0.65*Math.abs(Math.sin(ts/480+p.ph));
+      ctx.fillStyle = 'rgba(255,240,150,'+(0.85*a)+')';
+      ctx.beginPath(); ctx.arc(sx,sy,1.8,0,7); ctx.fill();
+      ctx.fillStyle = 'rgba(255,220,110,'+(0.16*a)+')';
+      ctx.beginPath(); ctx.arc(sx,sy,5.5,0,7); ctx.fill();
+    } else {
+      const a = 0.4+0.6*Math.abs(Math.sin(ts/300+p.ph));
+      ctx.fillStyle = 'rgba(255,150,60,'+(0.8*a)+')';
+      ctx.fillRect(sx-1,sy-1,2,2);
+    }
+  }
+  for(const d of FX.dust){
+    const a = 0.35*(1-(ts-d.born)/550);
+    if(a<=0) continue;
+    ctx.fillStyle = 'rgba(216,200,160,'+a+')';
+    ctx.beginPath(); ctx.arc(d.x-camX, d.y-camY, d.r, 0, 7); ctx.fill();
+  }
+}
+/* 戰鬥粒子（螢幕座標：原野浮塵 / 地城火花） */
+function fxBattleParts(ts){
+  const tier = fxTier(), cap = tier===2?26 : tier===1?12 : 0;
+  const dts = fxDt(ts)/1000;
+  const ember = battle.zone!=='field';
+  while(FX.bparts.length<cap) FX.bparts.push({ x:Math.random()*480, y:Math.random()*432, ph:Math.random()*6.28, sp:0.5+Math.random()*0.9 });
+  if(FX.bparts.length>cap) FX.bparts.length = cap;
+  for(const p of FX.bparts){
+    if(ember){ p.y -= 16*p.sp*dts; p.x += Math.sin(ts/500+p.ph)*6*dts; }
+    else { p.y -= 4*p.sp*dts; p.x += Math.sin(ts/1300+p.ph)*5*dts; }
+    if(p.y<-6) { p.y = 438; p.x = Math.random()*480; }
+    if(p.x<-6) p.x += 492; if(p.x>486) p.x -= 492;
+    if(ember){
+      const a = 0.35+0.65*Math.abs(Math.sin(ts/300+p.ph));
+      ctx.fillStyle = 'rgba(255,150,60,'+(0.75*a)+')'; ctx.fillRect(p.x-1,p.y-1,2,2);
+    } else {
+      const a = 0.25+0.45*Math.abs(Math.sin(ts/800+p.ph));
+      ctx.fillStyle = 'rgba(255,250,220,'+a+')'; ctx.fillRect(p.x-1,p.y-1,2,2);
+    }
+  }
+}
 /* ---------- 世界繪圖 ---------- */
 const cv = $('#cv'), ctx = cv.getContext('2d');
 function drawWorld(ts){
   const m = curMap();
   const camX = world.camX||0, camY = world.camY||0;
   ctx.clearRect(0,0,480,432);
+  fxTodUpdate();
   // 靜態層：整張地圖預渲染後只 blit 可見區
   ctx.drawImage(getMapCanvas(P.map), camX, camY, 480, 432, 0, 0, 480, 432);
+  // 遠景視差帶（第 5 期）：0.45× 鏡頭速度、靠地圖北緣越明顯；低解析放大自帶微糊＝景深近似
+  if(P.map==='field' && fxTier()>=1){
+    const strip = getFarStrip(), off = -Math.floor((camX*0.45)%480);
+    const span = Math.max(1, m.h*TILE-432);
+    ctx.save(); ctx.globalAlpha = 0.62 - 0.34*Math.min(1, Math.max(0, camY)/span);
+    ctx.drawImage(strip, off, 0, 480, 56); ctx.drawImage(strip, off+480, 0, 480, 56);
+    ctx.restore();
+  }
   // 覆蓋層：動畫磚（水花/火把）＋互動地點浮標（城鎮/地城口/出口上方金色 ▼）
   const x0=Math.floor(camX/TILE), y0=Math.floor(camY/TILE);
   ctx.save(); ctx.font='bold 13px sans-serif'; ctx.textAlign='center';
@@ -1126,6 +1259,25 @@ function drawWorld(ts){
   // 玩家（移動時加一點上下微浮，腳步感更明顯）
   const bob = world.moving ? Math.round(Math.abs(Math.sin(ts/68))*2) : 0;
   drawCharSprite(P.charId, world.px-camX+16, world.py-camY+32-bob, 40, world.face, world.moving, ts, world.dir);
+  // 水面倒影（第 5 期）：玩家腳下隔一格是水面時，把 sprite 沿水線鏡像、淡 alpha＋微擺
+  if(P.map==='field' && tileAt(world.tx, world.ty+1)==='W'){
+    const pim = sprImg[P.charId];
+    if(pim && pim.complete && pim.naturalWidth){
+      const f = spriteFrame(pim, world.face, world.moving, ts, world.dir);
+      const surfY = (world.ty+1)*TILE-camY, pcx = world.px-camX+16;
+      ctx.save(); ctx.globalAlpha = .20; ctx.imageSmoothingEnabled = false;
+      ctx.beginPath(); ctx.rect(0, surfY, 480, 432-surfY); ctx.clip();
+      ctx.translate(Math.sin(ts/280)*1.2, 2*surfY); ctx.scale(1,-1);
+      ctx.drawImage(pim, f.fr*64, f.row*64, 64, 64, pcx-20, world.py-camY+32-bob-40, 40, 40);
+      ctx.restore();
+    }
+  }
+  // 腳步揚塵（第 5 期）：換格時在腳邊冒兩粒短命塵
+  const pTile = world.tx+','+world.ty;
+  if(FX.lastTile && FX.lastTile!==pTile && P.map==='field' && fxTier()>0 && FX.dust.length<12){
+    for(let i=0;i<2;i++) FX.dust.push({ x:world.px+9+Math.random()*14, y:world.py+31, vx:(Math.random()-0.5)*7, r:1.6+Math.random()*1.6, born:ts });
+  }
+  FX.lastTile = pTile;
   // 氛圍：原野雲影 / 地城光暈 + 暗角
   if(P.map==='field'){
     ctx.fillStyle='rgba(255,255,240,0.05)';
@@ -1142,6 +1294,28 @@ function drawWorld(ts){
     const fg=ctx.createRadialGradient(px,py,4,px,py,64*fl);
     fg.addColorStop(0,'rgba(255,190,90,0.20)'); fg.addColorStop(1,'rgba(255,190,90,0)');
     ctx.fillStyle=fg; ctx.fillRect(0,0,480,432);
+  }
+  // 粒子（第 5 期）：落葉/螢火/地城火花＋腳步揚塵
+  if(fxTier()>0){ fxPartsUpdate(ts); fxPartsDraw(ts, camX, camY); }
+  // 前景遮擋層（第 5 期，僅 tier 2）：1.28× 視差的樹冠/岩簷剪影從畫面上下緣掠過
+  if(fxTier()===2){
+    const fg = getFgStrip(P.map), off = -Math.floor((camX*1.28)%512);
+    ctx.save();
+    for(const ox of [off, off+512]) ctx.drawImage(fg, ox, -10+Math.round((camY*0.2)%6), 512, 40);
+    ctx.translate(0,432); ctx.scale(1,-1);
+    const off2 = -Math.floor(((camX*1.28)+256)%512);
+    for(const ox of [off2, off2+512]) ctx.drawImage(fg, ox, -12+Math.round((camX*0.13)%6), 512, 40);
+    ctx.restore();
+  }
+  // 時段色調（第 5 期）：原野整場色溫覆蓋（強度設上限，不洗掉既有基調）＋晨/昏低角度暖光暈
+  if(P.map==='field'){
+    ctx.fillStyle = TOD_TINT[FX.tod]; ctx.fillRect(0,0,480,432);
+    if(FX.tod===0 || FX.tod===2){
+      const gx = FX.tod===0 ? 70 : 410;
+      const sg = ctx.createRadialGradient(gx,42,10,gx,42,250);
+      sg.addColorStop(0,'rgba(255,150,60,0.12)'); sg.addColorStop(1,'rgba(255,150,60,0)');
+      ctx.fillStyle = sg; ctx.fillRect(0,0,480,432);
+    }
   }
   const vg=ctx.createRadialGradient(240,216,190,240,216,330);
   vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,0.30)');
@@ -1174,24 +1348,53 @@ function drawTile(t, sx, sy, ts, tx, ty){
       ctx.beginPath(); ctx.arc(sx+16,sy+12,5*fl+2,0,7); ctx.fill(); ctx.fillStyle='#6b4a20'; ctx.fillRect(sx+14,sy+14,4,9); }
   }
 }
+function spriteFrame(im, face, moving, ts, dir){
+  // 6-row sheets (256x384) add front/back rows; 3-row sheets fall back to side-only behaviour.
+  const tall = im.naturalHeight>=384;
+  let row, fr=0;
+  if(moving){
+    fr = Math.floor(ts/115)%4;
+    if(tall && dir==='up') row = 3;        // back walk
+    else if(tall && dir==='down') row = 4; // front walk
+    else row = face>0?0:1;
+  }
+  else if(tall && dir==='up'){ row = 5; fr = 0; }   // back idle
+  else if(tall && dir==='down'){ row = 5; fr = 1; } // front idle
+  else row = 2;
+  return { row, fr };
+}
+/* 描邊用深色剪影圖（整張 sheet 染深色，快取；同 tintedFrame 路子） */
+const outlineCache = {};
+function outlineSheet(id){
+  if(outlineCache[id]) return outlineCache[id];
+  const im = sprImg[id]; if(!im||!im.complete||!im.naturalWidth) return null;
+  const c=document.createElement('canvas'); c.width=im.naturalWidth; c.height=im.naturalHeight;
+  const g=c.getContext('2d'); g.drawImage(im,0,0);
+  g.globalCompositeOperation='source-in'; g.fillStyle='#0c0e14'; g.fillRect(0,0,c.width,c.height);
+  outlineCache[id]=c; return c;
+}
 function drawCharSprite(id, cx, bottomY, S, face, moving, ts, dir){
   const im = sprImg[id];
   ctx.save(); ctx.imageSmoothingEnabled=false;
-  ctx.fillStyle='rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(cx, bottomY-2, S*0.32, S*0.11, 0, 0, 7); ctx.fill();
+  /* 影子（第 5 期）：原野依時段改方向/長度/濃淡（晨左長、晝短、昏右長、夜淡）；地城與戰鬥用固定短影 */
+  const shCfg = (P && P.map==='field' && !battle.active)
+    ? [[-0.20,1.30,.30],[0,1.0,.28],[0.20,1.30,.30],[0.08,1.08,.16]][FX.tod]
+    : [0,1.0,.28];
+  ctx.fillStyle='rgba(0,0,0,'+shCfg[2]+')';
+  ctx.beginPath(); ctx.ellipse(cx+shCfg[0]*S, bottomY-2, S*0.32*shCfg[1], S*0.11, 0, 0, 7); ctx.fill();
   if(im && im.complete && im.naturalWidth){
-    // 6-row sheets (256x384) add front/back rows; 3-row sheets fall back to side-only behaviour.
-    const tall = im.naturalHeight>=384;
-    let row, fr=0;
-    if(moving){
-      fr = Math.floor(ts/115)%4;
-      if(tall && dir==='up') row = 3;        // back walk
-      else if(tall && dir==='down') row = 4; // front walk
-      else row = face>0?0:1;
+    const f = spriteFrame(im, face, moving, ts, dir);
+    /* 描邊（第 5 期）：深色剪影四方偏移 1px，讓角色從背景跳出來；FX 關閉時跳過 */
+    if(fxTier()>0){
+      const oc = outlineSheet(id);
+      if(oc){ const o = Math.max(1, S/40);
+        ctx.globalAlpha = .55;
+        for(const [ox,oy] of [[-o,0],[o,0],[0,-o],[0,o]])
+          ctx.drawImage(oc, f.fr*64, f.row*64, 64, 64, cx-S/2+ox, bottomY-S+oy, S, S);
+        ctx.globalAlpha = 1;
+      }
     }
-    else if(tall && dir==='up'){ row = 5; fr = 0; }   // back idle
-    else if(tall && dir==='down'){ row = 5; fr = 1; } // front idle
-    else row = 2;
-    ctx.drawImage(im, fr*64, row*64, 64, 64, cx-S/2, bottomY-S, S, S);
+    ctx.drawImage(im, f.fr*64, f.row*64, 64, 64, cx-S/2, bottomY-S, S, S);
   } else { ctx.fillStyle='#ffd98a'; ctx.fillRect(cx-8, bottomY-26, 16, 26); }
   ctx.restore();
 }
@@ -1246,6 +1449,7 @@ function startBossIntro(){
 function startBattle(ids, opts){
   opts = opts||{};
   battle.active = true; battle.isBoss = !!opts.boss; battle.round = 0;
+  battle.startTs = performance.now();
   battle.zone = P.map;
   battle.lunge = 0; battle.lungeUnit = -1; battle.turnUnit = -1;
   /* 編隊單位：照 P.party 順序上場，各自持有 HP/SP/BP（個人 BP：起始 1、上限 5） */
@@ -1306,6 +1510,10 @@ function tintedFrame(id){
 }
 function drawBattle(ts){
   const W=480,H=432, zone=battle.zone;
+  /* 開場推鏡（第 5 期）：前 380ms 由 1.07× 緩出到 1×，強化遇怪轉場 */
+  const intro = battle.startTs ? Math.min(1,(ts-battle.startTs)/380) : 1;
+  if(intro<1){ const e = 1-Math.pow(1-intro,3);
+    ctx.save(); ctx.translate(240,216); ctx.scale(1.07-0.07*e, 1.07-0.07*e); ctx.translate(-240,-216); }
   if(zone==='field'){
     const sky=ctx.createLinearGradient(0,0,0,H);
     sky.addColorStop(0,'#7fb2e0'); sky.addColorStop(.44,'#cfe4f7'); sky.addColorStop(.441,'#6d9c4f'); sky.addColorStop(1,'#4d7a38');
@@ -1372,6 +1580,9 @@ function drawBattle(ts){
   const vg=ctx.createRadialGradient(240,216,200,240,216,340);
   vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,.32)');
   ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
+  if(fxTier()>0) fxBattleParts(ts);
+  if(intro<1) ctx.restore();
+  fxFps(ts);
 }
 function dmgNum(xPct, yPct, text, cls){
   const d=document.createElement('div'); d.className='dmgnum '+(cls||''); d.textContent=text;
@@ -1748,6 +1959,7 @@ function pressB(){
   panelMsg('⏸️ 旅人選單', NAME[P.charId]+'（'+jobOf().job+'）Lv'+P.lv+'\nHP '+P.hp+'/'+maxHp()+'　SP '+P.sp+'/'+maxSp()+'　💰 '+P.gold+'G\n道具：小藥草×'+P.inv.potionS+'、大藥草×'+P.inv.potionM+'、以太×'+P.inv.ether, [
     {label:'🧪 用小藥草', fn:()=>{ if(P.inv.potionS>0 && P.hp<maxHp()){ P.inv.potionS--; P.hp=Math.min(maxHp(),P.hp+ITEMS.potionS.heal); saveGame(); updateHUD(); } }},
     {label:'🧭 路徑動作', fn:()=>openPathMenu('anywhere')},
+    {label:'🎞️ 畫質：'+({auto:'自動',high:'高',low:'低',off:'關'})[FX.mode]+'（第 5 期特效）', fn:()=>{ const order=['auto','high','low','off']; FX.mode=order[(order.indexOf(FX.mode)+1)%4]; try{ localStorage.setItem('tv51-fx', FX.mode); }catch(e){} pressB(); }},
     {label:'▶️ 繼續冒險', fn:()=>{}},
     {label:'🏠 回標題畫面', fn:()=>{ saveGame(); world.active=false; showScreen('title'); }},
     {label:'🗑️ 刪除存檔', fn:()=>{ wipeSave(); P=null; world.active=false; showScreen('title'); location.reload(); }}
