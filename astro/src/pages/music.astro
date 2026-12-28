@@ -47,7 +47,7 @@ const bodyHtml = `
     <div data-site-nav></div>
 
     <!-- ════════ MAIN LAYOUT (ChillKara 風) ════════ -->
-    <main class="ck-stage" role="main" aria-label="音樂播放器" data-music-view="studio">
+    <main class="ck-stage" role="main" aria-label="音樂播放器" data-music-view="listen">
 
         <!-- ── Top Bar ────────────────────────────────────────── -->
         <header class="ck-topbar" role="banner">
@@ -57,9 +57,9 @@ const bodyHtml = `
                 <a class="ck-btn-orange ck-btn-sm" href="/music/songs/" title="瀏覽全部歌詞與社群素材">歌曲作品集</a>
             </div>
             <div class="ck-view-switch" role="group" aria-label="音樂頁顯示模式">
-                <button type="button" data-music-mode="listen" aria-pressed="false">聆聽</button>
+                <button type="button" data-music-mode="listen" aria-pressed="true">聆聽</button>
                 <button type="button" data-music-mode="lyrics" aria-pressed="false">歌詞</button>
-                <button type="button" data-music-mode="studio" aria-pressed="true">混音</button>
+                <button type="button" data-music-mode="studio" aria-pressed="false">混音</button>
             </div>
             <div class="ck-topbar-right">
                 <label class="ck-toggle">
@@ -670,10 +670,10 @@ const bodyHtml = `
     title="🎵 音樂混音台"
     description="ChillKara 風格音樂混音台：人聲對位、降噪、速度、音準、音量穩定，內建 8 段 EQ、Reverb、人聲風格、即時頻譜"
     bodyPage="music"
-    pageStyles={["/styles/music.css?v=20261223a"]}
+    pageStyles={["/styles/music.css?v=20261228a"]}
     deferPageScripts={true}
     pageScripts={[
-        "/scripts/music-player.js?v=20261223e",
+        "/scripts/music-player.js?v=20261228a",
         "/scripts/music-mv.js?v=20261223b",
         "/scripts/music-shortcuts.js?v=20261007a",
         "/scripts/music-view.js?v=20261214a"

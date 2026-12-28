@@ -1381,13 +1381,15 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC"
        清單收藏/刪除鈕原本無尺寸規則，給 36px 透明點擊區，圖示大小不變 */
     .ck-play-btn { width: 44px; height: 44px; font-size: 16px; }
     .ck-ctrl-btn { width: 40px; height: 40px; font-size: 15px; }
-    .ck-icon-btn { min-height: 36px; padding: 8px 10px; }
+    .ck-icon-btn { min-height: 40px; min-width: 40px; padding: 8px 10px; }
     .playlist-item-actions { display: inline-flex; gap: 2px; }
     .playlist-item-action {
-        min-width: 36px; min-height: 36px;
+        min-width: 40px; min-height: 40px;
         display: inline-flex; align-items: center; justify-content: center;
         background: transparent; border: none; padding: 6px; cursor: pointer;
     }
+    /* 睡眠定時鈕原本只有約 22px 高，手機補到 40px 熱區 */
+    .sleep-btn { min-height: 40px; min-width: 40px; padding: 8px; display: inline-flex; align-items: center; justify-content: center; }
     /* 手機字體下限：桌面維持原尺寸，僅 ≤480px 拉下限——
        原 9–10px 的標籤至少 11px、原 11px 的一般輔助文字至少 12px */
     .ck-peak, .ck-knob-label, .ck-visualizer-idle::before,
@@ -1417,7 +1419,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC"
 }
 
 .ck-view-switch button {
-    min-block-size: 38px;
+    min-block-size: 40px;
     padding: 4px 13px;
     border: 0;
     border-radius: 7px;

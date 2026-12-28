@@ -1254,6 +1254,7 @@
     // ═══════════════════════════════════════════════════════════════════
     function openPlaylistDrawer() {
         state.drawerOpen = true;
+        hydrateLazyCovers();
         elements.drawer.classList.add("open");
         elements.drawer.setAttribute("aria-hidden", "false");
         document.body.style.overflow = "hidden";
@@ -1326,6 +1327,8 @@
         });
 
         updatePlaylistStats();
+        // 抽屜已開著時重渲染（搜尋/切分頁）要立刻補封面 src，否則會看到空白圖
+        if (state.drawerOpen) hydrateLazyCovers();
     }
 
     function createPlaylistItem(track, index) {
@@ -1336,7 +1339,7 @@
         }
         item.dataset.index = index;
 
-        const coverHtml = renderCoverHtml(track.cover);
+        const coverHtml = renderCoverHtml(track.cover, true);
 
         item.innerHTML = `
             <div class="playlist-item-cover">${coverHtml}</div>
@@ -1516,13 +1519,28 @@
     }
 
     // 渲染封面 HTML（URL 用 <img>，emoji 純字串）
-    function renderCoverHtml(cover) {
+    // defer=true 時只放 data-lazy-src 不設 src：瀏覽器不會抓圖，
+    // 等 hydrateLazyCovers() 補 src 才載入（給抽屜裡的清單封面用）。
+    function renderCoverHtml(cover, defer = false) {
         if (!cover) return "🎵";
         if (typeof cover === "string" && /^(\/|https?:|data:)/i.test(cover)) {
             const esc = escapeHtml(cover);
-            return `<img src="${esc}" alt="" loading="lazy" onerror="this.outerHTML='🎵'" />`;
+            if (defer) {
+                return `<img data-lazy-src="${esc}" alt="" loading="lazy" decoding="async" onerror="this.outerHTML='🎵'" />`;
+            }
+            return `<img src="${esc}" alt="" loading="lazy" decoding="async" onerror="this.outerHTML='🎵'" />`;
         }
         return escapeHtml(cover);
+    }
+
+    // 播放清單在抽屜裡（預設關閉）：封面先不抓圖，抽屜打開才補 src，
+    // 避免首屏把全部有封面的曲目圖片一次載完。
+    function hydrateLazyCovers() {
+        if (!elements.playlist) return;
+        elements.playlist.querySelectorAll("img[data-lazy-src]").forEach(img => {
+            img.src = img.dataset.lazySrc;
+            img.removeAttribute("data-lazy-src");
+        });
     }
 
     function escapeHtml(s) {
