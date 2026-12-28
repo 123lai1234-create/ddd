@@ -80,21 +80,41 @@ const labPosition = navIndex < 0 ? 0 : navIndex + nav.length;
     headInline={headInline}
 >
     <Fragment set:html={bodyHtml.slice(0, labPosition)} />
-    <div class="firmware-jumps" role="navigation" aria-label="韌體實驗">
-        <a href="#dt-uart-01">自製板 DT-UART-01</a>
-        <a href="#dt-esp32-env">自製板 DT-ESP32-ENV</a>
-        <a href="#eda-opamp">EDA 作品：CMOS 運算放大器</a>
-        <a href="#eda-bandgap">EDA 作品：Bandgap 參考電壓源</a>
-        <a href="#eda-bpf">EDA 作品：2.4GHz 帶通濾波器</a>
-        <a href="/firmware/gearbox">產品一條龍：無人機雲台驅動模組</a>
-        <a href="#fw-skill-map">韌體技能版圖</a>
-        <a href="#fw-uart-term">UART 終端機（可打字）</a>
-        <a href="#nano130-circuit-lab">NANO130 開發板電路模擬</a>
-        <a href="#browser-mcu-lab">Wokwi 韌體實驗</a>
-        <a href="#fw-sim">TFT 更新模擬</a>
-        <a href="/cnc-plotter">CNC 繪圖機復刻計畫</a>
-        <a href="#fw-works">實作作品（心律血氧／電子履歷看板）</a>
-        <a href="#verilog-lab">Verilog 互動實驗（UART 傳輸器）</a>
+    <div class="firmware-jumps" role="navigation" aria-label="本頁目錄">
+        <div class="fw-jump-group">
+            <h3 class="fw-jump-title">自製電路板</h3>
+            <div class="fw-jump-links">
+                <a href="#dt-uart-01">DT-UART-01</a>
+                <a href="#dt-esp32-env">DT-ESP32-ENV</a>
+            </div>
+        </div>
+        <div class="fw-jump-group">
+            <h3 class="fw-jump-title">EDA／晶片設計</h3>
+            <div class="fw-jump-links">
+                <a href="#eda-opamp">CMOS 運算放大器</a>
+                <a href="#eda-bandgap">Bandgap 參考電壓源</a>
+                <a href="#eda-bpf">2.4GHz 帶通濾波器</a>
+                <a href="#verilog-lab">Verilog 互動實驗</a>
+            </div>
+        </div>
+        <div class="fw-jump-group">
+            <h3 class="fw-jump-title">韌體實驗與工具</h3>
+            <div class="fw-jump-links">
+                <a href="#fw-skill-map">韌體技能版圖</a>
+                <a href="#fw-uart-term">UART 終端機</a>
+                <a href="#nano130-circuit-lab">NANO130 電路模擬</a>
+                <a href="#browser-mcu-lab">Wokwi 韌體實驗</a>
+                <a href="#fw-sim">TFT 更新模擬</a>
+                <a href="#fw-works">實作作品</a>
+            </div>
+        </div>
+        <div class="fw-jump-group">
+            <h3 class="fw-jump-title">產品一條龍</h3>
+            <div class="fw-jump-links">
+                <a href="/firmware/gearbox">無人機雲台驅動模組</a>
+                <a href="/cnc-plotter">CNC 繪圖機復刻計畫</a>
+            </div>
+        </div>
     </div>
     <section class="firmware-lab dt-board" id="dt-uart-01" aria-labelledby="dt-uart-title">
         <h2 id="dt-uart-title">自製電路板 DT-UART-01（USB-C 轉 UART）</h2>
