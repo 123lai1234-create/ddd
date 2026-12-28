@@ -779,8 +779,7 @@ background:linear-gradient(transparent 49.7%,rgba(0,0,0,.5) 49.7% 50.1%,rgba(255
     <div class="listHead"><span>🎒 我的背包</span><small id="gBagW"></small></div>
     <div class="cards" id="gBagCards"></div>
     <div class="recBar hide"></div>
-    <button class="btn hide" id="gCheatBtn">🧪 作弊模式</button>
-    <div class="hide" id="gCheatBox"><div class="hint" style="text-align:left">🧪 作弊模式（測試用）：武力、速度、負重都是 10。點道具卡的 ＋／－ 把道具放進或拿出背包（不受負重限制）。</div><div class="cheatGrid" id="gCheatGrid"></div></div>
+    <!-- 🏠 本站副本分歧（2026-12-28）：移除上游「作弊模式」UI（gCheatBtn/gCheatBox）——本站不開放作弊，解鎖路徑與送出端一併移除（見下方 LBR_LOGO_TAP6／G_LOGO_TAP／renderPlay 註解）。同步上游時請保留此移除。 -->
   </div>
   <div class="glass hide" id="gSkill"><h2>🎭 職業技能</h2><div id="gSkillBody"></div></div>
   <div class="glass hide" id="gGuide"><h2>📖 解說</h2><div id="gGuideBody"></div></div>
@@ -1023,6 +1022,11 @@ background:linear-gradient(transparent 49.7%,rgba(0,0,0,.5) 49.7% 50.1%,rgba(255
 
   function render(r) {
     room = r;
+    // 🏠 本站副本分歧（2026-12-28，起始位置修復）：本站 Worker 的 setup 階段快照把個人資料嵌在 setup.you
+    // （workers/lbr-api buildSetupSnapshot），但本頁照上游協定讀頂層 r.you（rooms()/you.start/you.gene），
+    // 讀不到 → rooms()=[] → 第 3 步起始位置沒有候選房 chips、地圖無命中區、確定鈕永遠灰。
+    // 這裡把 setup.you 別名為 you；Worker 日後改回頂層 you 時此行自動無作用。同步上游時請保留此行（或改修 Worker）。
+    if (!r.you && r.setup && r.setup.you) r.you = r.setup.you;
     try { if (window.lbrOnRoom) window.lbrOnRoom(r, me, send); } catch (e) { console.error(e); }   // 📢 宣讀儀式、🤖 託管（檔案最後的 lbr-narr）
     const label = (r.mode === 'pro' ? '職業版' : '一般版');
     if (r.phase === 'setup') return renderSetup(r);
@@ -1429,7 +1433,7 @@ fix();})();<\/script>`;
     loadMap().then((src) => {
       if (!gMapOn) return;
       f.onload = () => { gMapSync(); gMapPro(); gMapPushEvents(); [300, 1000, 2500].forEach((ms) => setTimeout(gMapPro, ms)); };
-      f.srcdoc = src.replace('</head>', G_MAP_CSS + '</head>').replace('</body>', G_TOUCH + G_MAPPAGE_TAG + G_WHEEL_LIMIT + G_MAPFOCUS_TAG + G_HELI_TAG + G_LOGO_TAP + geneTag(false) + '</body>');
+      f.srcdoc = src.replace('</head>', G_MAP_CSS + '</head>').replace('</body>', G_TOUCH + G_MAPPAGE_TAG + G_WHEEL_LIMIT + G_MAPFOCUS_TAG + G_HELI_TAG + geneTag(false) + '</body>');   // 🏠 本站分歧（2026-12-28）：不注入 G_LOGO_TAP（logo 連點解鎖作弊的計數器已移除）
     }).catch(() => { $('gMsg').textContent = '地圖載入失敗，請用房間按鈕設定路線。'; });
   }
   // 🎬 事件動畫（同 player.html eventsForDay）：地圖顯示上一輪結算的戰鬥／亂鬥／暗影／轟炸／手術
@@ -1470,7 +1474,6 @@ fix();})();<\/script>`;
     else if (d.type === 'LBR_PLAYER_MAP_ROOM_INFO') showRoomInfo(String(d.room || ''));
     else if (d.type === 'LBR_DM_ROOM_TAP') { const r = String(d.room || '').toUpperCase(); if ((C.rooms || {})[r]) showRoomInfo(r); else gNote('房間 ' + r + '：沒有特殊功能。'); }
     else if (d.type === 'LBR_DM_INFO_MODE') setInfoMode(!!d.on);
-    else if (d.type === 'LBR_LOGO_TAP6' && gInfo) { gCheatUnlocked = true; gNote('🧪 已解鎖作弊模式：到「🎒 背包」分頁按「作弊模式」。'); if (room && room.game) renderPlay(room); }
   });
 
   // ---- 💬 意見回饋（同玩家端：送到 admin「💬 玩家意見」；由 Worker 轉送到 Render）----
@@ -1492,7 +1495,7 @@ fix();})();<\/script>`;
   };
 
   // ---- ⓘ 解說模式：地圖按「ⓘ解說」後，點房間、點道具卡都直接跳解說（初次開啟有說明視窗）----
-  let gInfo = false, gCheatUnlocked = false;
+  let gInfo = false;   // 🏠 本站分歧（2026-12-28）：原有 gCheatUnlocked（作弊解鎖旗標）已隨作弊模式移除
   function gNote(t) { const el = $('gToast'); el.textContent = String(t).replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, ''); el.style.background = 'rgba(20,60,90,.96)'; el.style.borderColor = '#00e5ff'; show(el, true); clearTimeout(el.tm); el.tm = setTimeout(() => { show(el, false); el.style.background = ''; el.style.borderColor = ''; }, 3500); }
   function setInfoMode(on) {
     gInfo = on; document.body.classList.toggle('infoOn', on);
@@ -1509,10 +1512,7 @@ fix();})();<\/script>`;
   }
   // 解說模式下點道具卡：在捕獲階段攔下來（不觸發選取／帶走），改成顯示解說
   document.addEventListener('click', (e) => { if (!gInfo) return; const c = e.target.closest && e.target.closest('[data-ik]'); if (!c) return; e.preventDefault(); e.stopPropagation(); showItem(c.dataset.ik); }, true);
-  // 地圖中央的 LBR 噴漆 logo：解說模式下連點 6 次 → 解鎖作弊模式（測試用）
-  const G_LOGO_TAP = '<script>(function(){var n=0,t=0,sx=0,sy=0;function hit(x,y){var im=document.querySelector(\'image[href*="logo_round"]\');if(!im)return false;var r=im.getBoundingClientRect();var cx=r.left+r.width/2,cy=r.top+r.height/2,rad=Math.min(r.width,r.height)*0.42;return Math.hypot(x-cx,y-cy)<=rad;}'
-    + 'document.addEventListener("pointerdown",function(e){sx=e.clientX;sy=e.clientY;},true);'
-    + 'document.addEventListener("pointerup",function(e){if(!window.__LBR_DM_INFO_MODE__)return;if(Math.hypot(e.clientX-sx,e.clientY-sy)>12)return;if(!hit(e.clientX,e.clientY))return;var now=Date.now();if(now-t>1500)n=0;t=now;n++;if(n>=6){n=0;window.parent.postMessage({type:"LBR_LOGO_TAP6"},"*");}},true);})();<\/script>';
+  // 🏠 本站副本分歧（2026-12-28）：上游的 G_LOGO_TAP（解說模式下連點地圖 logo 6 次解鎖作弊模式）已移除，本站不開放作弊。
   // 📖 解說分頁（同 player.html 的解說：道具、職業、房間、結算順序）
   let guideSec = '', guideKey = '';
   function paintGuide() {
@@ -2560,15 +2560,7 @@ w.addEventListener('wheel',function(e){e.stopPropagation();e.preventDefault();va
       $('gBagW').textContent = '負重 ' + w + ' / ' + (cap === Infinity ? '∞' : cap);
       $('gBagCards').innerHTML = you.hand.length ? you.hand.map((k) => cardHTML(k, k === 'recycler' && you.rec ? '' : 'ro', k === 'recycler' && you.rec ? 'data-rec' : '')).join('') : '<div class="hint">背包是空的。</div>';
       $('gBagCards').querySelectorAll('[data-rec]').forEach((b) => b.onclick = () => openRec());   // ♻️ 點循環回收裝置＝打開使用視窗
-      // 🧪 作弊模式（測試用）
-      show($('gCheatBtn'), gCheatUnlocked && !you.cheat && g.stage !== 'final');
-      show($('gCheatBox'), !!you.cheat && g.stage !== 'final');
-      if (you.cheat) {
-        const ck = you.hand.join();
-        if ($('gCheatGrid').dataset.k !== ck) { $('gCheatGrid').dataset.k = ck; $('gCheatGrid').innerHTML = Object.keys(ITEM).map((k) => { const n = you.hand.filter((x) => x === k).length; return '<div class="ci"><img src="/games/lockdown-survival/item_card/item_card_' + k + '.webp" alt="" loading="lazy">' + esc(ITEM[k].name) + '<br><span class="n">×' + n + '</span><br><button type="button" data-cd="' + k + '"' + (n ? '' : ' disabled') + '>－</button><button type="button" data-ca="' + k + '">＋</button></div>'; }).join('');
-          $('gCheatGrid').querySelectorAll('[data-ca]').forEach((x) => x.onclick = () => send({ t: 'g_cheat_item', key: x.dataset.ca }));
-          $('gCheatGrid').querySelectorAll('[data-cd]').forEach((x) => x.onclick = () => send({ t: 'g_cheat_item', key: x.dataset.cd, del: true })); }
-      }
+      // 🏠 本站副本分歧（2026-12-28）：上游作弊模式 UI 區塊（gCheatBtn/gCheatBox/g_cheat_item 送出）已移除，本站不開放作弊。
     }
     // 抽卡
     const ss = you && you.session;
@@ -2762,7 +2754,6 @@ w.addEventListener('wheel',function(e){e.stopPropagation();e.preventDefault();va
   $('gRocket').onchange = () => setRocket($('gRocket').value);
   $('gRocketClr').onclick = () => { gBombPick = ''; send({ t: 'g_rocket', room: '' }); };
   $('gRocketMap').onclick = () => openBombMap();
-  $('gCheatBtn').onclick = () => send({ t: 'g_cheat' });
   $('gBombX').onclick = () => closeBombMap();
   $('gBombPop').addEventListener('click', (e) => { if (e.target === $('gBombPop')) closeBombMap(); });
   $('gDrawBtn').onclick = () => send({ t: 'g_draw' });
