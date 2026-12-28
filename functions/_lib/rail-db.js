@@ -69,6 +69,93 @@ export async function readRailSnapshotMeta(env, keys) {
 
 const inflight = new Map(); // key -> Promise（同 isolate 並發合併）
 
+/* ── 快取備援（2026-12-28，Neon 免費傳輸額度爆掉後加的第二層保險）──
+   DB 讀不到或上游同步失敗時，先供「上一份好資料」而不是整片空白：
+   第一層是同 isolate 的記憶體（連 TTL 內重複請求都不必再打上游，直接
+   砍掉 DB 故障時每請求都直打 TDX 的請求風暴），第二層是 Cache API
+   （跨 isolate／PoP 共享）。抓到新資料就順手回填這兩層。 */
+const memCache = new Map(); // key -> { data, updatedMs }
+const CACHE_ORIGIN = "https://rail-snap-cache.internal";
+
+function acceptAgeMs(ttlSec) {
+  // 備援資料可接受的最大年齡：至少 10 分鐘，最多 24 小時（靜態路網類）。
+  return Math.min(86400000, Math.max(600000, ttlSec * 10000));
+}
+
+async function cacheApiGet(key) {
+  try {
+    if (typeof caches === "undefined" || !caches.default) return null;
+    const res = await caches.default.match(
+      new Request(CACHE_ORIGIN + "/snap/" + encodeURIComponent(key)),
+    );
+    if (!res) return null;
+    const body = await res.json();
+    if (!body || body.data === undefined || typeof body.updatedMs !== "number")
+      return null;
+    return body;
+  } catch {
+    return null;
+  }
+}
+
+async function cacheApiPut(key, data, updatedMs) {
+  try {
+    if (typeof caches === "undefined" || !caches.default) return;
+    const res = new Response(JSON.stringify({ data, updatedMs }), {
+      headers: {
+        "Content-Type": "application/json",
+        "Cache-Control": "public, max-age=86400",
+      },
+    });
+    await caches.default.put(
+      new Request(CACHE_ORIGIN + "/snap/" + encodeURIComponent(key)),
+      res,
+    );
+  } catch {
+    /* 快取回填失敗不擋主流程 */
+  }
+}
+
+function remember(key, data, updatedMs) {
+  const prev = memCache.get(key);
+  if (prev && prev.updatedMs === updatedMs) return;
+  memCache.set(key, { data, updatedMs });
+  cacheApiPut(key, data, updatedMs); // 不 await：回填失敗不影響本次回應
+}
+
+async function lastGood(key, ttlSec) {
+  const now = Date.now();
+  const limit = acceptAgeMs(ttlSec);
+  const m = memCache.get(key);
+  if (m && now - m.updatedMs <= limit)
+    return { data: m.data, updatedMs: m.updatedMs, stale: true };
+  const c = await cacheApiGet(key);
+  if (c && now - c.updatedMs <= limit) {
+    memCache.set(key, c);
+    return { data: c.data, updatedMs: c.updatedMs, stale: true };
+  }
+  return null;
+}
+
+/* DB 不可用時的降級直打：TTL 內先用記憶體那份（不重打上游），
+   loader 成功回填備援，失敗改供備援舊資料，都沒有才把錯誤往外拋。 */
+async function degradedLoad(key, ttlSec, loader, optional) {
+  const m = memCache.get(key);
+  if (m && Date.now() - m.updatedMs <= ttlSec * 1000)
+    return { data: m.data, updatedMs: m.updatedMs, stale: false };
+  try {
+    const data = await loader();
+    const now = Date.now();
+    remember(key, data, now);
+    return { data, updatedMs: now, stale: false };
+  } catch (e) {
+    const g = await lastGood(key, ttlSec);
+    if (g) return g;
+    if (optional) return { data: null, updatedMs: null, stale: true };
+    throw e;
+  }
+}
+
 function retryGapMs(failCount) {
   if (!failCount || failCount <= 0) return 0;
   // 失敗退避：20s、40s、80s、160s、之後封頂 300s。
@@ -126,6 +213,7 @@ async function runSync(env, key, loader, prev) {
   const now = Date.now();
   try {
     const data = await loader();
+    remember(key, data, now);
     await writeRow(env, key, {
       payload: data,
       updatedAt: now,
@@ -161,14 +249,8 @@ async function runSync(env, key, loader, prev) {
 export async function getRailSnapshot(env, ctx, key, ttlSec, loader, opts) {
   const optional = Boolean(opts && opts.optional);
   if (!env || !env.DATABASE_URL) {
-    // 降級：沒有 DB 就直接打上游（舊行為），不擋功能。
-    try {
-      const data = await loader();
-      return { data, updatedMs: Date.now(), stale: false };
-    } catch (e) {
-      if (optional) return { data: null, updatedMs: null, stale: true };
-      throw e;
-    }
+    // 降級：沒有 DB 就走快取備援版直打，不擋功能。
+    return degradedLoad(key, ttlSec, loader, optional);
   }
 
   let row = null;
@@ -176,14 +258,8 @@ export async function getRailSnapshot(env, ctx, key, ttlSec, loader, opts) {
     await ensureRailTables(env);
     row = await readRow(env, key);
   } catch {
-    // DB 讀不到 → 降級直打，別讓地圖死在 DB 上。
-    try {
-      const data = await loader();
-      return { data, updatedMs: Date.now(), stale: false };
-    } catch (e) {
-      if (optional) return { data: null, updatedMs: null, stale: true };
-      throw e;
-    }
+    // DB 讀不到 → 降級直打＋快取備援，別讓地圖死在 DB 上。
+    return degradedLoad(key, ttlSec, loader, optional);
   }
 
   const now = Date.now();
@@ -193,8 +269,10 @@ export async function getRailSnapshot(env, ctx, key, ttlSec, loader, opts) {
     row.payload != null &&
     row.updatedMs != null &&
     now - row.updatedMs <= ttlMs;
-  if (fresh)
+  if (fresh) {
+    remember(key, row.payload, row.updatedMs);
     return { data: row.payload, updatedMs: row.updatedMs, stale: false };
+  }
 
   // 過期或沒有：判斷要不要觸發同步（節流＋退避）。
   const gap = Math.max(10000, retryGapMs(row ? row.failCount : 0));
@@ -227,6 +305,9 @@ export async function getRailSnapshot(env, ctx, key, ttlSec, loader, opts) {
     // 冷啟動沒資料：只能等這次同步。
     const r = await p;
     if (r.ok) return { data: r.data, updatedMs: r.updatedMs, stale: false };
+    // 同步失敗先找快取備援（DB 故障期間靠它撐住畫面）。
+    const g = await lastGood(key, ttlSec);
+    if (g) return g;
     // optional 快照（如誤點表）同步失敗且沒舊資料：回 null 讓端點降級運作，
     // 不要拖死整支端點；fail_count 已在 DB 累加、退避照走，不會狂打上游。
     if (optional) return { data: null, updatedMs: null, stale: true };
@@ -234,9 +315,13 @@ export async function getRailSnapshot(env, ctx, key, ttlSec, loader, opts) {
   }
 
   if (row && row.payload != null) {
+    remember(key, row.payload, row.updatedMs);
     return { data: row.payload, updatedMs: row.updatedMs, stale: true };
   }
-  // 沒資料又還在退避中（通常是冷啟動連續失敗）：把錯誤往外拋，端點回 502。
+  // 沒資料又還在退避中（通常是冷啟動連續失敗）：先找快取備援，
+  // 都沒有才把錯誤往外拋、端點回 502。
+  const g2 = await lastGood(key, ttlSec);
+  if (g2) return g2;
   if (optional) return { data: null, updatedMs: null, stale: true };
   throw new Error((row && row.lastError) || "rail snapshot empty");
 }
