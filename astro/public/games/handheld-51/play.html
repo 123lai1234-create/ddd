@@ -86,7 +86,21 @@
      display:none, so this only affects the portrait layout.) */
   body:not(.land) .console { padding-top:58px; }
   body.land .console:fullscreen { width:100%; height:100%; max-width:none; border-radius:0; }
-  #custBtn::after, #rotBtn::after, #fsBtn::after, #sndBtn::after { content:''; position:absolute; left:-7px; right:-7px; top:-7px; bottom:-7px; }
+  #custBtn::after, #rotBtn::after, #fsBtn::after, #sndBtn::after, #autoBtn::after { content:''; position:absolute; left:-7px; right:-7px; top:-7px; bottom:-7px; }
+  /* auto-attack toggle (wave mode only; JS shows/hides it). Gold border +
+     solid fill when ON — same chunky system-button language as the shell,
+     no gradients/blur. 40px body + expanded hit area via ::after above. */
+  #autoBtn {
+    position:absolute; right:204px; top:12px; z-index:9; width:40px; height:40px; border-radius:50%;
+    border:2px solid rgba(255,255,255,.25); background:rgba(30,26,44,.75); color:#fff; font-size:16px; cursor:pointer;
+    display:none;
+  }
+  #autoBtn.on { background:#f0c75e; border-color:#8a6d1f; color:#241f30; box-shadow:0 0 0 2px rgba(240,199,94,.45), 0 2px 0 #8a6d1f; }
+  #autoBtn:active { transform:translateY(2px); }
+  body.land #autoBtn { top:12px; bottom:auto; left:auto; right:204px; width:40px; height:40px; font-size:16px; opacity:.9; }
+  @media (orientation: portrait){
+    body.land:not(.land-rot) #autoBtn { left:auto; right:204px; top:12px; bottom:auto; width:40px; height:40px; opacity:1; }
+  }
   #sndBtn {
     position:absolute; right:12px; top:12px; z-index:9; width:40px; height:40px; border-radius:50%;
     border:1px solid rgba(255,255,255,.25); background:rgba(30,26,44,.75); color:#fff; font-size:17px; cursor:pointer;
@@ -314,6 +328,7 @@
 <button id="rotBtn" title="橫式切換（自動旋轉關閉時用）">🔃</button>
 <button id="fsBtn" title="全螢幕">⛶</button>
 <button id="sndBtn" title="聲音開關">🔊</button>
+<button id="autoBtn" title="自動攻擊開關（波次守衛模式）">⚔</button>
   <div class="brand"><div class="logo">DONTTALK <span>BOY</span></div><div class="model">HANDHELD-51</div></div>
   <div class="bezel">
     <div class="power"><i></i>POWER</div>
@@ -359,6 +374,7 @@
 全 10 關：第 3、6、10 關有<b>守衛戰</b>——怪物三巨頭守在旗桿前：第 3 關<b>基因怪人</b>、第 6 關<b>暗影使者</b>、第 10 關<b>吸血鬼</b>（最終決戰，三階段越打越兇），打倒抓到才開放旗桿；第 7 關<b>魔王殿</b>盤踞的是吸血鬼的<b>分身</b>。Boss 都會衝刺、丟擲暗器，踩頭／火球／寶劍都能扣血，血條見底後趁牠虛弱碰一下就能抓回來登圖鑑！<br>
 <b>劇情道具</b>（共 6 件，路上發光的就是）：<b>🔦 壞掉的手電筒</b>（照亮暗林、定時閃爍暈敵）、<b>🥫 過期罐頭</b>（+1 命，小機率拉肚子變慢）、<b>🛏️ 發霉棉被</b>（防禦罩＋站著休息回命）、<b>🧦 一雙襪子</b>（加速滑行）、<b>🪑 斷腿椅子</b>（按 B 丟出去攻擊）、<b>🚪 空的鐵櫃</b>（藏身 8 秒怪物看不到你）。每關起點附近有<b>鄰居 NPC</b>（頭上有 💬／❗），靠近就能對話：幫<b>郵差送信</b>、找<b>醫官補給</b>、吃<b>廚師料理</b>完成支線。結局依「道具收集／支線完成」分<b>完美／普通／留憾</b>三種，全收集有驚喜！<br>
 結算畫面按 <b>SELECT</b> 可看<b>分數排行榜</b>（全站前 10 名＋你的名次，需登入）。<br>
+<b>⚔ 波次守衛（無盡波次）</b>：標題畫面選關選到最後一項就是——怪一波一波來、數量與速度隨波次成長，每 <b>5 波</b>一隻<b>魔王</b>，打倒魔王開<b>寶箱</b>拿金幣，過波三選一抽<b>升級卡</b>變強。右上角 <b>⚔ 鈕</b>可開<b>自動攻擊</b>（角色自動揮劍打最近的敵人，你照樣能移動、跳躍、自己按 B 揮劍；設定會記住，鍵盤按 <b>F</b> 也能切換）。打到一半按 <b>START</b> 就結算收工，<b>最高波次</b>會存起來下次挑戰。<br>
 鍵盤：方向鍵移動、上/Z＝跳、X＝疾跑、Enter＝START、Shift＝SELECT；標題畫面按 ←→ 可選關、按 ↓ 可選角色。<br>
 實體手把：插上 USB-C 手把、按任意鍵即連接（十字鍵／左搖桿移動、A＝跳、B＝疾跑、START＝開始、SELECT＝圖鑑），橫放時自動隱藏虛擬按鍵。<br>
 手機橫放會自動切橫式版面；若你的<b>自動旋轉是關的</b>，按右上角 <b>🔃</b> 也能手動轉成橫式，再按一次轉回來。</p>
@@ -442,6 +458,8 @@ document.getElementById('sndBtn').addEventListener('click', e=>{
   muted = !muted; e.target.textContent = muted ? '🔇' : '🔊';
   if (muted) bgmStop(); else if (mode === 'play' || mode === 'flag') bgmStart();
 });
+const autoBtnEl = document.getElementById('autoBtn');
+if (autoBtnEl) autoBtnEl.addEventListener('pointerdown', e=>{ e.preventDefault(); if (waveMode) toggleWaveAuto(); });
 
 /* ---------- bgm (original chiptune, synthesized live) ---------- */
 let bgmTimer = null, bgmStep = 0, bgmNext = 0;
@@ -680,6 +698,9 @@ function questCount(){ return QUEST_KINDS.filter(k=>runQuests[k]).length; }
 /* ---------- waves mode state (endless guard-the-arena run) ---------- */
 let waveMode = false, wave = 0, waveKills = 0, waveToSpawn = 0, waveSpawnT = 0, waveSpawnSide = 1;
 let waveCards = null, cardSel = 0, waveNewBest = false;
+let waveAuto = false, waveCoins = 0, waveQuit = false;
+try { waveAuto = localStorage.getItem('hh51p-waveauto') === '1'; } catch(e){ waveAuto = false; }
+function saveWaveAuto(){ try{ localStorage.setItem('hh51p-waveauto', waveAuto ? '1' : '0'); }catch(e){} }
 let waveUp = { range:0, speed:0, jump:0, rate:0 };
 let waveBest = 0;
 try { const _wb = Number(localStorage.getItem('hh51p-wavebest')); if (Number.isFinite(_wb) && _wb > 0) waveBest = _wb; } catch(e){ waveBest = 0; }
@@ -1270,6 +1291,7 @@ function startWaves(){
   levelIdx = 0;
   waveUp = { range:0, speed:0, jump:0, rate:0 };
   wave = 0; waveKills = 0; waveCards = null; waveNewBest = false;
+  waveCoins = 0; waveQuit = false;
   score = 0; coins = 0; oneUp = false; prevB = false; bossClear = false; magCoins = [];
   buildWaveArena();
   applyChallenge();
@@ -1278,6 +1300,7 @@ function startWaves(){
   bgmStart();
   nextWave();
   beep(523,523,.08); setTimeout(()=>beep(784,784,.08),90); setTimeout(()=>beep(1046,1046,.14),180);
+  setTimeout(()=>{ if (waveMode && mode === 'play') flash(waveAuto ? '🤖 自動攻擊：開（右上 ⚔ 鈕／F 鍵切換）・START 結算' : '右上 ⚔ 鈕開自動攻擊・START 結算', 1700); }, 1500);
 }
 function nextWave(){
   wave++;
@@ -1304,7 +1327,10 @@ function spawnWaveEnemy(){
   waveSpawnSide = -waveSpawnSide;
   const fromLeft = waveSpawnSide > 0;
   const spd = Math.min(1.55, 0.55 * (1 + 0.06*(wave-1))) * (CHALLENGE ? CHALLENGE.spdMul : 1);
-  enemies.push({x: fromLeft ? -30 : COLS*TILE + 4, y: 9*TILE + 2, w:26, h:26, vx:0, vy:0, id, dead:false, squash:0, spd, ground:false, walkPh:0});
+  // spawn just INSIDE the arena: tileAt() treats out-of-bounds columns as
+  // solid walls, so the old off-screen spawns (-30 / COLS*TILE+4) got
+  // snapped back outside by collideMove every step and never entered.
+  enemies.push({x: fromLeft ? 2 : COLS*TILE - 28, y: 9*TILE + 2, w:26, h:26, vx:0, vy:0, id, dead:false, squash:0, spd, ground:false, walkPh:0});
 }
 function spawnWaveBoss(){
   const round = wave / 5;
@@ -1325,12 +1351,32 @@ function waveHurt(){
   flash('💔 HP ' + player.hp + ' / ' + player.maxHp, 700);
   return false;
 }
+function grantWaveChest(){
+  // boss down -> treasure chest: coins scale with the boss round (wave/5)
+  const round = Math.max(1, Math.round(wave / 5));
+  const n = 8 + 4 * round;
+  waveCoins += n; coins += n; score += n * 50;
+  const bx = boss ? boss.x + boss.w/2 : player.x + player.w/2, by = boss ? boss.y + boss.h/2 : player.y;
+  for (let i=0;i<10;i++) particles.push({type:'coin', x:bx + (Math.random()*36-18), y:by, vx:(Math.random()*3-1.5), vy:-(2.5+Math.random()*4), life:0.6});
+  flash('🎁 魔王寶箱！🪙 +' + n + ' 金幣', 1600);
+  beep(988,988,.06,'square'); setTimeout(()=>beep(1319,1319,.14,'square'), 55); setTimeout(()=>beep(1568,1568,.22,'square'), 130);
+}
 function waveGameOver(){
+  waveQuit = false;
   bgmStop();
   mode = 'wover';
   if (CHALLENGE){ try{ localStorage.setItem('hh51p-lastchallenge', JSON.stringify({code: CHALLENGE.code, wave: wave, kills: waveKills, at: Date.now()})); }catch(e){} }
   lobbySync();
   beep(392,392,.1); setTimeout(()=>beep(330,330,.1),110); setTimeout(()=>beep(262,262,.22),220);
+}
+function waveQuitRun(){
+  // voluntary exit mid-run: settle with the same summary screen
+  if (!waveMode || mode !== 'play') return;
+  waveQuit = true;
+  bgmStop();
+  mode = 'wover';
+  lobbySync();
+  beep(523,523,.08); setTimeout(()=>beep(392,392,.14),90);
 }
 function waveClear(){
   const pool = CARD_POOL.slice();
@@ -1399,15 +1445,17 @@ function drawCards(now){
 function drawWaveOver(now){
   ctx.fillStyle = 'rgba(20,16,22,.9)'; ctx.fillRect(0, 0, W, H);
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#ff9d8a'; ctx.font = '900 36px "PingFang TC","Microsoft JhengHei",sans-serif';
-  ctx.fillText('💀 守衛失敗', W/2, 108);
+  ctx.fillStyle = waveQuit ? '#ffd94d' : '#ff9d8a'; ctx.font = '900 36px "PingFang TC","Microsoft JhengHei",sans-serif';
+  ctx.fillText(waveQuit ? '🏁 本局結算' : '💀 守衛失敗', W/2, 108);
   ctx.fillStyle = '#fff'; ctx.font = '900 26px sans-serif';
-  ctx.fillText('存活到第 ' + wave + ' 波', W/2, 162);
-  if (CHALLENGE){ ctx.fillStyle = '#ffd94d'; ctx.font = '700 15px sans-serif'; ctx.fillText('挑戰碼 ' + CHALLENGE.code + '・世界大廳可發布/收藏', W/2, 268); }
+  ctx.fillText((waveQuit ? '打到第 ' : '存活到第 ') + wave + ' 波', W/2, 162);
+  if (CHALLENGE){ ctx.fillStyle = '#ffd94d'; ctx.font = '700 15px sans-serif'; ctx.fillText('挑戰碼 ' + CHALLENGE.code + '・世界大廳可發布/收藏', W/2, 300); }
   ctx.font = '700 18px "PingFang TC","Microsoft JhengHei",sans-serif'; ctx.fillStyle = '#cfe3d2';
   ctx.fillText('擊破 ' + waveKills + ' 隻・SCORE ' + score, W/2, 200);
-  if (waveNewBest){ ctx.fillStyle = '#ffd94d'; ctx.font = '900 18px sans-serif'; ctx.fillText('★ 新紀錄！最佳第 ' + waveBest + ' 波 ★', W/2, 236); }
-  else { ctx.fillStyle = '#9db8a6'; ctx.font = '700 15px sans-serif'; ctx.fillText('最佳紀錄：第 ' + waveBest + ' 波', W/2, 234); }
+  ctx.fillStyle = '#ffd94d';
+  ctx.fillText('🎁 寶箱金幣 🪙 ' + waveCoins + ' 枚', W/2, 230);
+  if (waveNewBest){ ctx.fillStyle = '#ffd94d'; ctx.font = '900 18px sans-serif'; ctx.fillText('★ 新紀錄！最佳第 ' + waveBest + ' 波 ★', W/2, 264); }
+  else { ctx.fillStyle = '#9db8a6'; ctx.font = '700 15px sans-serif'; ctx.fillText('最佳紀錄：第 ' + waveBest + ' 波', W/2, 262); }
   if ((performance.now()/600|0) % 2 === 0){
     ctx.fillStyle = '#ffd94d'; ctx.font = '900 20px sans-serif';
     ctx.fillText('PRESS START 回標題', W/2, 330);
@@ -1416,6 +1464,7 @@ function drawWaveOver(now){
 function updateWaveBoss(dt, now){
   if (!boss) return;
   if (boss.caught){
+    if (!boss.chestGiven){ boss.chestGiven = true; grantWaveChest(); }
     if (bossWinT && now - bossWinT > 1200){ boss = null; bossShots = []; waveClear(); }
     return;
   }
@@ -1497,6 +1546,55 @@ function updateWaveBoss(dt, now){
     else if (boss.phase !== 'stunned') waveHurt();
   }
 }
+function doSwordSwing(now){
+  if (!player || !player.sword) return false;
+  if (now - player.swingT <= Math.max(120, 260 - 35*waveUp.rate)) return false;
+  player.swingT = now;
+  burstAt(player.x + player.w/2 + player.face * 30, player.y + player.h/2, '#ffd94d', 4, 'spark', 2.4, 0.3);
+  beep(760,160,.1,'square');
+  const R = 36 + 8*waveUp.range;
+  const sx = player.face > 0 ? player.x + player.w - 4 : player.x + 4 - R;
+  for (const e of enemies){
+    if (e.dead) continue;
+    if (sx < e.x + e.w && sx + R > e.x && player.y - 8 < e.y + e.h && player.y + player.h + 6 > e.y){
+      e.dead = true; e.squash = now; waveKills++;
+      for (let i=0;i<5;i++) particles.push({type:'spark', x:e.x+e.w/2, y:e.y+e.h/2, vx:(Math.random()*5-2.5), vy:-(1+Math.random()*3.5), life:0.32});
+      catchChar(e);
+    }
+  }
+  if (boss && !boss.caught && boss.state === 'fight' &&
+      sx < boss.x + boss.w && sx + R > boss.x && player.y - 8 < boss.y + boss.h && player.y + player.h + 6 > boss.y){
+    damageBoss(now, false);
+  }
+  return true;
+}
+function autoAttack(now){
+  // nearest living target (enemy, or the boss while it is fighting);
+  // face it when the player is not steering, swing when it is in reach.
+  // Movement and jumping stay fully manual.
+  const pcx = player.x + player.w/2, pcy = player.y + player.h/2;
+  let tgt = null, bestD = Infinity;
+  for (const e of enemies){
+    if (e.dead) continue;
+    const d = Math.abs((e.x + e.w/2) - pcx) + Math.abs((e.y + e.h/2) - pcy) * 0.6;
+    if (d < bestD){ bestD = d; tgt = e; }
+  }
+  if (boss && !boss.caught && boss.state === 'fight'){
+    const d = Math.abs((boss.x + boss.w/2) - pcx) + Math.abs((boss.y + boss.h/2) - pcy) * 0.6;
+    if (d < bestD){ bestD = d; tgt = boss; }
+  }
+  if (!tgt) return;
+  const tcx = tgt.x + tgt.w/2, tcy = tgt.y + tgt.h/2;
+  if (!keys.left && !keys.right && tcx !== pcx) player.face = tcx < pcx ? -1 : 1;
+  const reach = 36 + 8*waveUp.range + 36;
+  if (Math.abs(tcx - pcx) <= reach && Math.abs(tcy - pcy) <= 48) doSwordSwing(now);
+}
+function toggleWaveAuto(){
+  waveAuto = !waveAuto;
+  saveWaveAuto();
+  flash(waveAuto ? '🤖 自動攻擊：開' : '🤖 自動攻擊：關', 900);
+  beep(waveAuto ? 880 : 440, waveAuto ? 880 : 440, .06);
+}
 function waveStep(dt, now){
   if (mode !== 'play' || !player) return;
   // --- spawning (cap 12 on field) ---
@@ -1540,27 +1638,10 @@ function waveStep(dt, now){
     if (player.dustT <= 0){ player.dustT = 0.14; particles.push({type:'dust', x: player.x + player.w/2 - player.face*9, y: player.y + player.h - 1, vx: -player.face*0.6, vy: -0.5, life: 0.35}); }
   }
   if (player.ground) chain = 0;
-  // --- sword swing on B edge ---
-  if (keys.b && !prevB && player.sword && now - player.swingT > Math.max(120, 260 - 35*waveUp.rate)){
-    player.swingT = now;
-    burstAt(player.x + player.w/2 + player.face * 30, player.y + player.h/2, '#ffd94d', 4, 'spark', 2.4, 0.3);
-    beep(760,160,.1,'square');
-    const R = 36 + 8*waveUp.range;
-    const sx = player.face > 0 ? player.x + player.w - 4 : player.x + 4 - R;
-    for (const e of enemies){
-      if (e.dead) continue;
-      if (sx < e.x + e.w && sx + R > e.x && player.y - 8 < e.y + e.h && player.y + player.h + 6 > e.y){
-        e.dead = true; e.squash = now; waveKills++;
-        for (let i=0;i<5;i++) particles.push({type:'spark', x:e.x+e.w/2, y:e.y+e.h/2, vx:(Math.random()*5-2.5), vy:-(1+Math.random()*3.5), life:0.32});
-        catchChar(e);
-      }
-    }
-    if (boss && !boss.caught && boss.state === 'fight' &&
-        sx < boss.x + boss.w && sx + R > boss.x && player.y - 8 < boss.y + boss.h && player.y + player.h + 6 > boss.y){
-      damageBoss(now, false);
-    }
-  }
+  // --- sword swing: B edge (manual) or the auto-attack toggle ---
+  if (keys.b && !prevB && player.sword) doSwordSwing(now);
   prevB = !!keys.b;
+  if (waveAuto && player.sword) autoAttack(now);
   if (player.inv > 0) player.inv -= dt;
   // --- enemies: steer toward the player, hop up after them ---
   for (const e of enemies){
@@ -2177,6 +2258,7 @@ document.getElementById('btnSelect').addEventListener('pointerdown', e=>{ e.prev
 function pressStart(){
   if (custOpen) return;
   if (mode==='rank'){ closeRank(); return; }
+  if (mode==='play' && waveMode){ waveQuitRun(); return; }
   if (mode==='wover'){ waveMode = false; boss = null; bossShots = []; mode = 'title'; return; }
   if (mode==='title'){ if (titleLevel >= LEVELS.length) startWaves(); else startGame(titleLevel); return; }
   if (mode==='over' || mode==='clear') startGame(titleLevel);
@@ -2313,6 +2395,7 @@ window.addEventListener('keydown', e=>{
   else if (U){ kbHold('a', c||k, true); doJump(); e.preventDefault(); }
   else if (J){ if(!e.repeat){ kbHold('a', c||k, true); if (mode==='dex'){ mode='title'; } else doJump(); } }
   else if (B) kbHold('b', c||k, true);
+  else if (c==='KeyF' && !e.repeat){ if (waveMode && mode==='play') toggleWaveAuto(); }
   else if (k==='Enter'||c==='Enter') pressStart();
   else if (k==='Shift'||c==='ShiftLeft'||c==='ShiftRight') pressSelect();
 });
@@ -2791,12 +2874,21 @@ function drawWorld(now){
   ctx.fillStyle = 'rgba(16,20,18,.55)'; ctx.fillRect(0, 0, W, 34);
   ctx.fillStyle = '#fff'; ctx.font = '900 16px "PingFang TC","Microsoft JhengHei",sans-serif';
   if (waveMode){
+    ctx.font = '900 15px "PingFang TC","Microsoft JhengHei",sans-serif';
     ctx.textAlign = 'left'; ctx.fillStyle = '#ffe9a8';
-    ctx.fillText(boss ? '👑 第 ' + wave + ' 波・魔王' : '⚔ 第 ' + wave + ' 波', 10, 23);
-    ctx.fillStyle = '#fff'; ctx.fillText('擊破 ' + waveKills, 172, 23);
-    ctx.textAlign = 'center'; ctx.fillText('SCORE ' + score, W/2 + 58, 23);
-    ctx.textAlign = 'right'; ctx.fillStyle = '#ff8a8a';
-    ctx.fillText('❤ ' + Math.max(0, player.hp) + '/' + player.maxHp, W - 10, 23);
+    ctx.fillText((boss ? '👑 第 ' + wave + ' 波・魔王' : '⚔ 第 ' + wave + ' 波') + (waveAuto ? ' 🤖' : ''), 8, 23);
+    ctx.fillStyle = '#fff';
+    ctx.fillText('擊破 ' + waveKills, 150, 23);
+    if (!boss){
+      const aliveN = enemies.reduce((n,e)=>n + (e.dead?0:1), 0);
+      ctx.fillText('剩 ' + (aliveN + waveToSpawn), 228, 23);
+    }
+    ctx.textAlign = 'right';
+    ctx.fillText('SCORE ' + score, W - 152, 23);
+    ctx.fillStyle = '#ffd94d'; ctx.fillText('🪙' + waveCoins, W - 76, 23);
+    ctx.fillStyle = '#ff8a8a';
+    ctx.fillText('❤ ' + Math.max(0, player.hp) + '/' + player.maxHp, W - 8, 23);
+    ctx.font = '900 16px "PingFang TC","Microsoft JhengHei",sans-serif';
   } else {
   ctx.textAlign = 'left'; ctx.fillText('SCORE ' + score, 10, 23);
   ctx.fillStyle = '#ffd94d'; ctx.fillText('🪙×' + coins, 150, 23);
@@ -2885,12 +2977,19 @@ function drawTitle(){
     ctx.fillText('PRESS START', W/2, 360);
   }
   ctx.fillStyle = '#20303c'; ctx.font = '900 15px sans-serif';
-  if (titleLevel >= LEVELS.length) ctx.fillText(CHALLENGE ? '◀ ▶ 選關：⚔ 挑戰 ' + HH51Code.describe(CHALLENGE) : '◀ ▶ 選關：⚔ 波次守衛（最佳 第 ' + waveBest + ' 波）', W/2, 384);
+  if (titleLevel >= LEVELS.length){
+    // wave mode entry gets a solid gold-framed plaque so it reads as its own mode, not just another level
+    const wlabel = CHALLENGE ? '◀ ▶ 選關：⚔ 挑戰 ' + HH51Code.describe(CHALLENGE) : '◀ ▶ 選關：⚔ 波次守衛（最佳 第 ' + waveBest + ' 波）';
+    const tw = ctx.measureText(wlabel).width + 38;
+    ctx.fillStyle = '#20303c'; rr(W/2 - tw/2, 384 - 22, tw, 31, 9); ctx.fill();
+    ctx.strokeStyle = '#ffd94d'; ctx.lineWidth = 2.5; rr(W/2 - tw/2, 384 - 22, tw, 31, 9); ctx.stroke();
+    ctx.fillStyle = '#ffd94d'; ctx.fillText(wlabel, W/2, 384);
+  }
   else ctx.fillText('◀ ▶ 選關：第 ' + (titleLevel+1) + ' 關' + (titleLevel === BOSS_LEVEL ? '（魔王關 👑）' : (LEVEL_BOSSES[titleLevel] ? (titleLevel === LEVELS.length - 1 ? '（最終決戰 👑）' : '（守衛戰 ⚔）') : '')), W/2, 384);
   ctx.fillStyle = '#eaf7ee'; ctx.font = '700 13px sans-serif';
-  ctx.fillText('SELECT 看圖鑑・▼ 選角色', W/2, 404);
+  ctx.fillText('SELECT 看圖鑑・▼ 選角色', W/2, 409);
   ctx.font = '12.5px sans-serif';
-  ctx.fillText('鍵盤：Enter 開始 · ←→ 選關 · ↓ 選角 · 🎨 換外殼', W/2, 422);
+  ctx.fillText('鍵盤：Enter 開始 · ←→ 選關 · ↓ 選角 · 🎨 換外殼', W/2, 426);
 }
 function drawEnd(clear){
   ctx.fillStyle = 'rgba(20,30,26,.92)'; ctx.fillRect(0,0,W,H);
@@ -3052,6 +3151,10 @@ const STEP_DT = 1/60;
 let acc = 0, vnow = 0;
 function frame(ts){
   pollPad();
+  if (autoBtnEl){ // auto-attack toggle is only on screen during a wave run
+    if (autoBtnEl._sh !== waveMode){ autoBtnEl._sh = waveMode; autoBtnEl.style.display = waveMode ? 'block' : 'none'; }
+    if (autoBtnEl._on !== waveAuto){ autoBtnEl._on = waveAuto; autoBtnEl.classList.toggle('on', waveAuto); }
+  }
   const now = ts || performance.now();
   if (!vnow) vnow = now;
   const rawDt = Math.min(0.1, (now - (lastTs||now)) / 1000); lastTs = now;
