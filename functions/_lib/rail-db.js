@@ -1,6 +1,12 @@
 // 鐵道／捷運／公車資料的 DB 先行快取層（2026-12-21 使用者下令的架構）。
 //
-// 規則：前端只打本站端點、端點只讀 Neon 裡的 rail_snapshots；TDX 上游
+// 儲存分工（2026-12-28 改）：快照本體改存 Cloudflare D1（binding RAIL_D1、
+// 資料庫 donttalk-rail）——D1 不按流量計費，Neon 免費版每月 5GB 傳輸額度
+// 已被快照進出燒爆過一次（2026-12 實測 8.78GB、整庫被鎖到 1/1 重置）。
+// Neon 只留給帳號／看板／統計等瘦資料；本層在沒有 D1 binding 時才退回
+// Neon（DATABASE_URL），兩者都沒有就走快取備援直打。
+//
+// 規則：前端只打本站端點、端點只讀 DB 裡的 rail_snapshots；TDX 上游
 // 由「同步」寫進 DB，不再每次請求即時轉打。同步採 stale-while-revalidate：
 //   - 快照新鮮（age <= ttl）→ 直接回 DB 資料。
 //   - 快照過期 → 先回舊資料，同時用 ctx.waitUntil 在背景刷新寫回 DB。
@@ -31,9 +37,35 @@ const CREATE_STATEMENTS = [
    )`,
 ];
 
+const D1_CREATE = `CREATE TABLE IF NOT EXISTS rail_snapshots (
+     key         TEXT PRIMARY KEY,
+     payload     TEXT,
+     updated_at  INTEGER,
+     last_try_at INTEGER,
+     fail_count  INTEGER NOT NULL DEFAULT 0,
+     last_error  TEXT
+   )`;
+
+function useD1(env) {
+  return Boolean(env && env.RAIL_D1);
+}
+
 let ensurePromise = null;
+let ensurePromiseD1 = null;
 
 export function ensureRailTables(env) {
+  if (useD1(env)) {
+    if (!ensurePromiseD1) {
+      ensurePromiseD1 = (async () => {
+        await env.RAIL_D1.prepare(D1_CREATE).run();
+        return true;
+      })().catch((e) => {
+        ensurePromiseD1 = null;
+        throw e;
+      });
+    }
+    return ensurePromiseD1;
+  }
   if (!env || !env.DATABASE_URL) return Promise.resolve(false);
   if (!ensurePromise) {
     ensurePromise = (async () => {
@@ -162,7 +194,157 @@ function retryGapMs(failCount) {
   return Math.min(300000, 20000 * Math.pow(2, Math.min(failCount - 1, 4)));
 }
 
+/* ── D1 存取 ──
+   D1 單列上限 2MB：payload 序列化超過 CHUNK_CHARS 就切塊，頭列 payload 存
+   {"__chunked":1,"parts":N} 標記，本體切片存在 key::part::00… 列，讀時拼回。 */
+const CHUNK_CHARS = 1400000;
+
+function partKey(key, i) {
+  return key + "::part::" + String(i).padStart(2, "0");
+}
+
+async function d1ReadRow(env, key) {
+  const db = env.RAIL_D1;
+  const r = await db
+    .prepare(
+      `SELECT payload, updated_at, last_try_at, fail_count, last_error
+         FROM rail_snapshots WHERE key = ?`,
+    )
+    .bind(key)
+    .first();
+  if (!r) return null;
+  let payload = null;
+  if (r.payload != null) {
+    let parsed = null;
+    try {
+      parsed = JSON.parse(r.payload);
+    } catch {
+      parsed = null;
+    }
+    if (parsed && parsed.__chunked === 1 && Number.isInteger(parsed.parts)) {
+      let joined = "";
+      for (let i = 0; i < parsed.parts; i++) {
+        const part = await db
+          .prepare(`SELECT payload FROM rail_snapshots WHERE key = ?`)
+          .bind(partKey(key, i))
+          .first();
+        if (!part || part.payload == null)
+          throw new Error("rail snapshot chunk missing: " + key + " #" + i);
+        joined += part.payload;
+      }
+      payload = JSON.parse(joined);
+    } else {
+      payload = parsed;
+    }
+  }
+  return {
+    payload,
+    updatedMs: r.updated_at == null ? null : Number(r.updated_at),
+    tryMs: r.last_try_at == null ? null : Number(r.last_try_at),
+    failCount: Number(r.fail_count) || 0,
+    lastError: r.last_error || null,
+  };
+}
+
+async function d1WriteRow(env, key, patch) {
+  const db = env.RAIL_D1;
+  if (patch.payload !== undefined) {
+    const str = JSON.stringify(patch.payload);
+    const updatedAt = patch.updatedAt === undefined ? null : patch.updatedAt;
+    const tryAt = patch.tryAt === undefined ? null : patch.tryAt;
+    const stmts = [
+      // 先清掉舊切片，避免改版後殘留孤兒列。
+      db
+        .prepare(
+          `DELETE FROM rail_snapshots WHERE substr(key, 1, length(?1)) = ?1`,
+        )
+        .bind(key + "::part::"),
+    ];
+    if (str.length <= CHUNK_CHARS) {
+      stmts.push(
+        db
+          .prepare(
+            `INSERT INTO rail_snapshots (key, payload, updated_at, last_try_at, fail_count, last_error)
+             VALUES (?, ?, ?, ?, ?, ?)
+             ON CONFLICT(key) DO UPDATE SET
+               payload = excluded.payload,
+               updated_at = excluded.updated_at,
+               last_try_at = excluded.last_try_at,
+               fail_count = excluded.fail_count,
+               last_error = excluded.last_error`,
+          )
+          .bind(
+            key,
+            str,
+            updatedAt,
+            tryAt,
+            patch.failCount || 0,
+            patch.lastError || null,
+          ),
+      );
+    } else {
+      const parts = Math.ceil(str.length / CHUNK_CHARS);
+      stmts.push(
+        db
+          .prepare(
+            `INSERT INTO rail_snapshots (key, payload, updated_at, last_try_at, fail_count, last_error)
+             VALUES (?, ?, ?, ?, ?, ?)
+             ON CONFLICT(key) DO UPDATE SET
+               payload = excluded.payload,
+               updated_at = excluded.updated_at,
+               last_try_at = excluded.last_try_at,
+               fail_count = excluded.fail_count,
+               last_error = excluded.last_error`,
+          )
+          .bind(
+            key,
+            JSON.stringify({ __chunked: 1, parts }),
+            updatedAt,
+            tryAt,
+            patch.failCount || 0,
+            patch.lastError || null,
+          ),
+      );
+      for (let i = 0; i < parts; i++) {
+        stmts.push(
+          db
+            .prepare(
+              `INSERT OR REPLACE INTO rail_snapshots (key, payload, updated_at, last_try_at, fail_count, last_error)
+               VALUES (?, ?, ?, ?, 0, NULL)`,
+            )
+            .bind(
+              partKey(key, i),
+              str.slice(i * CHUNK_CHARS, (i + 1) * CHUNK_CHARS),
+              updatedAt,
+              tryAt,
+            ),
+        );
+      }
+    }
+    await db.batch(stmts);
+    return;
+  }
+  // 只更新嘗試時間／失敗計數：payload 與 updated_at 保留原值。
+  await db
+    .prepare(
+      `INSERT INTO rail_snapshots (key, payload, updated_at, last_try_at, fail_count, last_error)
+       VALUES (?, NULL, NULL, ?, ?, ?)
+       ON CONFLICT(key) DO UPDATE SET
+         last_try_at = excluded.last_try_at,
+         fail_count = excluded.fail_count,
+         last_error = excluded.last_error`,
+    )
+    .bind(
+      key,
+      patch.tryAt === undefined ? null : patch.tryAt,
+      patch.failCount || 0,
+      patch.lastError || null,
+    )
+    .run();
+}
+
 async function readRow(env, key) {
+  if (useD1(env)) return d1ReadRow(env, key);
   const rows = await neonQuery(
     env,
     `SELECT payload,
@@ -184,6 +366,7 @@ async function readRow(env, key) {
 }
 
 async function writeRow(env, key, patch) {
+  if (useD1(env)) return d1WriteRow(env, key, patch);
   await neonQuery(
     env,
     `INSERT INTO rail_snapshots (key, payload, updated_at, last_try_at, fail_count, last_error)
@@ -239,7 +422,7 @@ async function runSync(env, key, loader, prev) {
 
 /**
  * 讀一份 DB 先行快照。
- * @param env     Pages env（需 DATABASE_URL 才啟用 DB 路徑）
+ * @param env     Pages env（有 RAIL_D1 binding 走 D1，否則 DATABASE_URL 走 Neon）
  * @param ctx     Pages context（用 waitUntil 做背景刷新；可為 null）
  * @param key     快照鍵，如 'metro:board'
  * @param ttlSec  新鮮期（秒）
@@ -248,8 +431,8 @@ async function runSync(env, key, loader, prev) {
  */
 export async function getRailSnapshot(env, ctx, key, ttlSec, loader, opts) {
   const optional = Boolean(opts && opts.optional);
-  if (!env || !env.DATABASE_URL) {
-    // 降級：沒有 DB 就走快取備援版直打，不擋功能。
+  if (!env || (!env.RAIL_D1 && !env.DATABASE_URL)) {
+    // 降級：沒有任何 DB 就走快取備援版直打，不擋功能。
     return degradedLoad(key, ttlSec, loader, optional);
   }
 
