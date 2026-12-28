@@ -298,6 +298,37 @@
   .bd-skill .fx{ color:#cfc4e8; }
   .bd-note{ font-size:13px; line-height:1.7; color:#d8cdb2; }
   .bd-back{ width:100%; margin-top:10px; min-height:48px; }
+  /* ---------- 全服戰力排行榜（遊戲加強第 4 項） ---------- */
+  #powerBoard{ position:fixed; inset:0; z-index:40; display:none; background:rgba(6,4,12,.92);
+    padding:calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom)); }
+  #powerBoard.on{ display:flex; align-items:flex-start; justify-content:center; }
+  .pb-sheet{ width:min(96vw,540px); max-height:100%; overflow-y:auto; background:#14101f;
+    border:2px solid #8a6d2f; border-radius:12px; padding:12px; }
+  .pb-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; }
+  .pb-head h3{ margin:0; font-size:17px; color:#ffd98a; letter-spacing:.08em; }
+  .pb-head .btn{ min-height:44px; flex:none; }
+  .pb-me{ border:2px solid #4c4361; border-radius:10px; background:#1a1526; padding:10px 12px; margin-top:6px; }
+  .pb-me .pw{ font-size:13.5px; color:#cfc4e8; line-height:1.6; }
+  .pb-me .pw b{ color:#ffe9b0; font-size:17px; }
+  .pb-namerow{ display:flex; gap:8px; margin-top:8px; }
+  .pb-name{ flex:1; min-width:0; min-height:48px; padding:8px 10px; font-size:15px; font-family:inherit;
+    color:#f3e9d2; background:#0f0c18; border:2px solid #4c4361; border-radius:9px; }
+  .pb-up{ width:100%; margin-top:8px; min-height:48px; font-size:15.5px; }
+  .pb-up:disabled{ opacity:.45; }
+  .pb-status{ font-size:13px; line-height:1.6; margin-top:8px; color:#a99e83; }
+  .pb-status:empty{ margin-top:0; }
+  .pb-status.ok{ color:#ffd98a; }
+  .pb-status.err{ color:#ff9d8a; }
+  .pb-list{ margin-top:10px; }
+  .pb-row{ display:flex; align-items:center; gap:10px; padding:8px 10px; margin-top:6px;
+    border:2px solid #4c4361; border-radius:10px; background:#1a1526; color:#f3e9d2; min-height:48px; }
+  .pb-row.top1{ border-color:#ffcf5e; background:#2b2110; }
+  .pb-row.me{ border-color:#ffd98a; box-shadow:inset 0 0 0 1px #ffd98a; }
+  .pb-rank{ flex:none; width:34px; text-align:center; font-weight:900; font-size:16px; color:#ffd98a; }
+  .pb-nm{ flex:1; min-width:0; font-weight:800; color:#ffe9b0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .pb-sc{ flex:none; font-weight:900; color:#ffe9b0; }
+  .pb-dt{ flex:none; font-size:11.5px; color:#a99e83; }
+  .pb-empty{ font-size:13.5px; color:#a99e83; line-height:1.7; padding:10px 2px; }
 </style>
 </head>
 <body>
@@ -316,6 +347,7 @@
       <button class="btn" id="btnNew">新的旅程</button>
       <button class="btn ghost" id="btnContinue">繼續旅程</button>
       <button class="btn ghost" id="btnBossDex">👹 Boss 設計圖鑑</button>
+      <button class="btn ghost" id="btnPowerBoard">🏆 戰力排行榜</button>
     </div>
     <p class="note">選一位旅人踏上旅途：打聽敵人的弱點、敲碎盾點讓它 <b>BREAK</b>，再用 BP <b>增幅</b>一口氣收尾。
       穿過原野、踏進地城，打倒盤據深處的黑社會老大，就是這趟旅程的終點。</p>
@@ -393,6 +425,13 @@
   <div class="bd-sheet">
     <div class="bd-head"><h3>👹 Boss 設計圖鑑</h3><button class="btn small" id="bdClose" type="button">✕ 關閉</button></div>
     <div id="bdBody"></div>
+  </div>
+</div>
+
+<div id="powerBoard" role="dialog" aria-label="全服戰力排行榜">
+  <div class="pb-sheet">
+    <div class="pb-head"><h3>🏆 全服戰力排行榜</h3><button class="btn small" id="pbClose" type="button">✕ 關閉</button></div>
+    <div id="pbBody"></div>
   </div>
 </div>
 
@@ -929,6 +968,7 @@ function openTown(){
     {label:'👥 編隊', fn:openParty},
     {label:'📖 主角章節', fn:openChapters},
     {label:'👹 Boss 圖鑑', fn:openBossDex},
+    {label:'🏆 戰力排行榜', fn:openPowerBoard},
     {label:'🎒 裝備背包', fn:openGear},
     {label:'🧭 路徑動作', fn:()=>openPathMenu('town')},
     {label:'🛒 商店', fn:openShop},
@@ -4055,6 +4095,90 @@ document.getElementById('bdClose').addEventListener('click', closeBossDex);
 document.getElementById('bossDex').addEventListener('click', e=>{ if(e.target.id==='bossDex') closeBossDex(); });
 const bdTitleBtn = document.getElementById('btnBossDex');
 if(bdTitleBtn) bdTitleBtn.addEventListener('click', openBossDex);
+</script>
+<script>
+"use strict";
+/* ---------- 全服戰力排行榜（遊戲加強第 4 項）：接既有 /api/game 分榜 traveler-51，呼叫 pattern 同禁閉逃殺 cloud.js ---------- */
+const PB_SCORE_URL = 'https://donttalk.vercel.app/api/game/score';
+const PB_BOARD_URL = 'https://donttalk.vercel.app/api/game/leaderboard?game=traveler-51&limit=50';
+const PB_NAME_KEY = 'traveler51-board-name';
+const PB_TIMEOUT = 6000;
+function pbWithTimeout(promise, ms){ return Promise.race([promise, new Promise((_, rej)=>setTimeout(()=>rej(new Error('timeout')), ms))]); }
+function pbEsc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function pbName(){ try{ return localStorage.getItem(PB_NAME_KEY) || '不說'; }catch(e){ return '不說'; } }
+function pbSetName(n){ try{ localStorage.setItem(PB_NAME_KEY, n); }catch(e){} }
+function pbFmtDate(iso){ if(!iso) return ''; const d = new Date(iso); if(isNaN(d)) return ''; return d.getFullYear()+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0'); }
+let pbRows = null;   // null=尚未載入成功（失敗或載入中）
+let pbLoading = false;
+async function pbFetchBoard(){
+  const res = await pbWithTimeout(fetch(PB_BOARD_URL), PB_TIMEOUT);
+  if(!res.ok) throw new Error('http '+res.status);
+  const data = await res.json();
+  return (data && Array.isArray(data.rows)) ? data.rows : [];
+}
+function pbRender(statusMsg, statusCls){
+  const body = document.getElementById('pbBody'); if(!body) return;
+  const pw = (typeof partyPower==='function') ? partyPower() : 0;
+  let html = '<div class="pb-me"><div class="pw">目前全隊戰力 <b>'+pw+'</b>'+(pw>0?'':'（先開始或繼續一趟旅程，累積戰力後就能上傳）')+'</div>'+
+    '<div class="pb-namerow"><input class="pb-name" id="pbName" type="text" maxlength="24" value="'+pbEsc(pbName())+'" aria-label="排行榜顯示名稱"></div>'+
+    '<button class="btn pb-up" id="pbUpload" type="button"'+(pw>0?'':' disabled')+'>⬆️ 上傳我的戰力</button>'+
+    '<div class="pb-status'+(statusCls?' '+statusCls:'')+'" id="pbStatus">'+(statusMsg||'')+'</div></div>';
+  html += '<div class="pb-list">';
+  if(pbLoading){ html += '<div class="pb-empty">載入排行榜中…</div>'; }
+  else if(pbRows === null){ html += '<div class="pb-empty">排行榜連不上（離線或後端忙碌），稍後再開來看看。</div>'; }
+  else if(!pbRows.length){ html += '<div class="pb-empty">榜上還沒有人 — 成為第一個上榜的旅人吧！</div>'; }
+  else{
+    const myName = pbName();
+    html += pbRows.slice(0,20).map((r,i)=>{
+      const mine = pw>0 && r.name===myName && Number(r.score)===pw;
+      return '<div class="pb-row'+(i===0?' top1':'')+(mine?' me':'')+'"><span class="pb-rank">'+(i+1)+'</span>'+
+        '<span class="pb-nm">'+pbEsc(r.name)+'</span>'+
+        '<span class="pb-sc">'+Number(r.score||0).toLocaleString()+'</span>'+
+        '<span class="pb-dt">'+pbFmtDate(r.createdAt)+'</span></div>';
+    }).join('');
+  }
+  html += '</div>';
+  body.innerHTML = html;
+  const up = document.getElementById('pbUpload');
+  if(up) up.onclick = pbUpload;
+  const nm = document.getElementById('pbName');
+  if(nm) nm.addEventListener('change', ()=>{ const v = nm.value.trim().slice(0,24) || '不說'; nm.value = v; pbSetName(v); });
+}
+async function openPowerBoard(){
+  document.getElementById('powerBoard').classList.add('on');
+  pbRows = null; pbLoading = true;
+  pbRender('載入排行榜中…');
+  try{ pbRows = await pbFetchBoard(); pbLoading = false; pbRender(''); }
+  catch(e){ pbLoading = false; pbRows = null; pbRender(''); }
+  const sheet = document.querySelector('#powerBoard .pb-sheet'); if(sheet) sheet.scrollTop = 0;
+}
+async function pbUpload(){
+  const nmEl = document.getElementById('pbName');
+  const name = ((nmEl && nmEl.value.trim().slice(0,24)) || '不說');
+  pbSetName(name);
+  const pw = partyPower();
+  const up = document.getElementById('pbUpload');
+  const st = document.getElementById('pbStatus');
+  if(up) up.disabled = true;
+  if(st){ st.className = 'pb-status'; st.textContent = '上傳中…'; }
+  try{
+    const res = await pbWithTimeout(fetch(PB_SCORE_URL, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ game:'traveler-51', name:name, score:pw }) }), PB_TIMEOUT);
+    if(!res.ok) throw new Error('http '+res.status);
+    const data = await res.json();
+    if(!data || !data.ok) throw new Error('bad response');
+    let rank = 0;
+    try{ pbRows = await pbFetchBoard(); const idx = pbRows.findIndex(r=>r.name===name && Number(r.score)===pw); if(idx>=0) rank = idx+1; }catch(e){ /* 名次查不到就只顯示已上傳 */ }
+    pbRender(rank>0 ? '✅ 已上傳，目前第 '+rank+' 名' : '✅ 已上傳', 'ok');
+  }catch(e){
+    if(st){ st.className = 'pb-status err'; st.textContent = '上傳失敗：排行榜連不上（離線或後端忙碌），稍後再試。'; }
+    if(up) up.disabled = false;
+  }
+}
+function closePowerBoard(){ document.getElementById('powerBoard').classList.remove('on'); }
+document.getElementById('pbClose').addEventListener('click', closePowerBoard);
+document.getElementById('powerBoard').addEventListener('click', e=>{ if(e.target.id==='powerBoard') closePowerBoard(); });
+const pbTitleBtn = document.getElementById('btnPowerBoard');
+if(pbTitleBtn) pbTitleBtn.addEventListener('click', openPowerBoard);
 </script>
 </body>
 </html>
