@@ -32,6 +32,7 @@
   .down { color: #3fb950; }
   .flat { color: #8b949e; }
   .card .meta { color: #8b949e; font-size: 12px; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .card .meta .stale-note { color: #ffb84d; }
   .card canvas { width: 100%; height: 44px; display: block; margin-top: 8px; }
   .empty { color: #8b949e; text-align: center; padding: 48px 16px; font-size: 14px; line-height: 1.8; }
   footer { color: #8b949e; font-size: 12px; text-align: center; padding: 20px 16px 32px; line-height: 1.7; }
@@ -43,13 +44,14 @@
     <span class="dot" id="statusDot"></span>
     <span class="label">🌐 國際行情</span>
     <span class="sub" id="statusText">連線中…</span>
+    <span class="sub" id="refreshText"></span>
     <span class="spacer"></span>
     <a href="/markets/backtest">量化回測 →</a>
     <a href="/stock">台股訊號 →</a>
   </div>
   <main>
     <div class="banner" id="offlineBanner" hidden>
-      📡 <b>報價未更新</b> — 後端報價來源目前沒有送出新價格。下面顯示的是最後收到的價格，可能不是即時行情。
+      📡 <b>後端報價暫停更新</b> — <span id="bannerDetail">後端已有一段時間沒有送出新資料。</span>下面顯示的是最後收到的價格。個別標的休市會在該張卡片上另外標示，不影響其他標的。
     </div>
     <div class="grid" id="grid"></div>
     <div class="empty" id="emptyState">載入中…</div>
@@ -74,14 +76,23 @@
   const grid = document.getElementById('grid');
   const emptyState = document.getElementById('emptyState');
   const banner = document.getElementById('offlineBanner');
+  const bannerDetail = document.getElementById('bannerDetail');
   const dot = document.getElementById('statusDot');
   const statusText = document.getElementById('statusText');
+  const refreshText = document.getElementById('refreshText');
 
   function fmt(v, digits) {
     return v.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
   }
   function fmtTime(ms) {
     return new Date(ms).toLocaleString('zh-TW', { hour12: false });
+  }
+  function ageText(ms) {
+    const m = Math.floor(ms / 60000);
+    if (m < 60) return m + ' 分鐘';
+    const h = Math.floor(m / 60);
+    if (h < 24) return h + ' 小時';
+    return Math.floor(h / 24) + ' 天 ' + (h % 24) + ' 小時';
   }
   function drawSpark(canvas, spark, up) {
     const dpr = window.devicePixelRatio || 1;
@@ -112,12 +123,20 @@
 
   function render(data) {
     const quotes = data.quotes || [];
-    const stale = data.stale !== false;
-    dot.className = 'dot ' + (!stale && quotes.length ? 'on' : 'off');
+    const now = Date.now();
+    // 連線/刷新只看後端自己的更新時間（poller 每 60 秒寫入）；個別標的新鮮度在各卡片標示，
+    // 休市或單一標的延遲不再觸發整頁「未更新」，也不跟連線狀態互相矛盾。
+    const pollerAge = data.updatedAt ? now - data.updatedAt : Infinity;
+    const pollerStale = quotes.length > 0 && pollerAge > 5 * 60000;
+    dot.className = 'dot ' + (quotes.length && !pollerStale ? 'on' : 'off');
     statusText.textContent = quotes.length
-      ? (stale ? '報價未更新（顯示最後報價）' : '已連線 · 更新於 ' + fmtTime(data.updatedAt))
+      ? (pollerStale ? '後端暫停更新（顯示最後報價）' : '已連線')
       : '尚無報價';
-    banner.hidden = !(quotes.length && stale);
+    refreshText.textContent = data.updatedAt ? '最後刷新 ' + fmtTime(data.updatedAt) : '';
+    if (pollerStale) {
+      bannerDetail.textContent = '後端最後一次送出資料是 ' + fmtTime(data.updatedAt) + '（已 ' + ageText(pollerAge) + '）。';
+    }
+    banner.hidden = !pollerStale;
     emptyState.style.display = quotes.length ? 'none' : 'block';
     if (!quotes.length) {
       emptyState.textContent = '目前沒有任何報價。後端報價來源開始送資料後，這裡就會出現即時行情。';
@@ -138,12 +157,16 @@
         const sign = q.change > 0 ? '+' : '';
         chgHtml = `<span class="chg ${cls}">${arrow} ${sign}${fmt(q.change, meta.digits)} (${sign}${q.changePct.toFixed(2)}%) 今日</span>`;
       }
+      const qAge = q.quoteTime ? now - q.quoteTime : 0;
+      const staleNote = qAge > 15 * 60000
+        ? `<br><span class="stale-note">最後成交 ${fmtTime(q.quoteTime)} · 已 ${ageText(qAge)}沒有新報價（可能休市）</span>`
+        : '';
       card.innerHTML = `
         <div class="head"><span class="name">${meta.name}</span><span class="sym">${q.key} · ${q.symbol}</span></div>
         <div class="price">${fmt(q.mid, meta.digits)}</div>
         ${chgHtml}
         <canvas></canvas>
-        <div class="meta">買 ${fmt(q.bid, meta.digits)} · 賣 ${fmt(q.ask, meta.digits)}<br>報價時間 ${fmtTime(q.quoteTime)}</div>`;
+        <div class="meta">買 ${fmt(q.bid, meta.digits)} · 賣 ${fmt(q.ask, meta.digits)}<br>報價時間 ${fmtTime(q.quoteTime)}${staleNote}</div>`;
       grid.appendChild(card);
       drawSpark(card.querySelector('canvas'), q.spark, up);
     }
@@ -157,6 +180,7 @@
     } catch (e) {
       dot.className = 'dot off';
       statusText.textContent = '後端連不上';
+      refreshText.textContent = '';
       banner.hidden = true;
       emptyState.style.display = 'block';
       emptyState.textContent = '後端服務暫時連不上，請稍後再試。';

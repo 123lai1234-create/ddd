@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07030f">
-<title>LBR 線上版</title>
+<title>禁閉逃殺｜線上版</title>
 <link rel="icon" href="/games/lockdown-survival/favicon.ico">
 <style>
 /* 外觀沿用 player.html 的登入封面（霓虹青＋洋紅、海報背景）；不需要 GM */
@@ -559,7 +559,7 @@ background:linear-gradient(transparent 49.7%,rgba(0,0,0,.5) 49.7% 50.1%,rgba(255
 <!-- 1. 封面：開啟房間／加入房間 -->
 <section id="vEntry" class="screen">
   <img class="entryLogo" src="/games/lockdown-survival/assets/logo_round.084bacc6.webp" alt="LBR">
-  <h2>🌐 LBR 線上版</h2>
+  <h2>🌐 禁閉逃殺・線上版</h2>
   <div class="adBar hide" id="adBar"><button type="button" class="adStage" id="adStage" aria-label="放大活動 DM"></button><div class="adDots" id="adDots"></div></div>
   <!-- 👤 帳號登入（Google 為主、LINE 為輔）：登入後的對局記錄🏅成就；不登入也能用暱稱直接玩（lbr-acct） -->
   <div id="acctBox" class="acctBox hide">
@@ -846,7 +846,7 @@ background:linear-gradient(transparent 49.7%,rgba(0,0,0,.5) 49.7% 50.1%,rgba(255
   $('bInvite').onclick = () => {
     const link = location.origin + '/games/lockdown-survival/online.html?room=' + code;
     const done = () => status('sLobby', '已複製邀請連結，傳給朋友就能加入。');
-    if (navigator.share) navigator.share({ title: 'LBR 線上版', text: '房號 ' + code, url: link }).catch(() => {});
+    if (navigator.share) navigator.share({ title: '禁閉逃殺｜線上版', text: '房號 ' + code, url: link }).catch(() => {});
     else navigator.clipboard?.writeText(link).then(done, () => status('sLobby', link));
   };
   $('bReady').onclick = () => { const p = mine(); if (p) send({ t: 'ready', on: !p.ready }); };
@@ -1986,7 +1986,7 @@ w.addEventListener('wheel',function(e){e.stopPropagation();e.preventDefault();va
     c.fillStyle = '#0d0a24'; c.fillRect(0, 0, W, H);
     const g = room && room.game, rd = g && g.round;
     c.fillStyle = '#f6af3c'; c.font = '900 20px ' + FONT; c.textBaseline = 'middle';
-    c.fillText('📊 LBR 線上版・生命與事件列表（' + (gHpMode === 'life' ? '生命' : '道具') + '）', 12, 22);
+    c.fillText('📊 禁閉逃殺・生命與事件列表（' + (gHpMode === 'life' ? '生命' : '道具') + '）', 12, 22);
     c.fillStyle = '#bbb'; c.font = '13px ' + FONT;
     const now = new Date(), pad2 = (n) => String(n).padStart(2, '0');
     c.fillText((room && room.code ? '房號 ' + room.code + '・' : '') + (g && g.final ? '遊戲結束' : rd ? '第 ' + rd + ' 輪' : '') + '・' + now.getFullYear() + '/' + pad2(now.getMonth() + 1) + '/' + pad2(now.getDate()) + ' ' + pad2(now.getHours()) + ':' + pad2(now.getMinutes()), 12, 44);
