@@ -116,6 +116,54 @@ const labPosition = navIndex < 0 ? 0 : navIndex + nav.length;
             </div>
         </div>
     </div>
+    <div class="fw-jump-dropdown">
+        <label class="fw-jump-dropdown-label" for="fwJumpSelect">選擇作品</label>
+        <select id="fwJumpSelect" class="fw-jump-select" aria-label="選擇作品，跳到該作品段落">
+            <option value="" selected>— 請選擇作品 —</option>
+            <optgroup label="自製電路板">
+                <option value="#dt-uart-01">DT-UART-01</option>
+                <option value="#dt-esp32-env">DT-ESP32-ENV</option>
+            </optgroup>
+            <optgroup label="EDA／晶片設計">
+                <option value="#eda-opamp">CMOS 運算放大器</option>
+                <option value="#eda-bandgap">Bandgap 參考電壓源</option>
+                <option value="#eda-bpf">2.4GHz 帶通濾波器</option>
+                <option value="#verilog-lab">Verilog 互動實驗</option>
+            </optgroup>
+            <optgroup label="韌體實驗與工具">
+                <option value="#fw-skill-map">韌體技能版圖</option>
+                <option value="#fw-uart-term">UART 終端機</option>
+                <option value="#nano130-circuit-lab">NANO130 電路模擬</option>
+                <option value="#browser-mcu-lab">Wokwi 韌體實驗</option>
+                <option value="#fw-sim">TFT 更新模擬</option>
+                <option value="#fw-works">實作作品</option>
+            </optgroup>
+            <optgroup label="產品一條龍">
+                <option value="/firmware/gearbox">無人機雲台驅動模組</option>
+                <option value="/cnc-plotter">CNC 繪圖機復刻計畫</option>
+            </optgroup>
+        </select>
+    </div>
+    <script is:inline>
+        (function () {
+            var sel = document.getElementById('fwJumpSelect');
+            if (!sel) return;
+            sel.addEventListener('change', function () {
+                var v = sel.value;
+                if (!v) return;
+                if (v.charAt(0) === '#') {
+                    var target = document.querySelector(v);
+                    if (target) {
+                        history.replaceState(null, '', v);
+                        target.scrollIntoView();
+                    }
+                } else {
+                    window.location.href = v;
+                }
+                sel.value = '';
+            });
+        })();
+    </script>
     <section class="firmware-lab dt-board" id="dt-uart-01" aria-labelledby="dt-uart-title">
         <h2 id="dt-uart-title">自製電路板 DT-UART-01（USB-C 轉 UART）</h2>
         <p>用 KiCad 9 從零設計的 USB-C 轉 UART 橋接板，給 ESP32／Arduino 等開發板做序列通訊與除錯。DRC 檢查 0 違規、0 未連接，Gerber 已匯出，可直接送洗板廠。</p>
@@ -815,6 +863,10 @@ const labPosition = navIndex < 0 ? 0 : navIndex + nav.length;
         padding: 0 1rem;
     }
     .firmware-jumps { display: flex; flex-wrap: wrap; gap: .75rem 1.2rem; }
+    /* 手機版（≤560px）隱藏膠囊牆，改用 firmware.css 裡的 .fw-jump-dropdown 下拉選單 */
+    @media (max-width: 560px) {
+        .firmware-jumps { display: none; }
+    }
     :global(.fw-reference > summary) {
         padding: .8rem 1rem;
         border: 1px solid currentColor;
