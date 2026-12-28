@@ -481,9 +481,20 @@ export async function onRequestGet(context) {
     }
     const snap = await getRailSnapshot(env, context, "garbage:points:v3", 86400, buildPoints);
     const seed = await readSeed(env, context);
-    const all = seed && seed.points.length
+    let all = seed && seed.points.length
       ? snap.data.points.concat(seed.points.filter((p) => SEED_POINT_CITIES.has(p.c)))
       : snap.data.points;
+    // 種子城市（台南/高雄/宜蘭）的點位同時存在於快照與種子裡，concat 會重複兩份：
+    // 以 (c, la, lo, n, t) 複合鍵去重，避免點位重疊與 total 筆數灌水。
+    {
+      const seen = new Set();
+      all = all.filter((p) => {
+        const k = `${p.c}|${p.la}|${p.lo}|${p.n}|${p.t}`;
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+    }
     if (mode === "points") {
       const bbox = (url.searchParams.get("bbox") || "").split(",").map(Number);
       if (bbox.length !== 4 || bbox.some((v) => !Number.isFinite(v))) {
