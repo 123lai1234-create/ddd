@@ -103,14 +103,37 @@
     });
   }
 
+  // 從 idx 往回找最近一筆有效值(跳過 '-' / null)
+  function valueAt(arr, idx) {
+    if (!Array.isArray(arr)) return null;
+    for (let i = Math.min(idx, arr.length - 1); i >= 0; i--) {
+      const v = arr[i];
+      if (v !== '-' && v != null && !Number.isNaN(v)) return v;
+    }
+    return null;
+  }
+
   /**
    * 把 CWA 原始資料正規化成我們要的格式
+   *
+   * ⚠️ 資料時序(2026-12-28 查實):time[] 是 49 個逐時時間戳(升序),
+   * 涵蓋過去約 40 小時觀測 + 未來約 8 小時模式值。"現在"落在中段(nowIdx),
+   * 不是陣列頭 — snapshot 必須取 nowIdx 那筆,取第一筆會拿到近 2 天前的舊資料。
    */
   function normalize(d, stationId) {
-    const windNow = currentValue(d.windSpeed?.MS);
+    const times = Array.isArray(d.time) ? d.time : [];
+    let nowIdx = times.length ? times.length - 1 : 0;
+    if (times.length) {
+      nowIdx = 0;
+      const now = Date.now();
+      for (let i = 0; i < times.length; i++) {
+        if (times[i] <= now) nowIdx = i; else break;
+      }
+    }
+    const windNow = valueAt(d.windSpeed?.MS, nowIdx);
     const dirNow = (() => {
       if (!d.windSpeed2?.MS) return null;
-      for (let i = 0; i < d.windSpeed2.MS.length; i++) {
+      for (let i = Math.min(nowIdx, d.windSpeed2.MS.length - 1); i >= 0; i--) {
         const item = d.windSpeed2.MS[i];
         if (item && typeof item === 'object') {
           const dir = DIR_FROM_URL(item.marker?.symbol);
@@ -127,18 +150,24 @@
         nameEn: d.name?.E || ''
       },
       snapshot: {
-        waveHeight: currentValue(d.waveHeight),
-        wavePeriod: currentValue(d.wavePeriod),
+        waveHeight: valueAt(d.waveHeight, nowIdx),
+        wavePeriod: valueAt(d.wavePeriod, nowIdx),
         windSpeed: windNow,
         windDir: dirNow,
-        seaTemp: currentValue(d.seaTemperature?.C),
-        airTemp: currentValue(d.temperature?.C),
-        pressure: currentValue(d.stationPressure),
+        seaTemp: valueAt(d.seaTemperature?.C, nowIdx),
+        airTemp: valueAt(d.temperature?.C, nowIdx),
+        pressure: valueAt(d.stationPressure, nowIdx),
         tide: null,       // 此浮標無潮位計
         current: null     // 此浮標無流速計
       },
+      obsTime: times.length ? new Date(times[nowIdx]).toISOString() : null,
+      dataStart: times.length ? new Date(times[0]).toISOString() : null,
+      dataEnd: times.length ? new Date(times[times.length - 1]).toISOString() : null,
+      nowIdx,
       series: {
-        // 49 點:index 0 約為「現在前 ~1h」,CWA 用過去 + 未來預報混合
+        // 49 點逐時:nowIdx 以前是觀測、以後是模式值(見 normalize 開頭註解)
+        times,
+        nowIdx,
         hours: Array.from({ length: (d.waveHeight || []).length }, (_, i) => i - 1),
         waveHeight: (d.waveHeight || []).map(v => v === '-' ? null : v),
         wavePeriod: (d.wavePeriod || []).map(v => v === '-' ? null : v),

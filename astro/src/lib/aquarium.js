@@ -700,39 +700,55 @@ function buildManager(section, tank) {
     }
 
     // 與潛水頁互動儀表板共用同一支 CWA 載入器（window.CWALoader，cwa-loader.js）：
-    // 抓龍洞浮標即時海況 → 解說牌顯示判讀，展缸水色混濁度跟著能見度、魚速跟著浪高。
+    // 抓目前選定潛點浮標的即時海況 → 解說牌顯示判讀，展缸水色混濁度跟著能見度、魚速跟著浪高。
+    // 儀表板切換潛點會派 dive-site-change 事件，這裡跟著換站重抓。
     function wireLiveConditions() {
         const el = section.querySelector('[data-aqua-live]');
         if (!el) return;
+        let station = '46694A', siteName = '龍洞', busy = false, loadedStation = null;
+
+        function apply() {
+            if (busy || loadedStation === station || !window.CWALoader) return;
+            busy = true;
+            const wantStation = station, wantName = siteName;
+            window.CWALoader.load(wantStation).then((res) => {
+                if (!res || !res.ok || !res.data) throw new Error('cwa-load-failed');
+                loadedStation = wantStation;
+                const s = res.data.snapshot;
+                const wave = s.waveHeight, wind = s.windSpeed, temp = s.seaTemp, period = s.wavePeriod;
+                const vis = period == null ? null : period >= 8 ? 12 : period >= 6 ? 6 : 3;
+                let lv = 0; // 0 GO / 1 CAUTION / 2 NO-GO（閾值同潛水頁決策矩陣 RULES）
+                if (wave != null) lv = Math.max(lv, wave < 0.6 ? 0 : wave <= 1.2 ? 1 : 2);
+                if (wind != null) lv = Math.max(lv, wind < 5 ? 0 : wind <= 8 ? 1 : 2);
+                // 水溫 band 型（同 RULES.temp）：24–28 GO、21–24 與 28–30 CAUTION、<21 或 >30 NO-GO
+                if (temp != null) lv = Math.max(lv, temp < 21 || temp > 30 ? 2 : temp >= 24 && temp <= 28 ? 0 : 1);
+                LIVE_STATE.speedFactor = wave == null ? 1 : wave < 0.6 ? 0.85 : wave <= 1.2 ? 1 : 1.3;
+                murkAlpha = vis == null ? 0 : vis >= 12 ? 0 : vis >= 6 ? 0.16 : 0.36;
+                paintBg();
+                if (reduced) drawStatic();
+                const names = ['GO · 適合下水', 'CAUTION · 評估', 'NO-GO · 改期'];
+                el.hidden = false;
+                el.dataset.level = ['go', 'caution', 'nogo'][lv];
+                el.textContent = `${wantName}即時海況：浪高 ${wave ?? '—'} m · 風速 ${wind ?? '—'} m/s · 水溫 ${temp ?? '—'}°C · 能見度約 ${vis ?? '—'} m — ${names[lv]}（展缸水色與魚速同步連動）`;
+            }).catch(() => {
+                el.hidden = false;
+                el.dataset.level = 'na';
+                el.textContent = `${wantName}即時海況暫時抓不到，展缸以一般水況呈現`;
+            }).finally(() => { busy = false; });
+        }
+
+        window.addEventListener('dive-site-change', (e) => {
+            if (!e.detail || !e.detail.id) return;
+            station = e.detail.id;
+            siteName = e.detail.name || siteName;
+            apply();
+        });
+
         let tries = 0;
         const wait = setInterval(() => {
             tries++;
-            if (window.CWALoader) {
-                clearInterval(wait);
-                window.CWALoader.load('46694A').then((res) => {
-                    if (!res || !res.ok || !res.data) throw new Error('cwa-load-failed');
-                    const s = res.data.snapshot;
-                    const wave = s.waveHeight, wind = s.windSpeed, temp = s.seaTemp, period = s.wavePeriod;
-                    const vis = period == null ? null : period >= 8 ? 12 : period >= 6 ? 6 : 3;
-                    let lv = 0; // 0 GO / 1 CAUTION / 2 NO-GO（閾值同潛水頁決策矩陣）
-                    if (wave != null) lv = Math.max(lv, wave < 0.6 ? 0 : wave <= 1.2 ? 1 : 2);
-                    if (wind != null) lv = Math.max(lv, wind < 5 ? 0 : wind <= 8 ? 1 : 2);
-                    LIVE_STATE.speedFactor = wave == null ? 1 : wave < 0.6 ? 0.85 : wave <= 1.2 ? 1 : 1.3;
-                    murkAlpha = vis == null ? 0 : vis >= 12 ? 0 : vis >= 6 ? 0.16 : 0.36;
-                    paintBg();
-                    if (reduced) drawStatic();
-                    const names = ['GO · 適合下水', 'CAUTION · 評估', 'NO-GO · 改期'];
-                    el.hidden = false;
-                    el.dataset.level = ['go', 'caution', 'nogo'][lv];
-                    el.textContent = `龍洞即時海況：浪高 ${wave ?? '—'} m · 風速 ${wind ?? '—'} m/s · 水溫 ${temp ?? '—'}°C · 能見度約 ${vis ?? '—'} m — ${names[lv]}（展缸水色與魚速同步連動）`;
-                }).catch(() => {
-                    el.hidden = false;
-                    el.dataset.level = 'na';
-                    el.textContent = '龍洞即時海況暫時抓不到，展缸以一般水況呈現';
-                });
-            } else if (tries > 40) {
-                clearInterval(wait);
-            }
+            if (window.CWALoader) { clearInterval(wait); apply(); }
+            else if (tries > 40) clearInterval(wait);
         }, 150);
     }
 

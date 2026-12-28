@@ -62,45 +62,126 @@
   /* ─────────────────────────────────────────────────────────────
      2. 動態指標儀表板(8 個指標 → GO/CAUTION/NO-GO 條 + 大數字)
      ───────────────────────────────────────────────────────────── */
+  // 全台潛點（CWA 資料浮標，2026-12-28 逐站實測 ChartData_48hr 有資料）
+  // facing = 該潛點海岸朝向（度，風從此方向吹來＝迎岸風）
+  const SITES = [
+    { id: '46694A', name: '龍洞', area: '東北角', facing: 90 },
+    { id: 'OAC004', name: '潮境', area: '基隆', facing: 45 },
+    { id: 'C6AH2', name: '富貴角', area: '北海岸', facing: 0 },
+    { id: '46706A', name: '蘇澳', area: '宜蘭', facing: 90 },
+    { id: '46699A', name: '花蓮', area: '花蓮', facing: 90 },
+    { id: '46761F', name: '成功', area: '臺東 · 三仙台', facing: 90 },
+    { id: 'WRA007', name: '臺東', area: '臺東外海', facing: 90 },
+    { id: 'C6S94', name: '蘭嶼', area: '蘭嶼', facing: 90 },
+    { id: '46714D', name: '小琉球', area: '屏東', facing: 270 },
+    { id: '46759A', name: '鵝鑾鼻', area: '墾丁', facing: 180 },
+    { id: '46735A', name: '澎湖', area: '澎湖', facing: 270 },
+    { id: 'C6W10', name: '七美', area: '澎湖 · 七美', facing: 180 },
+    { id: 'C6W08', name: '馬祖', area: '連江', facing: 0 },
+    { id: '46787A', name: '金門', area: '金門', facing: 0 }
+  ];
+  let currentSite = SITES[0];
+
+  /* ── 判讀規則單一來源（brief 2026-12-28 定案）─────────────────
+     燈號（levelOf／needlePos）與決策矩陣表（fillMatrix）都只讀這份
+     RULES，不准在別處再寫一份閾值 — 兩邊對不上就從這裡改。 */
+  const RULES = {
+    // type 'max'：v < go → GO、v ≤ caution → CAUTION、其餘 NO-GO
+    wave:    { type: 'max', go: 0.6, caution: 1.2, needleMax: 2.0,
+               text: { go: '< 0.6', caution: '0.6 – 1.2', nogo: '> 1.2' } },
+    wind:    { type: 'max', go: 5, caution: 8, needleMax: 13,
+               text: { go: '< 5', caution: '5 – 8', nogo: '> 8' } },
+    // type 'angular'：與潛點 facing 的夾角 diff（0–180）
+    windDir: { type: 'angular', go: 67.5, caution: 112.5,
+               text: { go: '迎岸（東 / 東北 / 東南）', caution: '沿岸（南 / 北）', nogo: '離岸（西 / 西北 / 西南）' } },
+    // type 'min'：v > go → GO、v ≥ caution → CAUTION、其餘 NO-GO
+    period:  { type: 'min', go: 9, caution: 6, needleMin: 3, needleMax: 14,
+               text: { go: '> 9', caution: '6 – 9', nogo: '< 6' } },
+    // type 'band'：[goLo, goHi] GO、[cauLo, goLo) 與 (goHi, cauHi] CAUTION、其餘 NO-GO
+    temp:    { type: 'band', goLo: 24, goHi: 28, cauLo: 21, cauHi: 30, decimals: 1,
+               text: { go: '24 – 28', caution: '21 – 24 / 28 – 30', nogo: '< 21 / > 30' } },
+    vis:     { type: 'min', go: 8, caution: 3, needleMin: 0, needleMax: 16,
+               text: { go: '> 8', caution: '3 – 8', nogo: '< 3' } },
+    current: { type: 'max', go: 0.5, caution: 1.0, needleMax: 1.6,
+               text: { go: '< 0.5', caution: '0.5 – 1.0', nogo: '> 1.0' } },
+    tide:    { type: 'qualitative',
+               text: { go: '平潮前後 1h', caution: '漲退潮中段', nogo: '大潮滿潮 / 乾潮' } }
+  };
+
+  // 夾角（風向 vs 潛點朝向），0 = 正迎岸、180 = 正離岸
+  function angleDiff(v, facing) {
+    let diff = Math.abs(((v - (facing ?? 90)) % 360 + 360) % 360);
+    if (diff > 180) diff = 360 - diff;
+    return diff;
+  }
+
+  // 依 RULES 判單一指標的燈號。v 非數字時回 'na'。
+  function ruleLevel(ruleKey, v, facing) {
+    const r = RULES[ruleKey];
+    if (!r || v == null || typeof v !== 'number' || Number.isNaN(v)) return 'na';
+    switch (r.type) {
+      case 'max':
+        return v < r.go ? 'go' : v <= r.caution ? 'caution' : 'nogo';
+      case 'min':
+        return v > r.go ? 'go' : v >= r.caution ? 'caution' : 'nogo';
+      case 'band':
+        if (v >= r.goLo && v <= r.goHi) return 'go';
+        if (v >= r.cauLo && v <= r.cauHi) return 'caution';
+        return 'nogo';
+      case 'angular': {
+        const diff = angleDiff(v, facing);
+        return diff <= r.go ? 'go' : diff <= r.caution ? 'caution' : 'nogo';
+      }
+      default:
+        return 'na';
+    }
+  }
+
   // 從 CWA snapshot 動態計算指標值
-  function buildIndicators(snap) {
+  function buildIndicators(snap, facing) {
     if (!snap) return null;
     // 能見度 CWA 沒給,先用週期推算(週期 ≥ 8s 通常能見度佳)
     const period = snap.wavePeriod;
-    const visEst = period >= 8 ? 12 : period >= 6 ? 6 : 3;
+    const visEst = period == null ? null : period >= 8 ? 12 : period >= 6 ? 6 : 3;
 
-    // 流速/潮汐:此浮標沒設備 → 用估算標籤
-    // 假設一般岸潛條件
+    // 流速/潮汐:此浮標沒設備 → N/A
     return [
-      { key: 'wave',   icon: '🌊', name: '浪高',   en: 'Wave',   unit: 'm',  v: snap.waveHeight, lo: 0.6,  hi: 1.2,  opt: [0.3, 0.5] },
-      { key: 'wind',   icon: '🌬️', name: '風速',   en: 'Wind',   unit: 'm/s',v: snap.windSpeed,  lo: 5.0,  hi: 8.0,  opt: [2.0, 4.0] },
-      { key: 'wdir',   icon: '🧭', name: '風向',   en: 'Wind Dir', unit: '°',v: snap.windDir?.deg, lo: 180, hi: 270, opt: [70, 110], angular: true, unit_label: '°' },
-      { key: 'period', icon: '📏', name: '週期',   en: 'Period', unit: 's', v: snap.wavePeriod, lo: 7.0,  hi: 9.0,  opt: [10, 13], reverse: true },
-      { key: 'temp',   icon: '🌡️', name: '水溫',   en: 'Temp',   unit: '°C',v: snap.seaTemp,   lo: 21,   hi: 28,   opt: [25, 27] },
-      { key: 'vis',    icon: '👁️', name: '能見度', en: 'Vis',    unit: 'm', v: visEst,         lo: 3.0,  hi: 8.0,  opt: [10, 20], reverse: true, est: true },
-      { key: 'current',icon: '🌀', name: '流速',   en: 'Current',unit: 'kn',v: null,           lo: 0.5,  hi: 1.0,  opt: [0.0, 0.3], na: true },
-      { key: 'tide',   icon: '🌙', name: '潮汐',   en: 'Tide',   unit: '',  v: '—',            lo: 0,    hi: 0,    opt: [0, 0], na: true }
+      { key: 'wave',   rule: 'wave',    icon: '🌊', name: '浪高',   en: 'Wave',    unit: 'm',   v: snap.waveHeight },
+      { key: 'wind',   rule: 'wind',    icon: '🌬️', name: '風速',   en: 'Wind',    unit: 'm/s', v: snap.windSpeed },
+      { key: 'wdir',   rule: 'windDir', icon: '🧭', name: '風向',   en: 'Wind Dir', unit: '°',  v: snap.windDir?.deg, facing: facing ?? 90 },
+      { key: 'period', rule: 'period',  icon: '📏', name: '週期',   en: 'Period',  unit: 's',   v: snap.wavePeriod },
+      { key: 'temp',   rule: 'temp',    icon: '🌡️', name: '水溫',   en: 'Temp',    unit: '°C',  v: snap.seaTemp },
+      { key: 'vis',    rule: 'vis',     icon: '👁️', name: '能見度', en: 'Vis',     unit: 'm',   v: visEst, est: true },
+      { key: 'current', rule: 'current', icon: '🌀', name: '流速',  en: 'Current', unit: 'kn',  v: null, na: true },
+      { key: 'tide',   rule: 'tide',    icon: '🌙', name: '潮汐',   en: 'Tide',    unit: '',    v: null, na: true }
     ];
   }
 
   function levelOf(ind, v) {
     if (ind.na || v == null) return 'na';
-    const { lo, hi, opt, reverse } = ind;
-    if (reverse) {
-      if (v >= opt[0]) return 'go';
-      if (v >= hi) return 'caution';
-      return 'nogo';
-    }
-    if (v < lo) return 'go';
-    if (v < hi) return 'caution';
-    return 'nogo';
+    return ruleLevel(ind.rule, v, ind.facing);
   }
 
-  function mountDashboard(snap) {
+  // 決策矩陣表由 RULES 填格（靜態 HTML 是同值 fallback，JS 載入後以此為準）
+  function fillMatrix() {
+    document.querySelectorAll('table.matrix tbody tr[data-rule]').forEach((row) => {
+      const r = RULES[row.dataset.rule];
+      if (!r) return;
+      const set = (cls, txt) => {
+        const code = row.querySelector(`.${cls} code`);
+        if (code) code.textContent = txt;
+      };
+      set('col-go', r.text.go);
+      set('col-caution', r.text.caution);
+      set('col-nogo', r.text.nogo);
+    });
+  }
+
+  function mountDashboard(snap, meta) {
     const target = document.getElementById('dive-dashboard');
     if (!target) return;
 
-    const indicators = buildIndicators(snap) || getFallbackIndicators();
+    const indicators = buildIndicators(snap, meta?.facing) || getFallbackIndicators();
     const grid = document.createElement('div');
     grid.className = 'dash-grid';
     indicators.forEach((ind) => {
@@ -161,31 +242,41 @@
         msg = '帶著愉快心情下水。';
       }
       summary.className = `dash-summary-box lvl-${cls}`;
+      const fmtDT = (iso) => iso
+        ? new Date(iso).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
+        : '';
+      const metaParts = [`資料來源：CWA ${meta?.siteName || '龍洞'}浮標 ${meta?.stationId || '46694A'}`];
+      if (meta?.obsTime) metaParts.push(`觀測至 ${fmtDT(meta.obsTime)}`);
+      if (meta?.fetchedAt) metaParts.push(`本頁抓取 ${fmtDT(meta.fetchedAt)}`);
       summary.innerHTML = `
         <div class="dsb-label">${label}</div>
         <div class="dsb-msg">${msg}</div>
-        <div class="dsb-meta">資料來源:CWA 龍洞資料浮標 46694A · ${snap?.fetchedAt?.slice(11,16) || ''} 更新</div>
+        <div class="dsb-meta">${metaParts.join(' · ')}</div>
       `;
     }
+    fillMatrix();
   }
 
   function formatValue(v, ind) {
     if (v == null) return '—';
     if (typeof v === 'string') return v;
+    // 小數位數由 RULES 指定（水溫一律 1 位），未指定時沿用舊規則
+    const dec = RULES[ind?.rule]?.decimals;
+    if (dec != null) return v.toFixed(dec);
     return v.toFixed(v < 10 ? 1 : 0);
   }
 
   function getFallbackIndicators() {
     // 沒有資料時的 placeholder
     return [
-      { key: 'wave', icon: '🌊', name: '浪高', unit: 'm', v: null, lo: 0.6, hi: 1.2, opt: [0.3, 0.5], na: true },
-      { key: 'wind', icon: '🌬️', name: '風速', unit: 'm/s', v: null, lo: 5.0, hi: 8.0, opt: [2.0, 4.0], na: true },
-      { key: 'wdir', icon: '🧭', name: '風向', unit: '°', v: null, lo: 180, hi: 270, opt: [70, 110], na: true },
-      { key: 'period', icon: '📏', name: '週期', unit: 's', v: null, lo: 7.0, hi: 9.0, opt: [10, 13], reverse: true, na: true },
-      { key: 'temp', icon: '🌡️', name: '水溫', unit: '°C', v: null, lo: 21, hi: 28, opt: [25, 27], na: true },
-      { key: 'vis', icon: '👁️', name: '能見度', unit: 'm', v: null, lo: 3.0, hi: 8.0, opt: [10, 20], reverse: true, na: true },
-      { key: 'current', icon: '🌀', name: '流速', unit: 'kn', v: null, lo: 0.5, hi: 1.0, opt: [0.0, 0.3], na: true },
-      { key: 'tide', icon: '🌙', name: '潮汐', unit: '', v: null, na: true }
+      { key: 'wave', rule: 'wave', icon: '🌊', name: '浪高', unit: 'm', v: null, na: true },
+      { key: 'wind', rule: 'wind', icon: '🌬️', name: '風速', unit: 'm/s', v: null, na: true },
+      { key: 'wdir', rule: 'windDir', icon: '🧭', name: '風向', unit: '°', v: null, na: true },
+      { key: 'period', rule: 'period', icon: '📏', name: '週期', unit: 's', v: null, na: true },
+      { key: 'temp', rule: 'temp', icon: '🌡️', name: '水溫', unit: '°C', v: null, na: true },
+      { key: 'vis', rule: 'vis', icon: '👁️', name: '能見度', unit: 'm', v: null, na: true },
+      { key: 'current', rule: 'current', icon: '🌀', name: '流速', unit: 'kn', v: null, na: true },
+      { key: 'tide', rule: 'tide', icon: '🌙', name: '潮汐', unit: '', v: null, na: true }
     ];
   }
 
@@ -193,11 +284,45 @@
     return lvl === 'go' ? '🟢 GO' : lvl === 'caution' ? '🟡 CAUTION' : lvl === 'nogo' ? '🔴 NO-GO' : '⚪ N/A';
   }
 
+  // 指針位置（%）：色帶三段等分（go 2–31、caution 35–65、nogo 69–98），
+  // 依 RULES 的 band 邊界把值映射進它所屬的那一段，段內再依相對位置微調。
   function needlePos(ind, v) {
-    if (v == null) return 50;
-    const min = ind.reverse ? Math.max(0, ind.opt[0] - 4) : 0;
-    const max = ind.reverse ? ind.opt[0] + 4 : ind.hi * 1.5;
-    return Math.max(2, Math.min(98, ((v - min) / (max - min)) * 100));
+    if (v == null || typeof v !== 'number') return 50;
+    const r = RULES[ind.rule];
+    if (!r) return 50;
+    const lvl = ruleLevel(ind.rule, v, ind.facing);
+    const clamp01 = (x) => Math.max(0, Math.min(1, x));
+    const zone = (frac) => lvl === 'go' ? 2 + clamp01(frac) * 29
+      : lvl === 'caution' ? 35 + clamp01(frac) * 30
+      : 69 + clamp01(frac) * 29;
+    switch (r.type) {
+      case 'max':
+        if (lvl === 'go') return zone(v / r.go);
+        if (lvl === 'caution') return zone((v - r.go) / (r.caution - r.go));
+        return zone((v - r.caution) / ((r.needleMax ?? r.caution * 1.5) - r.caution));
+      case 'min':
+        if (lvl === 'go') return zone((v - r.go) / ((r.needleMax ?? r.go + 5) - r.go));
+        if (lvl === 'caution') return zone((v - r.caution) / (r.go - r.caution));
+        return zone(1 - v / r.caution);
+      case 'band':
+        if (lvl === 'go') return zone((v - r.goLo) / (r.goHi - r.goLo));
+        if (lvl === 'caution') {
+          // 低側黃燈落在黃段左半、高側黃燈落在右半
+          return v < r.goLo ? zone(0.5 * (v - r.cauLo) / (r.goLo - r.cauLo))
+                            : zone(0.5 + 0.5 * (v - r.goHi) / (r.cauHi - r.goHi));
+        }
+        // 紅燈：低側落紅段左半、高側落右半
+        return v < r.cauLo ? zone(0.5 * (1 - (v - (r.cauLo - 5)) / 5))
+                           : zone(0.5 + 0.5 * Math.min(1, (v - r.cauHi) / 5));
+      case 'angular': {
+        const diff = angleDiff(v, ind.facing);
+        if (lvl === 'go') return zone(diff / r.go);
+        if (lvl === 'caution') return zone((diff - r.go) / (r.caution - r.go));
+        return zone((diff - r.caution) / (180 - r.caution));
+      }
+      default:
+        return 50;
+    }
   }
 
   /* ─────────────────────────────────────────────────────────────
@@ -207,15 +332,15 @@
     const wrap = document.getElementById('dive-compass-interactive');
     if (!wrap) return;
 
-    // 龍洞口朝東,定義安全區
+    // 龍洞口朝東（facing 90），扇區界線與 RULES.windDir 同一套八方界線：
+    // 夾角 ≤67.5° 迎岸 GO、≤112.5° 沿岸 CAUTION、>112.5° 離岸 NO-GO
+    // → 絕對方位 go 22.5–157.5、caution 157.5–202.5 與 337.5–360∪0–22.5、nogo 202.5–337.5
     const SAFETY = [
-      { from:  60, to: 120, level: 'go',      label: '迎岸風', hint: '海面白沫但不推人出海' },
-      { from: 120, to: 160, level: 'caution', label: '沿岸',   hint: '需規劃出水點' },
-      { from: 160, to: 200, level: 'caution', label: '沿岸',   hint: '漂移,小心' },
-      { from: 200, to: 240, level: 'nogo',    label: '離岸',   hint: '推向外海 — 危險' },
-      { from: 240, to: 300, level: 'nogo',    label: '離岸',   hint: '推向外海 — 最危險' },
-      { from: 300, to: 360, level: 'caution', label: '沿岸',   hint: '需規劃出水點' },
-      { from:   0, to:  60, level: 'caution', label: '沿岸',   hint: '漂移,小心' }
+      { from:  22.5, to: 157.5, level: 'go',      label: '迎岸風', hint: '海面白沫但不推人出海' },
+      { from: 157.5, to: 202.5, level: 'caution', label: '沿岸',   hint: '需規劃出水點' },
+      { from: 202.5, to: 337.5, level: 'nogo',    label: '離岸',   hint: '推向外海 — 危險' },
+      { from: 337.5, to: 360,   level: 'caution', label: '沿岸',   hint: '漂移,小心' },
+      { from:   0,   to:  22.5, level: 'caution', label: '沿岸',   hint: '漂移,小心' }
     ];
     const lookup = (deg) => {
       const d = ((deg % 360) + 360) % 360;
@@ -364,30 +489,50 @@
   }
 
   /* ─────────────────────────────────────────────────────────────
-     4. 24h 模擬時序圖(浪高 + 風速 + 流速 三條折線)
+     4. 過去 24 小時實測時序圖(浪高 + 風速 + 流速 三條折線)
      ───────────────────────────────────────────────────────────── */
-  function mountTimeline(series) {
+  function mountTimeline(series, meta) {
     const target = document.getElementById('dive-timeline');
     if (!target) return;
 
-    // 沒有 CWA 資料時用模擬資料
-    const hours = Array.from({ length: 25 }, (_, i) => i);
-    let wave, wind, current;
+    // 切片：nowIdx-24 .. nowIdx 共 25 點 = 過去 24 小時實測（nowIdx 之後是模式值，不畫）
+    const N = 25;
+    const hours = Array.from({ length: N }, (_, i) => i);
+    let wave, wind, current, labels = null, hasReal = false;
 
-    if (series) {
-      // CWA series 是 49 點,hour 偏移 -1 為「現在前 1h」,0 為「現在」
-      // 取現在 + 未來 24 小時(index 1..25,跳過 index 0 的 placeholder)
-      const slice = (arr) => (arr || []).slice(1, 26).map(v => v == null ? null : v);
-      wave = slice(series.waveHeight);
-      wind = slice(series.windSpeed);
+    if (series && Array.isArray(series.waveHeight) && series.waveHeight.length) {
+      hasReal = true;
+      const nowIdx = typeof series.nowIdx === 'number' ? series.nowIdx : series.waveHeight.length - 1;
+      const start = Math.max(0, nowIdx - (N - 1));
+      const pick = (arr) => {
+        const out = [];
+        for (let i = start; i <= nowIdx; i++) out.push(arr && arr[i] != null ? arr[i] : null);
+        return out;
+      };
+      wave = pick(series.waveHeight);
+      wind = pick(series.windSpeed);
       // currentSpeedms 此浮標無資料 → 用週期當代理(週期大 → 流弱)
-      const period = slice(series.wavePeriod);
+      const period = pick(series.wavePeriod);
       current = period.map(p => p == null ? null : Math.max(0.1, 1.2 - p / 12));
+      if (Array.isArray(series.times)) {
+        labels = [];
+        for (let i = start; i <= nowIdx; i++) {
+          const t = series.times[i];
+          labels.push(t == null ? '' : new Date(t).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false }));
+        }
+      }
     } else {
-      // fallback 模擬
-      wave = hours.map(h => 0.4 + 0.8 * Math.sin((h - 6) / 24 * Math.PI * 2) + (Math.random() - 0.5) * 0.2);
-      wind = hours.map(h => 3.5 + 4.0 * Math.abs(Math.sin((h - 9) / 24 * Math.PI)) + (Math.random() - 0.5) * 0.5);
-      current = hours.map(h => 0.2 + 0.6 * Math.abs(Math.sin((h - 3) / 12 * Math.PI)) + (Math.random() - 0.5) * 0.1);
+      // fallback 模擬（無 CWA 資料時）— 時間軸用「現在往前 24h」的時鐘時間
+      const now = Date.now();
+      labels = [];
+      wave = []; wind = []; current = [];
+      for (let i = 0; i < N; i++) {
+        const back = N - 1 - i;
+        labels.push(new Date(now - back * 3600e3).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false }));
+        wave.push(0.4 + 0.8 * Math.sin((i - 6) / 24 * Math.PI * 2) + (Math.random() - 0.5) * 0.2);
+        wind.push(3.5 + 4.0 * Math.abs(Math.sin((i - 9) / 24 * Math.PI)) + (Math.random() - 0.5) * 0.5);
+        current.push(0.2 + 0.6 * Math.abs(Math.sin((i - 3) / 12 * Math.PI)) + (Math.random() - 0.5) * 0.1);
+      }
     }
 
     const W = 800, H = 240, P = { l: 40, r: 16, t: 20, b: 32 };
@@ -425,14 +570,13 @@
       return html;
     };
 
-    // x 軸刻度(每 3 小時)
-    const xTicks = hours.filter(h => h % 3 === 0).map(h =>
-      `<text x="${xAt(h).toFixed(1)}" y="${H - 10}" font-size="10" fill="#8b949e" text-anchor="middle">${h}:00</text>`
+    // x 軸刻度(每 3 小時 + 最右端)：標籤用該點的本地時間 HH:00
+    const xTicks = hours.filter(h => h % 3 === 0 || h === N - 1).map(h =>
+      `<text x="${xAt(h).toFixed(1)}" y="${H - 10}" font-size="10" fill="#8b949e" text-anchor="middle">${labels ? labels[h] : `${h}:00`}</text>`
     ).join('');
 
-    // 「現在」垂直線(index 1 = 真正的「現在」,index 0 是 1 小時前)
-    const nowIdx = 1;
-    const nowX = xAt(nowIdx);
+    // 「現在」垂直線 = 最右端（切片最後一點就是 nowIdx）
+    const nowX = xAt(N - 1);
 
     target.innerHTML = `
       <div class="timeline-legend">
@@ -456,15 +600,29 @@
         <path class="tl-line" d="${path(wind, 0, 8)}" stroke="#3fb950" stroke-width="2" fill="none" stroke-linecap="round"/>
         <path class="tl-line" d="${path(current, 0, 1.5)}" stroke="#d29922" stroke-width="2" fill="none" stroke-linecap="round"/>
         <!-- 資料點 -->
-        ${wave.map((v, i) => `<circle cx="${xAt(i).toFixed(1)}" cy="${scale(v, 0, 3).toFixed(1)}" r="2.5" fill="#58d7ff"/>`).join('')}
-        ${wind.map((v, i) => `<circle cx="${xAt(i).toFixed(1)}" cy="${scale(v, 0, 8).toFixed(1)}" r="2.5" fill="#3fb950"/>`).join('')}
+        ${wave.map((v, i) => v == null ? '' : `<circle cx="${xAt(i).toFixed(1)}" cy="${scale(v, 0, 3).toFixed(1)}" r="2.5" fill="#58d7ff"/>`).join('')}
+        ${wind.map((v, i) => v == null ? '' : `<circle cx="${xAt(i).toFixed(1)}" cy="${scale(v, 0, 8).toFixed(1)}" r="2.5" fill="#3fb950"/>`).join('')}
       </svg>
       <p class="timeline-foot">
-        ${series
-          ? '📊 資料來源:CWA 龍洞資料浮標 46694A — 過去 1h + 未來 23h 預報。流速為推估值(此浮標無流速計,以週期代理)。'
-          : '📊 模擬資料(展示用)。實接 CWA 46694A 後會自動切換。'}
+        ${hasReal
+          ? '📊 過去 24 小時實測（非預報）。流速為推估值（此浮標無流速計，以週期代理）。'
+          : '📊 模擬資料（展示用）。實接 CWA 後會自動切換。'}
       </p>
     `;
+
+    // 圖下方來源註記（與時間軸同源：站名/資料區間/抓取時間分開標）
+    const srcEl = document.getElementById('dive-timeline-source');
+    if (srcEl) {
+      if (hasReal && meta) {
+        const f = (iso) => iso ? new Date(iso).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) : '';
+        const parts = [`資料來源：CWA ${meta.siteName || '龍洞'}浮標 ${meta.stationId || '46694A'}`];
+        if (meta.dataStart && meta.dataEnd) parts.push(`資料區間 ${f(meta.dataStart)} – ${f(meta.dataEnd)}`);
+        if (meta.fetchedAt) parts.push(`本頁抓取 ${f(meta.fetchedAt)}`);
+        srcEl.textContent = parts.join(' · ');
+      } else {
+        srcEl.textContent = '';
+      }
+    }
 
     // 折線繪製動畫(opacity fade-in,因為現在 path 是多段斷線)
     const lines = target.querySelectorAll('.tl-line');
@@ -622,42 +780,57 @@
   /* ─────────────────────────────────────────────────────────────
      Boot
      ───────────────────────────────────────────────────────────── */
-  async function boot() {
-    // 1. 視覺不需要資料的元件先掛上(立即有反饋)
-    mountWaves();
-    mountInteractiveCompass();  // 用 CWA 風向預設,稍後 updateInteractiveCompass
-    mountSeasonRadar();
-    mountRevealAnim();
+  function renderSiteSwitch() {
+    const wrap = document.getElementById('dive-site-switch');
+    if (!wrap) return;
+    wrap.innerHTML = '';
+    SITES.forEach((site) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'site-chip';
+      btn.dataset.siteId = site.id;
+      btn.setAttribute('aria-pressed', String(site === currentSite));
+      btn.innerHTML = `<span class="sc-name">${site.name}</span><span class="sc-area">${site.area}</span>`;
+      btn.addEventListener('click', () => selectSite(site, true));
+      wrap.appendChild(btn);
+    });
+  }
 
-    // 2. 儀表板先掛上「loading」狀態
+  function markActiveChip() {
+    document.querySelectorAll('#dive-site-switch .site-chip').forEach((b) => {
+      b.setAttribute('aria-pressed', String(b.dataset.siteId === currentSite.id));
+    });
+  }
+
+  let loadSeq = 0;
+  async function loadSite(site) {
+    const seq = ++loadSeq;
     const dashEl = document.getElementById('dive-dashboard');
-    if (dashEl) {
-      dashEl.innerHTML = '<div class="dash-loading">⏳ 從 CWA 龍洞浮標 46694A 抓即時觀測…</div>';
-    }
+    const summary = document.getElementById('dive-dash-summary');
+    if (dashEl) dashEl.innerHTML = `<div class="dash-loading">⏳ 從 CWA ${site.name}浮標 ${site.id} 抓即時觀測…</div>`;
+    if (summary) { summary.className = 'dash-summary-box lvl-loading'; summary.innerHTML = '<div class="dsb-label">⏳ 載入中</div><div class="dsb-msg">正在抓這個潛點的即時海況…</div>'; }
 
-    // 3. 抓 CWA 資料
-    //   走 cwa-loader.js 的 <script> 注入(免 CORS、免 server proxy)。
-    //   之前打 /api/cwa-wave 會 404(catchall 沒註冊這條 route)→ abort 6s timeout。
+    // 走 cwa-loader.js 的 <script> 注入(免 CORS、免 server proxy)
     let cwaData = null;
     try {
-      const result = await window.CWALoader.load('46694A');
-      if (result.ok && result.data) {
-        cwaData = result.data;
-        console.log('[diving] CWA data loaded:', cwaData.snapshot);
-      } else {
-        console.warn('[diving] CWA load failed:', result && result.error);
-      }
+      const result = await window.CWALoader.load(site.id);
+      if (result.ok && result.data) cwaData = result.data;
+      else console.warn('[diving] CWA load failed:', result && result.error);
     } catch (e) {
       console.warn('[diving] CWA load exception:', e && e.message);
     }
+    if (seq !== loadSeq) return; // 使用者已切到別的站,丟棄這次結果
 
-    // 4. 用 CWA 資料掛載儀表板 + 時序圖
-    if (dashEl) dashEl.innerHTML = '';  // 清掉 loading
-    mountDashboard(cwaData?.snapshot);
+    if (dashEl) dashEl.innerHTML = '';
+    const meta = {
+      siteName: site.name, stationId: site.id, facing: site.facing,
+      fetchedAt: cwaData?.fetchedAt, obsTime: cwaData?.obsTime,
+      dataStart: cwaData?.dataStart, dataEnd: cwaData?.dataEnd
+    };
+    mountDashboard(cwaData?.snapshot, meta);
 
-    // 5. 互動羅盤預設風向跟著 CWA 風向
+    // 互動羅盤指針跟著這個站的即時風向(扇區判讀仍以龍洞為準,見該區標題)
     if (cwaData?.snapshot?.windDir?.deg != null) {
-      // 找互動羅盤的 needle 並更新
       const needle = document.querySelector('#dive-compass-interactive #ic-needle');
       if (needle) {
         const deg = cwaData.snapshot.windDir.deg;
@@ -666,22 +839,52 @@
         const cardEl = document.querySelector('#dive-compass-interactive #ic-card');
         if (degEl) degEl.textContent = `${Math.round(deg)}°`;
         if (cardEl) cardEl.textContent = cwaData.snapshot.windDir.code;
-        // 觸發一次 lookup 邏輯
         needle.dispatchEvent(new Event('cwa-loaded'));
       }
     }
 
-    mountTimeline(cwaData?.series);
+    const tl = document.getElementById('dive-timeline');
+    if (tl) tl.innerHTML = '';
+    mountTimeline(cwaData?.series, meta);
 
-    // 6. 顯示最後更新時間
-    if (cwaData?.fetchedAt) {
-      const stamp = document.getElementById('dive-cwa-stamp');
-      if (stamp) {
-        const t = new Date(cwaData.fetchedAt);
-        stamp.textContent = `CWA 龍洞浮標 46694A · 最後更新 ${t.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' })}`;
-        stamp.title = cwaData.range || '';
-      }
+    const stamp = document.getElementById('dive-cwa-stamp');
+    if (stamp && cwaData?.fetchedAt) {
+      const fDT = (iso) => new Date(iso).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+      const parts = [`CWA ${site.name}浮標 ${site.id}`];
+      if (cwaData.dataStart && cwaData.dataEnd) parts.push(`資料區間 ${fDT(cwaData.dataStart)} – ${fDT(cwaData.dataEnd)}`);
+      parts.push(`本頁抓取 ${fDT(cwaData.fetchedAt)}`);
+      stamp.textContent = parts.join(' · ');
+      stamp.title = cwaData.range || '';
     }
+
+    // 水族館同步跟著換站
+    window.dispatchEvent(new CustomEvent('dive-site-change', { detail: { id: site.id, name: site.name } }));
+  }
+
+  function selectSite(site, updateHash) {
+    currentSite = site;
+    markActiveChip();
+    if (updateHash) {
+      try { history.replaceState(null, '', `#site=${site.id}`); } catch (_) {}
+    }
+    loadSite(site);
+  }
+
+  async function boot() {
+    // 1. 視覺不需要資料的元件先掛上(立即有反饋)
+    mountWaves();
+    mountInteractiveCompass();
+    mountSeasonRadar();
+    mountRevealAnim();
+
+    // 2. 潛點切換 + 初始站(URL #site=<浮標代碼> 可直達指定潛點)
+    const m = /#site=([0-9A-Z]+)/.exec(location.hash || '');
+    if (m) {
+      const found = SITES.find((s) => s.id === m[1]);
+      if (found) currentSite = found;
+    }
+    renderSiteSwitch();
+    loadSite(currentSite);
   }
 
   if (document.readyState === 'loading') {

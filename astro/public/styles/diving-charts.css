@@ -412,3 +412,49 @@
   outline: 2px solid var(--accent, #58d7ff);
   outline-offset: 2px;
 }
+/* ── 全台潛點切換 chips（2026-12-28 儀表板 UI/UX 優化） ── */
+.site-switch {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 18px 0 2px;
+}
+.site-chip {
+  min-height: 44px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(120, 180, 255, 0.25);
+  background: rgba(20, 26, 38, 0.7);
+  color: #e6edf3;
+  font: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  line-height: 1.15;
+  transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+}
+.site-chip .sc-name { font-weight: 800; font-size: 15px; }
+.site-chip .sc-area { font-size: 11px; opacity: 0.65; }
+.site-chip:hover { border-color: rgba(88, 215, 255, 0.6); }
+.site-chip:active { transform: translateY(1px); }
+.site-chip[aria-pressed="true"] {
+  background: #0e7c86;
+  border-color: #58d7ff;
+  color: #fff;
+  box-shadow: 0 3px 0 #083f46;
+}
+.site-chip:focus-visible { outline: 3px solid #f9c74f; outline-offset: 2px; }
+@media (max-width: 640px) {
+  .site-switch { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; -webkit-overflow-scrolling: touch; }
+  .site-chip { flex: 0 0 auto; }
+}
+
+/* 判讀橫幅放大（先看結論，再看卡片） */
+.dash-summary-box { padding: 18px 20px; }
+.dsb-label { font-size: 1.35rem; }
+.dash-summary-box.lvl-loading {
+  background: rgba(120, 180, 255, 0.08);
+  border-color: rgba(120, 180, 255, 0.25);
+}
