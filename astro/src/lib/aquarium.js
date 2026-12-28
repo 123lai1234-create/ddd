@@ -1,5 +1,9 @@
 /**
- * 首頁水族缸（src/components/AquariumTank.astro 專用）
+ * 首頁水族館（src/components/AquariumTank.astro 專用）
+ *
+ * 四個展缸（設定在 src/lib/aquarium-config.js）：導覽牌切換展缸，每缸有
+ * 自己的水色/底床/造景（2D 背景＋ three.js 程序化造景）與生物群。
+ * 切缸＝換一整缸：生物、背景、3D 造景全數照設定重建。
  *
  * 魚：頭部沿航向移動，身體是「定距跟隨鏈」——每一節被前一節拉著保持
  *     固定距離，轉向時身體自然彎曲；再疊加往尾端放大的正弦橫波，
@@ -8,37 +12,19 @@
  *     身體向後彈射再滑行回復，是蝦真正的移動方式。
  * 深度：每隻有 depth（0 遠～1 近）：縮放、顏色往水色混、遠景降
  *     透明度，做出前後層次（不用 ctx.filter 模糊，軟體算圖太貴）。
- * 效能：rAF 只在「場景切到水族缸 && 分頁可見 && 缸在視窗附近」時跑；
- *     靜態背景預繪離屏 canvas 每幀貼上；手機降 DPR 上限與氣泡數量。
+ * 效能：rAF 只在「場景切到水族館 && 分頁可見 && 缸在視窗附近」時跑；
+ *     靜態背景預繪離屏 canvas 每幀貼上；手機降 DPR 上限與粒子數量。
  *     prefers-reduced-motion → 只畫一幀靜態畫面，名牌停在初始位置。
  * 延遲建置：預設場景是樂園時水族缸為 display:none（尺寸為 0），
- *     等第一次切到水族缸才真正建立生物與畫布。
+ *     等第一次切到水族館才真正建立生物與畫布。
+ * 造型：TRELLIS.2 生成的真魚蝦 3D 模型（three.js 層，見
+ *     public/games/aquarium3d.js）＋頂點波浪游動；模型未載入或
+ *     WebGL 不可用時退回下面的 2D 向量畫法。
  */
 
+import { TANKS, TANK_MAP, SPECIES_MAP, speciesInTank, speciesOfTank } from './aquarium-config.js';
+
 const INK = '#0b3b43';
-
-const SPECIES = {
-    tilapia: { kind: 'fish', len: 98, wid: 31, cruise: 34, body: '#7d8b74', belly: '#b3bfa4', tail: '#c96f4a', pattern: 'bars' },
-    bream:   { kind: 'fish', len: 88, wid: 31, cruise: 38, body: '#dfa08c', belly: '#f4d3c2', tail: '#c97a5e', pattern: 'none' },
-    eel:     { kind: 'fish', len: 165, wid: 13, cruise: 30, body: '#55553c', belly: '#74744f', tail: '#55553c', pattern: 'eel', segs: 13, waveAmp: 2.1 },
-    ayu:     { kind: 'fish', len: 74, wid: 17, cruise: 47, body: '#9db98d', belly: '#d3e0bf', tail: '#87a878', pattern: 'line' },
-    grouper: { kind: 'fish', len: 100, wid: 41, cruise: 26, body: '#8a6f4d', belly: '#b89c6e', tail: '#77572f', pattern: 'spots' },
-    crystal: { kind: 'shrimp', len: 58, cruise: 15, body: '#eae3d3', band: '#d94f3d', claw: null },
-    prawn:   { kind: 'shrimp', len: 90, cruise: 14, body: '#7787a3', band: '#5d6f8c', claw: '#5b7fb8' },
-    rice:    { kind: 'shrimp', len: 42, cruise: 17, body: 'rgba(216,158,90,0.78)', band: 'rgba(186,128,66,0.85)', claw: null },
-};
-
-// depth：0=遠 1=近；yBand：活動高度範圍（占缸高比例）；dir：初始朝向（1 右 / -1 左）
-const CONF = {
-    tilapia: { depth: 0.92, yBand: [0.18, 0.62], dir: 1 },
-    bream:   { depth: 0.55, yBand: [0.14, 0.55], dir: -1 },
-    eel:     { depth: 0.50, yBand: [0.32, 0.70], dir: -1 },
-    ayu:     { depth: 0.18, yBand: [0.11, 0.44], dir: 1 },
-    grouper: { depth: 0.30, yBand: [0.15, 0.50], dir: -1 },
-    crystal: { depth: 0.85, yBand: [0.52, 0.84], dir: 1 },
-    prawn:   { depth: 0.62, yBand: [0.60, 0.88], dir: -1 },
-    rice:    { depth: 0.35, yBand: [0.30, 0.60], dir: 1 },
-};
 
 function angLerp(a, b, t) {
     let d = (b - a) % (Math.PI * 2);
@@ -61,17 +47,24 @@ function mixColor(hex, target, f) {
 }
 
 class Creature {
-    constructor(id, el, W, H) {
-        this.id = id;
-        this.sp = SPECIES[id];
-        this.cf = CONF[id];
+    constructor(cfg, el, W, H, fogColor) {
+        this.id = cfg.id;
+        this.cfg = cfg;
+        this.sp = cfg.visual;
+        this.cf = cfg.swim;
+        this.fogColor = fogColor;
         this.el = el;
         this.depth = this.cf.depth;
         this.scale = (0.58 + this.depth * 0.55) * (W < 640 ? 0.82 : 1);
         this.len = this.sp.len * this.scale;
-        // 初始位置：元件以 style 的 left/top % 給定（不讀版面尺寸，隱藏時也正確）
-        const fx = parseFloat(el.style.left) || 50;
-        const fy = parseFloat(el.style.top) || 50;
+        // 初始位置：元件以 style 的 left/top % 給定（不讀版面尺寸，隱藏時也正確）。
+        // 切缸重建時 style 已被上一輪覆寫成 0px，先把原始 % 存進 dataset 再讀。
+        if (el.dataset.aquaHomeX === undefined) {
+            el.dataset.aquaHomeX = el.style.left;
+            el.dataset.aquaHomeY = el.style.top;
+        }
+        const fx = parseFloat(el.dataset.aquaHomeX) || 50;
+        const fy = parseFloat(el.dataset.aquaHomeY) || 50;
         this.x = (fx / 100) * W;
         this.y = (fy / 100) * H;
         this.heading = this.cf.dir > 0 ? 0 : Math.PI;
@@ -226,9 +219,9 @@ class Creature {
     drawFish(ctx) {
         const sp = this.sp, s = this.spine(), n = this.segs;
         const fog = (1 - this.depth) * 0.45;
-        const body = mixColor(sp.body, '#2b7d8c', fog);
-        const belly = mixColor(sp.belly, '#2b7d8c', fog);
-        const tailC = mixColor(sp.tail, '#2b7d8c', fog);
+        const body = mixColor(sp.body, this.fogColor, fog);
+        const belly = mixColor(sp.belly, this.fogColor, fog);
+        const tailC = mixColor(sp.tail, this.fogColor, fog);
         const halfW = (t) => {
             const p = t < 0.18 ? 0.55 + (t / 0.18) * 0.45 : Math.pow(Math.max(0, 1 - (t - 0.18) / 0.82), 0.62);
             return p * sp.wid * this.scale * 0.5;
@@ -325,15 +318,10 @@ class Creature {
         ctx.fillStyle = '#14282c'; ctx.fill();
     }
 
-    drawShrimp(ctx, t) {
-        const sp = this.sp, s = this.spine(), n = this.segs;
-        const fog = (1 - this.depth) * 0.4;
-        const body = sp.body.startsWith('#') ? mixColor(sp.body, '#2b7d8c', fog) : sp.body;
-        const band = sp.band.startsWith('#') ? mixColor(sp.band, '#2b7d8c', fog) : sp.band;
-        const head = s[0];
-        const up = this.upVec(head);
-        const segR = (i) => this.len * 0.16 * (1 - i / (n + 2)) + 2;
-        // 彈尾蜷曲：尾節繞第 1 節往腹側旋轉
+    // 蝦的繪圖脊椎點：spine() 再疊加彈尾蜷曲旋轉（向量版與照片版共用）
+    shrimpDrawPts() {
+        const s = this.spine(), n = this.segs;
+        const up = this.upVec(s[0]);
         const drawPts = [];
         for (let i = 0; i <= n; i++) {
             let x = s[i].x, y = s[i].y;
@@ -346,7 +334,13 @@ class Creature {
             }
             drawPts.push({ x, y });
         }
-        // 觸鬚（兩長一短）
+        return drawPts;
+    }
+
+    // 觸鬚（兩長一短，正弦擺動）：向量版與照片版共用，照片版畫在身體之上
+    drawAntennae(ctx, t, band) {
+        const head = this.spine()[0];
+        const up = this.upVec(head);
         ctx.strokeStyle = band; ctx.globalAlpha = 0.75; ctx.lineCap = 'round';
         for (let a = 0; a < 3; a++) {
             const L = this.len * (a === 2 ? 0.62 : 1.05 - a * 0.14);
@@ -359,6 +353,18 @@ class Creature {
             ctx.beginPath(); ctx.moveTo(head.x, head.y); ctx.quadraticCurveTo(cxp, cyp, exp, eyp); ctx.stroke();
         }
         ctx.globalAlpha = 1;
+    }
+
+    drawShrimp(ctx, t) {
+        const sp = this.sp, s = this.spine(), n = this.segs;
+        const fog = (1 - this.depth) * 0.4;
+        const body = sp.body.startsWith('#') ? mixColor(sp.body, this.fogColor, fog) : sp.body;
+        const band = sp.band.startsWith('#') ? mixColor(sp.band, this.fogColor, fog) : sp.band;
+        const head = s[0];
+        const up = this.upVec(head);
+        const segR = (i) => this.len * 0.16 * (1 - i / (n + 2)) + 2;
+        const drawPts = this.shrimpDrawPts();
+        this.drawAntennae(ctx, t, band);
         // 泳足（腹側小槳）
         ctx.strokeStyle = band; ctx.lineWidth = 1.4; ctx.globalAlpha = 0.8;
         for (let i = 1; i <= 4; i++) {
@@ -427,7 +433,7 @@ class Creature {
     }
 }
 
-function build(tank) {
+function buildManager(section, tank) {
     const canvas = tank.querySelector('[data-aqua-canvas]');
     const ctx = canvas && canvas.getContext('2d');
     if (!ctx) return;
@@ -436,6 +442,12 @@ function build(tank) {
     const small = tank.clientWidth < 640;
     const dpr = Math.min(window.devicePixelRatio || 1, small ? 1.5 : 2);
     let W = tank.clientWidth, H = tank.clientHeight;
+    let zoneId = tank.getAttribute('data-zone') || TANKS[0].id;
+    const zoneCfg = () => TANK_MAP[zoneId] || TANKS[0];
+    const zoneState = {}; // zoneId -> { modelOK:Set, requested:bool }
+    let creatures = [];
+    let plants = [];
+    let particles = [];
 
     function sizeCanvas() {
         W = tank.clientWidth; H = tank.clientHeight;
@@ -445,58 +457,121 @@ function build(tank) {
     }
     sizeCanvas();
 
-    const creatures = [];
-    tank.querySelectorAll('[data-aqua-creature]').forEach((el) => {
-        const id = el.getAttribute('data-aqua-creature');
-        if (SPECIES[id]) creatures.push(new Creature(id, el, W, H));
-    });
-    creatures.sort((a, b) => a.depth - b.depth);
+    /* ── 3D 模型＋造景層（three.js）：建立一次、四缸共用；切缸時換
+       造景（setDecor）並載入該缸物種模型（loadAll 內部快取，重訪即時）。 */
+    let glLayer = null;
+    function stateOf(zid) {
+        if (!zoneState[zid]) zoneState[zid] = { modelOK: new Set(), requested: false };
+        return zoneState[zid];
+    }
+    function loadZoneModels(zid) {
+        if (!glLayer) return;
+        const st = stateOf(zid);
+        if (st.requested) return;
+        st.requested = true;
+        const meta = speciesInTank(zid).filter((c) => c.model).map((c) => ({
+            id: c.id, kind: c.visual.kind, depth: c.swim.depth, dir: c.swim.dir,
+            waveFreq: c.visual.waveFreq || (c.visual.kind === 'shrimp' ? 11 : 9),
+        }));
+        if (!meta.length) return;
+        glLayer.loadAll(meta).then((res) => {
+            for (const id of Object.keys(res)) if (res[id]) st.modelOK.add(id);
+            if (zid === zoneId) syncGL(0, 0.016);
+        }).catch(() => {});
+    }
+    function syncGL(t, dt) {
+        if (!glLayer) return;
+        const st = stateOf(zoneId);
+        glLayer.sync(creatures.filter((c) => st.modelOK.has(c.id)), t, dt);
+        glLayer.render();
+    }
+    const AQUA3D_URL = '/games/aquarium3d.js';
+    const glReady = import(/* @vite-ignore */ AQUA3D_URL)
+        .then((m) => m.createFishLayer(tank, { small }))
+        .then((layer) => {
+            if (!layer) return;
+            glLayer = layer;
+            layer.setSize(W, H, dpr);
+            layer.setDecor(zoneCfg().decor3d, zoneCfg().substrate.h);
+            loadZoneModels(zoneId);
+            if (reduced) syncGL(0, 0);
+        })
+        .catch(() => {});
 
-    const plantXs = [0.05, 0.19, 0.46, 0.71, 0.93];
-    const plants = plantXs.map((fx, i) => ({
-        x: fx, blades: Array.from({ length: small ? 3 : 4 }, (_, k) => ({
-            h: (54 + ((i * 37 + k * 53) % 40)) * (small ? 0.8 : 1),
-            ph: i * 1.7 + k * 0.9, lean: (k - 1.5) * 7,
-        })),
-    }));
-    const rocks = [{ x: 0.31, r: 30 }, { x: 0.60, r: 22 }, { x: 0.84, r: 36 }];
-    const bubbles = Array.from({ length: small ? 8 : 15 }, (_, i) => ({
-        x: plantXs[i % plantXs.length] + (Math.random() - 0.5) * 0.03,
-        y: Math.random(), r: 1.4 + Math.random() * 2.8, sp: 0.028 + Math.random() * 0.035, ph: Math.random() * 6.28,
-    }));
+    /* ── 依展缸設定組裝 2D 場景零件 ── */
+    function makePlants() {
+        const p = zoneCfg().plants;
+        plants = (p.blades > 0 ? p.xs : []).map((fx, i) => ({
+            x: fx,
+            blades: Array.from({ length: small ? Math.max(2, p.blades - 1) : p.blades }, (_, k) => ({
+                h: (p.hMin + ((i * 37 + k * 53) % Math.max(1, p.hVar))) * (small ? 0.8 : 1),
+                ph: i * 1.7 + k * 0.9, lean: (k - 1.5) * 7,
+            })),
+        }));
+    }
+    function spawnXs() {
+        const xs = zoneCfg().plants.xs;
+        return xs.length ? xs : [0.12, 0.32, 0.52, 0.72, 0.9];
+    }
+    function makeParticles() {
+        const mode = zoneCfg().particle;
+        const n = mode === 'snow' ? (small ? 22 : 38) : (small ? 8 : 15);
+        particles = Array.from({ length: n }, (_, i) => ({
+            x: spawnXs()[i % spawnXs().length] + (Math.random() - 0.5) * 0.03,
+            y: Math.random(), r: mode === 'snow' ? 0.9 + Math.random() * 1.5 : 1.4 + Math.random() * 2.8,
+            sp: mode === 'snow' ? 0.008 + Math.random() * 0.016 : 0.028 + Math.random() * 0.035,
+            ph: Math.random() * 6.28,
+        }));
+    }
 
-    // 靜態背景（水體漸層＋光束＋沙底＋石頭）預繪到離屏 canvas，
+    // 靜態背景（水體漸層＋光束＋底床＋底石）預繪到離屏 canvas，
     // 每幀只 drawImage 貼上——軟體算圖環境也不會被全屏漸層拖慢。
-    const sandH = 26;
     const bgCanvas = document.createElement('canvas');
     function paintBg() {
+        const z = zoneCfg();
+        const sandH = z.substrate.h;
         bgCanvas.width = Math.round(W * dpr);
         bgCanvas.height = Math.round(H * dpr);
         const b = bgCanvas.getContext('2d');
         b.setTransform(dpr, 0, 0, dpr, 0, 0);
         const g = b.createLinearGradient(0, 0, 0, H);
-        g.addColorStop(0, '#1a8593'); g.addColorStop(0.55, '#116b7a'); g.addColorStop(1, '#0a4a5c');
+        g.addColorStop(0, z.water[0]); g.addColorStop(0.55, z.water[1]); g.addColorStop(1, z.water[2]);
         b.fillStyle = g; b.fillRect(0, 0, W, H);
-        b.save(); b.globalAlpha = 0.06; b.fillStyle = '#eafcff';
-        for (let i = 0; i < 3; i++) {
-            const bx = W * (0.18 + i * 0.27);
-            b.beginPath();
-            b.moveTo(bx, 0); b.lineTo(bx + 44, 0); b.lineTo(bx + 96, H * 0.72); b.lineTo(bx + 30, H * 0.72);
-            b.closePath(); b.fill();
+        if (z.beam > 0) {
+            b.save(); b.globalAlpha = z.beam; b.fillStyle = '#eafcff';
+            for (let i = 0; i < 3; i++) {
+                const bx = W * (0.18 + i * 0.27);
+                b.beginPath();
+                b.moveTo(bx, 0); b.lineTo(bx + 44, 0); b.lineTo(bx + 96, H * 0.72); b.lineTo(bx + 30, H * 0.72);
+                b.closePath(); b.fill();
+            }
+            b.restore();
         }
-        b.restore();
-        b.fillStyle = '#d9c69c';
+        b.fillStyle = z.substrate.color;
         b.beginPath(); b.moveTo(0, H);
         for (let x = 0; x <= W; x += 32) b.lineTo(x, H - sandH + Math.sin(x * 0.05) * 3);
         b.lineTo(W, H); b.closePath(); b.fill();
         b.fillStyle = '#3d6b6e';
-        for (const r of rocks) {
+        for (const r of z.rocks2d) {
             b.beginPath(); b.ellipse(r.x * W, H - sandH + 6, r.r, r.r * 0.45, 0, Math.PI, 6.29); b.fill();
         }
     }
-    paintBg();
+
+    function buildCreatures() {
+        creatures = [];
+        const box = tank.querySelector(`[data-aqua-links="${zoneId}"]`);
+        if (box) {
+            box.querySelectorAll('[data-aqua-creature]').forEach((el) => {
+                const cfg = SPECIES_MAP[el.getAttribute('data-aqua-creature')];
+                if (cfg) creatures.push(new Creature(cfg, el, W, H, zoneCfg().fog));
+            });
+        }
+        creatures.sort((a, b) => a.depth - b.depth);
+    }
 
     function drawScene(t) {
+        const z = zoneCfg();
+        const sandH = z.substrate.h;
         ctx.drawImage(bgCanvas, 0, 0, W, H);
         const drawPlant = (p) => {
             for (const b of p.blades) {
@@ -507,11 +582,15 @@ function build(tank) {
                 ctx.quadraticCurveTo(baseX - 1 + sway * 0.4, baseY - b.h * 0.6, baseX + sway, baseY - b.h);
                 ctx.quadraticCurveTo(baseX + 1 + sway * 0.4, baseY - b.h * 0.6, baseX + 3.4, baseY);
                 ctx.closePath();
-                ctx.fillStyle = 'rgba(46,125,91,0.9)'; ctx.fill();
+                ctx.fillStyle = z.plants.color; ctx.fill();
             }
         };
-        plants.slice(0, 3).forEach(drawPlant);
+        const backPlants = plants.slice(0, Math.ceil(plants.length / 2));
+        const frontPlants = plants.slice(Math.ceil(plants.length / 2));
+        backPlants.forEach(drawPlant);
+        const st = stateOf(zoneId);
         for (const c of creatures) {
+            if (st.modelOK.has(c.id)) continue; // 3D 模型接管
             const far = c.depth < 0.4;
             ctx.save();
             // 遠景層次靠霧色混合＋降透明（不用 ctx.filter 模糊：軟體算圖太貴）
@@ -519,29 +598,97 @@ function build(tank) {
             c.draw(ctx, t);
             ctx.restore();
         }
-        plants.slice(3).forEach(drawPlant);
-        // 氣泡
-        ctx.strokeStyle = 'rgba(240,252,255,0.75)'; ctx.lineWidth = 1;
-        for (const b of bubbles) {
-            const by = H - 20 - b.y * (H - 30);
-            const bx = b.x * W + Math.sin(t * 1.7 + b.ph) * 5;
-            ctx.beginPath(); ctx.arc(bx, by, b.r, 0, 6.29); ctx.stroke();
-            ctx.beginPath(); ctx.arc(bx - b.r * 0.3, by - b.r * 0.3, b.r * 0.32, 0, 6.29);
-            ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fill();
+        frontPlants.forEach(drawPlant);
+        // 粒子：氣泡上升（一般缸）／微光浮游物緩降（深海缸）
+        if (z.particle === 'snow') {
+            for (const p of particles) {
+                const px = p.x * W + Math.sin(t * 0.6 + p.ph) * 8;
+                const py = 12 + p.y * (H - 24);
+                ctx.beginPath(); ctx.arc(px, py, p.r, 0, 6.29);
+                ctx.fillStyle = 'rgba(205,232,248,0.5)'; ctx.fill();
+            }
+        } else {
+            ctx.strokeStyle = 'rgba(240,252,255,0.75)'; ctx.lineWidth = 1;
+            for (const p of particles) {
+                const by = H - 20 - p.y * (H - 30);
+                const bx = p.x * W + Math.sin(t * 1.7 + p.ph) * 5;
+                ctx.beginPath(); ctx.arc(bx, by, p.r, 0, 6.29); ctx.stroke();
+                ctx.beginPath(); ctx.arc(bx - p.r * 0.3, by - p.r * 0.3, p.r * 0.32, 0, 6.29);
+                ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fill();
+            }
         }
     }
 
     function step(dt, t) {
-        for (const b of bubbles) {
-            b.y += b.sp * dt * 10;
-            if (b.y > 1.04) { b.y = 0; b.x = plantXs[Math.floor(Math.random() * plantXs.length)] + (Math.random() - 0.5) * 0.03; }
+        const mode = zoneCfg().particle;
+        for (const p of particles) {
+            if (mode === 'snow') {
+                p.y += p.sp * dt;
+                if (p.y > 1.02) { p.y = -0.02; p.x = Math.random(); }
+            } else {
+                p.y += p.sp * dt * 10;
+                if (p.y > 1.04) { p.y = 0; p.x = spawnXs()[Math.floor(Math.random() * spawnXs().length)] + (Math.random() - 0.5) * 0.03; }
+            }
         }
         for (const c of creatures) c.update(dt, W, H, t);
     }
 
-    if (reduced) {
+    /* ── 展缸切換（導覽牌） ── */
+    function metaText(zid) {
+        const live = speciesInTank(zid).length;
+        const soon = speciesOfTank(zid).length - live;
+        return live
+            ? `本缸展出 ${live} 種生物${soon ? ` · 另有 ${soon} 種準備中` : ''}`
+            : '生物模型準備中，先逛逛本缸造景';
+    }
+    function applyZoneDom() {
+        const z = zoneCfg();
+        tank.setAttribute('data-zone', zoneId);
+        section.querySelectorAll('[data-aqua-zone-btn]').forEach((b) => {
+            b.setAttribute('aria-pressed', String(b.getAttribute('data-aqua-zone-btn') === zoneId));
+        });
+        section.querySelectorAll('[data-aqua-links]').forEach((el) => {
+            el.hidden = el.getAttribute('data-aqua-links') !== zoneId;
+        });
+        const set = (sel, txt) => { const n = section.querySelector(sel); if (n) n.textContent = txt; };
+        set('[data-aqua-zone-name]', z.name);
+        set('[data-aqua-zone-en]', z.en);
+        set('[data-aqua-zone-desc]', z.desc);
+        set('[data-aqua-zone-meta]', metaText(zoneId));
+    }
+    function drawStatic() {
         creatures.forEach((c, i) => { c.phase = 1.2 + i * 0.9; c.placeEl(); });
         drawScene(0);
+        glReady.then(() => { syncGL(0, 0); });
+    }
+    function switchZone(id) {
+        if (!TANK_MAP[id] || id === zoneId) { if (id === zoneId) applyZoneDom(); return; }
+        zoneId = id;
+        applyZoneDom();
+        paintBg();
+        makePlants();
+        makeParticles();
+        buildCreatures();
+        if (glLayer) {
+            glLayer.hideAll();
+            glLayer.setDecor(zoneCfg().decor3d, zoneCfg().substrate.h);
+            loadZoneModels(zoneId);
+        }
+        if (reduced) drawStatic();
+        evaluate();
+    }
+    section.querySelectorAll('[data-aqua-zone-btn]').forEach((b) => {
+        b.addEventListener('click', () => switchZone(b.getAttribute('data-aqua-zone-btn')));
+    });
+
+    applyZoneDom();
+    paintBg();
+    makePlants();
+    makeParticles();
+    buildCreatures();
+
+    if (reduced) {
+        drawStatic();
         return;
     }
 
@@ -554,6 +701,7 @@ function build(tank) {
         last = t;
         step(dt, t);
         drawScene(t);
+        syncGL(t, dt);
         raf = requestAnimationFrame(loop);
     }
     function evaluate() {
@@ -569,6 +717,7 @@ function build(tank) {
             const ow = W, oh = H;
             sizeCanvas();
             paintBg();
+            if (glLayer) glLayer.setSize(W, H, dpr);
             if (ow && oh && (W !== ow || H !== oh)) {
                 for (const c of creatures) {
                     c.x *= W / ow; c.y *= H / oh;
@@ -585,11 +734,12 @@ function build(tank) {
 export function initAquarium() {
     const tank = document.querySelector('[data-aqua-tank]');
     if (!tank) return false;
+    const section = tank.closest('.aqua-map') || document.body;
     let built = false;
     const tryBuild = () => {
         if (built || !tank.clientWidth) return;
         built = true;
-        build(tank);
+        buildManager(section, tank);
     };
     window.addEventListener('home-scene-change', tryBuild);
     window.addEventListener('load', tryBuild);
