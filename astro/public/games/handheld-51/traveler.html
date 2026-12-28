@@ -100,6 +100,13 @@
   .pmrow .nm{ font-size:14.5px; font-weight:800; color:#ffe9b0; }
   .pmrow .st{ font-size:12px; color:#cfc4e8; line-height:1.5; }
   .pmrow .btn{ min-height:44px; min-width:64px; padding:9px 10px; flex:none; }
+  .grow2{ display:flex; align-items:center; gap:9px; padding:7px 8px; border:1px solid #4c4361; border-radius:9px; background:#17132a; margin:6px 0; }
+  .grow2 .inf{ flex:1; min-width:0; }
+  .grow2 .nm{ font-size:14px; font-weight:800; color:#ffe9b0; }
+  .grow2 .st{ font-size:12px; color:#cfc4e8; line-height:1.5; }
+  .grow2 .btn{ min-height:40px; min-width:64px; padding:8px 10px; flex:none; }
+  .gr0{ color:#e8e4da !important; } .gr1{ color:#7dd87d !important; } .gr2{ color:#6bb8ff !important; } .gr3{ color:#c07dff !important; } .gr4{ color:#ffc93c !important; }
+
   /* 戰鬥 */
   #battleUI{ position:absolute; inset:0; display:none; }
   #battleUI.on{ display:block; }
@@ -656,8 +663,8 @@ function awardExpToParty(amount){
 /* 全隊回復（旅店/敗北送回小鎮用）：領隊走鏡像、其餘成員走 members，最後同步 */
 function healPartyFull(){
   joinedIds().forEach(id=>{
-    if(id===P.leader){ P.hp=maxHp(); P.sp=maxSp(); }
-    else { const m=P.members[id]; m.hp=maxHpFor(id, m.lv); m.sp=maxSpFor(id, m.lv); }
+    if(id===P.leader){ P.hp=maxHp()+gearHpOf(P.leader); P.sp=maxSp(); }
+    else { const m=P.members[id]; m.hp=effMaxHp(id, m.lv); m.sp=maxSpFor(id, m.lv); }
   });
   syncLeader();
 }
@@ -692,8 +699,77 @@ function ensurePathState(p){
   p.flags.path.reveal = Object.assign({field:[], dungeon:[]}, p.flags.path.reveal||{});
   if(!p.partners) p.partners = {};
   Object.keys(PROP_PARTNERS).forEach(k=>{ if(typeof p.partners[k]!=='boolean') p.partners[k]=false; });
+  ensureGear(p);   // 裝備系統（遊戲加強第 3 項）：舊存檔補 gear/gearEq/gearSeq 預設
   return p;
 }
+
+/* ================= 裝備系統（遊戲加強第 3 項） =================
+   掉落：野外怪 8%／地城菁英 40%／Boss 100%；稀有度 普通/優秀/稀有/史詩/傳說（色階 白→綠→藍→紫→金）。
+   裝備實體存 P.gear（陣列）、穿戴關係存 P.gearEq[成員id]={w:uid,a:uid}；舊存檔由 ensureGear 補預設、不動既有欄位。 */
+const GEAR_RAR = [
+  {name:'普通', color:'#e8e4da', mult:1},
+  {name:'優秀', color:'#7dd87d', mult:1.5},
+  {name:'稀有', color:'#6bb8ff', mult:2},
+  {name:'史詩', color:'#c07dff', mult:2.6},
+  {name:'傳說', color:'#ffc93c', mult:3.4}
+];
+const GEAR_WNAMES = ['木劍','鐵劍','獵刀','戰斧','騎士長劍','影刃','龍骨大劍','破曉聖劍'];
+const GEAR_ANAMES = ['布衣','皮甲','鐵環甲','騎士鎧','影織衣','龍鱗寶鎧'];
+function ensureGear(p){
+  if(!p) return p;
+  if(!Array.isArray(p.gear)) p.gear = [];
+  if(!p.gearEq || typeof p.gearEq!=='object') p.gearEq = {};
+  if(typeof p.gearSeq!=='number') p.gearSeq = 1;
+  const alive = new Set(p.gear.map(g=>g.uid));
+  Object.keys(p.gearEq).forEach(id=>{
+    const eq = p.gearEq[id] || {};
+    p.gearEq[id] = { w: alive.has(eq.w) ? eq.w : null, a: alive.has(eq.a) ? eq.a : null };
+  });
+  return p;
+}
+function gearItem(uid){ if(!uid || !P || !Array.isArray(P.gear)) return null; return P.gear.find(g=>g.uid===uid) || null; }
+function gearEqOf(id){ return (P && P.gearEq && P.gearEq[id]) || {w:null, a:null}; }
+function gearPowOf(id){ const it = gearItem(gearEqOf(id).w); return it ? it.pow : 0; }
+function gearHpOf(id){ const it = gearItem(gearEqOf(id).a); return it ? it.hp : 0; }
+function gearDefOf(id){ const it = gearItem(gearEqOf(id).a); return it ? it.def : 0; }
+function effPow(id, lv){ return powFor(id, lv) + gearPowOf(id); }
+function effMaxHp(id, lv){ return maxHpFor(id, lv) + gearHpOf(id); }
+function effDef(id, lv){ return defFor(lv) + gearDefOf(id); }
+/* 戰力公式：攻擊×5 ＋ 體力×0.6 ＋ 防禦×3 ＋ SP×0.4（攻擊/體力/防禦皆為含裝備的有效值） */
+function powerFor(id){
+  const m = P && P.members ? P.members[id] : null; if(!m) return 0;
+  const lv = (id===P.leader) ? P.lv : m.lv;
+  return Math.round(effPow(id, lv)*5 + effMaxHp(id, lv)*0.6 + effDef(id, lv)*3 + maxSpFor(id, lv)*0.4);
+}
+function powerBaseFor(id, lv){ return Math.round(powFor(id, lv)*5 + maxHpFor(id, lv)*0.6 + defFor(lv)*3 + maxSpFor(id, lv)*0.4); }
+function partyPower(){ if(!P || !P.party) return 0; return P.party.reduce((s,id)=>s+powerFor(id), 0); }
+function gearWearer(uid){ if(!P || !P.gearEq) return null; for(const id of Object.keys(P.gearEq)){ const eq = P.gearEq[id]; if(eq && (eq.w===uid || eq.a===uid)) return id; } return null; }
+function gearScore(g){ return g.kind==='w' ? g.pow*5 : g.hp*0.6 + g.def*3; }
+function gearStatText(g){ return g.kind==='w' ? ('攻擊 +'+g.pow) : ('體力 +'+g.hp+'・防禦 +'+g.def); }
+function makeGear(tier, weights, srcName){
+  let roll = Math.random()*100, rar = weights.length-1, acc = 0;
+  for(let i=0;i<weights.length;i++){ acc += weights[i]; if(roll < acc){ rar = i; break; } }
+  const kind = Math.random()<0.5 ? 'w' : 'a';
+  const mult = GEAR_RAR[rar].mult;
+  const pool = kind==='w' ? GEAR_WNAMES : GEAR_ANAMES;
+  const ni = Math.max(0, Math.min(pool.length-1, Math.round(rar/(GEAR_RAR.length-1)*(pool.length-1)) + irnd(-1,1)));
+  const g = { uid:'g'+(P.gearSeq++), kind:kind, rar:rar, tier:tier, name:pool[ni], src:srcName||'' };
+  if(kind==='w'){ g.pow = Math.max(1, Math.round((2 + tier*1.5)*mult)); g.hp = 0; g.def = 0; }
+  else { g.pow = 0; g.hp = Math.round((6 + tier*5)*mult); g.def = Math.max(1, Math.round((1 + tier)*mult)); }
+  return g;
+}
+function rollGearDrops(){
+  const out = [];
+  battle.enemies.forEach(e=>{
+    let tier, chance, weights;
+    if(e.id==='boss'){ tier=2; chance=1; weights=[0,25,40,27,8]; }
+    else if(DUNGEON_POOL.indexOf(e.id)>=0){ tier=1; chance=0.40; weights=[38,34,20,6,2]; }
+    else { tier=0; chance=0.08; weights=[70,25,5,0,0]; }
+    if(Math.random()<chance) out.push(makeGear(tier, weights, e.name));
+  });
+  return out;
+}
+
 /* 商店計價（路徑連動）：黑社會老大施壓後該鎮物價 +20%（flags.path.shopTax，打一場勝仗後消散）；
    富豪在編隊中全品項 9 折 */
 function priceOf(k){
@@ -813,9 +889,10 @@ function updateHUD(){
     '<span class="chip">💰 '+P.gold+'</span>' +
     '<span class="chip">🧪 '+P.inv.potionS+'/'+P.inv.potionM+'/'+P.inv.ether+'</span>' +
     '<span class="chip">👥 '+(P.party?P.party.length:1)+'/4</span>' +
+    '<span class="chip">⚔️ 戰力 '+partyPower()+'</span>' +
     '<span class="chip zone">'+(P.map==='field'?'🌿 原野':'🕳️ 地城')+'</span>';
   $('#worldBar').innerHTML =
-    'HP '+P.hp+'/'+maxHp()+'<div class="bar"><i style="width:'+(100*P.hp/maxHp())+'%"></i></div>' +
+    'HP '+P.hp+'/'+(maxHp()+gearHpOf(P.leader))+'<div class="bar"><i style="width:'+(100*P.hp/(maxHp()+gearHpOf(P.leader)))+'%"></i></div>' +
     'SP '+P.sp+'/'+maxSp()+'<div class="bar sp"><i style="width:'+(100*P.sp/maxSp())+'%"></i></div>';
 }
 function updateObj(){
@@ -852,6 +929,7 @@ function openTown(){
     {label:'👥 編隊', fn:openParty},
     {label:'📖 主角章節', fn:openChapters},
     {label:'👹 Boss 圖鑑', fn:openBossDex},
+    {label:'🎒 裝備背包', fn:openGear},
     {label:'🧭 路徑動作', fn:()=>openPathMenu('town')},
     {label:'🛒 商店', fn:openShop},
     {label:'🚪 離開小鎮', fn:leaveTown}
@@ -868,18 +946,19 @@ function openParty(){
     if(!inParty(id)) btns.push('<button class="btn small" data-act="in" data-id="'+id+'"'+(P.party.length>=4?' disabled':'')+'>入隊</button>');
     return '<div class="pmrow'+(isL?' leader':'')+(m.hp<=0?' fainted':'')+'"><img src="'+AVA+id+'.webp" alt="">'+
       '<div class="inf"><div class="nm">'+NAME[id]+(isL?' 👑 領隊':'')+'</div>'+
-      '<div class="st">'+j.job+' Lv'+m.lv+'　HP '+m.hp+'/'+maxHpFor(id, m.lv)+'　SP '+m.sp+'/'+maxSpFor(id, m.lv)+'</div></div>'+
+      '<div class="st">'+j.job+' Lv'+m.lv+'　HP '+m.hp+'/'+effMaxHp(id, m.lv)+'　SP '+m.sp+'/'+maxSpFor(id, m.lv)+'　⚔️ 戰力 '+powerFor(id)+'</div></div>'+
       btns.join('')+'</div>';
   };
   const bench = joinedIds().filter(id=>!inParty(id));
-  openPanel('<h3>👥 編隊（'+P.party.length+'/4）</h3>'+
+  openPanel('<h3>👥 編隊（'+P.party.length+'/4）・全隊戰力 '+partyPower()+'</h3>'+
     '<div class="msg">領隊是地圖上操控的角色（隊友不跟隨顯示）。\n換編隊只能在小鎮，戰鬥中不能換人。</div>'+
     P.party.map(row).join('')+
     (bench.length ? '<div class="msg" style="margin-top:10px">已入隊・未編入：</div>'+bench.map(row).join('') : '')+
-    '<div class="rowbtns"><button class="btn small" data-act="back">回小鎮</button></div>');
+    '<div class="rowbtns"><button class="btn small" data-act="gear">🎒 裝備背包</button><button class="btn small" data-act="back">回小鎮</button></div>');
   $('#panel').querySelectorAll('[data-act]').forEach(b=>{ b.onclick=()=>{
     const act=b.dataset.act, id=b.dataset.id;
     if(act==='back'){ closePanel(); openTown(); return; }
+    if(act==='gear'){ closePanel(); openGear(); return; }
     if(act==='leader') setLeader(id);
     if(act==='in') addToParty(id);
     if(act==='out') removeFromParty(id);
@@ -907,6 +986,61 @@ function openShop(){
     panelMsg('🛒 補給商店','收藏品變賣了 '+n+' 件，得 '+100*n+' G。（肥宅的鑑定能賣到 200G／件）',[{label:'回小鎮',fn:openTown}]); };
   $('#panel [data-buy="x"]').onclick=()=>{ closePanel(); openTown(); };
 }
+
+/* ---------- 裝備背包（遊戲加強第 3 項） ---------- */
+function gearRowHTML(g, btnHTML){
+  return '<div class="grow2"><div class="inf"><div class="nm gr'+g.rar+'">'+(g.kind==='w'?'🗡️':'🛡️')+' '+g.name+' <span style="font-size:11px">【'+GEAR_RAR[g.rar].name+'】</span></div>'+
+    '<div class="st">'+gearStatText(g)+(g.src?'・來自 '+g.src:'')+'</div></div>'+(btnHTML||'')+'</div>';
+}
+function openGear(note){
+  const eqRow = (id, slot)=>{
+    const it = gearItem(gearEqOf(id)[slot]);
+    if(!it) return '<div class="grow2"><div class="inf"><div class="nm" style="color:#a99e83">'+(slot==='w'?'🗡️ 武器':'🛡️ 防具')+'：（未裝備）</div></div><button class="btn small" data-slot="'+id+':'+slot+'">裝備</button></div>';
+    return gearRowHTML(it, '<button class="btn small" data-slot="'+id+':'+slot+'">更換</button>');
+  };
+  const memberBlock = id=>{
+    const m = P.members[id], isL = id===P.leader, lv = isL ? P.lv : m.lv;
+    return '<div class="msg" style="margin-top:10px"><b>'+NAME[id]+(isL?' 👑':'')+'</b>（'+JOBS[id].job+' Lv'+lv+'）　⚔️ 戰力 <b style="color:#ffc93c">'+powerFor(id)+'</b></div>'+
+      eqRow(id,'w') + eqRow(id,'a');
+  };
+  const bag = P.gear.filter(g=>!gearWearer(g.uid));
+  openPanel('<h3>🎒 裝備背包</h3>'+
+    '<div class="msg">全隊戰力 <b style="color:#ffc93c">'+partyPower()+'</b>（編隊 '+P.party.length+' 人）\n戰力＝攻擊×5＋體力×0.6＋防禦×3＋SP×0.4（含裝備加成）。'+(note?'\n'+note:'')+'</div>'+
+    '<div class="rowbtns"><button class="btn" data-auto="1" style="min-height:44px">✨ 一鍵最佳裝備</button></div>'+
+    P.party.map(memberBlock).join('')+
+    '<div class="msg" style="margin-top:10px">未裝備（'+bag.length+' 件）：</div>'+
+    (bag.length ? bag.slice().sort((a,b)=>gearScore(b)-gearScore(a)).map(g=>gearRowHTML(g,'')).join('') : '<div class="msg">背包是空的——去打地城菁英或 Boss 掉裝備吧。</div>')+
+    '<div class="rowbtns"><button class="btn small" data-back="1">回小鎮</button></div>');
+  $('#panel [data-auto]').onclick = ()=>{ const d = autoEquipBest(); saveGame(); updateHUD(); openGear(d); };
+  $('#panel [data-back]').onclick = ()=>{ closePanel(); openTown(); };
+  $('#panel').querySelectorAll('[data-slot]').forEach(b=>{ b.onclick = ()=>{ const parts = b.dataset.slot.split(':'); openGearPick(parts[0], parts[1]); }; });
+}
+function openGearPick(id, slot){
+  const cur = gearItem(gearEqOf(id)[slot]);
+  const cands = P.gear.filter(g=>g.kind===slot && !gearWearer(g.uid));
+  openPanel('<h3>'+(slot==='w'?'🗡️ 武器':'🛡️ 防具')+' — '+NAME[id]+'</h3>'+
+    '<div class="msg">目前：'+(cur ? '<b class="gr'+cur.rar+'">'+cur.name+'</b>（'+gearStatText(cur)+'）' : '（未裝備）')+'\n點一件換上，原本穿的會自動回背包。</div>'+
+    (cur ? '<div class="rowbtns"><button class="btn small" data-unequip="1">卸下目前裝備</button></div>' : '')+
+    (cands.length ? cands.slice().sort((a,b)=>gearScore(b)-gearScore(a)).map(g=>gearRowHTML(g, '<button class="btn small" data-pick="'+g.uid+'">穿上</button>')).join('') : '<div class="msg">背包裡沒有可換的'+(slot==='w'?'武器':'防具')+'。</div>')+
+    '<div class="rowbtns"><button class="btn small" data-back="1">回裝備背包</button></div>');
+  const ub = $('#panel [data-unequip]'); if(ub) ub.onclick = ()=>{ P.gearEq[id][slot]=null; saveGame(); updateHUD(); openGear(); };
+  $('#panel [data-back]').onclick = ()=>openGear();
+  $('#panel').querySelectorAll('[data-pick]').forEach(b=>{ b.onclick = ()=>{ if(!P.gearEq[id]) P.gearEq[id]={w:null,a:null}; P.gearEq[id][slot]=b.dataset.pick; saveGame(); updateHUD(); openGear(); }; });
+}
+function autoEquipBest(){
+  const before = partyPower();
+  const pool = P.gear.filter(g=>{ const w = gearWearer(g.uid); return !w || P.party.includes(w); });
+  P.party.forEach(id=>{ P.gearEq[id] = {w:null, a:null}; });
+  const lvOf = id => id===P.leader ? P.lv : P.members[id].lv;
+  const order = P.party.slice().sort((a,b)=>powerBaseFor(b, lvOf(b)) - powerBaseFor(a, lvOf(a)));
+  ['w','a'].forEach(kind=>{
+    const items = pool.filter(g=>g.kind===kind).sort((x,y)=>gearScore(y)-gearScore(x));
+    order.forEach((id,i)=>{ if(items[i]) P.gearEq[id][kind] = items[i].uid; });
+  });
+  const after = partyPower();
+  return '✨ 一鍵最佳完成：全隊戰力 '+before+' → '+after+'（'+(after>=before?'+':'')+(after-before)+'）';
+}
+
 /* ---------- 移動 ---------- */
 const held = {up:false,down:false,left:false,right:false};
 let lastTs = 0;
@@ -1545,7 +1679,7 @@ function updateBattleUI(){
   });
   $('#pstatus').innerHTML = battle.units.map((u,i)=>
     '<div style="'+(u.dead?'opacity:.5':'')+'">'+(battle.turnUnit===i?'▶ ':'')+'<b>'+NAME[u.id]+'</b> Lv'+u.lv+
-    ' <span style="color:#ff9d8a">HP</span> '+(u.dead?'💀倒下':u.hp+'/'+maxHpFor(u.id,u.lv))+
+    ' <span style="color:#ff9d8a">HP</span> '+(u.dead?'💀倒下':u.hp+'/'+effMaxHp(u.id,u.lv))+
     ' <span style="color:#8ae2ff">SP</span> '+u.sp+'/'+maxSpFor(u.id,u.lv)+
     ' BP <span class="bp">'+'●'.repeat(u.bp)+'○'.repeat(5-u.bp)+'</span></div>'
   ).join('');
@@ -1767,7 +1901,7 @@ function hitEnemy(u, e, attr, mult){
     e.revealed.add(attr);
     if(!e.broken){ e.shield--; if(e.shield<=0){ e.shield=0; e.broken=true; e.brokeRound=battle.round; broke=true; } }
   }
-  let dmg = Math.max(1, Math.round(powFor(u.id,u.lv)*mult*1.6*rnd(0.92,1.08)));
+  let dmg = Math.max(1, Math.round(effPow(u.id,u.lv)*mult*1.6*rnd(0.92,1.08)));
   /* 路徑增益（第 2 期）：團長號召全場 +15%、老兵佈陣首回合 +20% */
   if(battle.pathFx){
     if(battle.pathFx.rally) dmg = Math.round(dmg*1.15);
@@ -1805,7 +1939,7 @@ async function execMemberAttack(u, act){
       const t = battle.units[act.utarget] || u;
       const mult = s[2]*(1+0.5*act.boost);   // 治療 Boost 只加倍率（不加段）
       const amt = Math.round(powFor(u.id,u.lv)*mult*1.5);
-      t.hp = Math.min(maxHpFor(t.id,t.lv), t.hp+amt); syncUnit(t);
+      t.hp = Math.min(effMaxHp(t.id,t.lv), t.hp+amt); syncUnit(t);
       const tp = unitPct(t);
       dmgNum(tp.x, tp.y, '+'+amt, 'heal');
       elog('✨ '+s[0]+'！'+NAME[t.id]+' 回復了 '+amt+' HP。');
@@ -1819,7 +1953,7 @@ async function execMemberAttack(u, act){
       elog('✨ '+NAME[u.id]+' 的 '+s[0]+'！'+(act.boost?'（增幅 Lv'+act.boost+'・'+segs+' 段）':''));
       let total=0;
       for(let h=0;h<segs;h++){ if(e.dead) break; total+=hitEnemy(u, e, s[1], perMult); await wait(210); }
-      if(s[5]==='drain' && total>0){ const rec=Math.round(total*0.5); u.hp=Math.min(maxHpFor(u.id,u.lv), u.hp+rec); syncUnit(u);
+      if(s[5]==='drain' && total>0){ const rec=Math.round(total*0.5); u.hp=Math.min(effMaxHp(u.id,u.lv), u.hp+rec); syncUnit(u);
         const up = unitPct(u); dmgNum(up.x, up.y, '+'+rec, 'heal'); elog('🩸 '+NAME[u.id]+' 吸取了 '+rec+' HP。'); updateBattleUI(); }
     }
   }
@@ -1850,7 +1984,7 @@ async function enemyPhase(){
     if(!targets.length) return;
     const t = targets[irnd(0, targets.length-1)];   // 隨機打 4 人中一人（差異清單 #7）
     const r = Math.random();
-    let dmg = Math.max(1, Math.round(e.pow*1.55*rnd(0.9,1.1) - defFor(t.lv)*0.55));
+    let dmg = Math.max(1, Math.round(e.pow*1.55*rnd(0.9,1.1) - effDef(t.id,t.lv)*0.55));
     let label = e.name+' 的攻擊！';
     if(battle.isBoss && r<0.30){ dmg=Math.round(dmg*1.5); label='👑 '+e.name+' 的衝刺連擊！'; }
     else if(battle.isBoss && r<0.5){ dmg=Math.round(dmg*0.7); label='👑 '+e.name+' 擲出暗器！'; }
@@ -1872,7 +2006,7 @@ async function battleMain(){
     const e0 = battle.enemies.find(e=>!e.dead);
     if(e0){
       if(battle.pathFx.guard && !battle.isBoss){
-        const d = Math.max(1, Math.round(powFor(P.leader, P.lv)*2.0));
+        const d = Math.max(1, Math.round(effPow(P.leader, P.lv)*2.0));
         e0.hp = Math.max(0, e0.hp-d); e0.flash = performance.now();
         const p0 = enemyPct(e0); dmgNum(p0.x, p0.y, d, '');
         elog('🛡️ 雇來的護衛開場一擊！'+e0.name+' 受到 '+d+' 傷害。');
@@ -1882,7 +2016,7 @@ async function battleMain(){
       if(battle.pathFx.ally && battle.active && !battle.enemies.every(e=>e.dead)){
         const e1 = battle.enemies.find(e=>!e.dead);
         if(e1){
-          const d = Math.max(1, Math.round(powFor(P.leader, P.lv)*1.2));
+          const d = Math.max(1, Math.round(effPow(P.leader, P.lv)*1.2));
           e1.hp = Math.max(0, e1.hp-d); e1.flash = performance.now();
           const p1 = enemyPct(e1); dmgNum(p1.x, p1.y, d, '');
           elog('🐾 馴服的野獸撲上來助陣！'+e1.name+' 受到 '+d+' 傷害。');
@@ -1920,7 +2054,7 @@ async function battleMain(){
       else if(act.type==='item'){
         const it=ITEMS[act.item]; const t=battle.units[act.utarget]||u;
         P.inv[act.item]--;
-        if(it.heal){ const a=Math.min(it.heal, maxHpFor(t.id,t.lv)-t.hp); t.hp+=a; const tp=unitPct(t); dmgNum(tp.x,tp.y,'+'+a,'heal'); elog('🧪 '+NAME[u.id]+' 對 '+NAME[t.id]+' 用了 '+it.name+'，回復 '+a+' HP。'); }
+        if(it.heal){ const a=Math.min(it.heal, effMaxHp(t.id,t.lv)-t.hp); t.hp+=a; const tp=unitPct(t); dmgNum(tp.x,tp.y,'+'+a,'heal'); elog('🧪 '+NAME[u.id]+' 對 '+NAME[t.id]+' 用了 '+it.name+'，回復 '+a+' HP。'); }
         if(it.healSP){ const a=Math.min(it.healSP, maxSpFor(t.id,t.lv)-t.sp); t.sp+=a; elog('🧪 '+NAME[u.id]+' 對 '+NAME[t.id]+' 用了 '+it.name+'，回復 '+a+' SP。'); }
         syncUnit(t); updateBattleUI(); await wait(600);
       }
@@ -1941,6 +2075,9 @@ function victory(){
   const exp = battle.enemies.reduce((s,e)=>s+e.exp,0), gold = battle.enemies.reduce((s,e)=>s+e.gold,0);
   P.kills += battle.enemies.length;
   P.gold += gold;
+  const drops = rollGearDrops();
+  drops.forEach(g=>P.gear.push(g));
+  const dropMsg = drops.length ? '<br>🎁 掉落裝備：'+drops.map(g=>'<b style="color:'+GEAR_RAR[g.rar].color+'">'+g.name+'（'+gearStatText(g)+'）</b>').join('、')+'（已放入 🎒 裝備背包）' : '';
   const lvBefore = P.lv;
   const ups = awardExpToParty(exp);   // 裁決⑤：編隊成員全額同得（結算接口 grantExp/awardExpToParty）
   let lvMsg='';
@@ -1951,7 +2088,7 @@ function victory(){
   const pathNote = pathOnVictory();   // 路徑被動/委託結算（第 2 期）：屠夫解體、討伐委託、施壓稅消散
   saveGame();
   sfx(lvMsg ? 'lvup' : 'win');
-  elog('🎉 勝利！獲得 '+exp+' 經驗、'+gold+' G。'+lvMsg.replace(/\n/g,'<br>')+(pathNote||''));
+  elog('🎉 勝利！獲得 '+exp+' 經驗、'+gold+' G。'+lvMsg.replace(/\n/g,'<br>')+(pathNote||'')+dropMsg);
   cmdsHTML('', '<button class="btn" id="btnBtlOk">繼續 →</button>');
   $('#btnBtlOk').onclick = ()=>{
     endBattleUI();
