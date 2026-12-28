@@ -26,6 +26,9 @@ import { TANKS, TANK_MAP, SPECIES_MAP, speciesInTank, speciesOfTank } from './aq
 
 const INK = '#0b3b43';
 
+// 潛水頁即時海況連動（CWA 龍洞浮標 46694A）：wireLiveConditions 寫入、生物 update 讀取。
+const LIVE_STATE = { speedFactor: 1 };
+
 function angLerp(a, b, t) {
     let d = (b - a) % (Math.PI * 2);
     if (d > Math.PI) d -= Math.PI * 2;
@@ -138,7 +141,7 @@ class Creature {
     update(dt, W, H, t) {
         const sp = this.sp;
         this.steer(dt, W);
-        let speed = sp.cruise * (0.55 + this.depth * 0.6) * (1 + 0.22 * Math.sin(t * 0.6 + this.phase));
+        let speed = sp.cruise * LIVE_STATE.speedFactor * (0.55 + this.depth * 0.6) * (1 + 0.22 * Math.sin(t * 0.6 + this.phase));
         if (sp.kind === 'fish') {
             this.burstNext -= dt;
             if (this.burstNext <= 0) { this.burstT = 1; this.burstNext = 3 + Math.random() * 6; }
@@ -527,6 +530,8 @@ function buildManager(section, tank) {
     // 靜態背景（水體漸層＋光束＋底床＋底石）預繪到離屏 canvas，
     // 每幀只 drawImage 貼上——軟體算圖環境也不會被全屏漸層拖慢。
     const bgCanvas = document.createElement('canvas');
+    let murkAlpha = 0; // 即時能見度連動的混濁度（0=清澈），由 wireLiveConditions 設定
+
     function paintBg() {
         const z = zoneCfg();
         const sandH = z.substrate.h;
@@ -537,6 +542,7 @@ function buildManager(section, tank) {
         const g = b.createLinearGradient(0, 0, 0, H);
         g.addColorStop(0, z.water[0]); g.addColorStop(0.55, z.water[1]); g.addColorStop(1, z.water[2]);
         b.fillStyle = g; b.fillRect(0, 0, W, H);
+        if (murkAlpha > 0) { b.fillStyle = `rgba(52,66,48,${murkAlpha})`; b.fillRect(0, 0, W, H); }
         if (z.beam > 0) {
             b.save(); b.globalAlpha = z.beam; b.fillStyle = '#eafcff';
             for (let i = 0; i < 3; i++) {
@@ -686,10 +692,48 @@ function buildManager(section, tank) {
     makePlants();
     makeParticles();
     buildCreatures();
+    wireLiveConditions();
 
     if (reduced) {
         drawStatic();
         return;
+    }
+
+    // 與潛水頁互動儀表板共用同一支 CWA 載入器（window.CWALoader，cwa-loader.js）：
+    // 抓龍洞浮標即時海況 → 解說牌顯示判讀，展缸水色混濁度跟著能見度、魚速跟著浪高。
+    function wireLiveConditions() {
+        const el = section.querySelector('[data-aqua-live]');
+        if (!el) return;
+        let tries = 0;
+        const wait = setInterval(() => {
+            tries++;
+            if (window.CWALoader) {
+                clearInterval(wait);
+                window.CWALoader.load('46694A').then((res) => {
+                    if (!res || !res.ok || !res.data) throw new Error('cwa-load-failed');
+                    const s = res.data.snapshot;
+                    const wave = s.waveHeight, wind = s.windSpeed, temp = s.seaTemp, period = s.wavePeriod;
+                    const vis = period == null ? null : period >= 8 ? 12 : period >= 6 ? 6 : 3;
+                    let lv = 0; // 0 GO / 1 CAUTION / 2 NO-GO（閾值同潛水頁決策矩陣）
+                    if (wave != null) lv = Math.max(lv, wave < 0.6 ? 0 : wave <= 1.2 ? 1 : 2);
+                    if (wind != null) lv = Math.max(lv, wind < 5 ? 0 : wind <= 8 ? 1 : 2);
+                    LIVE_STATE.speedFactor = wave == null ? 1 : wave < 0.6 ? 0.85 : wave <= 1.2 ? 1 : 1.3;
+                    murkAlpha = vis == null ? 0 : vis >= 12 ? 0 : vis >= 6 ? 0.16 : 0.36;
+                    paintBg();
+                    if (reduced) drawStatic();
+                    const names = ['GO · 適合下水', 'CAUTION · 評估', 'NO-GO · 改期'];
+                    el.hidden = false;
+                    el.dataset.level = ['go', 'caution', 'nogo'][lv];
+                    el.textContent = `龍洞即時海況：浪高 ${wave ?? '—'} m · 風速 ${wind ?? '—'} m/s · 水溫 ${temp ?? '—'}°C · 能見度約 ${vis ?? '—'} m — ${names[lv]}（展缸水色與魚速同步連動）`;
+                }).catch(() => {
+                    el.hidden = false;
+                    el.dataset.level = 'na';
+                    el.textContent = '龍洞即時海況暫時抓不到，展缸以一般水況呈現';
+                });
+            } else if (tries > 40) {
+                clearInterval(wait);
+            }
+        }, 150);
     }
 
     let raf = 0, last = 0, running = false, inView = false;

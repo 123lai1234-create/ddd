@@ -120,3 +120,13 @@
 </style>
 
 <script is:inline>
+
+/* 即時海況連動條（aquarium.js wireLiveConditions 填入；data-level 決定判讀色） */
+.aqua-live {
+    margin: 6px 0 0; display: inline-block;
+    font-size: 12.5px; font-weight: 700; color: #eafcff;
+    background: rgba(8, 63, 70, .55); padding: 5px 12px; border-radius: 999px;
+}
+.aqua-live[data-level="go"] { background: rgba(20, 92, 44, .78); }
+.aqua-live[data-level="caution"] { background: rgba(133, 100, 4, .82); }
+.aqua-live[data-level="nogo"] { background: rgba(140, 32, 32, .82); }
