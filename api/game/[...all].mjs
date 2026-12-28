@@ -155,6 +155,9 @@ function _int(v, lo, hi) {
 }
 const GAME_DIFFICULTIES = new Set(["easy", "normal", "boss"]);
 const GAME_REASONS = new Set(["last_survivor", "all_shadow", "six_rounds"]);
+// 分榜白名單（2026-12-28）：未帶 game 或不在名單內一律落回 lockdown-survival，既有禁閉逃殺榜行為不變
+const GAME_IDS = new Set(["lockdown-survival", "traveler-51"]);
+function _gameId(v) { return GAME_IDS.has(v) ? v : "lockdown-survival"; }
 
 // ── handlers ──────────────────────────────────────────────────────────
 async function gameScoreHandler(request) {
@@ -167,6 +170,7 @@ async function gameScoreHandler(request) {
   }
   if (!body || typeof body !== "object") return json({ ok: false, error: "invalid body" }, { status: 400 });
 
+  const game = _gameId(body.game);
   const name = _cleanName(body.name);
   const score = _int(body.score, 0, 100000);
   const hp = _int(body.hp, 0, 999);
@@ -184,7 +188,7 @@ async function gameScoreHandler(request) {
       `INSERT INTO game_scores (game, name, score, hp, rank, players, difficulty, reason, achievements)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
        RETURNING id, created_at`,
-      ["lockdown-survival", name, score, hp, rank, players, difficulty, reason, achievements],
+      [game, name, score, hp, rank, players, difficulty, reason, achievements],
     );
     const row = (res.rows && res.rows[0]) || {};
 
@@ -192,8 +196,8 @@ async function gameScoreHandler(request) {
     _gameScoreInserts += 1;
     if (_gameScoreInserts % 50 === 0) {
       try {
-        await q(`DELETE FROM game_scores WHERE id NOT IN (
-                  SELECT id FROM game_scores ORDER BY score DESC, created_at DESC LIMIT 500)`);
+        await q(`DELETE FROM game_scores WHERE game = $1 AND id NOT IN (
+                  SELECT id FROM game_scores WHERE game = $1 ORDER BY score DESC, created_at DESC LIMIT 500)`, [game]);
       } catch { /* 清理失敗不影響寫入 */ }
     }
     return json({ ok: true, id: row.id, createdAt: row.created_at });
@@ -205,6 +209,7 @@ async function gameScoreHandler(request) {
 
 async function gameLeaderboardHandler(request) {
   const u = new URL(request.url);
+  const game = _gameId(u.searchParams.get("game"));
   const limit = Math.min(50, Math.max(1, Number(u.searchParams.get("limit") || 20)));
   if (!(await ensureGameScoresTable())) {
     return json({ ok: false, rows: [], error: "db unavailable" }, { status: 503 });
@@ -216,7 +221,7 @@ async function gameLeaderboardHandler(request) {
        WHERE game = $1
        ORDER BY score DESC, created_at DESC
        LIMIT $2`,
-      ["lockdown-survival", limit],
+      [game, limit],
     );
     const rows = (res.rows || []).map((r) => ({
       name: r.name,
