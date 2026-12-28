@@ -1,6 +1,6 @@
 ---
 /**
- * 首頁水族館（與樂園 .park-map 並存，由 index.astro 的場景切換鈕控制顯示）
+ * 水族館（2026-12-28 自首頁搬到潛水頁 /diving，夾在 Hero 與決策矩陣之間常開顯示）
  *
  * 四個展缸（A 台灣溪流／B 珊瑚礁／C 熱帶觀賞／D 深海）用導覽牌切換，
  * 每缸有自己的水色、底床與造景，像真的水族館分區看展。
@@ -10,7 +10,8 @@
  * 名牌：每隻「已上架（inTank）」的生物是一顆 <a> 解說牌——中文名＋學名
  * ＋主題頁；無 JS 時停在初始位置（left/top %），JS（src/lib/aquarium.js）
  * 接手後逐幀跟著游動的生物跑。url 未定的物種不渲染成連結（見設定檔 TODO）。
- * 樣式寫在 index.astro 的 global style 裡（比照 ParkMap3D 的跨檔慣例）。
+ * 樣式在 frontend/styles/aquarium.css（鏡像 astro/public/styles/aquarium.css），
+ * 由 diving.astro 的 pageStyles 載入。
  */
 import { TANKS, speciesInTank, speciesOfTank } from '../lib/aquarium-config.js';
 

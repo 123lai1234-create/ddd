@@ -2,7 +2,6 @@
 import Base from '../layouts/Base.astro';
 import ParkMap3D from '../components/ParkMap3D.astro';
 import RailMap from '../components/RailMap.astro';
-import AquariumTank from '../components/AquariumTank.astro';
 
 /**
  * 不說樂園 — App 入口網站
@@ -198,15 +197,10 @@ const pickIndex = dayOfYear % rides.length;
         </header>
 
         <script is:inline>
-            // 首頁場景偏好（樂園／水族缸）：場景區塊渲染前先套用存檔偏好，避免閃錯場景。
-            // 預設 park（樂園現況）；切換鈕的點擊用事件委派在這裡一次綁定，
-            // 不依賴任何外部腳本，aquarium.js 壞掉也不影響切換與樂園。
+            // 環島小火車點擊：連的是本頁下方的鐵道地圖面板，攔下點擊改成切換視角＋捲過去。
+            // （水族缸場景已於 2026-12-28 移到潛水頁 /diving，首頁只剩樂園。）
             (function () {
-                var root = document.documentElement;
-                if (!root.dataset.homeScene) root.dataset.homeScene = 'park';
-                try { if (window.localStorage.getItem('home-scene') === 'aqua') root.dataset.homeScene = 'aqua'; } catch (e) {}
                 document.addEventListener('click', function (ev) {
-                    // 環島小火車：連的是本頁下方的鐵道地圖面板，攔下點擊改成切換視角＋捲過去。
                     var train = ev.target && ev.target.closest ? ev.target.closest('[data-ride-id="train"]') : null;
                     if (train) {
                         ev.preventDefault();
@@ -216,30 +210,9 @@ const pickIndex = dayOfYear % rides.length;
                         if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
                         return;
                     }
-                    var btn = ev.target && ev.target.closest ? ev.target.closest('[data-scene-btn]') : null;
-                    if (!btn) return;
-                    var scene = btn.getAttribute('data-scene-btn') === 'aqua' ? 'aqua' : 'park';
-                    root.dataset.homeScene = scene;
-                    try { window.localStorage.setItem('home-scene', scene); } catch (e) {}
-                    document.querySelectorAll('[data-scene-btn]').forEach(function (b) {
-                        b.setAttribute('aria-pressed', b.getAttribute('data-scene-btn') === scene ? 'true' : 'false');
-                    });
-                    window.dispatchEvent(new CustomEvent('home-scene-change', { detail: { scene: scene } }));
-                });
-                document.addEventListener('DOMContentLoaded', function () {
-                    var cur = root.dataset.homeScene;
-                    document.querySelectorAll('[data-scene-btn]').forEach(function (b) {
-                        b.setAttribute('aria-pressed', b.getAttribute('data-scene-btn') === cur ? 'true' : 'false');
-                    });
                 });
             })();
         </script>
-
-        <!-- 場景切換：樂園／水族缸並存，記住選擇（localStorage home-scene） -->
-        <div class="scene-switch" role="group" aria-label="首頁場景切換">
-            <button type="button" class="scene-btn" data-scene-btn="park" aria-pressed="true">🎡 樂園</button>
-            <button type="button" class="scene-btn" data-scene-btn="aqua" aria-pressed="false">🐠 水族缸</button>
-        </div>
 
         <!-- Theme Park Map -->
         <section class="park-map" data-scene-panel="park" aria-label="13 個 app 入口設施">
@@ -633,9 +606,6 @@ const pickIndex = dayOfYear % rides.length;
                 <span class="petal" style="--pl:89%; --pd:6.4s; --pt:13.5s;--pw:9px;  --pc:#f3b8c6;"></span>
             </div>
         </section>
-
-        <!-- 水族缸場景（與樂園並存，靠上方切換鈕切換；預設隱藏） -->
-        <AquariumTank />
 
         <!-- 不說世界：樂園・小鎮・文明融合成同一個世界（2026-12-21 由三張卡改成一幅場景） -->
         <section class="hw-worlds" aria-label="不說世界">
@@ -3274,154 +3244,6 @@ html {
 .park-map--3d[data-wx="thunder"] .park-stage::after { background: rgba(52, 54, 72, 0.28); }
 .park-map--3d[data-wx="snow"] .park-stage::after { background: rgba(240, 244, 248, 0.10); }
 
-/* ════════ 首頁場景切換（樂園／水族缸並存） ════════
-   預設 park（樂園現況）；html[data-home-scene] 由頁面開頭的 inline
-   script 依 localStorage 偏好設定，切換不重載頁面。 */
-.scene-switch {
-    display: flex; gap: 10px; justify-content: center;
-    margin: 20px auto 4px; padding: 0 12px;
-}
-.scene-btn {
-    min-height: 44px; padding: 10px 24px;
-    font: inherit; font-size: 16px; font-weight: 800;
-    color: #3a2f2a; background: #fffdf6;
-    border: 2px solid #3a2f2a; border-radius: 999px;
-    box-shadow: 0 3px 0 #3a2f2a; cursor: pointer;
-    transition: transform .1s ease, box-shadow .1s ease, background .15s ease, color .15s ease;
-}
-.scene-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #3a2f2a; }
-.scene-btn[aria-pressed="true"] {
-    background: #0e7c86; border-color: #083f46; color: #fff;
-    box-shadow: 0 3px 0 #083f46;
-}
-.scene-btn[aria-pressed="true"]:active { box-shadow: 0 1px 0 #083f46; }
-.scene-btn:focus-visible { outline: 3px solid #f9c74f; outline-offset: 2px; }
-
-[data-scene-panel="aqua"] { display: none; }
-html[data-home-scene="aqua"] [data-scene-panel="aqua"] { display: block; }
-html[data-home-scene="aqua"] [data-scene-panel="park"] { display: none; }
-
-/* ════════ 水族館場景 ════════ */
-.aqua-map {
-    position: relative;
-    max-width: 1200px;
-    margin: 10px auto 0;
-}
-/* 展區導覽牌：實色、硬邊、按壓回饋（遊戲 UI 鐵律），熱區 ≥48px */
-.aqua-zones {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 10px;
-    margin-bottom: 10px;
-}
-.aqua-zone-btn {
-    display: flex; align-items: center; gap: 10px;
-    min-height: 52px; padding: 7px 12px;
-    background: #fffdf6; color: #123f47;
-    border: 3px solid #3a2f2a; border-radius: 14px;
-    box-shadow: 0 3px 0 #3a2f2a; cursor: pointer;
-    font: inherit; text-align: left;
-    transition: transform .1s ease, box-shadow .1s ease, background .15s ease, color .15s ease;
-}
-.aqua-zone-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #3a2f2a; }
-.aqua-zone-btn[aria-pressed="true"] {
-    background: #0e7c86; border-color: #083f46; color: #fff;
-    box-shadow: 0 3px 0 #083f46;
-}
-.aqua-zone-btn[aria-pressed="true"]:active { box-shadow: 0 1px 0 #083f46; }
-.aqua-zone-btn:focus-visible { outline: 3px solid #f9c74f; outline-offset: 2px; }
-.aqua-zone-no {
-    flex: none; width: 32px; height: 32px;
-    display: flex; align-items: center; justify-content: center;
-    background: #f9c74f; color: #3a2f2a;
-    border: 2px solid #3a2f2a; border-radius: 9px;
-    font-weight: 900; font-size: 16px;
-}
-.aqua-zone-btn[aria-pressed="true"] .aqua-zone-no { background: #ffe9a8; border-color: #083f46; }
-.aqua-zone-txt { display: block; line-height: 1.15; min-width: 0; }
-.aqua-zone-name { display: block; font-weight: 800; font-size: 16px; white-space: nowrap; }
-.aqua-zone-en { display: block; font-size: 10px; font-weight: 700; letter-spacing: .14em; opacity: .72; white-space: nowrap; }
-/* 展缸解說牌 */
-.aqua-plaque {
-    background: #083f46; color: #eafcff;
-    border: 3px solid #083f46; border-left: 8px solid #f9c74f; border-radius: 14px;
-    padding: 9px 16px 10px; margin-bottom: 10px;
-    box-shadow: 0 4px 0 rgba(8, 63, 70, .35);
-}
-.aqua-plaque-title { margin: 0; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.aqua-plaque-name { font-size: 19px; font-weight: 900; }
-.aqua-plaque-en { font-size: 11px; font-weight: 700; letter-spacing: .16em; color: #9fd4e8; }
-.aqua-plaque-desc { margin: 3px 0 0; font-size: 13.5px; line-height: 1.45; }
-.aqua-plaque-meta { margin: 2px 0 0; font-size: 12px; font-weight: 700; color: #f9c74f; }
-.aqua-tank {
-    position: relative;
-    height: clamp(430px, 56vw, 560px);
-    border: 3px solid #083f46;
-    border-radius: 22px;
-    overflow: hidden;
-    background: linear-gradient(180deg, #1a8593, #0a4a5c);
-    box-shadow: 0 10px 28px rgba(8, 63, 70, .28);
-}
-.aqua-tank[data-zone="reef"] { background: linear-gradient(180deg, #1b9aaa, #0a5570); }
-.aqua-tank[data-zone="tropical"] { background: linear-gradient(180deg, #2b9085, #0a453f); }
-.aqua-tank[data-zone="deep"] { background: linear-gradient(180deg, #0d3355, #020a18); }
-.aqua-tank::after {
-    /* 玻璃上緣高光（不擋點擊） */
-    content: ""; position: absolute; left: 0; right: 0; top: 0; height: 64px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, 0));
-    pointer-events: none; z-index: 2;
-}
-.aqua-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.aqua-links { position: absolute; inset: 0; z-index: 3; }
-.aqua-links[hidden] { display: none; }
-.aqua-creature {
-    position: absolute; width: 68px; height: 68px;
-    transform: translate(-50%, -50%);
-    border-radius: 50%;
-    text-decoration: none;
-    -webkit-tap-highlight-color: transparent;
-}
-.aqua-creature:focus-visible { outline: 3px solid #f9c74f; outline-offset: 2px; }
-.aqua-plate {
-    position: absolute; left: 50%; bottom: 78%;
-    transform: translateX(-50%);
-    background: #fffdf6; border: 2px solid #083f46; border-radius: 10px;
-    padding: 5px 10px 6px; text-align: center; white-space: nowrap;
-    box-shadow: 0 3px 0 rgba(8, 63, 70, .55); line-height: 1.25;
-    transition: transform .12s ease, background .12s ease, box-shadow .12s ease;
-}
-.aqua-creature:hover .aqua-plate,
-.aqua-creature:focus-visible .aqua-plate { background: #ffe9a8; }
-.aqua-creature:active .aqua-plate {
-    transform: translateX(-50%) translateY(2px) scale(.95);
-    box-shadow: 0 1px 0 rgba(8, 63, 70, .55);
-}
-.aqua-plate-name { display: block; font-weight: 800; font-size: 14px; color: #123f47; }
-.aqua-plate-latin { display: block; font-size: 10.5px; font-style: italic; letter-spacing: .02em; color: #5b7a80; }
-.aqua-plate-page { display: block; font-size: 12px; font-weight: 700; color: #0e7c86; }
-.aqua-hint {
-    position: absolute; right: 12px; bottom: 10px; z-index: 4; margin: 0;
-    font-size: 12.5px; font-weight: 700; color: #eafcff;
-    background: rgba(8, 63, 70, .55); padding: 5px 12px; border-radius: 999px;
-    pointer-events: none;
-}
-@media (max-width: 640px) {
-    .aqua-tank { height: 470px; border-radius: 16px; }
-    .aqua-plate-name { font-size: 13px; }
-    .aqua-plate-page { font-size: 11px; }
-    .aqua-plate { padding: 4px 8px 5px; }
-    .scene-btn { padding: 10px 18px; font-size: 15px; }
-    .aqua-zones { grid-template-columns: repeat(2, 1fr); gap: 8px; }
-    .aqua-zone-btn { min-height: 48px; padding: 6px 10px; gap: 8px; }
-    .aqua-zone-no { width: 28px; height: 28px; font-size: 14px; }
-    .aqua-zone-name { font-size: 14px; }
-    .aqua-plaque { padding: 8px 12px 9px; }
-    .aqua-plaque-name { font-size: 17px; }
-    .aqua-plaque-desc { font-size: 12.5px; }
-}
-</style>
-
-<script is:inline>
     (function () {
         // 時段（清晨 05–08／白天 08–17／黃昏 17–19／夜晚 19–05）：先用本地時鐘
         // 把 data-tod 標上，氛圍 CSS 立刻生效不等模組載入；?tod= 可預覽任一時段，

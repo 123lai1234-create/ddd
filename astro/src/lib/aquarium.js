@@ -693,7 +693,8 @@ function buildManager(section, tank) {
     }
 
     let raf = 0, last = 0, running = false, inView = false;
-    const sceneOn = () => document.documentElement.dataset.homeScene === 'aqua';
+    // 2026-12-28 起水族館掛在潛水頁（無場景切換鈕）＝常開；首頁舊切換模式才看 homeScene。
+    const sceneOn = () => document.documentElement.dataset.homeScene === 'aqua' || !document.querySelector('[data-scene-btn]');
     function loop(ts) {
         if (!running) return;
         const t = ts / 1000;
