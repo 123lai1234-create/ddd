@@ -877,6 +877,359 @@ function buildPirate(c) {
     };
 }
 
+/** 禁閉鬼屋：歪斜小屋＋枯樹＋柵欄，吸血鬼在門口迎客，招牌隨風晃 */
+function buildHaunted(c) {
+    const g = new THREE.Group();
+    const body = part(box(1.5, 1.05, 1.2), c.soft);
+    body.position.y = 0.53;
+    g.add(body);
+    const upper = part(box(1.15, 0.75, 0.95), c.soft);
+    upper.position.set(-0.1, 1.42, 0);
+    upper.rotation.z = 0.03;
+    g.add(upper);
+    const roof = part(cone(1.12, 0.72, 4), c.color);
+    roof.position.set(-0.1, 2.15, 0);
+    roof.rotation.y = Math.PI / 4;
+    g.add(roof);
+    const chimney = part(box(0.2, 0.55, 0.2), c.color);
+    chimney.position.set(0.28, 2.2, 0.1);
+    chimney.rotation.z = -0.12;
+    g.add(chimney);
+    const door = part(box(0.34, 0.62, 0.05), INK, { ink: 0.015 });
+    door.position.set(0.18, 0.31, 0.61);
+    g.add(door);
+    for (const [x, y] of [[-0.42, 0.68], [0.5, 1.45], [-0.38, 1.45]]) {
+        const win = part(box(0.2, 0.24, 0.04), GOLD, { ink: 0.015 });
+        win.position.set(x, y, y > 1 ? 0.49 : 0.61);
+        g.add(win);
+    }
+    // 門廊：兩根細柱＋斜屋簷
+    for (const sx of [-0.08, 0.48]) {
+        const post = part(cyl(0.03, 0.03, 0.85, 8), INK, { ink: 0 });
+        post.position.set(sx, 0.43, 0.95);
+        g.add(post);
+    }
+    const porch = part(box(0.85, 0.05, 0.55), c.color);
+    porch.position.set(0.2, 0.92, 0.82);
+    porch.rotation.x = 0.28;
+    g.add(porch);
+    // 枯樹：主幹＋三根歪枝
+    const tree = new THREE.Group();
+    tree.add(strut(V(0, 0, 0), V(0.06, 1.15, 0), 0.055, INK));
+    tree.add(strut(V(0.06, 1.15, 0), V(-0.34, 1.55, 0.05), 0.035, INK));
+    tree.add(strut(V(0.06, 1.15, 0), V(0.38, 1.48, -0.06), 0.03, INK));
+    tree.add(strut(V(0.06, 0.8, 0), V(-0.3, 1.1, -0.04), 0.028, INK));
+    tree.position.set(-1.15, 0, 0.55);
+    g.add(tree);
+    // 柵欄
+    for (let i = 0; i < 4; i++) {
+        const picket = part(box(0.07, 0.42, 0.03), PAPER, { ink: 0.015 });
+        picket.position.set(0.72 + (i % 2) * 0.16, 0.21, 0.78 - Math.floor(i / 2) * 1.5);
+        picket.rotation.y = i % 2 ? 0 : Math.PI / 2;
+        g.add(picket);
+    }
+    // 招牌（會晃）
+    const signPivot = new THREE.Group();
+    signPivot.position.set(1.05, 1.05, 0.75);
+    const signPost = part(cyl(0.035, 0.045, 1.05, 8), TRUNK, { ink: 0.015 });
+    signPost.position.set(1.05, 0.53, 0.75);
+    g.add(signPost);
+    const signArm = part(box(0.5, 0.05, 0.05), TRUNK, { ink: 0.015 });
+    signArm.position.set(0.82, 1.03, 0.75);
+    g.add(signArm);
+    const sign = part(box(0.42, 0.3, 0.04), c.color);
+    sign.position.set(0, -0.24, 0);
+    signPivot.add(sign);
+    signPivot.position.set(0.66, 1.0, 0.75);
+    g.add(signPivot);
+    const host = doll('vampire', 0.95);
+    host.position.set(0.55, 0.02, 0.85);
+    g.add(host);
+    return {
+        group: g,
+        height: 2.55,
+        radius: 1.6,
+        update(t) {
+            signPivot.rotation.z = Math.sin(t * 1.4) * 0.14;
+            host.position.y = 0.02 + Math.sin(t * 1.8) * 0.03;
+        },
+    };
+}
+
+/** 環島小火車：橢圓軌道上繞圈的小火車（車頭＋兩節客車），附小月台 */
+function buildTrain(c) {
+    const g = new THREE.Group();
+    const R = 1.38;
+    const ZS = 0.74;
+    for (const rr of [R - 0.09, R + 0.09]) {
+        const rail = part(torus(rr, 0.028, 40, 6), INK, { ink: 0, cast: false });
+        rail.rotation.x = Math.PI / 2;
+        rail.scale.set(1, ZS, 1);
+        rail.position.y = 0.09;
+        g.add(rail);
+    }
+    for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        const tie = part(box(0.1, 0.03, 0.34), TRUNK, { ink: 0, cast: false });
+        tie.position.set(Math.cos(a) * R, 0.05, Math.sin(a) * R * ZS);
+        tie.rotation.y = -a;
+        g.add(tie);
+    }
+    function makeCar(bodyColor, riderName) {
+        const car = new THREE.Group();
+        const base = part(box(0.46, 0.1, 0.8), bodyColor);
+        base.position.y = 0.16;
+        car.add(base);
+        for (const [w, d, x, z] of [[0.46, 0.05, 0, 0.38], [0.46, 0.05, 0, -0.38], [0.05, 0.8, 0.21, 0], [0.05, 0.8, -0.21, 0]]) {
+            const side = part(box(w, 0.26, d), bodyColor);
+            side.position.set(x, 0.32, z);
+            car.add(side);
+        }
+        for (const [x, z] of [[-0.2, 0.26], [0.2, 0.26], [-0.2, -0.26], [0.2, -0.26]]) {
+            const w = part(cyl(0.09, 0.09, 0.06, 10), INK, { ink: 0 });
+            w.rotation.z = Math.PI / 2;
+            w.position.set(x, 0.09, z);
+            car.add(w);
+        }
+        if (riderName) {
+            const r = doll(riderName, 0.8);
+            r.position.set(0, 0.22, 0);
+            car.add(r);
+        }
+        return car;
+    }
+    const loco = new THREE.Group();
+    const lbase = part(box(0.48, 0.12, 1.05), c.color);
+    lbase.position.y = 0.17;
+    loco.add(lbase);
+    const boiler = part(cyl(0.17, 0.17, 0.6, 14), c.color);
+    boiler.rotation.x = Math.PI / 2;
+    boiler.position.set(0, 0.42, 0.14);
+    loco.add(boiler);
+    const cab = part(box(0.46, 0.44, 0.34), c.soft);
+    cab.position.set(0, 0.45, -0.33);
+    loco.add(cab);
+    const stack = part(cone(0.11, 0.22, 10), INK, { ink: 0.015 });
+    stack.position.set(0, 0.68, 0.36);
+    loco.add(stack);
+    const dome = part(sphere(0.1, 10, 8), GOLD, { ink: 0.015 });
+    dome.position.set(0, 0.6, 0.05);
+    loco.add(dome);
+    for (const [x, z] of [[-0.21, 0.34], [0.21, 0.34], [-0.21, -0.34], [0.21, -0.34]]) {
+        const w = part(cyl(0.1, 0.1, 0.06, 10), INK, { ink: 0 });
+        w.rotation.z = Math.PI / 2;
+        w.position.set(x, 0.1, z);
+        loco.add(w);
+    }
+    g.add(loco);
+    const car1 = makeCar(c.soft, 'chef');
+    const car2 = makeCar(c.color, 'boy');
+    g.add(car1);
+    g.add(car2);
+    // 月台＋站牌
+    const platform = part(box(0.95, 0.14, 0.55), CREAM);
+    platform.position.set(0.1, 0.07, 1.62);
+    g.add(platform);
+    const signPost = part(cyl(0.03, 0.04, 0.95, 8), TRUNK, { ink: 0.015 });
+    signPost.position.set(-0.28, 0.48, 1.62);
+    g.add(signPost);
+    const flag = makeFlag(c.color, 0.5, 0.26);
+    flag.position.set(-0.28, 0.86, 1.62);
+    g.add(flag);
+    const pt = new THREE.Vector3();
+    const tan = new THREE.Vector3();
+    function place(obj, u) {
+        const a = u * Math.PI * 2;
+        pt.set(Math.cos(a) * R, 0.06, Math.sin(a) * R * ZS);
+        tan.set(-Math.sin(a) * R, 0, Math.cos(a) * R * ZS).normalize();
+        obj.position.copy(pt);
+        obj.lookAt(pt.x + tan.x, 0.06, pt.z + tan.z);
+    }
+    return {
+        group: g,
+        height: 1.05,
+        radius: 1.95,
+        update(t) {
+            const u = (t * 0.045) % 1;
+            place(loco, u);
+            place(car1, (u - 0.105 + 1) % 1);
+            place(car2, (u - 0.21 + 1) % 1);
+            flag.userData.wave(t);
+        },
+    };
+}
+
+/** 觀景燈塔：紅白條紋塔身＋旋轉燈光，基座有礁石 */
+function buildLighthouse(c) {
+    const g = new THREE.Group();
+    for (const [x, z, s] of [[-0.75, 0.45, 0.34], [0.7, 0.6, 0.26], [0.15, 0.85, 0.2]]) {
+        const rock = part(new THREE.IcosahedronGeometry(s, 0), 0x8a8f98, { ink: 0.03, faceted: true });
+        rock.position.set(x, s * 0.4, z);
+        g.add(rock);
+    }
+    const bands = [
+        [0.36, 0.46, 0.66, PAPER],
+        [0.315, 0.37, 0.58, c.color],
+        [0.275, 0.325, 0.58, PAPER],
+        [0.24, 0.285, 0.52, c.color],
+    ];
+    let y = 0;
+    for (const [rt, rb, h, col] of bands) {
+        const seg = part(cyl(rt, rb, h, 18), col);
+        seg.position.y = y + h / 2;
+        g.add(seg);
+        y += h;
+    }
+    const deck = part(cyl(0.44, 0.44, 0.09, 18), INK, { ink: 0.015 });
+    deck.position.y = y + 0.05;
+    g.add(deck);
+    const lampRoom = part(cyl(0.21, 0.21, 0.36, 12), GOLD, { ink: 0.02 });
+    lampRoom.position.y = y + 0.28;
+    g.add(lampRoom);
+    const roof = part(cone(0.36, 0.38, 14), c.color);
+    roof.position.y = y + 0.65;
+    g.add(roof);
+    const beamPivot = new THREE.Group();
+    beamPivot.position.y = y + 0.28;
+    const beamMat = new THREE.MeshBasicMaterial({ color: 0xffe9a3, transparent: true, opacity: 0.32, depthWrite: false });
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.55, 2.4, 12, 1, true), beamMat);
+    beam.rotation.z = Math.PI / 2;
+    beam.position.x = 1.35;
+    beamPivot.add(beam);
+    g.add(beamPivot);
+    const door = part(box(0.24, 0.42, 0.04), INK, { ink: 0.015 });
+    door.position.set(0, 0.21, 0.45);
+    g.add(door);
+    return {
+        group: g,
+        height: 3.35,
+        radius: 1.15,
+        update(t) {
+            beamPivot.rotation.y = t * 0.7;
+        },
+    };
+}
+
+/** DJ 旋轉鞦韆：中央柱＋條紋頂棚，椅子隨旋轉向外甩 */
+function buildSwings(c) {
+    const g = new THREE.Group();
+    const base = part(cyl(1.5, 1.62, 0.14, 30), CREAM);
+    base.position.y = 0.07;
+    g.add(base);
+    const pole = part(cyl(0.09, 0.13, 2.0, 12), c.color);
+    pole.position.y = 1.1;
+    g.add(pole);
+    const top = new THREE.Group();
+    top.position.y = 2.12;
+    g.add(top);
+    const canopy = striped(lathe([[0, 0.34], [0.5, 0.3], [1.05, 0.12], [1.5, -0.08], [1.56, -0.16]], 12), 12, [c.color, PAPER]);
+    top.add(canopy);
+    const finial = part(sphere(0.11, 10, 8), GOLD, { ink: 0.02 });
+    finial.position.y = 0.42;
+    top.add(finial);
+    const chairProto = new THREE.Group();
+    for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const pivot = new THREE.Group();
+        pivot.position.set(Math.cos(a) * 1.28, -0.1, Math.sin(a) * 1.28);
+        const axis = new THREE.Vector3(-Math.sin(a), 0, Math.cos(a));
+        pivot.quaternion.setFromAxisAngle(axis, 0.5);
+        const chair = chairProto.clone();
+        for (const sx of [-0.13, 0.13]) {
+            const chain = strut(V(sx, 0, 0), V(sx, -0.72, 0), 0.014, INK, { cast: false });
+            chair.add(chain);
+        }
+        const seat = part(box(0.36, 0.05, 0.3), i % 2 ? c.soft : c.color, { ink: 0.02 });
+        seat.position.y = -0.75;
+        chair.add(seat);
+        const back = part(box(0.36, 0.3, 0.05), i % 2 ? c.soft : c.color, { ink: 0.02 });
+        back.position.set(0, -0.58, -0.14);
+        chair.add(back);
+        pivot.add(chair);
+        top.add(pivot);
+    }
+    const dj = doll('qing', 0.85);
+    dj.position.set(1.28, 1.18, 0);
+    g.add(dj);
+    return {
+        group: g,
+        height: 2.6,
+        radius: 1.65,
+        update(t) {
+            top.rotation.y = t * 0.85;
+            dj.position.y = 1.18 + Math.sin(t * 2.2) * 0.04;
+        },
+    };
+}
+
+/** 生活市集：三個條紋棚攤位＋木箱木桶＋串燈，廚師坐鎮 */
+function buildMarket(c) {
+    const g = new THREE.Group();
+    function stall(angle, dist, awnColor, goods) {
+        const s = new THREE.Group();
+        s.position.set(Math.cos(angle) * dist, 0, Math.sin(angle) * dist);
+        s.rotation.y = -angle + Math.PI;
+        const counter = part(box(1.05, 0.5, 0.48), WOOD);
+        counter.position.y = 0.25;
+        s.add(counter);
+        for (const sx of [-0.48, 0.48]) {
+            const post = part(cyl(0.03, 0.03, 1.25, 8), TRUNK, { ink: 0.01 });
+            post.position.set(sx, 0.63, -0.18);
+            s.add(post);
+        }
+        for (let i = 0; i < 4; i++) {
+            const stripe = part(box(0.29, 0.045, 0.72), i % 2 ? PAPER : awnColor, { ink: 0.012 });
+            stripe.position.set(-0.44 + i * 0.29, 1.3, 0.02);
+            stripe.rotation.x = -0.32;
+            s.add(stripe);
+        }
+        goods.forEach((col, i) => {
+            const item = part(sphere(0.075, 10, 8), col, { ink: 0.015 });
+            item.position.set(-0.3 + i * 0.2, 0.56, 0.05);
+            s.add(item);
+        });
+        return s;
+    }
+    g.add(stall(-0.6, 0.95, c.color, [RED, GOLD, LEAF]));
+    g.add(stall(0.35, 1.05, c.soft, [GOLD, RED, GOLD]));
+    g.add(stall(1.25, 0.9, c.color, [LEAF, GOLD, RED]));
+    for (const [x, z, ry] of [[-1.35, -0.7, 0.4], [-1.15, -0.95, 0.9]]) {
+        const crate = part(box(0.34, 0.34, 0.34), WOOD);
+        crate.position.set(x, 0.17, z);
+        crate.rotation.y = ry;
+        g.add(crate);
+    }
+    const barrel = part(cyl(0.21, 0.25, 0.52, 12), TRUNK);
+    barrel.position.set(1.45, 0.26, -0.75);
+    g.add(barrel);
+    // 串燈：兩根高柱＋一串小燈泡（兩段折線取垂感）
+    for (const sx of [-1.5, 1.5]) {
+        const post = part(cyl(0.035, 0.045, 1.85, 8), TRUNK, { ink: 0.015 });
+        post.position.set(sx, 0.93, 0.9);
+        g.add(post);
+    }
+    g.add(strut(V(-1.5, 1.83, 0.9), V(0, 1.58, 0.9), 0.012, INK, { cast: false }));
+    g.add(strut(V(0, 1.58, 0.9), V(1.5, 1.83, 0.9), 0.012, INK, { cast: false }));
+    for (let i = 0; i < 5; i++) {
+        const fx = -1.2 + i * 0.6;
+        const fy = 1.58 + Math.abs(fx) * 0.21 - 0.1;
+        const bulb = part(sphere(0.05, 8, 6), GOLD, { ink: 0, cast: false });
+        bulb.position.set(fx, fy, 0.9);
+        g.add(bulb);
+    }
+    const chef = doll('chef', 1.0);
+    chef.position.set(0.3, 0.02, -1.15);
+    g.add(chef);
+    return {
+        group: g,
+        height: 1.95,
+        radius: 1.95,
+        update(t) {
+            chef.position.y = 0.02 + Math.sin(t * 1.6) * 0.03;
+        },
+    };
+}
+
 const BUILDERS = {
     ferris: buildFerris,
     balloon: buildBalloon,
@@ -887,20 +1240,29 @@ const BUILDERS = {
     lab: buildLab,
     teacups: buildTeacups,
     pirate: buildPirate,
+    haunted: buildHaunted,
+    train: buildTrain,
+    lighthouse: buildLighthouse,
+    swings: buildSwings,
+    market: buildMarket,
 };
 
 /* 島上的配置：高的放後面（-Z），矮的放前面，預設視角才不會互相擋住。
    2026-12-22 新增咖啡杯／海盜船後，整體略往外擴（×1.1）、島也放大（×1.12）。 */
 const LAYOUT = {
-    ferris: { x: -5.5, z: -4.4, rot: 0.35, scale: 0.92 },
-    tower: { x: 0.2, z: -7.3, rot: 0, scale: 1 },
-    castle: { x: 5.5, z: -4.6, rot: -0.35, scale: 1 },
-    balloon: { x: -7.9, z: 1.1, rot: 0, scale: 1 },
-    coaster: { x: 7.3, z: 1.3, rot: 0, scale: 0.9 },
-    carousel: { x: -3.5, z: 5.7, rot: 0, scale: 1 },
-    lab: { x: 3.7, z: 5.7, rot: 0, scale: 1 },
-    teacups: { x: 0.3, z: 8.3, rot: 0, scale: 0.95 },
-    pirate: { x: 7.9, z: 4.3, rot: -0.55, scale: 0.85 },
+    ferris: { x: -6.4, z: -5.0, rot: 0.35, scale: 0.92 },
+    tower: { x: 0.4, z: -8.8, rot: 0, scale: 1 },
+    lighthouse: { x: 6.4, z: -5.2, rot: 0, scale: 1 },
+    balloon: { x: -9.3, z: 0.8, rot: 0, scale: 1 },
+    coaster: { x: 8.6, z: 0.9, rot: 0, scale: 0.9 },
+    haunted: { x: -2.4, z: -4.2, rot: 0.3, scale: 1 },
+    market: { x: 3.3, z: -3.6, rot: -0.2, scale: 1 },
+    carousel: { x: -4.6, z: 3.2, rot: 0, scale: 1 },
+    lab: { x: 4.2, z: 3.8, rot: 0, scale: 1 },
+    swings: { x: -8.9, z: 5.6, rot: 0, scale: 1 },
+    pirate: { x: 9.0, z: 5.2, rot: -0.55, scale: 0.85 },
+    teacups: { x: 0.6, z: 9.2, rot: 0, scale: 0.95 },
+    train: { x: 5.6, z: 8.2, rot: -0.5, scale: 1 },
 };
 
 /* ─── 島、廣場、樹 ───────────────────────────────────────────────── */
@@ -915,9 +1277,9 @@ function buildIsland() {
                 // 剖面一定要由下往上、兩端收在軸上：LatheGeometry 的面朝向是
                 // 「phi 方向 × 剖面方向」，由上往下寫會讓頂面朝下、從上面看不到。
                 [0, -0.7],
-                [10.92, -0.62],
-                [11.14, -0.22],
-                [10.86, 0],
+                [12.32, -0.62],
+                [12.54, -0.22],
+                [12.26, 0],
                 [0, 0],
             ],
             64,
@@ -3335,7 +3697,13 @@ export function initPark3D() {
         down = null;
         if (moved < 6 && quick) {
             const ride = pick(ev);
-            if (ride && ride.url) window.location.href = ride.url;
+            if (ride && ride.id === 'train') {
+                // 小火車連的是首頁下方的鐵道地圖面板：切換視角並捲過去，不跳頁。
+                const railBtn = document.querySelector('[data-park-view="rail"]');
+                if (railBtn) railBtn.click();
+                const panel = document.querySelector('[data-rail-panel]');
+                if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } else if (ride && ride.url) window.location.href = ride.url;
         }
     });
     for (const r of rides) {
