@@ -95,35 +95,40 @@ const STAT_PIG_SIZE = '0.3 MB';
             </p>
         </header>
 
-        <!-- 人物切換：九隻角色共用同一個 model-viewer -->
-        <div class="char-switcher" role="group" aria-label="選擇角色">
-            <button type="button" class="char-btn" data-id="corgi" data-src="/models/mascot-3d.glb" data-orbit="0deg 82deg 2.8m" data-target="0m 0m 0m" data-tris={STAT_TRIS} data-mats={STAT_MATS} data-size={STAT_SIZE} data-engine="TRELLIS.2" data-title="🍄 香菇柯基 · 真 3D 模型" aria-pressed="true">🍄 香菇柯基</button>
-            <button type="button" class="char-btn" data-id="robot" data-src="/models/character-robot.glb" data-orbit="0deg 82deg 5.2m" data-target="0m 1.0m 0m" data-tris={STAT_ROBOT_TRIS} data-mats={STAT_ROBOT_MATS} data-size={STAT_ROBOT_SIZE} data-engine="Blender 程序化" data-title="🤖 綠機器人 · 真 3D 模型" aria-pressed="false">🤖 綠機器人</button>
-            <button type="button" class="char-btn" data-id="philosopher" data-src="/models/character-philosopher.glb" data-orbit="0deg 82deg 5.2m" data-target="0m 1.0m 0m" data-tris={STAT_PHILOSOPHER_TRIS} data-mats={STAT_PHILOSOPHER_MATS} data-size={STAT_PHILOSOPHER_SIZE} data-engine="Blender 程序化" data-title="🧙 哲學家 · 真 3D 模型" aria-pressed="false">🧙 哲學家</button>
-            <button type="button" class="char-btn" data-id="cat" data-src="/models/character-cat.glb" data-orbit="0deg 82deg 5.2m" data-target="0m 1.0m 0m" data-tris={STAT_CAT_TRIS} data-mats={STAT_CAT_MATS} data-size={STAT_CAT_SIZE} data-engine="Blender 程序化" data-title="🐈‍⬛ 黑貓 · 真 3D 模型" aria-pressed="false">🐈‍⬛ 黑貓</button>
-            <button type="button" class="char-btn" data-id="crystal" data-src="/models/character-crystal.glb" data-orbit="0deg 82deg 5.2m" data-target="0m 1.0m 0m" data-tris={STAT_CRYSTAL_TRIS} data-mats={STAT_CRYSTAL_MATS} data-size={STAT_CRYSTAL_SIZE} data-engine="Blender 程序化" data-title="💎 水晶怪 · 真 3D 模型" aria-pressed="false">💎 水晶怪</button>
-            <button type="button" class="char-btn" data-id="pig" data-src="/models/character-pig.glb" data-orbit="0deg 82deg 5.2m" data-target="0m 1.0m 0m" data-tris={STAT_PIG_TRIS} data-mats={STAT_PIG_MATS} data-size={STAT_PIG_SIZE} data-engine="Blender 程序化" data-title="🐷 小豬 · 真 3D 模型" aria-pressed="false">🐷 小豬</button>
-            <button type="button" class="char-btn" data-id="boss" data-src="/models/character-boss-v1.glb" data-orbit="0deg 82deg 5.2m" data-target="0m 1.0m 0m" data-tris={STAT_BOSS_TRIS} data-mats={STAT_BOSS_MATS} data-size={STAT_BOSS_SIZE} data-engine="重建測試版" data-title="🕶️ 老大 · 重建測試版" aria-pressed="false">🕶️ 老大（重建測試）</button>
-            <button type="button" class="char-btn" data-id="pangpang" data-src="/models/character-pangpang.glb" data-orbit="20deg 82deg 5.2m" data-target="0m 1.05m 0m" data-tris="77.4 K" data-mats="6" data-size="0.3 MB" data-engine="Blender 程序化" data-title="胖胖星人 · 原創扁圓版" aria-pressed="false">胖胖星人</button>
+        <!-- 人物切換：八隻角色共用同一個 model-viewer（2026-12-30 改下拉選單，站主裁決全頁選單化） -->
+        <div class="char-switcher">
+            <label class="char-switcher-label" for="charSelect">🎭 選擇角色</label>
+            <select id="charSelect" class="char-select" aria-label="選擇角色">
+                <option value="corgi" data-id="corgi" data-src="/models/mascot-3d.glb" data-orbit="0deg 82deg 2.8m" data-target="0m 0m 0m" data-tris={STAT_TRIS} data-mats={STAT_MATS} data-size={STAT_SIZE} data-engine="TRELLIS.2" data-title="🍄 香菇柯基 · 真 3D 模型" selected>🍄 香菇柯基</option>
+                <option value="robot" data-id="robot" data-src="/models/character-robot.glb" data-orbit="0deg 82deg 5.2m" data-target="0m 1.0m 0m" data-tris={STAT_ROBOT_TRIS} data-mats={STAT_ROBOT_MATS} data-size={STAT_ROBOT_SIZE} data-engine="Blender 程序化" data-title="🤖 綠機器人 · 真 3D 模型">🤖 綠機器人</option>
+                <option value="philosopher" data-id="philosopher" data-src="/models/character-philosopher.glb" data-orbit="0deg 82deg 5.2m" data-target="0m 1.0m 0m" data-tris={STAT_PHILOSOPHER_TRIS} data-mats={STAT_PHILOSOPHER_MATS} data-size={STAT_PHILOSOPHER_SIZE} data-engine="Blender 程序化" data-title="🧙 哲學家 · 真 3D 模型">🧙 哲學家</option>
+                <option value="cat" data-id="cat" data-src="/models/character-cat.glb" data-orbit="0deg 82deg 5.2m" data-target="0m 1.0m 0m" data-tris={STAT_CAT_TRIS} data-mats={STAT_CAT_MATS} data-size={STAT_CAT_SIZE} data-engine="Blender 程序化" data-title="🐈‍⬛ 黑貓 · 真 3D 模型">🐈‍⬛ 黑貓</option>
+                <option value="crystal" data-id="crystal" data-src="/models/character-crystal.glb" data-orbit="0deg 82deg 5.2m" data-target="0m 1.0m 0m" data-tris={STAT_CRYSTAL_TRIS} data-mats={STAT_CRYSTAL_MATS} data-size={STAT_CRYSTAL_SIZE} data-engine="Blender 程序化" data-title="💎 水晶怪 · 真 3D 模型">💎 水晶怪</option>
+                <option value="pig" data-id="pig" data-src="/models/character-pig.glb" data-orbit="0deg 82deg 5.2m" data-target="0m 1.0m 0m" data-tris={STAT_PIG_TRIS} data-mats={STAT_PIG_MATS} data-size={STAT_PIG_SIZE} data-engine="Blender 程序化" data-title="🐷 小豬 · 真 3D 模型">🐷 小豬</option>
+                <option value="boss" data-id="boss" data-src="/models/character-boss-v1.glb" data-orbit="0deg 82deg 5.2m" data-target="0m 1.0m 0m" data-tris={STAT_BOSS_TRIS} data-mats={STAT_BOSS_MATS} data-size={STAT_BOSS_SIZE} data-engine="重建測試版" data-title="🕶️ 老大 · 重建測試版">🕶️ 老大（重建測試）</option>
+                <option value="pangpang" data-id="pangpang" data-src="/models/character-pangpang.glb" data-orbit="20deg 82deg 5.2m" data-target="0m 1.05m 0m" data-tris="77.4 K" data-mats="6" data-size="0.3 MB" data-engine="Blender 程序化" data-title="胖胖星人 · 原創扁圓版">胖胖星人</option>
+            </select>
         </div>
 
-        <!-- 風格切換：十三種動畫風格即時套在同一隻角色上（濾鏡／取樣／舞台，不改模型本體） -->
-        <div class="style-switcher" role="group" aria-label="選擇動畫風格">
-            <span class="style-switcher-label">🎨 風格</span>
-            <button type="button" class="style-btn" data-style="original" aria-pressed="true">原版</button>
-            <button type="button" class="style-btn" data-style="plush" aria-pressed="false">🧸 真人布偶</button>
-            <button type="button" class="style-btn" data-style="gothic" aria-pressed="false">🦇 哥德定格</button>
-            <button type="button" class="style-btn" data-style="blocky" aria-pressed="false">🧱 方塊遊戲角</button>
-            <button type="button" class="style-btn" data-style="clay" aria-pressed="false">🏺 農場黏土</button>
-            <button type="button" class="style-btn" data-style="flat" aria-pressed="false">✏️ 平面卡通</button>
-            <button type="button" class="style-btn" data-style="ink" aria-pressed="false">🖌️ 水墨剪影</button>
-            <button type="button" class="style-btn" data-style="rubber" aria-pressed="false">🎞️ 橡皮管</button>
-            <button type="button" class="style-btn" data-style="pixel" aria-pressed="false">👾 16-bit 像素</button>
-            <button type="button" class="style-btn" data-style="cardboard" aria-pressed="false">📦 紙板剪紙</button>
-            <button type="button" class="style-btn" data-style="lowpoly" aria-pressed="false">🔺 90s 低多邊形</button>
-            <button type="button" class="style-btn" data-style="felt" aria-pressed="false">🧶 毛氈</button>
-            <button type="button" class="style-btn" data-style="watercolor" aria-pressed="false">🎨 水彩</button>
-            <button type="button" class="style-btn" data-style="anime" aria-pressed="false">✨ 動畫風</button>
+        <!-- 風格切換：十四種動畫風格即時套在同一隻角色上（濾鏡／取樣／舞台，不改模型本體；2026-12-30 改下拉選單） -->
+        <div class="style-switcher">
+            <label class="style-switcher-label" for="styleSelect">🎨 風格</label>
+            <select id="styleSelect" class="style-select" aria-label="選擇動畫風格">
+                <option value="original" selected>原版</option>
+                <option value="plush">🧸 真人布偶</option>
+                <option value="gothic">🦇 哥德定格</option>
+                <option value="blocky">🧱 方塊遊戲角</option>
+                <option value="clay">🏺 農場黏土</option>
+                <option value="flat">✏️ 平面卡通</option>
+                <option value="ink">🖌️ 水墨剪影</option>
+                <option value="rubber">🎞️ 橡皮管</option>
+                <option value="pixel">👾 16-bit 像素</option>
+                <option value="cardboard">📦 紙板剪紙</option>
+                <option value="lowpoly">🔺 90s 低多邊形</option>
+                <option value="felt">🧶 毛氈</option>
+                <option value="watercolor">🎨 水彩</option>
+                <option value="anime">✨ 動畫風</option>
+            </select>
         </div>
         <p class="style-note" id="styleNote">原本的 3D 渲染。</p>
         <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -304,7 +309,7 @@ const STAT_PIG_SIZE = '0.3 MB';
         <!-- 人偶十種風格：全 59 隻角色（小男孩／香菇柯基／7 隻人偶＋51 隻圖鑑角色），各自十種視覺風格切換 -->
         <section class="chibi-styles" aria-label="人偶十種風格">
             <h2 class="chibi-styles-title">🎨 人偶十種風格</h2>
-            <p class="chibi-styles-sub" id="chibiStylesSub">同一個角色、同一套藍 polo 與托腮姿勢，換上十種視覺風格。先選角色，再點下方按鈕即時切換。</p>
+            <p class="chibi-styles-sub" id="chibiStylesSub">同一個角色、同一套藍 polo 與托腮姿勢，換上十種視覺風格。先選角色，再用下方選單即時切換。</p>
             <div class="chibi-char-switcher">
                 <label class="chibi-char-label" for="chibiCharSelect">🧑‍🎨 選擇角色</label>
                 <select id="chibiCharSelect" class="chibi-char-select" aria-label="選擇角色">
@@ -372,17 +377,20 @@ const STAT_PIG_SIZE = '0.3 MB';
             <div class="chibi-styles-stage">
                 <img id="chibiStyleImg" src="/img/chibi-styles/style-01.webp" alt="元嬰不說小男孩・原始Q版（主風格）" width="296" height="402" loading="lazy" decoding="async" />
             </div>
-            <div class="chibi-style-switcher" role="group" aria-label="選擇風格">
-                <button type="button" class="chibi-style-btn" data-img="/img/chibi-styles/style-01.webp" data-name="原始Q版（主風格）" data-note="清晰線條、可愛表情、品牌主視覺" aria-pressed="true">① 原始Q版</button>
-                <button type="button" class="chibi-style-btn" data-img="/img/chibi-styles/style-02.webp" data-name="3D卡通（Pixar風）" data-note="立體建模、柔和光影、角色生動" aria-pressed="false">② 3D卡通</button>
-                <button type="button" class="chibi-style-btn" data-img="/img/chibi-styles/style-03.webp" data-name="手繪水彩風" data-note="水彩筆觸、溫潤色彩、文藝感" aria-pressed="false">③ 手繪水彩</button>
-                <button type="button" class="chibi-style-btn" data-img="/img/chibi-styles/style-04.webp" data-name="日系動漫風" data-note="日系動畫、乾淨線條、情感豐富" aria-pressed="false">④ 日系動漫</button>
-                <button type="button" class="chibi-style-btn" data-img="/img/chibi-styles/style-05.webp" data-name="黏土手作風" data-note="手作黏土質感、溫暖療癒" aria-pressed="false">⑤ 黏土手作</button>
-                <button type="button" class="chibi-style-btn" data-img="/img/chibi-styles/style-06.webp" data-name="像素風（Pixel Art）" data-note="8-bit 像素、經典遊戲風、輕量可愛" aria-pressed="false">⑥ 像素風</button>
-                <button type="button" class="chibi-style-btn" data-img="/img/chibi-styles/style-07.webp" data-name="手繪線稿風" data-note="鉛筆手繪、質樸線條、創作草稿感" aria-pressed="false">⑦ 手繪線稿</button>
-                <button type="button" class="chibi-style-btn" data-img="/img/chibi-styles/style-08.webp" data-name="賽璐璐美式卡通風" data-note="美式卡通、鮮明線條、活潑張力" aria-pressed="false">⑧ 賽璐璐美式</button>
-                <button type="button" class="chibi-style-btn" data-img="/img/chibi-styles/style-09.webp" data-name="3D擬真風（寫實Q）" data-note="擬真材質、細緻皮膚、電影感" aria-pressed="false">⑨ 3D擬真</button>
-                <button type="button" class="chibi-style-btn" data-img="/img/chibi-styles/style-10.webp" data-name="國風水墨風" data-note="水墨筆觸、留白意境、東方風格" aria-pressed="false">⑩ 國風水墨</button>
+            <div class="chibi-style-switcher">
+                <label class="chibi-char-label" for="chibiStyleSelect">🎨 選擇風格</label>
+                <select id="chibiStyleSelect" class="chibi-style-select" aria-label="選擇風格">
+                    <option value="0" selected>① 原始Q版</option>
+                    <option value="1">② 3D卡通</option>
+                    <option value="2">③ 手繪水彩</option>
+                    <option value="3">④ 日系動漫</option>
+                    <option value="4">⑤ 黏土手作</option>
+                    <option value="5">⑥ 像素風</option>
+                    <option value="6">⑦ 手繪線稿</option>
+                    <option value="7">⑧ 賽璐璐美式</option>
+                    <option value="8">⑨ 3D擬真</option>
+                    <option value="9">⑩ 國風水墨</option>
+                </select>
             </div>
             <p class="style-note" id="chibiStyleNote">原始Q版（主風格）・清晰線條、可愛表情、品牌主視覺</p>
         </section>
@@ -393,13 +401,13 @@ const STAT_PIG_SIZE = '0.3 MB';
         var img = document.getElementById('chibiStyleImg');
         var note = document.getElementById('chibiStyleNote');
         var sub = document.getElementById('chibiStylesSub');
-        var btns = Array.prototype.slice.call(document.querySelectorAll('.chibi-style-btn'));
+        var styleSel = document.getElementById('chibiStyleSelect');
         var charSelect = document.getElementById('chibiCharSelect');
-        if (!img || !btns.length) return;
+        if (!img || !styleSel) return;
         var CHARS = {
             boy: {
                 label: '元嬰不說小男孩',
-                sub: '同一個角色、同一套藍 polo 與托腮姿勢，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一套藍 polo 與托腮姿勢，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/img/chibi-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -416,7 +424,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             corgi: {
                 label: '香菇柯基',
-                sub: '同一個角色、同一頂香菇傘蓋與招呼姿勢，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一頂香菇傘蓋與招呼姿勢，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/corgi-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -433,7 +441,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             robot: {
                 label: '綠機器人',
-                sub: '同一個角色、同一身軍綠裝甲與單顆青藍大眼，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身軍綠裝甲與單顆青藍大眼，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/robot-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -450,7 +458,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             philosopher: {
                 label: '哲學家',
-                sub: '同一個角色、同一頭白髮白鬍與藍腰帶白袍，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一頭白髮白鬍與藍腰帶白袍，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/philosopher-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -467,7 +475,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             cat: {
                 label: '黑貓',
-                sub: '同一個角色、同一身黑毛與黃色豎瞳，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身黑毛與黃色豎瞳，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/cat-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -484,7 +492,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             crystal: {
                 label: '水晶怪',
-                sub: '同一個角色、同一顆淺藍多面體身形，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一顆淺藍多面體身形，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/crystal-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -501,7 +509,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             pig: {
                 label: '小豬',
-                sub: '同一個角色、同一身粉紅圓胖身形與橢圓豬鼻，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身粉紅圓胖身形與橢圓豬鼻，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/pig-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -518,7 +526,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             boss: {
                 label: '老大',
-                sub: '同一個角色、同一副墨鏡與毛領黑大衣，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一副墨鏡與毛領黑大衣，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/boss-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -535,7 +543,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             pangpang: {
                 label: '胖胖星人',
-                sub: '同一個角色、同一副扁圓身形、薄荷綠外皮與黃色觸角，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一副扁圓身形、薄荷綠外皮與黃色觸角，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/pangpang-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -552,7 +560,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             arsonist: {
                 label: '縱火犯',
-                sub: '同一個角色、同一身火焰頭髮與橘色消防裝，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身火焰頭髮與橘色消防裝，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/arsonist-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -569,7 +577,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             ashen: {
                 label: '阿燼',
-                sub: '同一個角色、同一身紫色鎧甲、披風與長劍，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身紫色鎧甲、披風與長劍，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/ashen-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -586,7 +594,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             assassin: {
                 label: '刺客',
-                sub: '同一個角色、同一身黑色兜帽斗篷與面罩，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身黑色兜帽斗篷與面罩，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/assassin-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -603,7 +611,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             bartender: {
                 label: '飲品師',
-                sub: '同一個角色、同一身淺藍頭髮與黑色圍裙，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身淺藍頭髮與黑色圍裙，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/bartender-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -620,7 +628,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             berserker: {
                 label: '狂戰士',
-                sub: '同一個角色、同一身紅色怒髮與毛皮披風，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身紅色怒髮與毛皮披風，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/berserker-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -637,7 +645,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             bodyguard: {
                 label: '保鑣',
-                sub: '同一個角色、同一身黑色西裝與墨鏡，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身黑色西裝與墨鏡，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/bodyguard-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -654,7 +662,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             bomb: {
                 label: '橡膠人',
-                sub: '同一個角色、同一身草帽與紅背心，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身草帽與紅背心，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/bomb-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -671,7 +679,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             butcher: {
                 label: '屠夫',
-                sub: '同一個角色、同一身髒圍裙與一頭亂髮，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身髒圍裙與一頭亂髮，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/butcher-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -688,7 +696,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             chair: {
                 label: '斷腿椅子',
-                sub: '同一個角色、同一身木頭椅身與金屬椅腳，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身木頭椅身與金屬椅腳，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/chair-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -705,7 +713,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             chef: {
                 label: '廚師',
-                sub: '同一個角色、同一身廚師高帽與紅領巾，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身廚師高帽與紅領巾，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/chef-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -722,7 +730,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             chemist: {
                 label: '化學家',
-                sub: '同一個角色、同一身護目鏡與實驗白袍，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身護目鏡與實驗白袍，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/chemist-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -739,7 +747,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             climber: {
                 label: '攀岩者',
-                sub: '同一個角色、同一身黃色安全帽與攀登吊帶，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身黃色安全帽與攀登吊帶，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/climber-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -756,7 +764,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             courier: {
                 label: '郵差',
-                sub: '同一個角色、同一身藍色制服與領帶，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身藍色制服與領帶，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/courier-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -773,7 +781,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             detective: {
                 label: '私家偵探',
-                sub: '同一個角色、同一身長風衣與偵探帽，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身長風衣與偵探帽，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/detective-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -790,7 +798,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             diver: {
                 label: '潛水員',
-                sub: '同一個角色、同一身青色潛水衣與金色胸甲，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身青色潛水衣與金色胸甲，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/diver-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -807,7 +815,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             exorcist: {
                 label: '還魂師',
-                sub: '同一個角色、同一身紫色長髮與額頭符咒，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身紫色長髮與額頭符咒，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/exorcist-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -824,7 +832,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             fatty: {
                 label: '肥宅',
-                sub: '同一個角色、同一身黑色帽衫與紫色耳機，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身黑色帽衫與紫色耳機，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/fatty-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -841,7 +849,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             fatty2: {
                 label: '肥宅二號',
-                sub: '同一個角色、同一身藍色外套與圓滾肚子，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身藍色外套與圓滾肚子，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/fatty2-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -858,7 +866,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             gambler: {
                 label: '賭徒',
-                sub: '同一個角色、同一身墨鏡西裝與金錶，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身墨鏡西裝與金錶，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/gambler-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -875,7 +883,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             geneFreak: {
                 label: '基因怪人',
-                sub: '同一個角色、同一身黑綠長外套與高挑身形，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身黑綠長外套與高挑身形，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/geneFreak-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -892,7 +900,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             gourmet: {
                 label: '老饕',
-                sub: '同一個角色、同一身眼鏡鬍子與棕色背心，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身眼鏡鬍子與棕色背心，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/gourmet-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -909,7 +917,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             hacker: {
                 label: '黑客',
-                sub: '同一個角色、同一身黑色帽衫與大耳機，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身黑色帽衫與大耳機，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/hacker-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -926,7 +934,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             herbalist: {
                 label: '草藥師',
-                sub: '同一個角色、同一身綠色和風服與花朵裙，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身綠色和風服與花朵裙，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/herbalist-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -943,7 +951,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             hunter: {
                 label: '獵人',
-                sub: '同一個角色、同一身迷彩服與戰術背心，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身迷彩服與戰術背心，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/hunter-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -960,7 +968,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             janitor: {
                 label: '清潔工',
-                sub: '同一個角色、同一身橘色工作服與護目鏡，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身橘色工作服與護目鏡，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/janitor-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -977,7 +985,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             leader: {
                 label: '團長',
-                sub: '同一個角色、同一身白色軍裝與紅披風，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身白色軍裝與紅披風，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/leader-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -994,7 +1002,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             locker: {
                 label: '空的鐵櫃',
-                sub: '同一個角色、同一身銀色鐵櫃身與輪子，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身銀色鐵櫃身與輪子，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/locker-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -1011,7 +1019,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             lucky: {
                 label: '幸運兒',
-                sub: '同一個角色、同一身綠色外套與星星棒球帽，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身綠色外套與星星棒球帽，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/lucky-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -1028,7 +1036,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             medic: {
                 label: '醫官',
-                sub: '同一個角色、同一身白袍與聽診器，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身白袍與聽診器，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/medic-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -1045,7 +1053,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             mediocre: {
                 label: '庸才',
-                sub: '同一個角色、同一身白色帽衫與金色皇冠，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身白色帽衫與金色皇冠，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/mediocre-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -1062,7 +1070,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             merc: {
                 label: '雇傭兵',
-                sub: '同一個角色、同一身軍用頭盔與黑色面罩，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身軍用頭盔與黑色面罩，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/merc-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -1079,7 +1087,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             miner: {
                 label: '礦工',
-                sub: '同一個角色、同一身黃色礦工帽與頭燈，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身黃色礦工帽與頭燈，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/miner-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -1096,7 +1104,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             paramedic: {
                 label: '急救員',
-                sub: '同一個角色、同一身紅十字白衫與急救腰包，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身紅十字白衫與急救腰包，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/paramedic-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -1113,7 +1121,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             qing: {
                 label: '晴',
-                sub: '同一個角色、同一身薄荷綠長裙與頭頂光環，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身薄荷綠長裙與頭頂光環，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/qing-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -1130,7 +1138,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             quilt: {
                 label: '發霉棉被',
-                sub: '同一個角色、同一身拼布棉被身與小臉蛋，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身拼布棉被身與小臉蛋，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/quilt-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -1147,7 +1155,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             runner: {
                 label: '馬拉松跑者',
-                sub: '同一個角色、同一身藍色背心與頭帶，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身藍色背心與頭帶，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/runner-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -1164,7 +1172,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             scavenger: {
                 label: '拾荒者',
-                sub: '同一個角色、同一身迷彩兜帽外套與口罩，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身迷彩兜帽外套與口罩，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/scavenger-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -1181,7 +1189,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             sentinel: {
                 label: '哨兵',
-                sub: '同一個角色、同一身黑色裝甲與青藍護目鏡，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身黑色裝甲與青藍護目鏡，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/sentinel-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -1198,7 +1206,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             shade: {
                 label: '暗影使者',
-                sub: '同一個角色、同一身黑色長袍與紫色寶石，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身黑色長袍與紫色寶石，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/shade-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -1215,7 +1223,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             sniper: {
                 label: '狙擊手',
-                sub: '同一個角色、同一身沙漠迷彩與耳機帽，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身沙漠迷彩與耳機帽，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/sniper-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -1232,7 +1240,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             sock: {
                 label: '一雙襪子',
-                sub: '同一個角色、同一身紅藍條紋衫與針織身，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身紅藍條紋衫與針織身，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/sock-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -1249,7 +1257,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             survivor: {
                 label: '求生教官',
-                sub: '同一個角色、同一身迷彩軍裝與大鬍子，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身迷彩軍裝與大鬍子，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/survivor-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -1266,7 +1274,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             tamer: {
                 label: '馴獸師',
-                sub: '同一個角色、同一身卡其探險裝與寬邊帽，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身卡其探險裝與寬邊帽，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/tamer-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -1283,7 +1291,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             tin: {
                 label: '過期罐頭',
-                sub: '同一個角色、同一身藍色罐頭身與金屬手腳，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身藍色罐頭身與金屬手腳，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/tin-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -1300,7 +1308,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             torch: {
                 label: '壞掉的手電筒',
-                sub: '同一個角色、同一身消防員藍裝與頭盔，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身消防員藍裝與頭盔，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/torch-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -1317,7 +1325,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             trucker: {
                 label: '貨車司機',
-                sub: '同一個角色、同一身藍襯衫吊帶與黑帽，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身藍襯衫吊帶與黑帽，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/trucker-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -1334,7 +1342,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             tycoon: {
                 label: '富豪',
-                sub: '同一個角色、同一身黑金西裝與金色緞帶，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身黑金西裝與金色緞帶，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/tycoon-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -1351,7 +1359,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             vampire: {
                 label: '吸血鬼',
-                sub: '同一個角色、同一身銀髮紅眼與黑紅披風，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身銀髮紅眼與黑紅披風，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/vampire-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -1368,7 +1376,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             veteran: {
                 label: '鐵血老兵',
-                sub: '同一個角色、同一身綠色軍裝與大背包，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身綠色軍裝與大背包，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/veteran-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -1385,7 +1393,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             },
             witch: {
                 label: '女巫',
-                sub: '同一個角色、同一身粉紅長髮與星星巫師帽，換上十種視覺風格。先選角色，再點下方按鈕即時切換。',
+                sub: '同一個角色、同一身粉紅長髮與星星巫師帽，換上十種視覺風格。先選角色，再用下方選單即時切換。',
                 dir: '/images/characters/witch-styles/',
                 styles: [
                     ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
@@ -1411,7 +1419,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             curStyle = idx;
             var c = CHARS[curChar];
             var s = c.styles[idx];
-            btns.forEach(function (o, i) { o.setAttribute('aria-pressed', i === idx ? 'true' : 'false'); });
+            if (styleSel.value !== String(idx)) styleSel.value = String(idx);
             img.style.opacity = '0';
             var next = new Image();
             next.onload = function () {
@@ -1445,9 +1453,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             io.observe(stage);
         } else if ('requestIdleCallback' in window) { requestIdleCallback(warm); }
         else { window.addEventListener('load', warm); }
-        btns.forEach(function (b, i) {
-            b.addEventListener('click', function () { show(i); });
-        });
+        styleSel.addEventListener('change', function () { show(+styleSel.value); });
         if (charSelect) {
             charSelect.addEventListener('change', function () { setChar(charSelect.value); });
         }
@@ -1463,7 +1469,8 @@ const STAT_PIG_SIZE = '0.3 MB';
         const statMats = document.getElementById('statMats');
         const statSize = document.getElementById('statSize');
         const statEngine = document.getElementById('statEngine');
-        const buttons = Array.from(document.querySelectorAll('.char-btn'));
+        const charSelect = document.getElementById('charSelect');
+        const charOptions = charSelect ? Array.from(charSelect.options) : [];
         const subtitles = Array.from(document.querySelectorAll('.char-subtitle'));
         const hints = Array.from(document.querySelectorAll('.char-hint'));
         const infos = Array.from(document.querySelectorAll('.char-info'));
@@ -1622,9 +1629,9 @@ const STAT_PIG_SIZE = '0.3 MB';
         viewer.addEventListener('load', done);
         viewer.addEventListener('error', fail);
 
-        function select(btn) {
-            const d = btn.dataset;
-            buttons.forEach((b) => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
+        function select(opt) {
+            const d = opt.dataset;
+            if (charSelect && charSelect.value !== d.id) charSelect.value = d.id;
             if (loading) {
                 loading.textContent = '載入 3D 模型中…';
                 loading.hidden = false;
@@ -1654,19 +1661,21 @@ const STAT_PIG_SIZE = '0.3 MB';
             }
         }
 
-        buttons.forEach((btn) => btn.addEventListener('click', () => {
-            select(btn);
+        if (charSelect) charSelect.addEventListener('change', () => {
+            const opt = charSelect.selectedOptions[0];
+            if (!opt) return;
+            select(opt);
             // 讓網址跟著角色走，重新整理／分享都會停在同一隻
             try {
                 const url = new URL(location.href);
-                url.searchParams.set('char', btn.dataset.id);
+                url.searchParams.set('char', opt.dataset.id);
                 history.replaceState(null, '', url.toString());
             } catch (_) {}
-        }));
+        });
 
         /* 沒帶 ?char= 時也要讓預設那隻有動作（?char= 的情況會由下面的 select() 接手） */
         try {
-            const initial = buttons.find((b) => b.getAttribute('aria-pressed') === 'true') || buttons[0];
+            const initial = charOptions.find((o) => o.hasAttribute('selected')) || charOptions[0];
             const wanted = new URLSearchParams(location.search).get('char');
             if (initial && !wanted) {
                 const o = parseOrbit(initial.dataset.orbit);
@@ -1679,7 +1688,7 @@ const STAT_PIG_SIZE = '0.3 MB';
          * 等 model-viewer 升級完再選角，cameraOrbit / cameraTarget 屬性才吃得到。 */
         try {
             const wanted = new URLSearchParams(location.search).get('char');
-            const target = wanted ? buttons.find((b) => b.dataset.id === wanted) : null;
+            const target = wanted ? charOptions.find((o) => o.dataset.id === wanted) : null;
             if (target) {
                 const pick = () => select(target);
                 if (window.customElements && customElements.get('model-viewer')) pick();
@@ -1696,8 +1705,8 @@ const STAT_PIG_SIZE = '0.3 MB';
         const vig = document.getElementById('styleVignette');
         const grain = document.getElementById('styleGrain');
         const note = document.getElementById('styleNote');
-        const styleBtns = Array.from(document.querySelectorAll('.style-btn'));
-        if (!viewer || !stage || !styleBtns.length) return;
+        const styleSelect = document.getElementById('styleSelect');
+        if (!viewer || !stage || !styleSelect) return;
 
         const STYLES = {
             original: { filter: '', note: '原本的 3D 渲染。' },
@@ -1793,7 +1802,7 @@ const STAT_PIG_SIZE = '0.3 MB';
 
         function applyStyle(name, pushUrl) {
             const s = STYLES[name] || STYLES.original;
-            styleBtns.forEach((b) => b.setAttribute('aria-pressed', b.dataset.style === name ? 'true' : 'false'));
+            if (styleSelect.value !== name) styleSelect.value = name;
             stopPixel();
             viewer.style.filter = s.filter || '';
             /* 像素模式時 viewer 被藏起來，濾鏡要改套在取樣 canvas 上才有效 */
@@ -1813,7 +1822,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             }
         }
 
-        styleBtns.forEach((b) => b.addEventListener('click', () => applyStyle(b.dataset.style, true)));
+        styleSelect.addEventListener('change', () => applyStyle(styleSelect.value, true));
 
         try {
             const wanted = new URLSearchParams(location.search).get('style');
@@ -1871,6 +1880,111 @@ const STAT_PIG_SIZE = '0.3 MB';
         color: #3a2f2a;
         background: #fbca1f;
         border-color: #3a2f2a;
+    }
+
+    /* 2026-12-30 全頁選單化：角色／風格改下拉（樣式對齊既有 .chibi-char-select 的規格） */
+    .char-switcher {
+        align-items: center;
+    }
+
+    .char-switcher-label {
+        font-size: 0.92rem;
+        font-weight: 700;
+        color: var(--text, #e9f0ec);
+    }
+
+    .char-select {
+        flex: 1 1 240px;
+        max-width: 430px;
+        min-height: 44px;
+        padding: 0.55rem 1rem;
+        /* 16px 以上避免 iOS Safari 聚焦時自動縮放 */
+        font-size: 16px;
+        font-weight: 800;
+        color: var(--text, #e9f0ec);
+        background: rgba(255, 255, 255, 0.04);
+        border: 1.5px solid rgba(255, 255, 255, 0.16);
+        border-radius: 999px;
+        cursor: pointer;
+        color-scheme: dark;
+        transition: border-color 0.15s;
+    }
+
+    .char-select:hover {
+        border-color: rgba(251, 202, 31, 0.7);
+    }
+
+    .char-select:focus-visible {
+        outline: 2px solid rgba(251, 202, 31, 0.9);
+        outline-offset: 2px;
+    }
+
+    .char-select option {
+        background: #26221c;
+        color: #e9f0ec;
+        font-weight: 700;
+    }
+
+    .style-select {
+        flex: 1 1 220px;
+        max-width: 360px;
+        min-height: 44px;
+        padding: 0.5rem 1rem;
+        font-size: 16px;
+        font-weight: 800;
+        color: var(--text, #e9f0ec);
+        background: rgba(88, 215, 255, 0.06);
+        border: 1.5px solid rgba(88, 215, 255, 0.35);
+        border-radius: 999px;
+        cursor: pointer;
+        color-scheme: dark;
+        transition: border-color 0.15s;
+    }
+
+    .style-select:hover {
+        border-color: rgba(88, 215, 255, 0.8);
+    }
+
+    .style-select:focus-visible {
+        outline: 2px solid rgba(88, 215, 255, 0.9);
+        outline-offset: 2px;
+    }
+
+    .style-select option {
+        background: #10222c;
+        color: #e9f0ec;
+        font-weight: 700;
+    }
+
+    .chibi-style-select {
+        flex: 1 1 220px;
+        max-width: 360px;
+        min-height: 44px;
+        padding: 0.5rem 1rem;
+        font-size: 16px;
+        font-weight: 800;
+        color: var(--text, #e9f0ec);
+        background: rgba(88, 215, 255, 0.06);
+        border: 1.5px solid rgba(88, 215, 255, 0.35);
+        border-radius: 999px;
+        cursor: pointer;
+        color-scheme: dark;
+        transition: border-color 0.15s;
+    }
+
+    .chibi-style-select:hover {
+        border-color: rgba(88, 215, 255, 0.8);
+    }
+
+    .chibi-style-select:focus-visible {
+        outline: 2px solid rgba(88, 215, 255, 0.9);
+        outline-offset: 2px;
+    }
+
+    .chibi-style-select option {
+        background: #10222c;
+        color: #e9f0ec;
+        font-weight: 700;
     }
 
     .anim-controls {
