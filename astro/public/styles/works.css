@@ -595,3 +595,220 @@ footer {
   height: 32px;
   background: var(--border);
 }
+
+/* ── Accordion opening cards(2026-12-30,展開式卡片)──────
+   .accordion-on 由 works.js 加上:無 JS 時維持原本 grid 版面。
+   桌面:每列 4 張,點開的那張橫向展開(flex-grow),其餘收成
+   直式標題條;手機:改直向,點標題條往下展開。配色沿用本站
+   mint/cyan 實色,不用漸層與毛玻璃。 */
+.works-grid.accordion-on {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.works-row {
+  display: flex;
+  gap: 12px;
+  height: 430px;
+}
+
+.works-grid.accordion-on .work-card {
+  flex: 1 1 0;
+  min-width: 0;
+  display: block;
+  padding: 0;
+  cursor: pointer;
+  transition:
+    flex-grow 0.55s cubic-bezier(0.22, 0.8, 0.24, 1),
+    border-color 0.24s ease,
+    box-shadow 0.24s ease;
+}
+
+.works-grid.accordion-on .work-card:hover {
+  transform: none;
+  border-color: rgba(124, 241, 191, 0.22);
+}
+
+.works-grid.accordion-on .work-card:active {
+  transform: scale(0.985);
+}
+
+.works-grid.accordion-on .work-card.open {
+  flex-grow: 5;
+  cursor: default;
+  border-color: rgba(124, 241, 191, 0.3);
+}
+
+.works-grid.accordion-on .work-card.open:active {
+  transform: none;
+}
+
+.work-strip {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 8px;
+  transition: opacity 0.25s ease;
+}
+
+.work-card.open .work-strip {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.strip-idx {
+  font-family: var(--mono);
+  color: var(--cyan);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.strip-title {
+  writing-mode: vertical-rl;
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-height: 58%;
+}
+
+.strip-kicker {
+  writing-mode: vertical-rl;
+  font-size: 0.66rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  max-height: 30%;
+}
+
+.strip-chev {
+  margin-top: auto;
+  color: var(--mint);
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.work-body {
+  position: absolute;
+  inset: 0;
+  padding: 18px;
+  overflow-y: auto;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(12px);
+  transition:
+    opacity 0.3s ease 0.18s,
+    transform 0.3s ease 0.18s,
+    visibility 0s 0.18s;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(124, 241, 191, 0.25) transparent;
+}
+
+.work-card.open .work-body {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+
+.work-card:not(.open) .work-body {
+  pointer-events: none;
+}
+
+@media (max-width: 980px) {
+  .works-row {
+    flex-direction: column;
+    height: auto;
+  }
+
+  .works-grid.accordion-on .work-card {
+    flex: none;
+  }
+
+  .work-strip {
+    position: relative;
+    inset: auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    min-height: 56px;
+  }
+
+  .strip-title {
+    writing-mode: horizontal-tb;
+    max-height: none;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .strip-kicker {
+    display: none;
+  }
+
+  .strip-chev {
+    margin: 0;
+    transform: rotate(90deg);
+    transition: transform 0.3s ease;
+  }
+
+  .work-card.open .strip-chev {
+    transform: rotate(-90deg);
+  }
+
+  .work-card.open .work-strip {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .work-body {
+    position: relative;
+    inset: auto;
+    max-height: 0;
+    padding: 0 18px;
+    overflow: hidden;
+    opacity: 0;
+    visibility: visible;
+    transform: none;
+    transition:
+      max-height 0.45s ease,
+      opacity 0.3s ease,
+      padding 0.3s ease;
+  }
+
+  .work-card.open .work-body {
+    max-height: 1200px;
+    padding: 0 18px 18px;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .works-grid.accordion-on .work-card,
+  .work-body,
+  .work-strip {
+    transition: none;
+  }
+}
+
+/* 手機版:標題條要在卡片上方(桌面是絕對定位不影響) */
+@media (max-width: 980px) {
+  .works-grid.accordion-on .work-card {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .works-grid.accordion-on .work-strip {
+    order: -1;
+  }
+}

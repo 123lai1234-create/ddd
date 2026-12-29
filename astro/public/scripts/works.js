@@ -172,5 +172,76 @@
         }
     }
 
+    // ── Accordion opening cards(2026-12-30,展開式卡片)──────
+    // 把既有卡片內容包進 .work-body,另建直式標題條 .work-strip,
+    // 卡片每 4 張分一列(.works-row);點收合的卡片 → 該列改開它。
+    // 篩選/搜尋把卡片藏掉後,fixOpen 會替每列補開第一張可見的。
+    const worksGrid = document.getElementById('worksGrid');
+    if (worksGrid) {
+        const accordionCards = [...worksGrid.querySelectorAll('.work-card')];
+        accordionCards.forEach((card, i) => {
+            const body = document.createElement('div');
+            body.className = 'work-body';
+            while (card.firstChild) body.appendChild(card.firstChild);
+            card.appendChild(body);
+            const strip = document.createElement('div');
+            strip.className = 'work-strip';
+            const idx = document.createElement('span');
+            idx.className = 'strip-idx';
+            idx.textContent = String(i + 1).padStart(2, '0');
+            const title = document.createElement('span');
+            title.className = 'strip-title';
+            title.textContent = body.querySelector('h3')?.textContent ?? '';
+            const kicker = document.createElement('span');
+            kicker.className = 'strip-kicker';
+            kicker.textContent = body.querySelector('.work-kicker')?.textContent ?? '';
+            const chev = document.createElement('span');
+            chev.className = 'strip-chev';
+            chev.textContent = '›';
+            strip.append(idx, title, kicker, chev);
+            card.appendChild(strip);
+            card.setAttribute('tabindex', '0');
+        });
+        for (let i = 0; i < accordionCards.length; i += 4) {
+            const row = document.createElement('div');
+            row.className = 'works-row';
+            worksGrid.appendChild(row);
+            accordionCards.slice(i, i + 4).forEach((card) => row.appendChild(card));
+        }
+        worksGrid.classList.add('accordion-on');
+        const openCard = (card) => {
+            card.parentElement?.querySelectorAll('.work-card.open').forEach((node) => node.classList.remove('open'));
+            card.classList.add('open');
+        };
+        worksGrid.querySelectorAll('.works-row').forEach((row) => {
+            row.querySelector('.work-card')?.classList.add('open');
+        });
+        worksGrid.addEventListener('click', (event) => {
+            const card = event.target.closest('.work-card');
+            if (!card || event.target.closest('a')) return;
+            if (!card.classList.contains('open')) openCard(card);
+        });
+        worksGrid.addEventListener('keydown', (event) => {
+            if ((event.key === 'Enter' || event.key === ' ') && event.target.classList?.contains('work-card')) {
+                event.preventDefault();
+                if (!event.target.classList.contains('open')) openCard(event.target);
+            }
+        });
+        const fixOpen = () => {
+            worksGrid.querySelectorAll('.works-row').forEach((row) => {
+                const visible = [...row.querySelectorAll('.work-card')].filter(
+                    (card) => !card.classList.contains('hidden') && card.style.display !== 'none',
+                );
+                if (visible.length && !visible.some((card) => card.classList.contains('open'))) {
+                    openCard(visible[0]);
+                }
+            });
+        };
+        document.querySelectorAll('.filter-btn').forEach((button) => {
+            button.addEventListener('click', () => setTimeout(fixOpen, 380));
+        });
+        document.getElementById('works-search')?.addEventListener('input', () => setTimeout(fixOpen, 380));
+    }
+
     loadLiveStats();
 })();
