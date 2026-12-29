@@ -148,6 +148,11 @@ function isWhitelisted(pathname) {
   // 揪團公開頁（代理到 LINE 後端，後端原本就公開）：列表、單團頁、OG 海報。
   if (pathname === "/party" || pathname.startsWith("/party/")) return true;
   if (pathname.startsWith("/g/")) return true;
+  if (pathname.startsWith("/s/")) return true;
+  if (pathname.startsWith("/groups/")) return true;
+  if (pathname.startsWith("/scripts/")) return true;
+  if (pathname.startsWith("/stores/")) return true;
+  if (pathname.startsWith("/store/")) return true;
   if (pathname.startsWith("/og/")) return true;
   // 揪團管理頁殼：頁殼不含資料，資料授權由後端 admin session 把關。
   if (pathname === "/party-admin" || pathname.startsWith("/party-admin/")) return true;
