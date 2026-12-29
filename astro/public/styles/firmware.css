@@ -804,8 +804,8 @@ body[data-page="firmware"] { overflow-x: hidden; overflow-x: clip; }
 /* 本頁目錄（取代舊的裸連結牆）：四組分類＋膠囊連結，與 .fwi-chip 同一套視覺語言 */
 div.firmware-jumps {
   display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem 1.25rem;
-  margin: 1.2rem auto 1.6rem; padding: 1.1rem 1.25rem;
-  max-width: 1200px;
+  margin: 1.2rem auto 1.6rem; padding: 1.1rem 24px;
+  max-width: 1100px;
   border: 1px solid #2c3a55; border-radius: 14px;
   background: rgba(10, 14, 28, 0.72);
 }
@@ -835,7 +835,7 @@ div.firmware-jumps {
   .fw-jump-dropdown {
     display: block;
     margin: 1.2rem auto 1.6rem; padding: .9rem;
-    max-width: 1200px;
+    max-width: 1100px;
     border: 1px solid #2c3a55; border-radius: 14px;
     background: rgba(10, 14, 28, 0.72);
   }

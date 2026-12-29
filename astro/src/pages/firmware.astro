@@ -856,13 +856,17 @@ const labPosition = navIndex < 0 ? 0 : navIndex + nav.length;
 </script>
 
 <style>
-    .firmware-jumps, :global(.fw-reference) {
+    .firmware-jumps {
         box-sizing: border-box;
-        max-width: 70rem;
+        max-width: 1100px;
         margin: 1rem auto;
-        padding: 0 1rem;
     }
-    .firmware-jumps { display: flex; flex-wrap: wrap; gap: .75rem 1.2rem; }
+    :global(.fw-reference) {
+        box-sizing: border-box;
+        max-width: 1100px;
+        margin: 1rem auto;
+        padding: 0 24px;
+    }
     /* 手機版（≤560px）隱藏膠囊牆，改用 firmware.css 裡的 .fw-jump-dropdown 下拉選單 */
     @media (max-width: 560px) {
         .firmware-jumps { display: none; }
@@ -876,9 +880,9 @@ const labPosition = navIndex < 0 ? 0 : navIndex + nav.length;
     }
     .firmware-lab {
         scroll-margin-top: 5rem;
-        max-width: 70rem;
-        margin: 1.5rem auto 3rem;
-        padding: 0 1rem;
+        max-width: 1100px;
+        margin: 64px auto;
+        padding: 0 24px;
     }
     .firmware-boards {
         display: grid;
@@ -890,7 +894,7 @@ const labPosition = navIndex < 0 ? 0 : navIndex + nav.length;
         display: grid;
         gap: .2rem;
         padding: .75rem;
-        border: 1px solid currentColor;
+        border: 1px solid #658498;
         border-radius: .65rem;
         color: inherit;
         text-decoration: none;
@@ -904,7 +908,14 @@ const labPosition = navIndex < 0 ? 0 : navIndex + nav.length;
     }
     #firmware-task { margin: .6rem 0 .8rem; }
     .firmware-boards a { overflow-wrap: anywhere; }
-    .firmware-lab-links a { color: inherit; }
+    .firmware-lab-links a {
+        display: inline-flex; align-items: center; min-height: 40px;
+        padding: .4rem .9rem; border-radius: 999px;
+        border: 1px solid #658498; background: rgba(5, 8, 18, 0.55);
+        color: #d7e6f5; text-decoration: none; font-size: .88rem;
+    }
+    .firmware-lab-links a:hover { border-color: var(--fw-cyan); color: #fff; }
+    .firmware-lab-links a:active { transform: translateY(1px); }
     @media (max-width: 480px) {
         .firmware-boards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .firmware-lab select {
@@ -940,8 +951,27 @@ const labPosition = navIndex < 0 ? 0 : navIndex + nav.length;
         background: #101408;
     }
     .dt-board-specs {
-        margin: .5rem 0 0;
-        padding-left: 1.25rem;
+        margin: 1rem 0 0;
+        padding: 1rem 1.25rem 1rem 1.5rem;
         line-height: 1.75;
+        list-style-position: inside;
+        background: var(--fw-panel);
+        border: 1px solid var(--fw-border);
+        border-radius: 12px;
+    }
+    /* 實驗室區塊標題比照 .fw-section-head：同字級＋漸層底線，兩套家族同一語言 */
+    .firmware-lab > h2 {
+        font-size: 1.4rem; font-weight: 700; letter-spacing: -.01em;
+        color: var(--fw-ink); line-height: 1.35;
+        margin: 0 0 24px; padding-bottom: 14px;
+        background-image: linear-gradient(var(--fw-border), var(--fw-border)),
+                          linear-gradient(90deg, var(--fw-cyan), var(--fw-purple), transparent);
+        background-size: 100% 1px; background-repeat: no-repeat;
+        background-position: bottom;
+    }
+    .firmware-lab > p { color: var(--fw-ink-2); line-height: 1.8; }
+    .firmware-lab h3 {
+        font-size: 1.05rem; font-weight: 700; color: var(--fw-ink);
+        margin: 1.8rem 0 .4rem;
     }
 </style>
