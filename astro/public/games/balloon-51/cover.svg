@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180">
+  <rect width="320" height="180" fill="#f7ead2"/>
+  <rect y="140" width="320" height="40" fill="#e8cf9f"/>
+  <rect y="137" width="320" height="4" fill="#b07d4f"/>
+  <!-- 氣球 -->
+  <circle cx="82" cy="72" r="44" fill="#c0392b"/>
+  <ellipse cx="66" cy="56" rx="10" ry="6" fill="#ffffff" opacity="0.4" transform="rotate(-30 66 56)"/>
+  <path d="M100 46 L108 60 L99 70" stroke="#7b1410" stroke-width="2" fill="none" opacity="0.55"/>
+  <path d="M76 110 L88 110 L82 120 Z" fill="#96281b"/>
+  <path d="M82 120 C 90 130, 74 136, 82 144" stroke="#5b4a38" stroke-width="3" fill="none"/>
+  <!-- 打氣筒 -->
+  <rect x="72" y="150" width="20" height="18" fill="#8a5a2b"/>
+  <rect x="68" y="145" width="28" height="6" fill="#e8a812"/>
+  <!-- 爆裂碎片 -->
+  <path d="M140 34 L150 42 L138 46 Z" fill="#c0392b"/>
+  <path d="M36 22 L44 32 L32 33 Z" fill="#e8a812"/>
+  <text x="212" y="76" text-anchor="middle" font-family="sans-serif" font-size="23" font-weight="900" fill="#3d2412">51隻氣球大挑戰</text>
+  <text x="212" y="106" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="#8a5a2b">輪流打氣・誰吹爆誰輸</text>
+  <text x="212" y="128" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#c0392b">單機對電腦・雙人同機</text>
+</svg>

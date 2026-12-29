@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>51隻氣球大挑戰｜輪流打氣・誰吹爆誰輸</title>
+<style>
+  :root{
+    --ink:#3d2412;
+    --paper:#f7ead2;
+    --paper2:#efdcba;
+    --wood:#b07d4f;
+    --wood-d:#8a5a2b;
+    --red:#c0392b;
+    --red-d:#96281b;
+    --gold:#e8a812;
+    --btn:#fff6e3;
+    --btn-on:#ffd968;
+    --safe-b: env(safe-area-inset-bottom, 0px);
+    --safe-t: env(safe-area-inset-top, 0px);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;
+    background:#2e1c0d;color:var(--ink);
+    display:flex;justify-content:center;
+    user-select:none;-webkit-user-select:none;
+    overflow:hidden;
+  }
+  #app{
+    width:100%;max-width:520px;height:100dvh;
+    display:flex;flex-direction:column;
+    background:var(--paper);
+    padding-top:var(--safe-t);
+    position:relative;
+  }
+  /* ===== 頂部列 ===== */
+  #topbar{
+    display:flex;align-items:center;gap:8px;
+    padding:8px 12px;
+    background:var(--paper2);
+    border-bottom:3px solid var(--wood-d);
+  }
+  #topbar h1{font-size:17px;letter-spacing:1px;flex:1;white-space:nowrap;overflow:hidden;}
+  .iconbtn{
+    min-width:44px;height:44px;padding:0 10px;
+    border:2px solid var(--wood-d);border-radius:10px;
+    background:var(--btn);color:var(--ink);
+    font-size:15px;font-weight:700;cursor:pointer;
+    box-shadow:0 3px 0 var(--wood-d);
+  }
+  .iconbtn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--wood-d);background:var(--btn-on);}
+  /* ===== 比分列 ===== */
+  #scorebar{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:6px 14px;background:#fff6e3;border-bottom:2px dashed var(--wood);
+    font-size:14px;font-weight:700;
+  }
+  .pips{letter-spacing:2px;font-size:15px;}
+  .pips .on{color:var(--red);}
+  .pips .off{color:#cbb894;}
+  #turnHint{font-size:13px;color:var(--wood-d);font-weight:700;text-align:center;flex:1;}
+  /* ===== 舞台 ===== */
+  #stageWrap{flex:1;display:flex;align-items:center;justify-content:center;background:var(--paper);min-height:0;}
+  canvas{width:100%;max-width:520px;height:auto;display:block;touch-action:none;}
+  /* ===== 資訊列 ===== */
+  #info{
+    text-align:center;font-size:14px;font-weight:700;color:var(--wood-d);
+    padding:4px 10px 0;min-height:22px;
+  }
+  /* ===== 操作區 ===== */
+  #controls{padding:8px 12px calc(10px + var(--safe-b));background:var(--paper2);border-top:3px solid var(--wood-d);}
+  .btnrow{display:flex;gap:10px;}
+  .pumpbtn{
+    flex:1;height:58px;
+    border:3px solid var(--red-d);border-radius:14px;
+    background:var(--red);color:#fff;
+    font-size:19px;font-weight:900;letter-spacing:1px;cursor:pointer;
+    box-shadow:0 4px 0 var(--red-d);
+  }
+  .pumpbtn small{display:block;font-size:11px;font-weight:700;opacity:.85;letter-spacing:0;}
+  .pumpbtn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--red-d);}
+  .pumpbtn:disabled{opacity:.45;cursor:default;transform:none;}
+  .bigbtn{
+    flex:1;height:54px;
+    border:3px solid var(--wood-d);border-radius:14px;
+    background:var(--btn);color:var(--ink);
+    font-size:17px;font-weight:900;cursor:pointer;
+    box-shadow:0 4px 0 var(--wood-d);
+  }
+  .bigbtn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--wood-d);background:var(--btn-on);}
+  .bigbtn.primary{background:var(--gold);border-color:#a87408;box-shadow:0 4px 0 #a87408;}
+  .bigbtn.primary:active{background:var(--btn-on);}
+  /* ===== 標題畫面 ===== */
+  #titleBox{padding:6px 14px 2px;text-align:center;}
+  #titleBox .sub{font-size:13px;color:var(--wood-d);font-weight:700;line-height:1.55;}
+  .charsel{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:8px;}
+  .charsel img{width:64px;height:64px;border-radius:12px;border:3px solid var(--wood-d);background:#fff;object-fit:cover;}
+  .charsel .cname{font-size:15px;font-weight:900;min-width:86px;}
+  .arrowbtn{
+    width:44px;height:44px;border:2px solid var(--wood-d);border-radius:10px;
+    background:var(--btn);font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 3px 0 var(--wood-d);
+  }
+  .arrowbtn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--wood-d);background:var(--btn-on);}
+  .hidden{display:none !important;}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <h1>🎈 51隻氣球大挑戰</h1>
+    <button class="iconbtn" id="soundBtn" aria-label="聲音開關">🔊</button>
+    <button class="iconbtn" id="homeBtn" aria-label="回主畫面">⌂</button>
+  </div>
+  <div id="scorebar">
+    <span id="p1Label">P1</span>
+    <span class="pips" id="p1Pips"></span>
+    <span id="turnHint">輪流打氣，誰吹爆誰輸！</span>
+    <span class="pips" id="p2Pips"></span>
+    <span id="p2Label">P2</span>
+  </div>
+  <div id="stageWrap"><canvas id="cv" width="480" height="400"></canvas></div>
+  <div id="titleBox">
+    <p class="sub">兩人輪流幫氣球打氣，每回合選打 1・2・3 下。<br>這顆氣球能撐幾下沒人知道 — <b>爆在誰手上，誰就輸掉這回合</b>，先贏 2 回合獲勝！</p>
+    <div class="charsel" id="p1Sel">
+      <button class="arrowbtn" data-dir="-1" aria-label="上一個角色">◀</button>
+      <img id="p1Img" alt="玩家一角色">
+      <span class="cname" id="p1Name"></span>
+      <button class="arrowbtn" data-dir="1" aria-label="下一個角色">▶</button>
+    </div>
+    <div class="charsel hidden" id="p2Sel">
+      <button class="arrowbtn" data-dir="-1" aria-label="上一個角色">◀</button>
+      <img id="p2Img" alt="玩家二角色">
+      <span class="cname" id="p2Name"></span>
+      <button class="arrowbtn" data-dir="1" aria-label="下一個角色">▶</button>
+    </div>
+  </div>
+  <div id="info"></div>
+  <div id="controls">
+    <div class="btnrow" id="modeRow">
+      <button class="bigbtn primary" id="vsCpuBtn">🤖 單機對電腦</button>
+      <button class="bigbtn" id="vs2pBtn">👥 雙人同機</button>
+    </div>
+    <div class="btnrow hidden" id="pumpRow">
+      <button class="pumpbtn" data-k="1">打氣 ×1<small>穩穩來</small></button>
+      <button class="pumpbtn" data-k="2">打氣 ×2<small>有點拚</small></button>
+      <button class="pumpbtn" data-k="3">打氣 ×3<small>賭一把</small></button>
+    </div>
+    <div class="btnrow hidden" id="againRow">
+      <button class="bigbtn primary" id="againBtn">🔁 再來一場</button>
+      <button class="bigbtn" id="backBtn">回主畫面</button>
+    </div>
+  </div>
+</div>
+<script>
+'use strict';
+/* ===== 角色名冊（與掌機大冒險同一份 CHARS） ===== */
+const CHARS = [
+ ["arsonist","縱火犯"],["ashen","阿燼"],["assassin","刺客"],["bartender","飲品師"],
+ ["berserker","狂戰士"],["bodyguard","保鑣"],["bomb","橡膠人"],["boss","黑社會老大"],
+ ["butcher","屠夫"],["chef","廚師"],["chemist","化學家"],["climber","攀岩者"],
+ ["courier","郵差"],["detective","私家偵探"],["diver","潛水員"],["exorcist","還魂師"],
+ ["fatty","肥宅"],["fatty2","肥宅二號"],["gambler","賭徒"],["geneFreak","基因怪人"],
+ ["gourmet","老饕"],["hacker","黑客"],["herbalist","草藥師"],["hunter","獵人"],
+ ["janitor","清潔工"],["leader","團長"],["lucky","幸運兒"],["medic","醫官"],
+ ["merc","雇傭兵"],["miner","礦工"],["paramedic","急救員"],["qing","晴"],
+ ["runner","馬拉松跑者"],["scavenger","拾荒者"],["sentinel","哨兵"],["shade","暗影使者"],
+ ["sniper","狙擊手"],["survivor","求生教官"],["tamer","馴獸師"],["trucker","貨車司機"],
+ ["tycoon","富豪"],["vampire","吸血鬼"],["veteran","鐵血老兵"],["witch","女巫"],
+ ["mediocre","庸才"]
+];
+const NAME = {}; CHARS.forEach(([id,n])=>NAME[id]=n);
+const PICKABLE = ["leader","chef","witch","sentinel","sniper","lucky","qing","vampire"];
+const imgs = {};
+CHARS.forEach(([id])=>{ const im = new Image(); im.src = '/games/handheld-51/avatars/'+id+'.webp'; imgs[id]=im; });
+
+/* ===== 狀態 ===== */
+const MIN_L = 14, MAX_L = 26, WIN_ROUNDS = 2;
+let mode = 'title';           // title | play | roundEnd | matchEnd
+let vsCpu = true;
+let p1Pick = 0, p2Pick = 3;   // PICKABLE 索引
+let p1Char = PICKABLE[p1Pick], p2Char = PICKABLE[p2Pick];
+let cpuChar = 'gambler';
+let wins = [0, 0];            // [P1, P2/CPU]
+let round = 1;
+let pumps = 0, limit = 20;
+let turn = 0;                 // 0 = P1, 1 = P2/CPU
+let busy = false;             // 動畫/電腦回合中鎖輸入
+let popped = false;
+let popT = 0;                 // 爆掉動畫計時
+let loser = -1;
+let shakeAmp = 0;
+let pumpAnim = 0;             // 打氣筒動畫 0..1
+let particles = [];
+let sweats = [];              // 緊張汗滴
+let msg = '';
+let soundOn = true;
+
+/* ===== 音效（WebAudio 合成，跟站上其他遊戲同路數） ===== */
+let AC = null;
+function ac(){ if (!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if (AC && AC.state==='suspended') AC.resume(); return AC; }
+function beep(f1, f2, dur, type, vol){
+  if (!soundOn) return; const c = ac(); if (!c) return;
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type || 'square';
+  o.frequency.setValueAtTime(f1, c.currentTime);
+  o.frequency.exponentialRampToValueAtTime(Math.max(30,f2), c.currentTime + dur);
+  g.gain.setValueAtTime(vol || 0.06, c.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
+  o.connect(g); g.connect(c.destination);
+  o.start(); o.stop(c.currentTime + dur);
+}
+function pumpSound(){ const f = 500 + pumps * 22; beep(f, f*1.5, 0.09, 'square', 0.05); }
+function heartSound(){ beep(70, 45, 0.1, 'sine', 0.16); setTimeout(()=>beep(65, 40, 0.09, 'sine', 0.12), 130); }
+function popSound(){
+  if (!soundOn) return; const c = ac(); if (!c) return;
+  const len = c.sampleRate * 0.35, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+  for (let i=0;i<len;i++) d[i] = (Math.random()*2-1) * (1 - i/len);
+  const src = c.createBufferSource(); src.buffer = buf;
+  const g = c.createGain(); g.gain.setValueAtTime(0.5, c.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.35);
+  src.connect(g); g.connect(c.destination); src.start();
+  beep(300, 40, 0.4, 'sawtooth', 0.2);
+}
+function winJingle(){ [523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,f,0.16,'square',0.07), i*110)); }
+
+/* ===== DOM ===== */
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+const infoEl = $('info'), turnHintEl = $('turnHint');
+
+function charOf(side){ return side === 0 ? p1Char : (vsCpu ? cpuChar : p2Char); }
+function labelOf(side){
+  if (side === 0) return 'P1・' + NAME[p1Char];
+  return vsCpu ? '電腦・' + NAME[cpuChar] : 'P2・' + NAME[p2Char];
+}
+function renderScore(){
+  $('p1Label').textContent = labelOf(0);
+  $('p2Label').textContent = labelOf(1);
+  $('p1Pips').innerHTML = '<span class="on">' + '●'.repeat(wins[0]) + '</span><span class="off">' + '○'.repeat(Math.max(0, WIN_ROUNDS-wins[0])) + '</span>';
+  $('p2Pips').innerHTML = '<span class="on">' + '●'.repeat(wins[1]) + '</span><span class="off">' + '○'.repeat(Math.max(0, WIN_ROUNDS-wins[1])) + '</span>';
+}
+function setInfo(t){ infoEl.textContent = t; }
+function setControls(state){
+  $('modeRow').classList.toggle('hidden', state !== 'title');
+  $('titleBox').classList.toggle('hidden', state !== 'title');
+  $('pumpRow').classList.toggle('hidden', state !== 'play');
+  $('againRow').classList.toggle('hidden', state !== 'end');
+}
+function syncPickUI(){
+  p1Char = PICKABLE[p1Pick]; p2Char = PICKABLE[p2Pick];
+  $('p1Img').src = '/games/handheld-51/avatars/' + p1Char + '.webp';
+  $('p1Name').textContent = NAME[p1Char] + '（P1）';
+  $('p2Img').src = '/games/handheld-51/avatars/' + p2Char + '.webp';
+  $('p2Name').textContent = NAME[p2Char] + '（P2）';
+  $('p2Sel').classList.toggle('hidden', vsCpu);
+  renderScore();
+}
+</script>
+<script>
+'use strict';
+/* ===== 對局流程 ===== */
+function pickCpu(){
+  do { cpuChar = CHARS[(Math.random()*CHARS.length)|0][0]; } while (cpuChar === p1Char);
+}
+function startMatch(cpu){
+  vsCpu = cpu; wins = [0, 0]; round = 1;
+  pickCpu(); syncPickUI(); renderScore();
+  mode = 'play'; setControls('play');
+  startRound();
+}
+function startRound(){
+  pumps = 0; limit = MIN_L + ((Math.random()*(MAX_L - MIN_L + 1))|0);
+  popped = false; loser = -1; particles = []; sweats = []; busy = false;
+  turn = (round % 2 === 1) ? 0 : 1;
+  updateTurnUI(true);
+  maybeCpu();
+}
+function updateTurnUI(newRound){
+  turnHintEl.textContent = '第 ' + round + ' 回合・先贏 ' + WIN_ROUNDS + ' 回合獲勝';
+  if (mode === 'play' && !popped){
+    setInfo((newRound ? '新氣球上場！' : '') + '已打氣 ' + pumps + ' 下・輪到 ' + labelOf(turn) + '（這顆約撐 ' + MIN_L + '–' + MAX_L + ' 下）');
+  }
+  document.querySelectorAll('.pumpbtn').forEach(b => { b.disabled = busy || popped || (vsCpu && turn === 1); });
+}
+function doPumps(k){
+  if (mode !== 'play' || busy || popped) return;
+  busy = true; updateTurnUI();
+  let done = 0;
+  const stepPump = () => {
+    if (done >= k){
+      busy = false;
+      if (!popped){ turn = 1 - turn; updateTurnUI(); maybeCpu(); }
+      return;
+    }
+    done++; pumps++; pumpAnim = 1; pumpSound();
+    shakeAmp = Math.min(7, pumps * 0.28);
+    if (pumps >= limit){ doPop(); return; }
+    updateTurnUI();
+    if (done === k && pumps / MAX_L > 0.6) heartSound();
+    setTimeout(stepPump, 320);
+  };
+  stepPump();
+}
+function doPop(){
+  popped = true; loser = turn; popT = 0; popSound();
+  const bx = 240, by = balloonY(), r = balloonR();
+  for (let i = 0; i < 26; i++){
+    const a = Math.random() * Math.PI * 2, sp = 1.5 + Math.random() * 4;
+    particles.push({ x: bx, y: by, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp - 1, life: 1, rot: Math.random()*3, vr: (Math.random()-0.5)*0.3, size: 6 + Math.random()*10 });
+  }
+  setInfo('💥 砰！爆在 ' + labelOf(loser) + ' 手上！');
+  document.querySelectorAll('.pumpbtn').forEach(b => { b.disabled = true; });
+  setTimeout(endRound, 1500);
+}
+function endRound(){
+  const winner = 1 - loser;
+  wins[winner]++; renderScore();
+  if (wins[winner] >= WIN_ROUNDS){
+    mode = 'matchEnd'; setControls('end');
+    turnHintEl.textContent = '比賽結束';
+    setInfo('🏆 ' + labelOf(winner) + ' 贏了！' + labelOf(loser) + ' 把氣球吹爆 ' + wins[loser] + ' 次，臉都黑了');
+    winJingle();
+  } else {
+    round++;
+    setInfo('這一回合 ' + labelOf(winner) + ' 拿下！第 ' + round + ' 回合，換新氣球…');
+    setTimeout(() => { if (mode === 'play') startRound(); }, 1200);
+  }
+}
+function maybeCpu(){
+  if (vsCpu && turn === 1 && mode === 'play' && !popped){
+    busy = true; updateTurnUI();
+    setTimeout(() => { busy = false; doPumps(cpuChoose()); }, 850 + Math.random()*550);
+  }
+}
+function cpuChoose(){
+  const lo = Math.max(MIN_L, pumps + 1), hi = MAX_L, total = hi - lo + 1;
+  const aggr = 0.55 + Math.random() * 0.45;
+  const thresh = 0.12 + 0.38 * aggr * (1 - pumps / MAX_L);
+  let best = 1;
+  for (let k = 1; k <= 3; k++){
+    const risk = Math.min(1, Math.max(0, (pumps + k - lo + 1)) / total);
+    if (risk <= thresh) best = k;
+  }
+  return best;
+}
+function goTitle(){
+  mode = 'title'; wins = [0,0]; pumps = 0; popped = false; particles = [];
+  setControls('title'); syncPickUI();
+  turnHintEl.textContent = '輪流打氣，誰吹爆誰輸！';
+  setInfo('');
+}
+
+/* ===== 繪製 ===== */
+function balloonR(){ return 30 + pumps * 3.4; }
+function balloonY(){ return 168 - pumps * 1.1; }
+function rr(x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+let lastT = 0;
+function draw(t){
+  requestAnimationFrame(draw);
+  const dt = Math.min(50, t - lastT); lastT = t;
+  const W = 480, H = 400;
+  /* 背景：奶油牆 + 木地板（平色，無漸層） */
+  ctx.fillStyle = '#fdf3d8'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#e8cf9f'; ctx.fillRect(0, 330, W, 70);
+  ctx.fillStyle = '#b07d4f'; ctx.fillRect(0, 326, W, 5);
+  ctx.fillStyle = '#f3e3bb';
+  for (let x = 16; x < W; x += 64) ctx.fillRect(x, 12, 30, 8);
+  const danger = pumps / MAX_L;
+  /* 氣球 */
+  const bx = 240 + (popped ? 0 : (Math.random() - 0.5) * shakeAmp * danger * 2);
+  const by = (mode === 'title' ? 168 + Math.sin(t / 600) * 6 : balloonY()) + (popped ? 0 : (Math.random() - 0.5) * shakeAmp * danger);
+  const br = mode === 'title' ? 62 : balloonR();
+  if (!popped){
+    const wob = 1 + Math.sin(t / 240) * 0.02 * (1 + danger * 2);
+    /* 軟管 */
+    ctx.strokeStyle = '#5b4a38'; ctx.lineWidth = 5; ctx.beginPath();
+    ctx.moveTo(bx, by + br * wob + 8);
+    ctx.bezierCurveTo(bx + 26, by + br + 44, 268, 336, 252, 344);
+    ctx.stroke();
+    /* 球體 */
+    ctx.save();
+    ctx.translate(bx, by); ctx.scale(1, wob);
+    const strain = Math.min(1, danger * 1.15);
+    ctx.fillStyle = 'rgb(' + (196 + strain * 40 | 0) + ',' + (52 - strain * 14 | 0) + ',' + (38 - strain * 8 | 0) + ')';
+    ctx.beginPath(); ctx.arc(0, 0, br, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.4)';
+    ctx.beginPath(); ctx.ellipse(-br * 0.36, -br * 0.4, br * 0.2, br * 0.13, -0.6, 0, Math.PI * 2); ctx.fill();
+    if (danger > 0.55){
+      ctx.strokeStyle = 'rgba(120,10,0,.5)'; ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(br * 0.3, -br * 0.5); ctx.lineTo(br * 0.42, -br * 0.2); ctx.lineTo(br * 0.3, br * 0.05);
+      ctx.moveTo(-br * 0.5, br * 0.2); ctx.lineTo(-br * 0.34, br * 0.34); ctx.lineTo(-br * 0.44, br * 0.55);
+      ctx.stroke();
+    }
+    ctx.restore();
+    /* 結 */
+    ctx.fillStyle = '#96281b';
+    ctx.beginPath(); ctx.moveTo(bx - 7, by + br * wob + 1); ctx.lineTo(bx + 7, by + br * wob + 1); ctx.lineTo(bx, by + br * wob + 11); ctx.closePath(); ctx.fill();
+    pumpAnim = Math.max(0, pumpAnim - dt / 220);
+  }
+  /* 打氣筒 */
+  const press = pumpAnim * 10;
+  ctx.fillStyle = '#8a5a2b'; ctx.fillRect(228, 348, 26, 34);
+  ctx.fillStyle = '#e8a812'; ctx.fillRect(222, 342 + press, 38, 9);
+  ctx.fillStyle = '#5b4a38'; ctx.fillRect(238, 318 + press, 6, 26);
+  ctx.fillStyle = '#3d2412'; ctx.fillRect(226, 312 + press, 30, 8);
+  /* 角色 */
+  drawChar(0, 30, 252, t);
+  drawChar(1, 366, 252, t);
+  /* 爆裂粒子 */
+  particles = particles.filter(p => p.life > 0);
+  for (const p of particles){
+    p.x += p.vx; p.y += p.vy; p.vy += 0.14; p.rot += p.vr; p.life -= dt / 700;
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = '#c0392b';
+    ctx.beginPath(); ctx.moveTo(-p.size/2, -p.size/3); ctx.lineTo(p.size/2, 0); ctx.lineTo(-p.size/3, p.size/2); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+  /* 汗滴 */
+  if (mode === 'play' && !popped && danger > 0.5 && Math.random() < 0.03){
+    const cxp = turn === 0 ? 72 : 408;
+    sweats.push({ x: cxp + (Math.random() * 30 - 15), y: 258, life: 1 });
+  }
+  sweats = sweats.filter(s => s.life > 0);
+  for (const s of sweats){
+    s.y += 1.6; s.life -= dt / 800;
+    ctx.globalAlpha = Math.max(0, s.life);
+    ctx.fillStyle = '#4a90c2';
+    ctx.beginPath(); ctx.ellipse(s.x, s.y, 4, 6, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  if (popped) popT += dt;
+}
+function drawChar(side, x, y, t){
+  const id = charOf(side);
+  const active = mode === 'play' && !popped && turn === side;
+  const isLoser = popped && loser === side;
+  ctx.save();
+  if (active){ ctx.strokeStyle = '#e8a812'; ctx.lineWidth = 4; rr(x - 5, y - 5, 94, 94, 14); ctx.stroke(); }
+  rr(x, y, 84, 84, 12); ctx.clip();
+  const im = imgs[id];
+  if (im && im.complete && im.naturalWidth) ctx.drawImage(im, x, y, 84, 84);
+  else { ctx.fillStyle = '#fff6e3'; ctx.fillRect(x, y, 84, 84); ctx.fillStyle = '#3d2412'; ctx.font = '900 30px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('?', x + 42, y + 54); }
+  if (isLoser){
+    ctx.fillStyle = 'rgba(30,20,16,.55)'; ctx.fillRect(x, y, 84, 84);
+    ctx.fillStyle = '#ffd968'; ctx.font = '900 17px sans-serif'; ctx.textAlign = 'center';
+    const sp = Math.sin(t / 180) * 3;
+    ctx.fillText('✦', x + 22 + sp, y + 30); ctx.fillText('✦', x + 62 - sp, y + 26); ctx.fillText('✦', x + 44, y + 18 - sp);
+  }
+  ctx.restore();
+  ctx.strokeStyle = '#8a5a2b'; ctx.lineWidth = 2; rr(x, y, 84, 84, 12); ctx.stroke();
+  ctx.fillStyle = '#3d2412'; ctx.font = '700 13px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(labelOf(side), x + 42, y + 102);
+  if (active){
+    ctx.fillStyle = '#c0392b'; ctx.font = '900 15px sans-serif';
+    ctx.fillText('▼ 輪到你', x + 42, y - 14 + Math.sin(t / 200) * 2);
+  }
+}
+
+/* ===== 輸入 ===== */
+document.querySelectorAll('.pumpbtn').forEach(b => {
+  b.addEventListener('click', () => { ac(); doPumps(Number(b.dataset.k)); });
+});
+$('vsCpuBtn').addEventListener('click', () => { ac(); startMatch(true); });
+$('vs2pBtn').addEventListener('click', () => { ac(); startMatch(false); });
+$('againBtn').addEventListener('click', () => { ac(); startMatch(vsCpu); });
+$('backBtn').addEventListener('click', goTitle);
+$('homeBtn').addEventListener('click', goTitle);
+$('soundBtn').addEventListener('click', () => { soundOn = !soundOn; $('soundBtn').textContent = soundOn ? '🔊' : '🔇'; if (soundOn) ac(); });
+document.querySelectorAll('#p1Sel .arrowbtn').forEach(b => b.addEventListener('click', () => {
+  p1Pick = (p1Pick + Number(b.dataset.dir) + PICKABLE.length) % PICKABLE.length; syncPickUI(); beep(660, 660, .05);
+}));
+document.querySelectorAll('#p2Sel .arrowbtn').forEach(b => b.addEventListener('click', () => {
+  p2Pick = (p2Pick + Number(b.dataset.dir) + PICKABLE.length) % PICKABLE.length; syncPickUI(); beep(660, 660, .05);
+}));
+window.addEventListener('keydown', e => {
+  if (mode === 'play' && ['1','2','3'].includes(e.key)) doPumps(Number(e.key));
+});
+
+/* ===== 啟動 ===== */
+syncPickUI();
+setControls('title');
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>
