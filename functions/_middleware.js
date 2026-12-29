@@ -14,6 +14,15 @@
 //                     回應皆帶 noindex。只放行這個前綴，/p/ 其他路徑照舊擋。
 //   /line             LINE 機器人後台短入口（2026-12-13）：302 轉到 Render 上
 //                     的管理面板（面板自有密碼登入），讓站主不用記 Render 網址。
+//   /party、/g/*、/og/* 揪團公開頁（2026-12-29）：Pages Function 反向代理到
+//                     LINE 後端（functions/_lib/party-proxy.js），後端原本就
+//                     公開（給 LINE 爬蟲抓 OG 與匿名訪客看團），本站比照放行。
+//   /party-admin      揪團管理頁殼（同上代理）：頁殼本身不含資料，資料走
+//                     /api/party-admin/*、由後端 admin session 把關（同
+//                     /line-admin 先例：gate 放行、面板自理授權）。
+//   /characters/*、/loading51/*、/loading51-anim/*
+//                     機器人圖片（同上代理）：PUBLIC_URL 改指本站後，LINE
+//                     伺服器改從本站匿名抓這些圖，後端原本就公開托管。
 // /api/* 不在這個 gate 的範圍（API 走 Vercel／fly.dev，不經 Pages），直接放行。
 //
 // 安全標頭（2026-12-13 健檢 #1）：所有經這支 middleware 的回應（gate 302、
@@ -136,6 +145,16 @@ function isWhitelisted(pathname) {
   if (pathname.startsWith("/auth/")) return true;
   // LINE 後台面板自有密碼＋SSO 登入，放行 gate，交給面板自己把關。
   if (pathname === "/line-admin" || pathname.startsWith("/line-admin/")) return true;
+  // 揪團公開頁（代理到 LINE 後端，後端原本就公開）：列表、單團頁、OG 海報。
+  if (pathname === "/party" || pathname.startsWith("/party/")) return true;
+  if (pathname.startsWith("/g/")) return true;
+  if (pathname.startsWith("/og/")) return true;
+  // 揪團管理頁殼：頁殼不含資料，資料授權由後端 admin session 把關。
+  if (pathname === "/party-admin" || pathname.startsWith("/party-admin/")) return true;
+  // 機器人圖片：LINE 伺服器匿名抓圖用，後端原本就公開托管。
+  if (pathname.startsWith("/characters/")) return true;
+  if (pathname.startsWith("/loading51/")) return true;
+  if (pathname.startsWith("/loading51-anim/")) return true;
   if (isPublicPage(pathname)) return true;
   const p = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
   return WHITELIST_EXACT.has(p);
