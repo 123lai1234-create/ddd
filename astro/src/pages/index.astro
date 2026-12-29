@@ -1168,7 +1168,8 @@ const pickIndex = dayOfYear % rides.length;
         <script is:inline>
             // 不說世界：點場景裡的地區 → 高亮該區、下方面板換成該區說明。
             // 小鎮面板的即時現況打 LINE 後端的小鎮唯讀 API（與 /boards 同一支），
-            // 拿不到（後端冷啟動/離線）就換成靜態備援句，不擋版面、不報錯。
+            // 拿不到（後端冷啟動/離線）或 state 為空（小鎮停機）就老實顯示休息中，
+            // 不擋版面、不報錯、更不准寫死「居民正在過日子」冒充即時狀態。
             (function () {
                 function select(zone) {
                     document.querySelectorAll('.hw-zone').forEach(function (g) {
@@ -1192,10 +1193,10 @@ const pickIndex = dayOfYear % rides.length;
                 function fallback() {
                     if (done) return;
                     done = true;
-                    el.textContent = '🏠 AI 居民正在小鎮裡過日子——點進去看現在的樣子';
+                    el.textContent = '🏠 AI 小鎮休息中——居民們放假去了，之後再回來看看';
                 }
                 var ctrl = 'AbortController' in window ? new AbortController() : null;
-                var timer = setTimeout(function () { if (ctrl) ctrl.abort(); fallback(); }, 20000);
+                var timer = setTimeout(function () { if (ctrl) ctrl.abort(); fallback(); }, 5000);
                 fetch('https://line-bot-api-sxhz.onrender.com/api/town/state', ctrl ? { signal: ctrl.signal } : {})
                     .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
                     .then(function (d) {
