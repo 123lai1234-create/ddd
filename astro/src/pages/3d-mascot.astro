@@ -53,8 +53,8 @@ const STAT_PIG_SIZE = '0.3 MB';
 ---
 
 <Base
-    title="3D Mascot | 香菇柯基 真 3D 模型"
-    description="香菇柯基 mascot — 真 3D 模型，可用滑鼠旋轉縮放。八隻角色可切換：香菇柯基、綠機器人、哲學家、黑貓、水晶怪、小豬、老大（重建測試）、胖胖星人。"
+    title="3D Mascot | 3D 人偶展示"
+    description="3D 人偶展示 — 八隻角色的真 3D 模型，可用滑鼠旋轉縮放，並能即時切換十四種動畫風格。角色：香菇柯基、綠機器人、哲學家、黑貓、水晶怪、小豬、老大（重建測試）、胖胖星人；下方還有 59 隻人偶的十種風格圖鑑。"
     bodyPage="index"
     pageStyles={["/styles/index.css"]}
     pageScripts={["/scripts/app-config.js"]}
@@ -62,10 +62,10 @@ const STAT_PIG_SIZE = '0.3 MB';
 >
     <div class="mascot-3d-page">
         <header class="mascot-3d-head">
-            <h1 id="charTitle">🍄 香菇柯基 · 真 3D 模型</h1>
+            <h1 id="charTitle">🎭 3D 人偶展示</h1>
             <p class="subtitle char-subtitle" data-char="corgi">
                 棕色香菇帽、米白身體、黃白柯基臉、舉手揮手的香菇狗 ——
-                跟右下角那張香菇柯基照片是<b>同一個角色</b>，3D 版是用那張照片經 3DValley 免費生成的。滑鼠拖曳可以旋轉、滾輪縮放。
+                用照片經 3DValley 以 TRELLIS.2 生成。滑鼠拖曳可以旋轉、滾輪縮放。
             </p>
             <p class="subtitle char-subtitle" data-char="robot" hidden>
                 軍綠裝甲、單顆青藍大眼、胸口三條通風口的綠機器人 ——
@@ -206,11 +206,8 @@ const STAT_PIG_SIZE = '0.3 MB';
         </div>
 
         <p class="mascot-3d-hint char-hint" data-char="corgi">
-            💡 這顆是<b>用照片生成的</b>：把香菇柯基照片上傳到 3DValley，
-            以 <b>TRELLIS.2 Standard</b> 免費生成，背面菇帽滲進照片背景的天空藍，
-            已在貼圖裡轉成棕色（三輪修正，第三輪後只剩邊緣極淡的灰痕）。
-            現在還補上了 <b>14 根骨頭的骨架與三段動畫</b>（待機擺動、揮手、鞠躬），
-            進頁面會<b>自動輪播</b>，也可以按模型上方的按鈕或輕點模型觸發揮手。
+            💡 這隻是<b>用照片生成的</b>：把香菇柯基照片上傳到 3DValley，以 <b>TRELLIS.2 Standard</b> 免費生成，
+            帶 14 根骨頭的骨架與三段動畫（待機擺動、揮手、鞠躬），進頁面會自動輪播。
             拖曳 = 旋轉，滾輪 = 縮放。
         </p>
         <p class="mascot-3d-hint char-hint" data-char="robot" hidden>
@@ -239,22 +236,12 @@ const STAT_PIG_SIZE = '0.3 MB';
         </p>
 
         <div class="mascot-3d-info char-info" data-char="corgi">
-            <h3>這顆香菇狗是怎麼做的？</h3>
+            <h3>這隻香菇柯基是怎麼做的？</h3>
             <p>
-                把使用者給的香菇柯基照片上傳到 3DValley，以 <b>TRELLIS.2 Standard</b> 免費生成，
-                全程免登入、免付費，64 秒生出 190,876 個三角面、1 個材質、2 張 2048 貼圖。
-                單張照片轉 3D 的背面只能由模型推測，但這顆正背面都完整成形。
-            </p>
-            <ul>
-                <li>香菇帽是<b>棕色圓頂</b>，生成時背面滲進照片背景的天空藍，已在貼圖裡三輪修正成棕色</li>
-                <li>柯基臉是<b>黃白臉</b>：中間白條、黑鼻子、張嘴吐舌頭，跟照片一樣</li>
-                <li>左手<b>舉起來</b>，白手掌朝前；右側有橘色腿部斑塊</li>
-                <li>身體是<b>米白連身裝</b>，模型以原點為中心、高約 1 公尺</li>
-            </ul>
-            <p>
-                這顆跟右下角那張香菇柯基照片是<b>同一個角色</b>，右下角正背面圖
-                （<code>astro/public/images/chibi-hero.png</code>、<code>chibi-hero-back.png</code>）
-                都是這顆 3D 模型的正背面渲染，不再直接用照片原圖。
+                把香菇柯基照片上傳到 3DValley，以 <b>TRELLIS.2 Standard</b> 免費生成：
+                棕色香菇帽、黃白柯基臉、米白連身裝，左手舉起來揮手，跟照片是同一個角色。
+                生成時背面菇帽滲進照片背景的天空藍，已在貼圖裡修正成棕色；
+                之後再補上 14 根骨頭的骨架與三段動畫。
             </p>
         </div>
 
@@ -318,66 +305,69 @@ const STAT_PIG_SIZE = '0.3 MB';
         <section class="chibi-styles" aria-label="人偶十種風格">
             <h2 class="chibi-styles-title">🎨 人偶十種風格</h2>
             <p class="chibi-styles-sub" id="chibiStylesSub">同一個角色、同一套藍 polo 與托腮姿勢，換上十種視覺風格。先選角色，再點下方按鈕即時切換。</p>
-            <div class="chibi-char-switcher" role="group" aria-label="選擇角色">
-                <button type="button" class="chibi-char-btn" data-char="boy" aria-pressed="true">🧒 小男孩</button>
-                <button type="button" class="chibi-char-btn" data-char="corgi" aria-pressed="false">🐶 香菇柯基</button>
-                <button type="button" class="chibi-char-btn" data-char="robot" aria-pressed="false">🤖 綠機器人</button>
-                <button type="button" class="chibi-char-btn" data-char="philosopher" aria-pressed="false">🧙 哲學家</button>
-                <button type="button" class="chibi-char-btn" data-char="cat" aria-pressed="false">🐈‍⬛ 黑貓</button>
-                <button type="button" class="chibi-char-btn" data-char="crystal" aria-pressed="false">💎 水晶怪</button>
-                <button type="button" class="chibi-char-btn" data-char="pig" aria-pressed="false">🐷 小豬</button>
-                <button type="button" class="chibi-char-btn" data-char="boss" aria-pressed="false">🕶️ 老大</button>
-                <button type="button" class="chibi-char-btn" data-char="pangpang" aria-pressed="false">👽 胖胖星人</button>
-                <button type="button" class="chibi-char-btn" data-char="arsonist" aria-pressed="false">🔥 縱火犯</button>
-                <button type="button" class="chibi-char-btn" data-char="ashen" aria-pressed="false">⚔️ 阿燼</button>
-                <button type="button" class="chibi-char-btn" data-char="assassin" aria-pressed="false">🗡️ 刺客</button>
-                <button type="button" class="chibi-char-btn" data-char="bartender" aria-pressed="false">🍸 飲品師</button>
-                <button type="button" class="chibi-char-btn" data-char="berserker" aria-pressed="false">🪓 狂戰士</button>
-                <button type="button" class="chibi-char-btn" data-char="bodyguard" aria-pressed="false">🕶️ 保鑣</button>
-                <button type="button" class="chibi-char-btn" data-char="bomb" aria-pressed="false">🎈 橡膠人</button>
-                <button type="button" class="chibi-char-btn" data-char="butcher" aria-pressed="false">🔪 屠夫</button>
-                <button type="button" class="chibi-char-btn" data-char="chair" aria-pressed="false">🪑 斷腿椅子</button>
-                <button type="button" class="chibi-char-btn" data-char="chef" aria-pressed="false">👨‍🍳 廚師</button>
-                <button type="button" class="chibi-char-btn" data-char="chemist" aria-pressed="false">🧪 化學家</button>
-                <button type="button" class="chibi-char-btn" data-char="climber" aria-pressed="false">🧗 攀岩者</button>
-                <button type="button" class="chibi-char-btn" data-char="courier" aria-pressed="false">📮 郵差</button>
-                <button type="button" class="chibi-char-btn" data-char="detective" aria-pressed="false">🔍 私家偵探</button>
-                <button type="button" class="chibi-char-btn" data-char="diver" aria-pressed="false">🤿 潛水員</button>
-                <button type="button" class="chibi-char-btn" data-char="exorcist" aria-pressed="false">📿 還魂師</button>
-                <button type="button" class="chibi-char-btn" data-char="fatty" aria-pressed="false">🎮 肥宅</button>
-                <button type="button" class="chibi-char-btn" data-char="fatty2" aria-pressed="false">🎧 肥宅二號</button>
-                <button type="button" class="chibi-char-btn" data-char="gambler" aria-pressed="false">🎲 賭徒</button>
-                <button type="button" class="chibi-char-btn" data-char="geneFreak" aria-pressed="false">🧬 基因怪人</button>
-                <button type="button" class="chibi-char-btn" data-char="gourmet" aria-pressed="false">🍽️ 老饕</button>
-                <button type="button" class="chibi-char-btn" data-char="hacker" aria-pressed="false">💻 黑客</button>
-                <button type="button" class="chibi-char-btn" data-char="herbalist" aria-pressed="false">🌿 草藥師</button>
-                <button type="button" class="chibi-char-btn" data-char="hunter" aria-pressed="false">🏹 獵人</button>
-                <button type="button" class="chibi-char-btn" data-char="janitor" aria-pressed="false">🧹 清潔工</button>
-                <button type="button" class="chibi-char-btn" data-char="leader" aria-pressed="false">🎖️ 團長</button>
-                <button type="button" class="chibi-char-btn" data-char="locker" aria-pressed="false">🗄️ 空的鐵櫃</button>
-                <button type="button" class="chibi-char-btn" data-char="lucky" aria-pressed="false">🍀 幸運兒</button>
-                <button type="button" class="chibi-char-btn" data-char="medic" aria-pressed="false">🩺 醫官</button>
-                <button type="button" class="chibi-char-btn" data-char="mediocre" aria-pressed="false">👑 庸才</button>
-                <button type="button" class="chibi-char-btn" data-char="merc" aria-pressed="false">🎯 雇傭兵</button>
-                <button type="button" class="chibi-char-btn" data-char="miner" aria-pressed="false">⛏️ 礦工</button>
-                <button type="button" class="chibi-char-btn" data-char="paramedic" aria-pressed="false">🚑 急救員</button>
-                <button type="button" class="chibi-char-btn" data-char="qing" aria-pressed="false">👼 晴</button>
-                <button type="button" class="chibi-char-btn" data-char="quilt" aria-pressed="false">🛏️ 發霉棉被</button>
-                <button type="button" class="chibi-char-btn" data-char="runner" aria-pressed="false">🏃 馬拉松跑者</button>
-                <button type="button" class="chibi-char-btn" data-char="scavenger" aria-pressed="false">🎒 拾荒者</button>
-                <button type="button" class="chibi-char-btn" data-char="sentinel" aria-pressed="false">🛡️ 哨兵</button>
-                <button type="button" class="chibi-char-btn" data-char="shade" aria-pressed="false">🌑 暗影使者</button>
-                <button type="button" class="chibi-char-btn" data-char="sniper" aria-pressed="false">🔭 狙擊手</button>
-                <button type="button" class="chibi-char-btn" data-char="sock" aria-pressed="false">🧦 一雙襪子</button>
-                <button type="button" class="chibi-char-btn" data-char="survivor" aria-pressed="false">🏕️ 求生教官</button>
-                <button type="button" class="chibi-char-btn" data-char="tamer" aria-pressed="false">🦁 馴獸師</button>
-                <button type="button" class="chibi-char-btn" data-char="tin" aria-pressed="false">🥫 過期罐頭</button>
-                <button type="button" class="chibi-char-btn" data-char="torch" aria-pressed="false">🔦 壞掉的手電筒</button>
-                <button type="button" class="chibi-char-btn" data-char="trucker" aria-pressed="false">🚚 貨車司機</button>
-                <button type="button" class="chibi-char-btn" data-char="tycoon" aria-pressed="false">💰 富豪</button>
-                <button type="button" class="chibi-char-btn" data-char="vampire" aria-pressed="false">🧛 吸血鬼</button>
-                <button type="button" class="chibi-char-btn" data-char="veteran" aria-pressed="false">🎒 鐵血老兵</button>
-                <button type="button" class="chibi-char-btn" data-char="witch" aria-pressed="false">🧙‍♀️ 女巫</button>
+            <div class="chibi-char-switcher">
+                <label class="chibi-char-label" for="chibiCharSelect">🧑‍🎨 選擇角色</label>
+                <select id="chibiCharSelect" class="chibi-char-select" aria-label="選擇角色">
+                    <option value="boy" selected>🧒 小男孩</option>
+                    <option value="corgi">🐶 香菇柯基</option>
+                    <option value="robot">🤖 綠機器人</option>
+                    <option value="philosopher">🧙 哲學家</option>
+                    <option value="cat">🐈‍⬛ 黑貓</option>
+                    <option value="crystal">💎 水晶怪</option>
+                    <option value="pig">🐷 小豬</option>
+                    <option value="boss">🕶️ 老大</option>
+                    <option value="pangpang">👽 胖胖星人</option>
+                    <option value="arsonist">🔥 縱火犯</option>
+                    <option value="ashen">⚔️ 阿燼</option>
+                    <option value="assassin">🗡️ 刺客</option>
+                    <option value="bartender">🍸 飲品師</option>
+                    <option value="berserker">🪓 狂戰士</option>
+                    <option value="bodyguard">🕶️ 保鑣</option>
+                    <option value="bomb">🎈 橡膠人</option>
+                    <option value="butcher">🔪 屠夫</option>
+                    <option value="chair">🪑 斷腿椅子</option>
+                    <option value="chef">👨‍🍳 廚師</option>
+                    <option value="chemist">🧪 化學家</option>
+                    <option value="climber">🧗 攀岩者</option>
+                    <option value="courier">📮 郵差</option>
+                    <option value="detective">🔍 私家偵探</option>
+                    <option value="diver">🤿 潛水員</option>
+                    <option value="exorcist">📿 還魂師</option>
+                    <option value="fatty">🎮 肥宅</option>
+                    <option value="fatty2">🎧 肥宅二號</option>
+                    <option value="gambler">🎲 賭徒</option>
+                    <option value="geneFreak">🧬 基因怪人</option>
+                    <option value="gourmet">🍽️ 老饕</option>
+                    <option value="hacker">💻 黑客</option>
+                    <option value="herbalist">🌿 草藥師</option>
+                    <option value="hunter">🏹 獵人</option>
+                    <option value="janitor">🧹 清潔工</option>
+                    <option value="leader">🎖️ 團長</option>
+                    <option value="locker">🗄️ 空的鐵櫃</option>
+                    <option value="lucky">🍀 幸運兒</option>
+                    <option value="medic">🩺 醫官</option>
+                    <option value="mediocre">👑 庸才</option>
+                    <option value="merc">🎯 雇傭兵</option>
+                    <option value="miner">⛏️ 礦工</option>
+                    <option value="paramedic">🚑 急救員</option>
+                    <option value="qing">👼 晴</option>
+                    <option value="quilt">🛏️ 發霉棉被</option>
+                    <option value="runner">🏃 馬拉松跑者</option>
+                    <option value="scavenger">🎒 拾荒者</option>
+                    <option value="sentinel">🛡️ 哨兵</option>
+                    <option value="shade">🌑 暗影使者</option>
+                    <option value="sniper">🔭 狙擊手</option>
+                    <option value="sock">🧦 一雙襪子</option>
+                    <option value="survivor">🏕️ 求生教官</option>
+                    <option value="tamer">🦁 馴獸師</option>
+                    <option value="tin">🥫 過期罐頭</option>
+                    <option value="torch">🔦 壞掉的手電筒</option>
+                    <option value="trucker">🚚 貨車司機</option>
+                    <option value="tycoon">💰 富豪</option>
+                    <option value="vampire">🧛 吸血鬼</option>
+                    <option value="veteran">🎒 鐵血老兵</option>
+                    <option value="witch">🧙‍♀️ 女巫</option>
+                </select>
             </div>
             <div class="chibi-styles-stage">
                 <img id="chibiStyleImg" src="/img/chibi-styles/style-01.webp" alt="元嬰不說小男孩・原始Q版（主風格）" width="296" height="402" loading="lazy" decoding="async" />
@@ -404,7 +394,7 @@ const STAT_PIG_SIZE = '0.3 MB';
         var note = document.getElementById('chibiStyleNote');
         var sub = document.getElementById('chibiStylesSub');
         var btns = Array.prototype.slice.call(document.querySelectorAll('.chibi-style-btn'));
-        var charBtns = Array.prototype.slice.call(document.querySelectorAll('.chibi-char-btn'));
+        var charSelect = document.getElementById('chibiCharSelect');
         if (!img || !btns.length) return;
         var CHARS = {
             boy: {
@@ -1436,7 +1426,7 @@ const STAT_PIG_SIZE = '0.3 MB';
         function setChar(charKey) {
             if (!CHARS[charKey]) return;
             curChar = charKey;
-            charBtns.forEach(function (o) { o.setAttribute('aria-pressed', o.dataset.char === charKey ? 'true' : 'false'); });
+            if (charSelect && charSelect.value !== charKey) charSelect.value = charKey;
             if (sub) sub.textContent = CHARS[charKey].sub;
             show(curStyle);
             warm();
@@ -1458,9 +1448,9 @@ const STAT_PIG_SIZE = '0.3 MB';
         btns.forEach(function (b, i) {
             b.addEventListener('click', function () { show(i); });
         });
-        charBtns.forEach(function (b) {
-            b.addEventListener('click', function () { setChar(b.dataset.char); });
-        });
+        if (charSelect) {
+            charSelect.addEventListener('change', function () { setChar(charSelect.value); });
+        }
     })();
     </script>
     <script is:inline src="/scripts/mascot-motions.js"></script>
@@ -2226,41 +2216,49 @@ const STAT_PIG_SIZE = '0.3 MB';
     .chibi-char-switcher {
         display: flex;
         flex-wrap: wrap;
+        align-items: center;
         justify-content: center;
         gap: 0.6rem;
         margin: 0 0 1.1rem;
-        max-height: 11.5rem;
-        overflow-y: auto;
         padding: 0.35rem;
-        scrollbar-width: thin;
     }
 
-    .chibi-char-btn {
-        min-height: 44px;
-        padding: 0.55rem 1.2rem;
+    .chibi-char-label {
         font-size: 0.98rem;
+        font-weight: 800;
+        color: var(--text, #e9f0ec);
+    }
+
+    .chibi-char-select {
+        flex: 1 1 240px;
+        max-width: 430px;
+        min-height: 44px;
+        padding: 0.55rem 1rem;
+        /* 16px 以上避免 iOS Safari 聚焦時自動縮放 */
+        font-size: 16px;
         font-weight: 800;
         color: var(--text, #e9f0ec);
         background: rgba(255, 184, 77, 0.07);
         border: 1.5px solid rgba(255, 184, 77, 0.4);
         border-radius: 999px;
         cursor: pointer;
-        transition: background 0.15s, border-color 0.15s, transform 0.15s;
+        color-scheme: dark;
+        transition: border-color 0.15s;
     }
 
-    .chibi-char-btn:hover {
-        transform: translateY(-2px);
+    .chibi-char-select:hover {
         border-color: rgba(255, 184, 77, 0.85);
     }
 
-    .chibi-char-btn:active {
-        transform: scale(0.96);
+    .chibi-char-select:focus-visible {
+        outline: 2px solid rgba(255, 184, 77, 0.9);
+        outline-offset: 2px;
     }
 
-    .chibi-char-btn[aria-pressed="true"] {
-        color: #31200a;
-        background: #ffb84d;
-        border-color: #31200a;
+    .chibi-char-select option {
+        background: #211d16;
+        color: #e9f0ec;
+        font-weight: 700;
     }
 
     .chibi-styles-stage {
