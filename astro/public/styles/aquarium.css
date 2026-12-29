@@ -85,7 +85,7 @@
     position: absolute; left: 50%; bottom: 78%;
     transform: translateX(-50%);
     background: #fffdf6; border: 2px solid #083f46; border-radius: 10px;
-    padding: 5px 10px 6px; text-align: center; white-space: nowrap;
+    padding: 3px 9px 4px; text-align: center; white-space: nowrap;
     box-shadow: 0 3px 0 rgba(8, 63, 70, .55); line-height: 1.25;
     transition: transform .12s ease, background .12s ease, box-shadow .12s ease;
 }
@@ -98,6 +98,15 @@
 .aqua-plate-name { display: block; font-weight: 800; font-size: 14px; color: #123f47; }
 .aqua-plate-latin { display: block; font-size: 10.5px; font-style: italic; letter-spacing: .02em; color: #5b7a80; }
 .aqua-plate-page { display: block; font-size: 12px; font-weight: 700; color: #0e7c86; }
+/* 平常只露名字小牌：學名與去向兩行收起，避免整缸生物被牌子蓋住（2026-12-29 使用者回報）；
+   滑鼠懸停／鍵盤聚焦時才展開完整解說牌。 */
+.aqua-plate-latin, .aqua-plate-page { display: none; }
+.aqua-creature:hover .aqua-plate-latin,
+.aqua-creature:focus-visible .aqua-plate-latin,
+.aqua-creature:focus-within .aqua-plate-latin,
+.aqua-creature:hover .aqua-plate-page,
+.aqua-creature:focus-visible .aqua-plate-page,
+.aqua-creature:focus-within .aqua-plate-page { display: block; }
 .aqua-hint {
     position: absolute; right: 12px; bottom: 10px; z-index: 4; margin: 0;
     font-size: 12.5px; font-weight: 700; color: #eafcff;
