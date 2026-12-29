@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "generatedAt": "2026-11-17",
   "count": 35,
   "tracks": [
@@ -19,6 +19,9 @@
     {
       "id": 2,
       "title": "不服輸 (優化版)",
+      "group": "不服輸",
+      "groupTitle": "不服輸",
+      "version": "優化版",
       "artist": "不說",
       "album": "Demo Tracks",
       "duration": 116,
@@ -32,6 +35,9 @@
     {
       "id": 3,
       "title": "不服輸",
+      "group": "不服輸",
+      "groupTitle": "不服輸",
+      "version": "原版",
       "artist": "不說",
       "album": "Demo Tracks",
       "duration": 126,
@@ -182,6 +188,9 @@
     {
       "id": 15,
       "title": "十年後的重逢 (優化版)",
+      "group": "十年後的重逢",
+      "groupTitle": "十年後的重逢",
+      "version": "優化版",
       "artist": "不說",
       "album": "Demo Tracks",
       "duration": 132,
@@ -195,6 +204,9 @@
     {
       "id": 16,
       "title": "十年後的重逢",
+      "group": "十年後的重逢",
+      "groupTitle": "十年後的重逢",
+      "version": "原版",
       "artist": "不說",
       "album": "Demo Tracks",
       "duration": 74,
@@ -274,6 +286,9 @@
     {
       "id": 23,
       "title": "等天亮 (優化版)",
+      "group": "等天亮",
+      "groupTitle": "等天亮",
+      "version": "優化版",
       "artist": "不說",
       "album": "Demo Tracks",
       "duration": 145,
@@ -286,6 +301,9 @@
     {
       "id": 24,
       "title": "等天亮",
+      "group": "等天亮",
+      "groupTitle": "等天亮",
+      "version": "原版",
       "artist": "不說",
       "album": "Demo Tracks",
       "duration": 95,

@@ -243,6 +243,8 @@
         injectUploadUI();
         // 注入卡拉OK切換鈕到歌詞區
         injectKaraokeToggle();
+        // 注入同曲多版本的切換 UI 到播放列
+        injectVersionSwitcher();
         // 歌詞 click seek 與雙擊全螢幕
         bindLyricsEvents();
         setupMiniPlayer();
@@ -353,7 +355,7 @@
     // 快取策略：用 manifest 版本號當 cache buster（改 tracks.json 時同步改
     // TRACKS_MANIFEST_VERSION），不要再用 Date.now() + no-store——之前每次
     // 進頁都重抓 148K。
-    const TRACKS_MANIFEST_VERSION = 19;
+    const TRACKS_MANIFEST_VERSION = 20;
     async function loadTracksManifest() {
         try {
             const r = await fetch("/music/tracks.json?v=" + TRACKS_MANIFEST_VERSION);
@@ -362,10 +364,16 @@
             if (data && Array.isArray(data.tracks) && data.tracks.length > 0) {
                 // 保留 localStorage 裡使用者新增的（標題 + url 都不在 manifest 才算 userAdded；
                 // url 為空的是 SAMPLE_MUSIC 佔位 demo，不可保留，否則清單會多出 8 首假歌）
-                const userAdded = (state.playlist || []).filter(t =>
-                    t.url && !data.tracks.some(mt => mt.url === t.url && mt.title === t.title)
-                );
-                state.playlist = data.tracks.concat(userAdded);
+                const userAdded = (state.playlist || []).filter(t => {
+                    if (!t.url) return false;
+                    if (data.tracks.some(mt => mt.url === t.url && mt.title === t.title)) return false;
+                    // 合併群組條目被回存 localStorage 後，title 是 groupTitle、url 是當時選的版本，
+                    // 上面比不到；改用 versions 裡任一版本的 url 比對，避免被誤判成使用者新增、
+                    // 跟著 manifest 又出現一次（重複列）
+                    if (Array.isArray(t.versions) && t.versions.some(v => data.tracks.some(mt => mt.url === v.url))) return false;
+                    return true;
+                });
+                state.playlist = groupTrackVersions(data.tracks).concat(userAdded);
                 return;
             }
         } catch (err) {
@@ -375,6 +383,138 @@
         if (!state.playlist || state.playlist.length === 0) {
             state.playlist = SAMPLE_MUSIC.slice();
         }
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    // 同曲多版本合併（不服輸／十年後的重逢／等天亮，各有「優化版」「原版」）
+    // tracks.json 以 group/groupTitle/version 欄位標記；原始兩條都保留
+    // （id 是 MV 重做計畫的記帳主鍵，不刪不改號）。這裡在載入時把同 group
+    // 的條目併成一筆：清單標題用 groupTitle，版本清單放在 entry.versions，
+    // entry 本身的播放欄位（url/lyricsUrl/mvVideoId/mvDriveId/duration）
+    // 永遠鏡射目前選定的版本，預設選「優化版」。
+    // ═══════════════════════════════════════════════════════════════════
+    function groupTrackVersions(tracks) {
+        const out = [];
+        const byGroup = new Map();
+        for (const t of tracks) {
+            if (!t.group) { out.push(t); continue; }
+            let entry = byGroup.get(t.group);
+            if (!entry) {
+                entry = Object.assign({}, t);
+                entry.title = t.groupTitle || t.title;
+                entry.versions = [];
+                entry.activeVersion = 0;
+                byGroup.set(t.group, entry);
+                out.push(entry);
+            }
+            entry.versions.push({
+                id: t.id,
+                version: t.version || "",
+                title: t.title,
+                url: t.url,
+                lyricsUrl: t.lyricsUrl,
+                mvVideoId: t.mvVideoId,
+                mvDriveId: t.mvDriveId,
+                duration: t.duration
+            });
+        }
+        for (const entry of byGroup.values()) {
+            let def = entry.versions.findIndex(v => v.version === "優化版");
+            if (def < 0) def = 0;
+            applyTrackVersion(entry, def);
+        }
+        return out;
+    }
+
+    // 把 entry 的播放欄位換成指定版本；歌詞快取要清掉，讓新版本的 LRC 重新載入
+    function applyTrackVersion(entry, vIdx) {
+        if (!entry || !Array.isArray(entry.versions)) return;
+        const v = entry.versions[vIdx];
+        if (!v) return;
+        entry.activeVersion = vIdx;
+        entry.url = v.url;
+        entry.lyricsUrl = v.lyricsUrl;
+        entry.mvVideoId = v.mvVideoId;
+        entry.mvDriveId = v.mvDriveId;
+        entry.duration = v.duration;
+        delete entry.lyrics;
+        delete entry.lyricsTimed;
+    }
+
+    // 切換目前播放曲目的版本：保留播放位置與播放/暫停狀態
+    function switchTrackVersion(vIdx) {
+        const entry = state.playlist[state.currentIndex];
+        if (!entry || !Array.isArray(entry.versions) || vIdx === entry.activeVersion) return;
+        const wasPlaying = state.isPlaying;
+        const pos = elements.audioPlayer.currentTime || 0;
+        applyTrackVersion(entry, vIdx);
+        const restorePos = () => {
+            const d = elements.audioPlayer.duration;
+            if (pos > 0 && isFinite(d) && d > 1) {
+                try { elements.audioPlayer.currentTime = Math.min(pos, d - 0.5); } catch (_) {}
+            }
+        };
+        if (wasPlaying) {
+            playTrack(state.currentIndex);
+            if (pos > 0) elements.audioPlayer.addEventListener("loadedmetadata", restorePos, { once: true });
+        } else {
+            // 暫停中切換：只換 src 與顯示，不自動開播
+            if (simulateInterval) { clearInterval(simulateInterval); simulateInterval = null; }
+            elements.audioPlayer.src = entry.url;
+            if (pos > 0) elements.audioPlayer.addEventListener("loadedmetadata", restorePos, { once: true });
+            elements.audioPlayer.load();
+            updateNowPlaying(entry);
+        }
+        syncPlaylistVersionChips(entry);
+    }
+
+    // 同步清單列上的版本 chip 啟用狀態與時長（不整表重繪，避免抽屜捲動跳掉）
+    function syncPlaylistVersionChips(entry) {
+        const idx = state.playlist.indexOf(entry);
+        const item = elements.playlist.querySelector('.playlist-item[data-index="' + idx + '"]');
+        if (!item) return;
+        item.querySelectorAll(".version-chip").forEach((chip, ci) => {
+            chip.classList.toggle("active", ci === entry.activeVersion);
+        });
+        const dur = item.querySelector(".playlist-item-duration");
+        if (dur) dur.textContent = formatTime(entry.duration);
+    }
+
+    // 播放列的版本切換 UI 同步（只有群組曲目才顯示）
+    function syncVersionSwitcher(track) {
+        const box = document.getElementById("version-switcher");
+        if (!box) return;
+        if (!track || !Array.isArray(track.versions) || track.versions.length < 2) {
+            box.hidden = true;
+            box.innerHTML = "";
+            return;
+        }
+        box.hidden = false;
+        box.innerHTML = "";
+        const label = document.createElement("span");
+        label.className = "ck-version-label";
+        label.textContent = "版本";
+        box.appendChild(label);
+        track.versions.forEach((v, vi) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "ck-version-btn" + (vi === track.activeVersion ? " active" : "");
+            btn.textContent = v.version || ("版本 " + (vi + 1));
+            btn.setAttribute("aria-pressed", vi === track.activeVersion ? "true" : "false");
+            btn.addEventListener("click", () => switchTrackVersion(vi));
+            box.appendChild(btn);
+        });
+    }
+
+    // 注入版本切換 UI 到播放列（曲名/歌手下方）；init 時呼叫一次
+    function injectVersionSwitcher() {
+        const meta = document.querySelector(".ck-tb-meta");
+        if (!meta || document.getElementById("version-switcher")) return;
+        const box = document.createElement("div");
+        box.id = "version-switcher";
+        box.className = "ck-version-switcher";
+        box.hidden = true;
+        meta.appendChild(box);
     }
 
     function cacheElements() {
@@ -1023,6 +1163,9 @@
             // 用真實 metadata duration 蓋過 manifest 的估計值
             const track = state.playlist[state.currentIndex];
             if (track) track.duration = Math.round(d);
+            if (track && Array.isArray(track.versions) && track.versions[track.activeVersion]) {
+                track.versions[track.activeVersion].duration = Math.round(d);
+            }
             elements.timeTotal.textContent = formatTime(d);
             // 同步更新抽屜裡該首顯示的秒數（不重繪整個清單，避免捲動位置跳掉）
             const itemDur = elements.playlist.querySelector('.playlist-item[data-index="' + state.currentIndex + '"] .playlist-item-duration');
@@ -1316,7 +1459,8 @@
             filteredPlaylist = state.playlist.filter(track =>
                 track.title.toLowerCase().includes(searchTerm) ||
                 track.artist.toLowerCase().includes(searchTerm) ||
-                track.album.toLowerCase().includes(searchTerm)
+                track.album.toLowerCase().includes(searchTerm) ||
+                (Array.isArray(track.versions) && track.versions.some(v => (v.title || "").toLowerCase().includes(searchTerm)))
             );
         }
 
@@ -1341,11 +1485,19 @@
 
         const coverHtml = renderCoverHtml(track.cover, true);
 
+        // 群組曲目在清單列直接給版本 chip：點 chip 就播那個版本，不必先播再切
+        const versionsHtml = (Array.isArray(track.versions) && track.versions.length > 1)
+            ? `<div class="playlist-item-versions">${track.versions.map((v, vi) =>
+                `<button type="button" class="version-chip ${vi === track.activeVersion ? "active" : ""}" data-version="${vi}">${escapeHtml(v.version || ("版本 " + (vi + 1)))}</button>`
+            ).join("")}</div>`
+            : "";
+
         item.innerHTML = `
             <div class="playlist-item-cover">${coverHtml}</div>
             <div class="playlist-item-info">
                 <div class="playlist-item-title">${escapeHtml(track.title)}</div>
                 <div class="playlist-item-artist">${escapeHtml(track.artist || "")}</div>
+                ${versionsHtml}
             </div>
             <div class="playlist-item-duration">${formatTime(track.duration)}</div>
             <div class="playlist-item-actions">
@@ -1359,6 +1511,21 @@
             if (!e.target.closest(".playlist-item-action")) {
                 playTrack(index);
             }
+        });
+
+        // 版本 chip：目前曲目就地切換，其他曲目先套用版本再播
+        item.querySelectorAll(".version-chip").forEach(chip => {
+            chip.addEventListener("click", e => {
+                e.stopPropagation();
+                const vi = parseInt(chip.dataset.version, 10);
+                if (index === state.currentIndex) {
+                    switchTrackVersion(vi);
+                } else {
+                    applyTrackVersion(track, vi);
+                    playTrack(index);
+                    syncPlaylistVersionChips(track);
+                }
+            });
         });
 
         // 收藏按鈕
@@ -1436,18 +1603,25 @@
     // ═══════════════════════════════════════════════════════════════════
     function updateNowPlaying(track) {
         if (!track) {
+            syncVersionSwitcher(null);
             elements.trackTitle.textContent = "選擇一首音樂開始";
             elements.trackArtist.textContent = "-";
             elements.lyrics.innerHTML = '<p class="lyric-line">歌詞將在播放時顯示</p>';
             return;
         }
 
-        elements.trackTitle.textContent = track.title;
+        // 群組曲目：播放列顯示目前版本的完整標題（例「不服輸 (優化版)」）。
+        // 切換版本時標題文字會變，music-mv.js 靠標題變化偵測換曲並重綁 MV；
+        // 清單列顯示的仍是 entry.title（groupTitle，不帶版本後綴）
+        elements.trackTitle.textContent = (Array.isArray(track.versions) && track.versions[track.activeVersion])
+            ? track.versions[track.activeVersion].title
+            : track.title;
         elements.trackArtist.textContent = (track.artist || "") + " · " + (track.album || "");
         // 供 music-mv.js 判斷該曲有沒有綁定 MV（tracks.json 的 mvVideoId 欄位）
         window.__currentTrackMvVideoId = track.mvVideoId || null;
         // Google Drive 自架 MV（主綁）；有 mvDriveId 時 music-mv.js 優先用 Drive 播放
         window.__currentTrackMvDriveId = track.mvDriveId || null;
+        syncVersionSwitcher(track);
         elements.timeTotal.textContent = formatTime(track.duration);
         elements.progressFill.style.width = "0%";
         elements.progressHandle.style.left = "0%";

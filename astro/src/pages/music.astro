@@ -15,10 +15,21 @@ function loadTrackList(): { title: string; artist: string }[] {
             if (fs.existsSync(cand)) {
                 try {
                     const data = JSON.parse(fs.readFileSync(cand, 'utf-8'));
-                    return (data.tracks || []).map((t: any) => ({
-                        title: String(t.title || ''),
-                        artist: String(t.artist || ''),
-                    }));
+                    // 同曲多版本（tracks.json 的 group 欄位）在清單只列一筆，
+                    // 標題用 groupTitle，與播放器歌單的合併呈現一致（35 條 → 32 首）
+                    const seenGroups = new Set<string>();
+                    const list: { title: string; artist: string }[] = [];
+                    for (const t of (data.tracks || [])) {
+                        if (t.group) {
+                            const g = String(t.group);
+                            if (seenGroups.has(g)) continue;
+                            seenGroups.add(g);
+                            list.push({ title: String(t.groupTitle || t.title || ''), artist: String(t.artist || '') });
+                        } else {
+                            list.push({ title: String(t.title || ''), artist: String(t.artist || '') });
+                        }
+                    }
+                    return list;
                 } catch { /* 讀不到就回空清單，不擋建置 */ }
             }
         }
@@ -670,10 +681,10 @@ const bodyHtml = `
     title="🎵 音樂混音台"
     description="ChillKara 風格音樂混音台：人聲對位、降噪、速度、音準、音量穩定，內建 8 段 EQ、Reverb、人聲風格、即時頻譜"
     bodyPage="music"
-    pageStyles={["/styles/music.css?v=20261228a"]}
+    pageStyles={["/styles/music.css?v=20261229a"]}
     deferPageScripts={true}
     pageScripts={[
-        "/scripts/music-player.js?v=20261228a",
+        "/scripts/music-player.js?v=20261229a",
         "/scripts/music-mv.js?v=20261223b",
         "/scripts/music-shortcuts.js?v=20261007a",
         "/scripts/music-view.js?v=20261214a"
