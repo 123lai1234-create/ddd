@@ -14,8 +14,9 @@ function loadScript(url, id) {
   return new Promise((resolve, reject) => {
     const s = document.createElement('script');
     s.src = url;
-    s.onload = () => { _loaded.add(id || url); resolve(); };
-    s.onerror = reject;
+    const timer = setTimeout(() => reject(new Error('script load timeout: ' + url)), 15000);
+    s.onload = () => { clearTimeout(timer); _loaded.add(id || url); resolve(); };
+    s.onerror = (e) => { clearTimeout(timer); reject(e); };
     document.head.appendChild(s);
   });
 }
@@ -482,7 +483,10 @@ async function initPlotly() {
   if (!containers.length) return;
   try {
     await loadScript('https://cdn.plot.ly/plotly-2.32.0.min.js', 'plotly');
-    if (!window.Plotly) return;
+    if (!window.Plotly) {
+      containers.forEach(el => { const o = el.querySelector('.plotly-loading'); if (o) o.innerHTML = '<span>圖表載入失敗，請重新整理頁面</span>'; });
+      return;
+    }
     const dark = { paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)',
       font: { color: '#94a59f' }, xaxis: { gridcolor: '#1e2730' }, yaxis: { gridcolor: '#1e2730' } };
 
@@ -493,18 +497,20 @@ async function initPlotly() {
         const x = Array.from({ length: n }, () => (Math.random() - 0.5) * 8);
         const y = Array.from({ length: n }, () => Math.random() * 10);
         const colors = x.map((v, i) => Math.abs(v) > 1.5 && y[i] > 3 ? (v > 0 ? '#ff6b6b' : '#58d7ff') : '#3a4550');
-        Plotly.newPlot(el, [{ x, y, mode: 'markers', type: 'scatter',
+        Promise.resolve(Plotly.newPlot(el, [{ x, y, mode: 'markers', type: 'scatter',
           marker: { color: colors, size: 5, opacity: 0.7 } }],
           { ...dark, margin: { t: 20, b: 40, l: 50, r: 20 }, xaxis: { ...dark.xaxis, title: 'log₂FC' },
             yaxis: { ...dark.yaxis, title: '-log₁₀(p)' } },
-          { responsive: true, displayModeBar: false });
+          { responsive: true, displayModeBar: false })).then(() => { const o = el.querySelector('.plotly-loading'); if (o) o.remove(); });
       } else if (type === 'heatmap') {
         const z = Array.from({ length: 10 }, () => Array.from({ length: 8 }, () => (Math.random() - 0.5) * 4));
-        Plotly.newPlot(el, [{ z, type: 'heatmap', colorscale: [[0, '#2563eb'], [0.5, '#0a1116'], [1, '#dc2626']] }],
-          { ...dark, margin: { t: 10, b: 30, l: 30, r: 10 } }, { responsive: true, displayModeBar: false });
+        Promise.resolve(Plotly.newPlot(el, [{ z, type: 'heatmap', colorscale: [[0, '#2563eb'], [0.5, '#0a1116'], [1, '#dc2626']] }],
+          { ...dark, margin: { t: 10, b: 30, l: 30, r: 10 } }, { responsive: true, displayModeBar: false })).then(() => { const o = el.querySelector('.plotly-loading'); if (o) o.remove(); });
       }
     });
-  } catch { /* Plotly unavailable */ }
+  } catch {
+    document.querySelectorAll('[data-plotly] .plotly-loading').forEach(o => { o.innerHTML = '<span>圖表載入失敗，請重新整理頁面</span>'; });
+  }
 }
 
 /* ── 8. Pyodide Python runner ─────────────────────────────────────────────── */
@@ -1189,7 +1195,7 @@ function initKeyboardShortcuts() {
     if (keyBuffer === 'GH') { window.location.href = '/'; keyBuffer = ''; }
     if (keyBuffer === 'GW') { window.location.href = '/works'; keyBuffer = ''; }
     if (keyBuffer === 'GA') { window.location.href = '/about'; keyBuffer = ''; }
-    if (keyBuffer === 'GG') { window.location.href = '/gene-ai'; keyBuffer = ''; }
+    if (keyBuffer === 'GG') { window.location.href = '/bio-lab/#gene-ai'; keyBuffer = ''; }
 
     // Konami-style: scroll to top
     konamiSeq += e.key;
@@ -1286,3 +1292,15 @@ document.addEventListener('DOMContentLoaded', () => {
   initKeyboardShortcuts();
   initThemeToggle();
 });
+
+/* ── Bio-lab panel activation hook: resize hidden-initialised widgets ── */
+window.__bioLabPanelShown = function (panel) {
+  try {
+    if (panel === 'ngs' && window.Plotly) {
+      document.querySelectorAll('[data-plotly]').forEach(el => { try { Plotly.Plots.resize(el); } catch (e) {} });
+    }
+    if (panel === 'gene-ai' && window.__ppiCy) {
+      try { window.__ppiCy.resize(); window.__ppiCy.fit(null, 30); } catch (e) {}
+    }
+  } catch (e) {}
+};

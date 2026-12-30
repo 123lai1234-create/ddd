@@ -1220,6 +1220,7 @@ async function computeESM2Profiles(seq, fixedSet, onProgress) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body,
+        signal: AbortSignal.timeout(90000),
     });
     if (!resp.ok) {
         const err = await resp.json().catch(() => ({}));
@@ -1740,4 +1741,17 @@ window.addEventListener('DOMContentLoaded', () => {
     }
 
     _waitAndLoadHP35(10);
+});
+
+/* Defensive: bind ProteinMPNN preset select even if the inline onchange is unavailable */
+document.addEventListener('DOMContentLoaded', () => {
+    try {
+        const sel = document.querySelector('select.mpnn-input[onchange]');
+        if (sel && !sel.dataset.defensiveBound) {
+            sel.dataset.defensiveBound = '1';
+            sel.addEventListener('change', () => {
+                if (sel.value && typeof loadPreset === 'function') { loadPreset(sel.value); sel.selectedIndex = 0; }
+            });
+        }
+    } catch (e) {}
 });

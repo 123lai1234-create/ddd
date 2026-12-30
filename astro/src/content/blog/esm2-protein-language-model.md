@@ -46,7 +46,7 @@ ESM-2 的 embedding 並非隨機數字，而是編碼了：
 讓你直接輸入兩段序列，計算語意相似度。
 
 完整的蛋白質設計 Pipeline（含 Bayesian Optimization 和 ProteinMPNN）可以在
-[蛋白質 AI 報告頁面](/report) 找到。
+[蛋白質 AI 報告頁面](/bio-lab/academic/) 找到。
 
 ## 延伸閱讀
 

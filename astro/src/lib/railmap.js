@@ -49,7 +49,7 @@ export const RAIL_RIDES = [
    海盜船/咖啡杯不在表裡 → popup 維持純文字。 */
 const RIDE_URL_FALLBACK = {
     ferris: '/stock',
-    carousel: '/blog',
+    carousel: '/about#notes',
     coaster: '/bio-lab/#protein-mpnn',
     balloon: '/music',
 };

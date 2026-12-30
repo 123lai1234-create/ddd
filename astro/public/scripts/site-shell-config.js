@@ -14,7 +14,7 @@ window.SITE_SHELL_CONFIG = (function () {
         { href: '/about', label: 'About Me' },
         { href: '/works', label: '作品總覽' },
         { href: '/bio-lab', label: '🧬 生醫實驗室' },
-        { href: '/report', label: '專案報告' },
+        { href: '/bio-lab/academic/', label: '專案報告' },
         { href: '/music', label: '🎵 音樂播放' },
         { href: '/firmware', label: '🔌 韌體 MCU' },
         { href: '/games', label: '🎮 遊戲館' },
@@ -27,7 +27,7 @@ window.SITE_SHELL_CONFIG = (function () {
         { href: '/works', label: '作品總覽' },
         { href: '/bio-lab', label: '🧬 生醫實驗室' },
         { href: '/music', label: '🎵 音樂播放' },
-        { href: '/report', label: '專案報告' },
+        { href: '/bio-lab/academic/', label: '專案報告' },
         { href: '/firmware', label: '韌體' },
     ];
 

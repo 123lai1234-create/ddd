@@ -15,11 +15,11 @@
         },
         {
             keys: ['蛋白質', 'mpnn', 'esm', 'protein', 'rosetta'],
-            reply: '蛋白質 AI 是核心專長，涵蓋：\n\n• **ESM-2**：蛋白質語言模型 embedding\n• **ProteinMPNN**：序列設計\n• **BoTorch / qLogEI**：Bayesian Optimization 主動學習\n• **REINFORCE**：序列微調\n• **3D 結構預覽** + **Rosetta** 簡化評分\n\n👉 /protein-mpnn 直接玩互動工作台\n👉 /report 看完整技術報告',
+            reply: '蛋白質 AI 是核心專長，涵蓋：\n\n• **ESM-2**：蛋白質語言模型 embedding\n• **ProteinMPNN**：序列設計\n• **BoTorch / qLogEI**：Bayesian Optimization 主動學習\n• **REINFORCE**：序列微調\n• **3D 結構預覽** + **Rosetta** 簡化評分\n\n👉 /protein-mpnn 直接玩互動工作台\n👉 /bio-lab/academic/ 看完整技術報告',
         },
         {
             keys: ['基因', 'gene', 'ngs', '定序', 'crispr'],
-            reply: '基因體領域的兩個主要作品：\n\n• **Gene AI 平台** (/gene-ai)：序列資料庫、RAG 文件搜尋、啟動子設計、CRISPR 導引排序、變異效應評估\n• **NGS 工作站** (/ngs)：實驗設計計算器、定序深度估算、QC 到功能分析\n\n背後串接 UniProt、Ensembl、PubMed、OpenAlex 等公開 API。',
+            reply: '基因體領域的兩個主要作品：\n\n• **Gene AI 平台** (/bio-lab/#gene-ai)：序列資料庫、RAG 文件搜尋、啟動子設計、CRISPR 導引排序、變異效應評估\n• **NGS 工作站** (/bio-lab/#ngs)：實驗設計計算器、定序深度估算、QC 到功能分析\n\n背後串接 UniProt、Ensembl、PubMed、OpenAlex 等公開 API。',
         },
         {
             keys: ['論文', '研究', 'thesis', '量化', '遺傳'],
@@ -169,7 +169,7 @@
         { id: 'robot',       name: '綠機器人', short: '綠機器人', emoji: '🤖', page: '/firmware',              topic: '🔌 韌體',          label: '韌體',        src: '/models/character-robot.glb',      poster: null,                     radius: 5.2, targetY: 1.0, alt: '綠機器人 3D' },
         { id: 'philosopher', name: '哲學家',   short: '哲學家',   emoji: '📜', page: '/about',                 topic: 'About Me',          label: 'About Me',   src: '/models/character-philosopher.glb', poster: null,                     radius: 5.2, targetY: 1.0, alt: '哲學家 3D' },
         { id: 'cat',         name: '黑貓',     short: '黑貓',     emoji: '🐈‍⬛', page: '/games',                 topic: '🎮 遊戲',          label: '遊戲',        src: '/models/character-cat.glb',         poster: null,                     radius: 5.2, targetY: 1.0, alt: '黑貓 3D' },
-        { id: 'crystal',     name: '水晶怪',   short: '水晶怪',   emoji: '💎', page: '/gene-ai',               topic: '🧬 基因 AI',        label: '基因 AI',     src: '/models/character-crystal.glb',     poster: null,                     radius: 5.2, targetY: 1.0, alt: '水晶怪 3D' },
+        { id: 'crystal',     name: '水晶怪',   short: '水晶怪',   emoji: '💎', page: '/bio-lab/#gene-ai',               topic: '🧬 基因 AI',        label: '基因 AI',     src: '/models/character-crystal.glb',     poster: null,                     radius: 5.2, targetY: 1.0, alt: '水晶怪 3D' },
         { id: 'pig',         name: '小豬',     short: '小豬',     emoji: '🐷', page: '/protein-mpnn',          topic: 'ProteinMPNN',       label: 'ProteinMPNN', src: '/models/character-pig.glb',         poster: null,                     radius: 5.2, targetY: 1.0, alt: '小豬 3D' },
         { id: 'boss',        name: '老大（重建測試）', short: '老大', emoji: '🎩', page: '/works', topic: '作品總覽', label: '作品總覽', src: '/models/character-boss-v1.glb',   poster: null,                     radius: 5.2, targetY: 1.0, alt: '老大 3D 重建測試版' },
     ];

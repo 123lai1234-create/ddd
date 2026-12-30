@@ -175,7 +175,7 @@ async function resolveSequenceApiBase() {
     const candidates = deriveSequenceApiCandidates();
     for (const candidate of candidates) {
         try {
-            const response = await fetch(`${candidate}/healthz`);
+            const response = await fetch(`${candidate}/healthz`, { signal: AbortSignal.timeout(4000) });
             if (!response.ok) {
                 continue;
             }

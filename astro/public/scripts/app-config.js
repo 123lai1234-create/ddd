@@ -78,7 +78,7 @@
         for (const candidate of candidates) {
             for (const probePath of probePaths) {
                 try {
-                    const response = await fetch(`${candidate}${probePath}`);
+                    const response = await fetch(`${candidate}${probePath}`, { signal: AbortSignal.timeout(4000) });
                     if (!response.ok) {
                         continue;
                     }
