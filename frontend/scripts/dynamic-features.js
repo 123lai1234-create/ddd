@@ -1020,7 +1020,13 @@ function initCustomCursor() {
   let mx = -100, my = -100, rx = -100, ry = -100;
   let clicking = false;
 
-  document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+  let cursorActivated = false;
+  document.addEventListener('mousemove', e => {
+    mx = e.clientX; my = e.clientY;
+    // 原生游標只在自訂游標真的開始追蹤後才隱藏（body.custom-cursor-on），
+    // 這支 JS 沒載入或沒跑起來時，游標照常顯示、不會消失。
+    if (!cursorActivated) { cursorActivated = true; document.body.classList.add('custom-cursor-on'); }
+  });
   document.addEventListener('mousedown', () => { clicking = true; ring.classList.add('cursor-click'); });
   document.addEventListener('mouseup',   () => { clicking = false; ring.classList.remove('cursor-click'); });
 

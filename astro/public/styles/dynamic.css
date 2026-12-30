@@ -491,8 +491,8 @@
 }
 
 /* ── Custom Cursor ──────────────────────────────────────────────────────── */
-body { cursor: none; }
-a, button, [role="button"], input, textarea, select, .card, .work-card { cursor: none; }
+body.custom-cursor-on { cursor: none; }
+body.custom-cursor-on a, body.custom-cursor-on button, body.custom-cursor-on [role="button"], body.custom-cursor-on input, body.custom-cursor-on textarea, body.custom-cursor-on select, body.custom-cursor-on .card, body.custom-cursor-on .work-card { cursor: none; }
 
 #cursor-dot {
   position: fixed;
@@ -524,7 +524,7 @@ a, button, [role="button"], input, textarea, select, .card, .work-card { cursor:
 #cursor-ring.cursor-hover { width: 48px; height: 48px; top: -24px; left: -24px; border-color: rgba(181,156,255,0.6); }
 #cursor-ring.cursor-click { transform: translate(var(--rx,0),var(--ry,0)) scale(0.85); }
 
-@media (hover: none) { #cursor-dot, #cursor-ring { display: none; } body { cursor: auto; } }
+@media (hover: none) { #cursor-dot, #cursor-ring { display: none; } body.custom-cursor-on { cursor: auto; } }
 
 /* ── Page Transition ──────────────────────────────────────────────────────── */
 body.page-entering { opacity: 0; }
@@ -612,12 +612,13 @@ kbd {
   border: 1px solid rgba(255,255,255,0.1);
   border-radius: 8px;
   color: var(--text, #e6edf3);
-  cursor: none;
   font-size: 1rem;
   padding: 6px 10px;
   transition: background 0.2s, border-color 0.2s;
   margin-left: 8px;
 }
+
+body.custom-cursor-on #theme-toggle-btn { cursor: none; }
 
 #theme-toggle-btn:hover {
   background: rgba(88,215,255,0.1);
