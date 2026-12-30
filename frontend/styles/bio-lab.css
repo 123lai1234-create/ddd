@@ -5676,3 +5676,4 @@
 .bl-stem .sc-fig img{width:100%;height:auto;display:block}
 .bl-stem .sc-fig figcaption{padding:14px 16px;color:var(--muted);font-size:.88rem;line-height:1.7}
 @media (max-width:760px){.bl-stem .sc-figs{grid-template-columns:1fr}}
+.bl-stem .sc-credit{color:var(--muted);font-size:.78rem;line-height:1.6;margin-top:14px}
