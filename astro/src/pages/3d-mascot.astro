@@ -195,11 +195,16 @@ const STAT_PIG_SIZE = '0.3 MB';
         </div>
 
         <!-- 骨架動畫（有 skin + 三段動畫的角色才顯示，名單見下方 ANIM_CHARS）：
-             進頁面自動輪播 待機→揮手→待機→鞠躬；按鈕與點模型可手動觸發 -->
+             進頁面自動輪播 待機→揮手→待機→鞠躬；按鈕與點模型可手動觸發。
+             2026-12-30 新增 Dance/Jump/Run/Cheer 四段（CMU mocap retarget），按鈕手動觸發 -->
         <div class="anim-controls" id="animControls" hidden>
             <span class="anim-controls-label">🦴 骨架動畫</span>
             <button type="button" class="anim-btn" id="animWave">👋 揮手</button>
             <button type="button" class="anim-btn" id="animBow">🙇 鞠躬</button>
+            <button type="button" class="anim-btn" id="animDance">💃 跳舞</button>
+            <button type="button" class="anim-btn" id="animJump">🦘 跳躍</button>
+            <button type="button" class="anim-btn" id="animRun">🏃 跑步</button>
+            <button type="button" class="anim-btn" id="animCheer">🙌 歡呼</button>
             <span class="anim-note" id="animNote">自動輪播中：待機擺動 → 揮手 → 待機 → 鞠躬</span>
         </div>
 
@@ -1503,13 +1508,18 @@ const STAT_PIG_SIZE = '0.3 MB';
             }
         } catch (_) { motions = null; }
 
-        /* ── 骨架動畫自動輪播（ANIM_CHARS 名單內的 GLB 都有 skin + Idle/Wave/Bow 三段）──
+        /* ── 骨架動畫自動輪播（ANIM_CHARS 名單內的 GLB 都有 skin + Idle/Wave/Bow，
+         * 另加 Dance/Jump/Run/Cheer 四段新手動觸發；pig 只有 Dance/Run）──
          * 進頁面自動播：待機 6s → 揮手 → 待機 5.5s → 鞠躬 → 循環。
          * prefers-reduced-motion 時不自動播，只留按鈕／點模型手動觸發。 */
         const animControls = document.getElementById('animControls');
         const animNote = document.getElementById('animNote');
         const reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-        const CLIP_MS = { Wave: 2600, Bow: 3100 };
+        const CLIP_MS = { Wave: 2600, Bow: 3100, Dance: 3550, Jump: 2150, Run: 3000, Cheer: 2700 };
+        const CLIP_REPS = { Run: 3 };
+        /* 缺少該段動畫的角色（pig 的蹄綁在靜止骨上，Jump/Cheer 不做） */
+        const CLIP_LACKING = { Jump: new Set(['pig']), Cheer: new Set(['pig']) };
+        function charHasClip(name) { const s = CLIP_LACKING[name]; return !s || !s.has(currentCharId); }
         const IDLE_BEFORE_WAVE = 6000;
         const IDLE_BEFORE_BOW = 5500;
         let animTimers = [];
@@ -1534,7 +1544,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             try {
                 viewer.animationName = name;
                 viewer.currentTime = 0;
-                viewer.play({ repetitions: 1 });
+                viewer.play({ repetitions: CLIP_REPS[name] || 1 });
             } catch (_) {}
             animLater(() => { if (token === animToken) after(); }, CLIP_MS[name] || 2500);
         }
@@ -1553,6 +1563,7 @@ const STAT_PIG_SIZE = '0.3 MB';
         }
         function startCorgiAnim() {
             if (animControls) animControls.hidden = false;
+            refreshAnimButtons();
             if (reducedMotion) {
                 if (animNote) animNote.textContent = '已依減少動態偏好暫停自動播放，可用按鈕手動觸發';
                 return;
@@ -1570,7 +1581,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             try { viewer.pause(); viewer.animationName = ''; } catch (_) {}
         }
         function triggerClip(name) {
-            if (!charHasAnim(currentCharId)) return;
+            if (!charHasAnim(currentCharId) || !charHasClip(name)) return;
             animToken++;
             animClear();
             playOnce(name, () => {
@@ -1583,6 +1594,18 @@ const STAT_PIG_SIZE = '0.3 MB';
         const bowBtn = document.getElementById('animBow');
         if (waveBtn) waveBtn.addEventListener('click', () => triggerClip('Wave'));
         if (bowBtn) bowBtn.addEventListener('click', () => triggerClip('Bow'));
+        const danceBtn = document.getElementById('animDance');
+        const jumpBtn = document.getElementById('animJump');
+        const runBtn = document.getElementById('animRun');
+        const cheerBtn = document.getElementById('animCheer');
+        if (danceBtn) danceBtn.addEventListener('click', () => triggerClip('Dance'));
+        if (jumpBtn) jumpBtn.addEventListener('click', () => triggerClip('Jump'));
+        if (runBtn) runBtn.addEventListener('click', () => triggerClip('Run'));
+        if (cheerBtn) cheerBtn.addEventListener('click', () => triggerClip('Cheer'));
+        function refreshAnimButtons() {
+            if (jumpBtn) jumpBtn.disabled = !charHasClip('Jump');
+            if (cheerBtn) cheerBtn.disabled = !charHasClip('Cheer');
+        }
         document.addEventListener('visibilitychange', () => {
             if (!charHasAnim(currentCharId) || reducedMotion) return;
             if (document.hidden) { animToken++; animClear(); try { viewer.pause(); } catch (_) {} }
