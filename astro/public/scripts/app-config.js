@@ -17,7 +17,7 @@
     const defaultPortfolioServiceNames = ['donttalk'];
     const defaultApiServiceNames = ['donttalk-api'];
     // 候選清單本體（fly 為後端本體、vercel 為 fallback）；探測順序見 deriveApiCandidates。
-    const defaultApiCandidates = ['https://donttalk-api.fly.dev', 'https://donttalk.vercel.app'];
+    const defaultApiCandidates = ['https://donttalk-api-z3qh.onrender.com', 'https://donttalk.vercel.app'];
     const resolvedPortfolioServiceNames = normalizeList(existingConfig.PORTFOLIO_SERVICE_NAMES).length
         ? normalizeList(existingConfig.PORTFOLIO_SERVICE_NAMES)
         : defaultPortfolioServiceNames;
