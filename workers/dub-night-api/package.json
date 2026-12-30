@@ -1,0 +1,1 @@
+{"description":"《不說配音夜》後端（配音對戰：同步播消音片段、全員錄音、輪播投票）","devDependencies":{"wrangler":"^3.99.0"},"name":"dub-night-api","private":true,"scripts":{"deploy":"wrangler deploy","dev":"wrangler dev"},"version":"1.0.0"}

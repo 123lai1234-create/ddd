@@ -1,0 +1,27 @@
+# dub-night-api — 《不說配音夜》後端（Worker + Durable Object）
+# 照 workers/song-guess-api 模式：部署走 GitHub Actions
+# （.github/workflows/deploy-dub-night-worker.yml）。
+# 前端（astro/public/dub-night/）直連本 Worker 的 workers.dev 子網域
+# （CORS 白名單在 src/index.js）。
+name = "dub-night-api"
+main = "src/index.js"
+compatibility_date = "2024-12-01"
+
+# workers.dev 子網域（免費方案可用）
+workers_dev = true
+
+# ── Durable Objects ──────────────────────────────────────────────
+# ROOM：每間房（4 位數房號）一個 instance，房間狀態唯一權威、
+# WebSocket（hibernation）、階段逾時與自動推進靠 alarm。
+# 錄音以低碼率 opus base64 經 WS 上傳，每人每回合一份，
+# 分開存 storage key（單值上限內），回合結束即清。
+[[durable_objects.bindings]]
+name = "ROOM"
+class_name = "DubRoomDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DubRoomDO"]
+
+[vars]
+BACKEND_VERSION = "1"
