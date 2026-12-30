@@ -229,6 +229,21 @@
       .touch-cluster.actions { grid-template-columns: repeat(2, 48px); }
       #announcement { top: 24%; }
     }
+
+    #rotate-overlay {
+      position: fixed; inset: 0; z-index: 999; display: none;
+      background: var(--dark); color: var(--ink);
+      flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+      text-align: center; padding: 24px; pointer-events: all;
+    }
+    #rotate-overlay .phone { font-size: 72px; line-height: 1; animation: rotate-phone 1.6s ease-in-out infinite; }
+    @keyframes rotate-phone {
+      0%, 25% { transform: rotate(0deg); }
+      60%, 100% { transform: rotate(90deg); }
+    }
+    #rotate-overlay h2 { font-size: 24px; font-weight: 900; letter-spacing: .06em; margin: 0; }
+    #rotate-overlay h2 .pin { color: var(--amber); }
+    #rotate-overlay p { color: var(--muted); font-size: 15px; line-height: 1.7; margin: 0; }
   </style>
 </head>
 <body>
@@ -317,6 +332,12 @@
         </div></div>
       </div>
     </div>
+
+    <div id="rotate-overlay" role="alert">
+      <div class="phone">📱</div>
+      <h2><span class="pin">📱</span> 請把手機橫放</h2>
+      <p>格鬥版是橫向遊戲，轉成橫向就能開始。</p>
+    </div>
   </main>
 
   <script type="importmap">
@@ -328,5 +349,20 @@
     }
   </script>
   <script type="module" src="./app.js"></script>
+  <script>
+    // 強制橫向：直向＋寬<1024＋主要指標非滑鼠（手機/平板）時以覆蓋層擋住互動
+    (function () {
+      var overlay = document.getElementById('rotate-overlay');
+      function checkOrientation() {
+        var portrait = window.innerHeight > window.innerWidth;
+        var narrow = window.innerWidth < 1024;
+        var hasMouse = window.matchMedia('(pointer: fine)').matches;
+        overlay.style.display = (portrait && narrow && !hasMouse) ? 'flex' : 'none';
+      }
+      window.addEventListener('resize', checkOrientation);
+      window.addEventListener('orientationchange', checkOrientation);
+      checkOrientation();
+    })();
+  </script>
 </body>
 </html>
