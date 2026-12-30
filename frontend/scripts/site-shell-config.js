@@ -17,7 +17,6 @@ window.SITE_SHELL_CONFIG = (function () {
         { href: '/report', label: '專案報告' },
         { href: '/music', label: '🎵 音樂播放' },
         { href: '/firmware', label: '🔌 韌體 MCU' },
-        { href: '/interview', label: '面試準備' },
         { href: '/games', label: '🎮 遊戲館' },
         { href: '/3d-mascot', label: '🧊 3D mascot 模型' }
     ];

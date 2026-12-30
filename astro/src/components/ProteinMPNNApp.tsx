@@ -119,7 +119,7 @@ export default function ProteinMPNNApp() {
             <p className="demo-sub">序列設計、PDB 結構預覽、ESMFold 與簡化 Rosetta 評分，集中在同一個操作面。</p>
             <div className="demo-actions">
               <a href="#workspace" className="btn btn-primary">開始設計</a>
-              <a href="/report" className="btn btn-outline">看技術報告</a>
+              <a href="/bio-lab" className="btn btn-outline">看生醫 AI 實驗室</a>
             </div>
           </div>
           <aside className="demo-summary-panel">

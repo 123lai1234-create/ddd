@@ -3,7 +3,6 @@ User-agent: *
 Allow: /
 
 # Sensitive admin/internal pages — block from indexing
-Disallow: /ingest.html
 Disallow: /report.html
 
 # AI training crawlers — explicitly allowed for indexing & summarization,
