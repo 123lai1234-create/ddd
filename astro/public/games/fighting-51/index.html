@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <base href="/games/fighting-51/">
+  <title>51隻格鬥版</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2311161d'/%3E%3Cpath d='M7 22 16 6l9 16h-6l-3-6-3 6z' fill='%23ffc233'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --ink: #f4f1e8;
+      --muted: #aeb8ad;
+      --panel: #131a22;
+      --panel-2: #1a242e;
+      --line: #e8e2d0;
+      --amber: #ffc233;
+      --red: #e23b3b;
+      --green: #35d46a;
+      --teal: #19b8a6;
+      --dark: #090d12;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+    }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; background: var(--dark); color: var(--ink); font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; overflow: hidden; }
+    button { font: inherit; }
+    #app { position: fixed; inset: 0; overflow: hidden; background: #0b1116; }
+    #game-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    #flash { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: #fff; z-index: 5; }
+
+    #hud {
+      position: absolute;
+      z-index: 10;
+      top: calc(10px + var(--safe-top));
+      left: calc(12px + var(--safe-left));
+      right: calc(12px + var(--safe-right));
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 132px minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+      pointer-events: none;
+    }
+    .fighter-panel {
+      background: var(--panel);
+      border: 2px solid var(--line);
+      box-shadow: 0 4px 0 #000, inset 0 0 0 2px #05080b;
+      padding: 9px 11px 10px;
+      min-width: 0;
+      position: relative;
+    }
+    .fighter-panel::before, .fighter-panel::after {
+      content: ""; position: absolute; width: 9px; height: 9px; background: var(--amber); top: -5px;
+    }
+    .fighter-panel::before { left: -5px; }
+    .fighter-panel::after { right: -5px; }
+    .fighter-panel.right { text-align: right; }
+    .name-row { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; margin-bottom: 6px; }
+    .right .name-row { flex-direction: row-reverse; }
+    .fighter-name { font-size: clamp(15px, 2.2vw, 24px); font-weight: 900; letter-spacing: .04em; white-space: nowrap; }
+    .fighter-name small { color: var(--muted); font-size: .58em; margin-left: 6px; letter-spacing: .08em; }
+    .right .fighter-name small { margin-left: 0; margin-right: 6px; }
+    .round-pips { display: flex; gap: 5px; min-width: 37px; }
+    .right .round-pips { justify-content: flex-end; }
+    .pip { width: 14px; height: 14px; border: 2px solid var(--line); background: #252d34; transform: rotate(45deg); }
+    .pip.won { background: var(--amber); }
+    .bar-shell { height: 17px; border: 2px solid #05080b; background: #2a1114; position: relative; overflow: hidden; margin-top: 5px; }
+    .bar-fill { position: absolute; top: 0; bottom: 0; left: 0; width: 100%; transition: width .16s ease-out; }
+    .right .bar-fill { left: auto; right: 0; }
+    .hp-vampire { background: var(--red); }
+    .hp-hacker { background: #25bd5b; }
+    .bar-shell.energy { height: 10px; background: #20251d; }
+    .energy .bar-fill { background: var(--amber); }
+    .bar-value { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 900; color: #fff; text-shadow: 1px 1px 0 #000; }
+    #match-clock {
+      pointer-events: auto;
+      background: var(--panel-2);
+      border: 2px solid var(--line);
+      box-shadow: 0 4px 0 #000;
+      text-align: center;
+      padding: 7px 8px 8px;
+    }
+    #round-label { font-size: 11px; font-weight: 900; letter-spacing: .14em; color: var(--amber); }
+    #timer { font-family: Impact, "Arial Black", sans-serif; font-size: 42px; line-height: .95; color: var(--ink); }
+    .mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 6px; }
+    .mode-switch button, .panel-button, #touch-toggle {
+      min-height: 40px;
+      border: 2px solid var(--line);
+      background: #252d34;
+      color: var(--ink);
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #000;
+    }
+    .mode-switch button.active { background: var(--amber); color: #111; }
+    .mode-switch button:active, .panel-button:active, #touch-toggle:active { transform: translateY(2px); box-shadow: 0 1px 0 #000; background: var(--teal); color: #06110f; }
+    #touch-toggle { position: absolute; z-index: 11; right: calc(12px + var(--safe-right)); top: calc(126px + var(--safe-top)); padding: 0 12px; pointer-events: auto; }
+
+    #announcement {
+      position: absolute; z-index: 9; left: 50%; top: 29%; transform: translate(-50%, -50%);
+      font-family: Impact, "Arial Black", sans-serif;
+      font-size: clamp(44px, 10vw, 118px);
+      letter-spacing: .03em;
+      color: var(--amber);
+      text-shadow: 5px 5px 0 #000, -2px -2px 0 #000;
+      opacity: 0; pointer-events: none; white-space: nowrap;
+    }
+    #announcement.show { opacity: 1; }
+    #impact-label {
+      position: absolute; z-index: 9; left: 50%; top: 42%; transform: translate(-50%, -50%) rotate(-4deg);
+      font-family: Impact, "Arial Black", sans-serif; font-size: clamp(24px, 5vw, 58px); color: #fff;
+      text-shadow: 3px 3px 0 #000; opacity: 0; pointer-events: none;
+    }
+    #impact-label.show { opacity: 1; }
+
+    .center-panel {
+      position: absolute; z-index: 12; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      width: min(620px, calc(100vw - 32px));
+      background: var(--panel);
+      border: 3px solid var(--line);
+      box-shadow: 10px 10px 0 #000;
+      padding: clamp(18px, 4vw, 34px);
+      text-align: center;
+    }
+    .center-panel[hidden] { display: none; }
+    .eyebrow { color: var(--amber); font-weight: 900; letter-spacing: .18em; font-size: 12px; }
+    .center-panel h1 { margin: 6px 0 8px; font-size: clamp(32px, 7vw, 62px); line-height: 1; letter-spacing: .02em; }
+    .center-panel p { color: var(--muted); line-height: 1.65; margin: 8px auto 16px; max-width: 520px; }
+    .versus-line { display: flex; justify-content: center; align-items: center; gap: 14px; font-weight: 900; font-size: 19px; margin: 14px 0 20px; }
+    .versus-line .vs { color: var(--amber); font-family: Impact, sans-serif; font-size: 28px; }
+    .panel-button { padding: 0 24px; background: var(--amber); color: #111; font-size: 18px; }
+    .panel-button.secondary { background: #252d34; color: var(--ink); }
+    .result-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    #loading-status { color: var(--amber); font-weight: 800; min-height: 24px; margin-bottom: 12px; }
+    #result-panel h1 { color: var(--amber); }
+
+    #select-panel { width: min(760px, calc(100vw - 32px)); max-height: calc(100dvh - 24px); overflow-y: auto; text-align: left; }
+    #select-panel h1 { text-align: center; }
+    #select-panel .eyebrow { text-align: center; }
+    #select-panel .panel-button { display: block; margin: 4px auto 0; min-width: 220px; }
+    .select-side { margin: 14px 0 4px; }
+    .select-label { font-weight: 900; font-size: 15px; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .side-tag { display: inline-block; padding: 2px 9px; font-size: 12px; letter-spacing: .08em; color: #111; }
+    .p1-tag { background: var(--amber); }
+    .p2-tag { background: var(--teal); }
+    .pick-name { color: var(--amber); font-size: 13px; letter-spacing: .06em; }
+    .card-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+    #p1-cards { grid-template-columns: repeat(5, 1fr); }
+    .char-card {
+      min-height: 68px; padding: 0 4px 8px; display: flex; flex-direction: column; align-items: center; gap: 3px;
+      border: 2px solid var(--line); background: #252d34; color: var(--ink); cursor: pointer;
+      box-shadow: 0 3px 0 #000; overflow: hidden;
+    }
+    .char-card .chip { display: block; width: calc(100% + 8px); height: 12px; margin-bottom: 5px; flex: none; }
+    .char-card .chip-random { background: repeating-linear-gradient(90deg, #e23b3b 0 10px, #ffc233 10px 20px, #19b8a6 20px 30px, #ff7a29 30px 40px); }
+    .char-card .char-zh { font-weight: 900; font-size: 16px; line-height: 1.15; }
+    .char-card .char-en { font-size: 10px; letter-spacing: .1em; color: var(--muted); }
+    .char-card.selected { border-color: var(--amber); background: #3a2f10; outline: 2px solid var(--amber); outline-offset: -5px; }
+    .char-card:active { transform: translateY(2px); box-shadow: 0 1px 0 #000; }
+    .char-card.locked { opacity: .35; cursor: not-allowed; }
+    .char-card:disabled { opacity: .35; cursor: not-allowed; }
+    .char-card.random-card.selected { background: #33270e; }
+    .select-note { text-align: center; font-size: 13px; }
+
+    #controls-help {
+      position: absolute; z-index: 8; left: 50%; bottom: calc(10px + var(--safe-bottom)); transform: translateX(-50%);
+      background: rgba(9, 13, 18, .92); border: 1px solid #59645c; color: var(--muted);
+      padding: 7px 12px; font-size: 12px; white-space: nowrap; pointer-events: none;
+    }
+    #controls-help b { color: var(--ink); }
+
+    #touch-controls {
+      position: absolute; z-index: 10; left: calc(8px + var(--safe-left)); right: calc(8px + var(--safe-right));
+      bottom: calc(8px + var(--safe-bottom)); display: none; justify-content: space-between; gap: 10px; pointer-events: none;
+    }
+    body.touch-on #touch-controls { display: flex; }
+    body.touch-on #controls-help { display: none; }
+    .touch-deck { width: calc(50% - 5px); display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; }
+    .touch-cluster { display: flex; gap: 6px; align-items: flex-end; }
+    .touch-cluster.actions { display: grid; grid-template-columns: repeat(2, 52px); }
+    .touch-btn {
+      pointer-events: auto; width: 52px; height: 52px; min-width: 52px; min-height: 52px;
+      border: 2px solid var(--line); background: #1b252e; color: var(--ink); font-weight: 900;
+      box-shadow: 0 4px 0 #000; touch-action: none; user-select: none; -webkit-user-select: none;
+    }
+    .touch-btn.wide { width: 58px; }
+    .touch-btn.special { background: #5b3b05; border-color: var(--amber); }
+    .touch-btn.pressed, .touch-btn:active { transform: translateY(3px) scale(.96); background: var(--amber); color: #111; box-shadow: 0 1px 0 #000; }
+    .deck-label { color: var(--ink); font-size: 11px; font-weight: 900; text-align: center; margin-bottom: 4px; text-shadow: 1px 1px 0 #000; }
+
+    @media (max-width: 760px) {
+      #hud { grid-template-columns: minmax(0, 1fr) 92px minmax(0, 1fr); gap: 7px; left: calc(7px + var(--safe-left)); right: calc(7px + var(--safe-right)); }
+      .fighter-panel { padding: 7px; }
+      .fighter-name { font-size: 14px; }
+      .fighter-name small { display: none; }
+      .bar-shell { height: 14px; }
+      #timer { font-size: 30px; }
+      .mode-switch button { min-height: 36px; font-size: 12px; }
+      #touch-toggle { top: calc(104px + var(--safe-top)); min-height: 36px; font-size: 12px; }
+      #controls-help { display: none; }
+      #select-panel { padding: 16px 14px; }
+      .card-grid { gap: 6px; }
+      .char-card { min-height: 60px; }
+      .char-card .char-zh { font-size: 13px; }
+      .char-card .char-en { font-size: 8px; }
+      .select-note { font-size: 12px; }
+    }
+    @media (orientation: portrait) and (max-width: 760px) {
+      #touch-controls { flex-direction: column; gap: 6px; }
+      .touch-deck { width: 100%; }
+      .touch-deck.p2 { order: -1; }
+      .touch-btn { width: 48px; height: 48px; min-width: 48px; min-height: 48px; }
+      .touch-cluster.actions { grid-template-columns: repeat(2, 48px); }
+      #announcement { top: 24%; }
+    }
+  </style>
+</head>
+<body>
+  <main id="app" aria-label="51隻格鬥版原型">
+    <canvas id="game-canvas"></canvas>
+    <div id="flash"></div>
+
+    <header id="hud" aria-label="比賽狀態">
+      <section class="fighter-panel left" id="p1-panel" aria-label="吸血鬼狀態">
+        <div class="name-row"><div class="fighter-name" id="p1-name">吸血鬼 <small>VAMPIRE</small></div><div class="round-pips" id="p1-pips"><span class="pip"></span><span class="pip"></span></div></div>
+        <div class="bar-shell"><div class="bar-fill" id="p1-hp"></div><div class="bar-value" id="p1-hp-text">100</div></div>
+        <div class="bar-shell energy"><div class="bar-fill" id="p1-energy"></div></div>
+      </section>
+      <div id="match-clock">
+        <div id="round-label">ROUND 1</div>
+        <div id="timer">60</div>
+        <div class="mode-switch" role="group" aria-label="模式切換">
+          <button id="mode-ai" class="active" type="button">電腦 AI</button>
+          <button id="mode-2p" type="button">雙人</button>
+        </div>
+      </div>
+      <section class="fighter-panel right" id="p2-panel" aria-label="黑客狀態">
+        <div class="name-row"><div class="fighter-name" id="p2-name"><small>HACKER</small> 黑客</div><div class="round-pips" id="p2-pips"><span class="pip"></span><span class="pip"></span></div></div>
+        <div class="bar-shell"><div class="bar-fill" id="p2-hp"></div><div class="bar-value" id="p2-hp-text">100</div></div>
+        <div class="bar-shell energy"><div class="bar-fill" id="p2-energy"></div></div>
+      </section>
+    </header>
+    <button id="touch-toggle" type="button">觸控鍵</button>
+
+    <div id="announcement" aria-live="polite"></div>
+    <div id="impact-label" aria-hidden="true"></div>
+
+    <section id="select-panel" class="center-panel">
+      <div class="eyebrow">DONTTALK ARENA</div>
+      <h1>51隻格鬥版</h1>
+      <div class="select-side">
+        <div class="select-label"><span class="side-tag p1-tag">P1</span> 選擇角色 <span class="pick-name" id="p1-pick-name">吸血鬼 VAMPIRE</span></div>
+        <div class="card-grid" id="p1-cards" role="group" aria-label="P1 選角"></div>
+      </div>
+      <div class="select-side">
+        <div class="select-label"><span class="side-tag p2-tag">P2</span> 選擇角色 <span class="pick-name" id="p2-pick-name">隨機 RANDOM</span></div>
+        <div class="card-grid" id="p2-cards" role="group" aria-label="P2 選角"></div>
+      </div>
+      <p class="select-note">三戰兩勝。輕拳快攻、重踢破防、格擋只受一成傷害；能量滿格後施放必殺（必殺動作暫以重擊變體代用）。電腦 AI 模式下 P2 由電腦隨機選角。</p>
+      <div id="loading-status">角色載入中…</div>
+      <button id="start-button" class="panel-button" type="button" disabled>開始對戰</button>
+    </section>
+
+    <section id="result-panel" class="center-panel" hidden>
+      <div class="eyebrow">MATCH RESULT</div>
+      <h1 id="winner-title">吸血鬼獲勝</h1>
+      <p id="winner-detail">三戰兩勝完成。</p>
+      <div class="result-actions">
+        <button id="rematch-button" class="panel-button" type="button">再戰一場</button>
+        <button id="select-button" class="panel-button secondary" type="button">回選角</button>
+      </div>
+    </section>
+
+    <div id="controls-help"><b>P1</b> A/D 移動 · W 跳 · F 拳 · G 踢 · S 格擋 · H 必殺　|　<b>P2</b> ←/→ 移動 · ↑ 跳 · 1 拳 · 2 踢 · ↓/0 格擋 · 3 必殺</div>
+
+    <div id="touch-controls" aria-label="觸控操作">
+      <div class="touch-deck p1">
+        <div><div class="deck-label">P1 移動</div><div class="touch-cluster">
+          <button class="touch-btn" data-player="p1" data-action="left" type="button">◀</button>
+          <button class="touch-btn" data-player="p1" data-action="jump" type="button">跳</button>
+          <button class="touch-btn" data-player="p1" data-action="right" type="button">▶</button>
+        </div></div>
+        <div><div class="deck-label">P1 攻擊</div><div class="touch-cluster actions">
+          <button class="touch-btn" data-player="p1" data-action="punch" type="button">拳</button>
+          <button class="touch-btn" data-player="p1" data-action="kick" type="button">踢</button>
+          <button class="touch-btn" data-player="p1" data-action="guard" type="button">擋</button>
+          <button class="touch-btn special" data-player="p1" data-action="special" type="button">必</button>
+        </div></div>
+      </div>
+      <div class="touch-deck p2">
+        <div><div class="deck-label">P2 攻擊</div><div class="touch-cluster actions">
+          <button class="touch-btn" data-player="p2" data-action="punch" type="button">拳</button>
+          <button class="touch-btn" data-player="p2" data-action="kick" type="button">踢</button>
+          <button class="touch-btn" data-player="p2" data-action="guard" type="button">擋</button>
+          <button class="touch-btn special" data-player="p2" data-action="special" type="button">必</button>
+        </div></div>
+        <div><div class="deck-label">P2 移動</div><div class="touch-cluster">
+          <button class="touch-btn" data-player="p2" data-action="left" type="button">◀</button>
+          <button class="touch-btn" data-player="p2" data-action="jump" type="button">跳</button>
+          <button class="touch-btn" data-player="p2" data-action="right" type="button">▶</button>
+        </div></div>
+      </div>
+    </div>
+  </main>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.js",
+        "three/addons/": "./vendor/three/addons/"
+      }
+    }
+  </script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
