@@ -296,9 +296,115 @@ const labPosition = navIndex < 0 ? 0 : navIndex + nav.length;
         <section class="firmware-lab" id="fw-gearbox" aria-labelledby="fw-gearbox-title">
         <h2 id="fw-gearbox-title">產品一條龍：無人機雲台驅動模組（晶片 → 開發板 → 機構 → 產品）</h2>
         <p>從 Verilog 晶片邏輯（PWM 產生、編碼器計數）、自製開發板（MCU＋馬達驅動＋編碼器介面）、9:1 兩段齒輪減速機構，到無人機雲台穩定應用——一條完整產品鏈的互動示意頁：調整開發板韌體參數（目標轉速、PWM、方向），整組機構即時連動，輸出軸角度與編碼器計數同步讀出。</p>
+        <div class="fw-diagram">
+            <svg class="fw-diagram-h" viewBox="0 0 920 160" role="img" aria-label="產品一條龍流程圖：晶片、開發板、機構、產品四個階段" style="width:100%;height:auto">
+                <title>產品一條龍：晶片 → 開發板 → 機構 → 產品</title>
+                <text x="0" y="16" font-size="13" style="fill:var(--fw-cyan)">01</text>
+                <rect x="0" y="28" width="212" height="118" style="fill:var(--fw-panel);stroke:var(--fw-border)"/>
+                <text x="16" y="64" font-size="20" font-weight="700" style="fill:var(--fw-ink)">晶片</text>
+                <text x="16" y="92" font-size="14.5" style="fill:var(--fw-ink-2)">Verilog</text>
+                <text x="16" y="116" font-size="14.5" style="fill:var(--fw-ink-2)">PWM 產生・編碼器計數</text>
+                <line x1="215" y1="87" x2="231" y2="87" stroke-width="1.5" style="stroke:var(--fw-cyan)"/>
+                <polygon points="236,87 226,82 226,92" style="fill:var(--fw-cyan)"/>
+                <text x="236" y="16" font-size="13" style="fill:var(--fw-cyan)">02</text>
+                <rect x="236" y="28" width="212" height="118" style="fill:var(--fw-panel);stroke:var(--fw-border)"/>
+                <text x="252" y="64" font-size="20" font-weight="700" style="fill:var(--fw-ink)">開發板</text>
+                <text x="252" y="92" font-size="14.5" style="fill:var(--fw-ink-2)">MCU＋馬達驅動</text>
+                <text x="252" y="116" font-size="14.5" style="fill:var(--fw-ink-2)">編碼器介面</text>
+                <line x1="451" y1="87" x2="467" y2="87" stroke-width="1.5" style="stroke:var(--fw-cyan)"/>
+                <polygon points="472,87 462,82 462,92" style="fill:var(--fw-cyan)"/>
+                <text x="472" y="16" font-size="13" style="fill:var(--fw-cyan)">03</text>
+                <rect x="472" y="28" width="212" height="118" style="fill:var(--fw-panel);stroke:var(--fw-border)"/>
+                <text x="488" y="64" font-size="20" font-weight="700" style="fill:var(--fw-ink)">機構</text>
+                <text x="488" y="92" font-size="14.5" style="fill:var(--fw-ink-2)">9:1 減速比</text>
+                <text x="488" y="116" font-size="14.5" style="fill:var(--fw-ink-2)">兩段齒輪減速</text>
+                <line x1="687" y1="87" x2="703" y2="87" stroke-width="1.5" style="stroke:var(--fw-cyan)"/>
+                <polygon points="708,87 698,82 698,92" style="fill:var(--fw-cyan)"/>
+                <text x="708" y="16" font-size="13" style="fill:var(--fw-cyan)">04</text>
+                <rect x="708" y="28" width="212" height="118" style="fill:var(--fw-panel);stroke:var(--fw-border)"/>
+                <text x="724" y="64" font-size="20" font-weight="700" style="fill:var(--fw-ink)">產品</text>
+                <text x="724" y="92" font-size="14.5" style="fill:var(--fw-ink-2)">無人機雲台</text>
+                <text x="724" y="116" font-size="14.5" style="fill:var(--fw-ink-2)">穩定應用</text>
+            </svg>
+            <svg class="fw-diagram-v" viewBox="0 0 460 556" role="img" aria-label="產品一條龍流程圖（直式）：晶片、開發板、機構、產品四個階段" style="width:100%;height:auto">
+                <title>產品一條龍：晶片 → 開發板 → 機構 → 產品</title>
+                <text x="0" y="14" font-size="13" style="fill:var(--fw-cyan)">01</text>
+                <rect x="0" y="22" width="460" height="100" style="fill:var(--fw-panel);stroke:var(--fw-border)"/>
+                <text x="18" y="58" font-size="22" font-weight="700" style="fill:var(--fw-ink)">晶片</text>
+                <text x="18" y="84" font-size="15.5" style="fill:var(--fw-ink-2)">Verilog</text>
+                <text x="18" y="106" font-size="15.5" style="fill:var(--fw-ink-2)">PWM 產生・編碼器計數</text>
+                <line x1="230" y1="124" x2="230" y2="136" stroke-width="1.5" style="stroke:var(--fw-cyan)"/>
+                <polygon points="230,142 225,132 235,132" style="fill:var(--fw-cyan)"/>
+                <text x="0" y="156" font-size="13" style="fill:var(--fw-cyan)">02</text>
+                <rect x="0" y="164" width="460" height="100" style="fill:var(--fw-panel);stroke:var(--fw-border)"/>
+                <text x="18" y="200" font-size="22" font-weight="700" style="fill:var(--fw-ink)">開發板</text>
+                <text x="18" y="226" font-size="15.5" style="fill:var(--fw-ink-2)">MCU＋馬達驅動</text>
+                <text x="18" y="248" font-size="15.5" style="fill:var(--fw-ink-2)">編碼器介面</text>
+                <line x1="230" y1="266" x2="230" y2="278" stroke-width="1.5" style="stroke:var(--fw-cyan)"/>
+                <polygon points="230,284 225,274 235,274" style="fill:var(--fw-cyan)"/>
+                <text x="0" y="298" font-size="13" style="fill:var(--fw-cyan)">03</text>
+                <rect x="0" y="306" width="460" height="100" style="fill:var(--fw-panel);stroke:var(--fw-border)"/>
+                <text x="18" y="342" font-size="22" font-weight="700" style="fill:var(--fw-ink)">機構</text>
+                <text x="18" y="368" font-size="15.5" style="fill:var(--fw-ink-2)">9:1 減速比</text>
+                <text x="18" y="390" font-size="15.5" style="fill:var(--fw-ink-2)">兩段齒輪減速</text>
+                <line x1="230" y1="408" x2="230" y2="420" stroke-width="1.5" style="stroke:var(--fw-cyan)"/>
+                <polygon points="230,426 225,416 235,416" style="fill:var(--fw-cyan)"/>
+                <text x="0" y="440" font-size="13" style="fill:var(--fw-cyan)">04</text>
+                <rect x="0" y="448" width="460" height="100" style="fill:var(--fw-panel);stroke:var(--fw-border)"/>
+                <text x="18" y="484" font-size="22" font-weight="700" style="fill:var(--fw-ink)">產品</text>
+                <text x="18" y="510" font-size="15.5" style="fill:var(--fw-ink-2)">無人機雲台</text>
+                <text x="18" y="532" font-size="15.5" style="fill:var(--fw-ink-2)">穩定應用</text>
+            </svg>
+        </div>
         <p class="firmware-lab-links">
             <a href="/firmware/gearbox">開啟互動頁：雲台驅動模組</a>
         </p>
+    </section>
+    <section class="firmware-lab" id="fw-jalapeno" aria-labelledby="fw-jalapeno-title">
+        <h2 id="fw-jalapeno-title">產業案例：OpenAI Jalapeño——AI 協助設計晶片</h2>
+        <p>Jalapeño 是 OpenAI 第一顆自研推論晶片，與博通合作、採台積電 3nm 製程，2026 年 6 月發表。（本節為研究筆記，非站主作品；資料來源：SemiAnalysis。）</p>
+        <p>SemiAnalysis 的 InferenceX「AgentX」基準於 2026-12-14 公布：重播 393 段 Claude Code 對話，兩邊跑同一個模型、同精度，在約 4.4 秒的相同回應時間下，以每百萬瓦每秒產出的 token 數計算，Jalapeño 為 2,210 萬、輝達 Vera Rubin NVL72 為 129 萬，標稱約 17 倍。</p>
+        <p>更值得注意的是設計方式：OpenAI 讓 GPT 參與電路優化——一個乘法器經優化後面積縮小 15%、運算從 2 個時脈週期縮成 1 個（出自 SemiAnalysis 先前報導）。AI 不只跑在晶片上，也開始參與設計晶片。</p>
+        <div class="fw-diagram">
+            <svg class="fw-diagram-h" viewBox="0 0 920 300" role="img" aria-label="乘法器優化前後對照圖：面積由 100% 降為 85%，運算由 2 個時脈週期縮為 1 個" style="width:100%;height:auto">
+                <title>乘法器優化前／後對照</title>
+                <text x="0" y="66" font-size="17" font-weight="700" style="fill:var(--fw-ink)">優化前</text>
+                <rect x="110" y="44" width="560" height="30" style="fill:var(--fw-panel);stroke:var(--fw-ink-2)"/>
+                <text x="686" y="66" font-size="16" style="fill:var(--fw-ink)">面積 100%</text>
+                <rect x="110" y="90" width="34" height="34" style="fill:none;stroke:var(--fw-border)"/>
+                <text x="127" y="113" font-size="15" text-anchor="middle" style="fill:var(--fw-ink-2)">1</text>
+                <rect x="152" y="90" width="34" height="34" style="fill:none;stroke:var(--fw-border)"/>
+                <text x="169" y="113" font-size="15" text-anchor="middle" style="fill:var(--fw-ink-2)">2</text>
+                <text x="200" y="113" font-size="15" style="fill:var(--fw-ink-2)">運算 2 個時脈週期</text>
+                <line x1="0" y1="150" x2="920" y2="150" style="stroke:var(--fw-border)"/>
+                <text x="0" y="216" font-size="17" font-weight="700" style="fill:var(--fw-ink)">優化後</text>
+                <rect x="110" y="194" width="476" height="30" style="fill:rgba(0,229,255,0.07);stroke:var(--fw-cyan)"/>
+                <text x="602" y="216" font-size="16" font-weight="700" style="fill:var(--fw-cyan)">面積 85%（−15%）</text>
+                <rect x="110" y="240" width="34" height="34" style="fill:none;stroke:var(--fw-cyan)"/>
+                <text x="127" y="263" font-size="15" text-anchor="middle" style="fill:var(--fw-cyan)">1</text>
+                <text x="158" y="263" font-size="15" style="fill:var(--fw-ink)">運算 1 個時脈週期</text>
+            </svg>
+            <svg class="fw-diagram-v" viewBox="0 0 460 248" role="img" aria-label="乘法器優化前後對照圖（直式）：面積由 100% 降為 85%，運算由 2 個時脈週期縮為 1 個" style="width:100%;height:auto">
+                <title>乘法器優化前／後對照</title>
+                <text x="0" y="20" font-size="17" font-weight="700" style="fill:var(--fw-ink)">優化前</text>
+                <rect x="0" y="32" width="440" height="26" style="fill:var(--fw-panel);stroke:var(--fw-ink-2)"/>
+                <text x="428" y="50" font-size="15" text-anchor="end" style="fill:var(--fw-ink)">面積 100%</text>
+                <rect x="0" y="72" width="30" height="30" style="fill:none;stroke:var(--fw-border)"/>
+                <text x="15" y="93" font-size="14" text-anchor="middle" style="fill:var(--fw-ink-2)">1</text>
+                <rect x="38" y="72" width="30" height="30" style="fill:none;stroke:var(--fw-border)"/>
+                <text x="53" y="93" font-size="14" text-anchor="middle" style="fill:var(--fw-ink-2)">2</text>
+                <text x="82" y="93" font-size="15" style="fill:var(--fw-ink-2)">運算 2 個時脈週期</text>
+                <line x1="0" y1="124" x2="460" y2="124" style="stroke:var(--fw-border)"/>
+                <text x="0" y="150" font-size="17" font-weight="700" style="fill:var(--fw-ink)">優化後</text>
+                <rect x="0" y="162" width="374" height="26" style="fill:rgba(0,229,255,0.07);stroke:var(--fw-cyan)"/>
+                <text x="362" y="180" font-size="15" font-weight="700" text-anchor="end" style="fill:var(--fw-cyan)">面積 85%（−15%）</text>
+                <rect x="0" y="202" width="30" height="30" style="fill:none;stroke:var(--fw-cyan)"/>
+                <text x="15" y="223" font-size="14" text-anchor="middle" style="fill:var(--fw-cyan)">1</text>
+                <text x="44" y="223" font-size="15" style="fill:var(--fw-ink)">運算 1 個時脈週期</text>
+            </svg>
+        </div>
+        <p>數字要打折看：17 倍裡約 2.9 倍來自功耗的假設值，而非電表實測；而且這是低延遲取樣點的差距，把回應時間放寬到 20 秒，兩邊幾乎打平。它真正的優勢在低延遲互動代理這類場景，且成績是官方提交的 Preview，後續驗證可能變動。</p>
+        <p>時程方面，Jalapeño 預計 2026 年底少量部署、2027 年量產，目前仍是規劃、不是已出貨量。對照本站的 Verilog 實驗與 KiCad 協作流程，「AI 協助設計硬體」正在從概念變成同業的日常。</p>
     </section>
 <section class="firmware-lab" id="fw-skill-map" aria-labelledby="fw-skill-map-title">
         <h2 id="fw-skill-map-title">韌體技能版圖（2026-12-24 盤點）</h2>
@@ -968,6 +1074,13 @@ const labPosition = navIndex < 0 ? 0 : navIndex + nav.length;
                           linear-gradient(90deg, var(--fw-cyan), var(--fw-purple), transparent);
         background-size: 100% 1px; background-repeat: no-repeat;
         background-position: bottom;
+    }
+    .fw-diagram { margin: 1.2rem 0; }
+    .fw-diagram svg { display: block; }
+    .fw-diagram .fw-diagram-v { display: none; }
+    @media (max-width: 640px) {
+        .fw-diagram .fw-diagram-h { display: none; }
+        .fw-diagram .fw-diagram-v { display: block; }
     }
     .firmware-lab > p { color: var(--fw-ink-2); line-height: 1.8; }
     .firmware-lab h3 {
