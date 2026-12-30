@@ -5669,3 +5669,10 @@
 .bio-acad-block-head p{color:#9fb3ab;line-height:1.7;}
 .bio-acad-kicker{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#7dd8c8;}
 @media (max-width:640px){ .bio-hero{padding-left:16px;padding-right:16px;} .bio-tab{flex:1 1 42%;justify-content:center;} .bio-picker{padding:16px;} }
+
+/* 幹細胞研究圖解（FigureLabs 試生圖） */
+.bl-stem .sc-figs{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:8px}
+.bl-stem .sc-fig{margin:0;border:1px solid rgba(140,170,200,.18);border-radius:16px;overflow:hidden;background:rgba(255,255,255,.03)}
+.bl-stem .sc-fig img{width:100%;height:auto;display:block}
+.bl-stem .sc-fig figcaption{padding:14px 16px;color:var(--muted);font-size:.88rem;line-height:1.7}
+@media (max-width:760px){.bl-stem .sc-figs{grid-template-columns:1fr}}
