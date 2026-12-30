@@ -22,7 +22,6 @@ const STATIC_ROUTES: Array<[string, number]> = [
     ['/firmware/', 0.7],
     ['/cnc-plotter/', 0.7],
     ['/nano130-lab/', 0.6],
-    ['/blog/', 0.7],
     ['/bio-lab/', 0.8],
     ['/bio-lab/academic/', 0.6],
     ['/markets/', 0.7],
@@ -77,7 +76,6 @@ export const GET: APIRoute = async () => {
     const posts = await getCollection('blog', (post) => !post.data.draft);
     const routes: Array<[string, number]> = [
         ...STATIC_ROUTES,
-        ...posts.map((post): [string, number] => [`/blog/${post.id}/`, 0.6]),
         ...loadSongs().map((song): [string, number] => [`/music/songs/${song.slug}/`, 0.5]),
     ];
 
