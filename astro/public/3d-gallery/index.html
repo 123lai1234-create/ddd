@@ -902,10 +902,11 @@ document.getElementById("bar").addEventListener("click", e=>{
 
 function mvLoad(){
   if(MV_READY) return MV_READY;
-  self.ModelViewerElement = Object.assign(self.ModelViewerElement||{},{dracoDecoderLocation:MV_BASE+"draco/"});
+  self.ModelViewerElement = Object.assign(self.ModelViewerElement||{},{dracoDecoderLocation:MV_BASE+"draco/",meshoptDecoderLocation:"/scripts/meshopt_decoder.js"});
   MV_READY = import(MV_BASE+"model-viewer.min.js").then(()=>{
     const MV = customElements.get("model-viewer");
     if(MV && MV.setDRACODecoderLocation) MV.setDRACODecoderLocation(MV_BASE+"draco/");
+    if(MV){ try{ MV.meshoptDecoderLocation = "/scripts/meshopt_decoder.js"; }catch(e){} }
   }).catch(e=>{MV_READY=null; throw e;});
   return MV_READY;
 }
@@ -1230,7 +1231,7 @@ render();
         const fail = ()=>{ if(msg){ msg.style.pointerEvents='auto'; msg.innerHTML='模型載入失敗，<a href="#" id="boy-retry" style="color:#8ecbff">點此重試</a>'; const r=document.getElementById('boy-retry'); if(r) r.onclick=(ev)=>{ ev.preventDefault(); msg.textContent='模型載入中…'; msg.style.pointerEvents='none'; v.removeAttribute('src'); v.setAttribute('src','/3d-gallery/boy-painted-v3.glb'); }; } };
         v.addEventListener('load', ()=>{ if(msg) msg.style.display='none'; }, {once:true});
         v.addEventListener('error', fail);
-        import('/games/confinement-escape/model-viewer.min.js').then(()=>{
+        mvLoad().then(()=>{
           v.setAttribute('src','/3d-gallery/boy-painted-v3.glb');
         }).catch(fail);
       }
