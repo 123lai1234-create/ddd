@@ -490,6 +490,23 @@ async function initPlotly() {
     const dark = { paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)',
       font: { color: '#94a59f' }, xaxis: { gridcolor: '#1e2730' }, yaxis: { gridcolor: '#1e2730' } };
 
+    // newPlot 在 DOMContentLoaded 當下量到的版面可能還沒定版（section 進場
+    // 動畫/reveal transform、字體載入、隱藏分頁切換都會讓 Plotly 內部尺寸
+    // 與最終畫面脫節，症狀是 SVG 節點都在但軸線/散點看不見）。補上「元素
+    // 真正進到視口時強制 relayout 一次」的保險，load 後與短延遲後各再補
+    // 一次，皆為冪等操作。
+    const relayoutWhenVisible = (el) => {
+      const fix = () => { try { Plotly.Plots.resize(el); } catch (e) {} };
+      if (typeof IntersectionObserver === 'function') {
+        const io = new IntersectionObserver((entries) => {
+          if (entries.some(en => en.isIntersecting)) { fix(); io.disconnect(); }
+        }, { threshold: 0.05 });
+        io.observe(el);
+      }
+      window.addEventListener('load', fix, { once: true });
+      setTimeout(fix, 1500);
+    };
+
     containers.forEach(el => {
       const type = el.dataset.plotly;
       if (type === 'volcano') {
@@ -501,11 +518,11 @@ async function initPlotly() {
           marker: { color: colors, size: 5, opacity: 0.7 } }],
           { ...dark, margin: { t: 20, b: 40, l: 50, r: 20 }, xaxis: { ...dark.xaxis, title: 'log₂FC' },
             yaxis: { ...dark.yaxis, title: '-log₁₀(p)' } },
-          { responsive: true, displayModeBar: false })).then(() => { const o = el.querySelector('.plotly-loading'); if (o) o.remove(); });
+          { responsive: true, displayModeBar: false })).then(() => { const o = el.querySelector('.plotly-loading'); if (o) o.remove(); relayoutWhenVisible(el); });
       } else if (type === 'heatmap') {
         const z = Array.from({ length: 10 }, () => Array.from({ length: 8 }, () => (Math.random() - 0.5) * 4));
         Promise.resolve(Plotly.newPlot(el, [{ z, type: 'heatmap', colorscale: [[0, '#2563eb'], [0.5, '#0a1116'], [1, '#dc2626']] }],
-          { ...dark, margin: { t: 10, b: 30, l: 30, r: 10 } }, { responsive: true, displayModeBar: false })).then(() => { const o = el.querySelector('.plotly-loading'); if (o) o.remove(); });
+          { ...dark, margin: { t: 10, b: 30, l: 30, r: 10 } }, { responsive: true, displayModeBar: false })).then(() => { const o = el.querySelector('.plotly-loading'); if (o) o.remove(); relayoutWhenVisible(el); });
       }
     });
   } catch {
@@ -1296,6 +1313,10 @@ document.addEventListener('DOMContentLoaded', () => {
 /* ── Bio-lab panel activation hook: resize hidden-initialised widgets ── */
 window.__bioLabPanelShown = function (panel) {
   try {
+    // 分頁切換會改變在 flow 內的面板與頁面總高度，ScrollTrigger 的觸發
+    // 位置會跟著過時；不 refresh 的話 gsap.from 的進場動畫可能永遠不觸
+    // 發，整段 section 卡在 opacity:0（DOM 完整但畫面空白）。
+    if (window.ScrollTrigger) { try { ScrollTrigger.refresh(); } catch (e) {} }
     if (panel === 'ngs' && window.Plotly) {
       document.querySelectorAll('[data-plotly]').forEach(el => { try { Plotly.Plots.resize(el); } catch (e) {} });
     }
