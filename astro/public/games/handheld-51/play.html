@@ -72,6 +72,9 @@
   .grille i { width:5px; height:5px; border-radius:50%; background:rgba(50,42,70,.55); box-shadow:inset 0 1px 2px rgba(0,0,0,.6); }
   .hint { margin-top:14px; font-size:12.5px; line-height:1.75; color:#bdb4d4; text-align:center; max-width:430px; }
   .hint b { color:#f0c75e; }
+  .hintwrap { max-width:430px; margin:14px auto 0; }
+  .hintwrap summary { cursor:pointer; text-align:center; font-size:13px; font-weight:700; color:#f0c75e; padding:8px 0; }
+  .hintwrap .hint { margin-top:4px; }
   #fsBtn {
     position:absolute; right:60px; top:12px; z-index:9; width:40px; height:40px; border-radius:50%;
     border:1px solid rgba(255,255,255,.25); background:rgba(30,26,44,.75); color:#fff; font-size:17px; cursor:pointer;
@@ -367,7 +370,7 @@
     <div class="cust-sec"><h4>AB 鍵顏色</h4><div class="cust-row" id="custAb"></div></div>
   </div>
 </div>
-<p class="hint">玩法：扮演你選的角色（標題畫面按 <b>↓</b> 或點「你扮演」那行就能<b>選角</b>，51 隻＋男孩任選、會記住）在橫向捲軸世界奔跑，<b>方向鍵</b>移動、<b>A</b> 跳躍（按住跳更高、跑越快跳越遠）、<b>B</b> 疾跑。右上角 <b>🎨</b> 可換外殼款式（GB／GBC／GBA／SP／PSP／Switch 風）、殼色、方向鍵樣式與 AB 鍵顏色，Switch 殼左右手把還能分開換色，全部都會記住。<br>
+<details class="hintwrap"><summary>📖 玩法說明（點開看）</summary><p class="hint">玩法：扮演你選的角色（標題畫面按 <b>↓</b> 或點「你扮演」那行就能<b>選角</b>，51 隻＋男孩任選、會記住）在橫向捲軸世界奔跑，<b>方向鍵</b>移動、<b>A</b> 跳躍（按住跳更高、跑越快跳越遠）、<b>B</b> 疾跑。右上角 <b>🎨</b> 可換外殼款式（GB／GBC／GBA／SP／PSP／Switch 風）、殼色、方向鍵樣式與 AB 鍵顏色，Switch 殼左右手把還能分開換色，全部都會記住。<br>
 從頭頂踩下去就能抓住那隻角色、登錄<b>圖鑑</b>（SELECT 查看）；被從側邊撞到會少一條命。<br>
 頂磚看圖案：<b>？</b>＝道具、<b>🪙</b>＝金幣、<b>🔥</b>＝火焰花（吃到按 <b>B</b> 噴火球打怪，還能頂破磚塊）、<b>⭐</b>＝無敵星星（8 秒撞誰抓誰）、<b>🗡️</b>＝寶劍（吃到後按 <b>B</b> 揮砍抓人，被打到會掉劍）、<b>🧲</b>＝磁鐵（12 秒自動吸金幣）、<b>🛡️</b>＝護盾（擋下一次傷害）、<b>🌟</b>＝連擊星（8 秒內連抓加倍計分）。<br>
 路上金幣一枚 +100 分，集滿 <b>20 枚 +1 命</b>。抵達終點旗桿會滑下來結算時間獎勵。手機點右上角 ⛶ 可全螢幕沉浸遊玩。<br>
@@ -375,9 +378,10 @@
 <b>劇情道具</b>（共 6 件，路上發光的就是）：<b>🔦 壞掉的手電筒</b>（照亮暗林、定時閃爍暈敵）、<b>🥫 過期罐頭</b>（+1 命，小機率拉肚子變慢）、<b>🛏️ 發霉棉被</b>（防禦罩＋站著休息回命）、<b>🧦 一雙襪子</b>（加速滑行）、<b>🪑 斷腿椅子</b>（按 B 丟出去攻擊）、<b>🚪 空的鐵櫃</b>（藏身 8 秒怪物看不到你）。每關起點附近有<b>鄰居 NPC</b>（頭上有 💬／❗），靠近就能對話：幫<b>郵差送信</b>、找<b>醫官補給</b>、吃<b>廚師料理</b>完成支線。結局依「道具收集／支線完成」分<b>完美／普通／留憾</b>三種，全收集有驚喜！<br>
 結算畫面按 <b>SELECT</b> 可看<b>分數排行榜</b>（全站前 10 名＋你的名次，需登入）。<br>
 <b>⚔ 波次守衛（無盡波次）</b>：標題畫面選關選到最後一項就是——怪一波一波來、數量與速度隨波次成長，每 <b>5 波</b>一隻<b>魔王</b>，打倒魔王開<b>寶箱</b>拿金幣，過波三選一抽<b>升級卡</b>變強。右上角 <b>⚔ 鈕</b>可開<b>自動攻擊</b>（角色自動揮劍打最近的敵人，你照樣能移動、跳躍、自己按 B 揮劍；設定會記住，鍵盤按 <b>F</b> 也能切換）。打到一半按 <b>START</b> 就結算收工，<b>最高波次</b>會存起來下次挑戰。<br>
+新機關（第 2 關）：<b>節拍磚</b>紅藍輪流實體化、看準節拍走；<b>脆化橋</b>站超過 1 秒會碎掉（3 秒後復原）；<b>上升氣流</b>踩進去會緩緩飄升。<b>圖鑑里程碑</b>：抓滿 10／20／30／40／51 隻，故事模式永久獲得 命+1／跑速+8%／跳躍+8%／每關+30 秒／命再+1。<br>
 鍵盤：方向鍵移動、上/Z＝跳、X＝疾跑、Enter＝START、Shift＝SELECT；標題畫面按 ←→ 可選關、按 ↓ 可選角色。<br>
 實體手把：插上 USB-C 手把、按任意鍵即連接（十字鍵／左搖桿移動、A＝跳、B＝疾跑、START＝開始、SELECT＝圖鑑），橫放時自動隱藏虛擬按鍵。<br>
-手機橫放會自動切橫式版面；若你的<b>自動旋轉是關的</b>，按右上角 <b>🔃</b> 也能手動轉成橫式，再按一次轉回來。</p>
+手機橫放會自動切橫式版面；若你的<b>自動旋轉是關的</b>，按右上角 <b>🔃</b> 也能手動轉成橫式，再按一次轉回來。</p></details>
 <script src="/games/handheld-51/share-code.js"></script>
 <script>
 "use strict";
@@ -436,6 +440,19 @@ try { dex = JSON.parse(localStorage.getItem('hh51-dex')||'{}'); } catch(e){ dex 
 let best = 0, isNewBest = false;
 try { const _b = Number(localStorage.getItem('hh51p-best')); if (Number.isFinite(_b) && _b > 0) best = _b; } catch(e){ best = 0; }
 function dexCount(){ return ALL.filter(([id])=>dex[id]).length; }
+/* 圖鑑里程碑永久小強化（第 10 項）：只套故事模式；波次守衛走 waveUp、不吃這裡 */
+function dexPerks(){
+  const n = dexCount();
+  return {
+    lives: (n >= 10 ? 1 : 0) + (n >= 51 ? 1 : 0),
+    speedMul: n >= 20 ? 1.08 : 1,
+    jumpMul: n >= 30 ? 1.08 : 1,
+    timeBonus: n >= 40 ? 30 : 0
+  };
+}
+const DEX_MILESTONES = [
+  [10, '初始命 +1'], [20, '跑速 +8%'], [30, '跳躍 +8%'], [40, '每關時間 +30 秒'], [51, '初始命 再 +1']
+];
 function saveDex(){ try{ localStorage.setItem('hh51-dex', JSON.stringify(dex)); }catch(e){} }
 
 /* ---------- sound ---------- */
@@ -526,14 +543,14 @@ const MAP2 = [
 "                                                                           o o o o                                                  ",
 "                                        o o o                             ########                               o o o              ",
 "                     o o              ####WBQ####                  ?          C                    C            =====               ",
-"           o o o    =====                 C          o o o        ###                   C       ####BTBQ###              C     F    ",
-"          #####        C       ?                    =====                             =====                  ?          #####  #    ",
-"            C                 ###                       C         C                       o o               ###                #    ",
-"  S                           C              P                 C                P                     C                     P  #    ",
-"####################################################################################################################################",
-"####################################################################################################################################",
-"####################################################################################################################################",
-"####################################################################################################################################"
+"           o o o    =====                 C          o o o        ###                   C    ^^ ####BTBQ###              C     F    ",
+"          #####        C       ?                    =====                             =====  ^^              ?          #####  #    ",
+"            C                 ###                       C         C                       o o^^             ###                #    ",
+"  S                           C              P                 C                P            ^^       C                     P  #    ",
+"########################################################KKKKKKKK####RRLLRRLLRR######################################################",
+"########################################################        ####          ######################################################",
+"########################################################        ####          ######################################################",
+"########################################################        ####          ######################################################"
 ];
 const MAP3 = [
 "                                                                                                                                                ",
@@ -682,9 +699,15 @@ let grid = [];
 let mode = 'title'; // title | play | flag | clear | over | dex | char
 let dexPage = 0;
 let player, enemies, pickups, camX, score, lives, timeLeft, chain, roundCaught, flashMsg, flashUntil, goalX, startPos;
+let tutStep = -1, tutStartX = 0, tutDone = false;
+let floaters = [], levelTotalChars = 0, levelCaughtChars = 0;
+let timeWarned = false, lastDeathCause = '', overMissing = [];
+try { tutDone = localStorage.getItem('hh51-tut1') === '1'; } catch(e){ tutDone = false; }
 let coins = 0, oneUp = false, items = [], fireballs = [], particles = [], bumps = [], prevB = false, flagTimer = 0, flagBonus = false;
 let boss = null, bossShots = [], bossWinT = 0, bossClear = false, titleLevel = 0;
 let hitStop = 0, magCoins = [], flagLockT = 0, levelBossDown = false;
+let beatPhase = 0, beatFrac = 0; // 節拍磚相位：step() 以 vnow 更新、drawWorld 共用（hitStop 時一起凍結）
+let crumbleState = {}; // 脆化橋狀態 "tx,ty" -> {t: 站立秒數, gone: 重生倒數秒數}
 /* ---------- 分類別改版：劇情道具／NPC 支線／三幕劇情／三結局（2026-12-26） ---------- */
 let gear = [];        // 本關場上的劇情道具（含郵差包裹 kind:'parcel'）
 let npcs = [];        // 本關休息點 NPC
@@ -812,7 +835,14 @@ function tileAt(tx, ty){
   if (ty < 0 || ty >= ROWS) return ' ';
   return grid[ty][tx];
 }
-function solid(ch){ return ch==='#' || ch==='=' || ch==='?' || ch==='x' || ch==='B' || ch==='U' || ch==='T' || ch==='Q' || ch==='W' || ch==='M' || ch==='D' || ch==='G'; }
+function solid(ch){ return ch==='#' || ch==='=' || ch==='?' || ch==='x' || ch==='B' || ch==='U' || ch==='T' || ch==='Q' || ch==='W' || ch==='M' || ch==='D' || ch==='G' || ch==='K'; }
+/* 動態實體判定（第 12 項）：節拍磚 R/L 依 beatPhase 輪流實體化，其餘磚走 solid() */
+function solidAt(tx, ty){
+  const ch = tileAt(tx, ty);
+  if (ch === 'R') return beatPhase === 0;
+  if (ch === 'L') return beatPhase === 1;
+  return solid(ch);
+}
 
 function buildLevel(){
   COLS = LEVELS[levelIdx][0].length;
@@ -843,8 +873,10 @@ function buildLevel(){
       goalX = x*TILE; grid[y][x]=' ';
     }
   }
-  player = {x:startPos.x, y:startPos.y, w:26, h:26, vx:0, vy:0, face:1, ground:false, inv:0, coyote:0, state:'normal', star:0, airCap:2.2, sword:false, swingT:-9999, walkPh:0, squashT:0, dustT:0, wasGround:false, prevVy:0, magnet:0, shield:false, comboT:0, comboN:0, hideT:0, bellyT:0, chairN:0, quiltRest:0, quiltUsed:false};
-  camX = 0; chain = 0; roundCaught = {}; magCoins = []; levelBossDown = false;
+  levelTotalChars = enemies.length; levelCaughtChars = 0; floaters = [];
+  player = {x:startPos.x, y:startPos.y, w:26, h:26, vx:0, vy:0, face:1, ground:false, inv:0, coyote:0, jumpBuf:0, state:'normal', star:0, airCap:2.2, sword:false, swingT:-9999, walkPh:0, squashT:0, dustT:0, wasGround:false, prevVy:0, magnet:0, shield:false, comboT:0, comboN:0, hideT:0, bellyT:0, chairN:0, quiltRest:0, quiltUsed:false};
+  camX = 0; chain = 0; roundCaught = {}; magCoins = []; levelBossDown = false; crumbleState = {};
+  tutStep = (levelIdx === 0 && !tutDone) ? 0 : -1; tutStartX = startPos.x;
   if (levelIdx === BOSS_LEVEL) boss = makeBoss(true); // 魔王殿＝吸血鬼分身（本體在第 10 關）
   else if (LEVEL_BOSSES[levelIdx]) boss = makeLevelBoss();
   spawnGearAndNpcs();
@@ -885,7 +917,7 @@ function startGame(startLevel){
   levelIdx = startLevel || 0;
   runGear = {}; runQuests = {}; torchFxT = 0; // 分類別改版：本局道具/支線收集重置
   buildLevel();
-  score = 0; lives = 3; timeLeft = 200; coins = 0; oneUp = false; prevB = false; isNewBest = false; bossClear = false;
+  score = 0; lives = 3 + dexPerks().lives; timeLeft = 200 + dexPerks().timeBonus; timeWarned = false; lastDeathCause = ''; coins = 0; oneUp = false; prevB = false; isNewBest = false; bossClear = false;
   mode = 'play';
   bgmStart();
   flash(levelIdx === BOSS_LEVEL ? '魔王殿！打倒吸血鬼分身把牠抓回來！' : (LEVEL_BOSSES[levelIdx] ? '第 ' + (levelIdx+1) + ' 關！打倒守衛「' + LEVEL_BOSSES[levelIdx].name + '」才能通關！' : '第 ' + (levelIdx+1) + ' 關！出發，把大家都抓回來！'), 1100);
@@ -899,7 +931,7 @@ function startGame(startLevel){
 function nextLevel(){
   levelIdx++;
   buildLevel();
-  timeLeft = 200;
+  timeLeft = 200 + dexPerks().timeBonus; timeWarned = false;
   mode = 'play';
   bgmStart();
   flash(levelIdx === BOSS_LEVEL ? '魔王殿 👑' : (LEVEL_BOSSES[levelIdx] ? '第 ' + (levelIdx+1) + ' 關！守衛「' + LEVEL_BOSSES[levelIdx].name + '」在等你 ⚔' : '第 ' + (levelIdx+1) + ' 關！'), 1200);
@@ -910,6 +942,7 @@ function nextLevel(){
   else if (levelIdx === 9) playStory('final', 1400);
 }
 function endGame(clear){
+  if (!clear && !waveMode){ const seen = {}; overMissing = []; for (const e of enemies){ if (!roundCaught[e.id] && !seen[e.id]){ seen[e.id] = 1; overMissing.push(NAME[e.id] || e.id); } } }
   bgmStop();
   lobbySync(); // sync the final score snapshot so the leaderboard sees it
   mode = clear ? 'clear' : 'over';
@@ -918,7 +951,8 @@ function endGame(clear){
   if (clear){ beep(523,523,.09); setTimeout(()=>beep(659,659,.09),100); setTimeout(()=>beep(784,784,.09),200); setTimeout(()=>beep(1046,1046,.2),300); }
   else { beep(392,392,.1); setTimeout(()=>beep(330,330,.1),110); setTimeout(()=>beep(262,262,.22),220); }
 }
-function die(){
+function die(cause){
+  if (cause) lastDeathCause = cause;
   lives--;
   if (player){ player.state = 'normal'; player.star = 0; }
   beep(300,60,.35,'sawtooth');
@@ -933,11 +967,13 @@ function die(){
 }
 function catchChar(e){
   const pts = 100 * Math.pow(2, Math.min(3, chain)); chain++;
-  score += pts;
+  score += pts; levelCaughtChars++;
+  floaters.push({x: e.x + e.w/2, y: e.y - 4, text: '+' + pts, color: '#ffe94d', born: performance.now()});
   hitStop = Math.max(hitStop, 0.045); // impact freeze-frame on every catch
   burstAt(e.x + e.w/2, e.y + e.h/2, '#ffffff', 5, 'spark', 3.2, 0.3);
   const isNew = !dex[e.id];
   dex[e.id] = 1; roundCaught[e.id] = 1; saveDex();
+  if (tutStep === 2) tutStep = 3;
   if (isNew){ flash('新登錄！' + NAME[e.id] + ' +' + pts, 1000); beep(660,660,.07); setTimeout(()=>beep(880,880,.07),80); setTimeout(()=>beep(1320,1320,.12),160); }
   else { flash(NAME[e.id] + ' +' + pts, 600); beep(880,1560,.09); }
   if (dexCount() >= 51) flash('🎉 圖鑑全制霸！', 1600);
@@ -1116,7 +1152,7 @@ function hurtPlayer(){
     flash('🗡️ 寶劍被打掉了！', 800); beep(400,120,.22,'sawtooth');
     return false;
   }
-  die();
+  die('被角色從側邊撞到');
   return true;
 }
 function damageBoss(now, bounce){
@@ -1283,7 +1319,7 @@ function buildWaveArena(){
   enemies = []; pickups = []; items = []; fireballs = []; particles = []; bumps = [];
   boss = null; bossShots = []; bossWinT = 0; goalX = -99999;
   startPos = {x:7*TILE+2, y:9*TILE+2};
-  player = {x:startPos.x, y:startPos.y, w:26, h:26, vx:0, vy:0, face:1, ground:false, inv:0, coyote:0, state:'normal', star:0, airCap:2.2, sword:true, swingT:-9999, walkPh:0, squashT:0, dustT:0, wasGround:false, prevVy:0, hp:3, maxHp:3, magnet:0, shield:false, comboT:0, comboN:0};
+  player = {x:startPos.x, y:startPos.y, w:26, h:26, vx:0, vy:0, face:1, ground:false, inv:0, coyote:0, jumpBuf:0, state:'normal', star:0, airCap:2.2, sword:true, swingT:-9999, walkPh:0, squashT:0, dustT:0, wasGround:false, prevVy:0, hp:3, maxHp:3, magnet:0, shield:false, comboT:0, comboN:0};
   camX = 0; chain = 0; roundCaught = {};
 }
 function startWaves(){
@@ -1622,7 +1658,13 @@ function waveStep(dt, now){
     if (player.vx > 0) player.vx = Math.max(0, player.vx - 0.12);
     else if (player.vx < 0) player.vx = Math.min(0, player.vx + 0.12);
   }
-  if (player.ground) player.coyote = 0.09; else player.coyote -= dt;
+  if (player.ground) player.coyote = 0.1; else player.coyote -= dt;
+  if (player.jumpBuf > 0){ player.jumpBuf -= dt; if (player.ground || player.coyote > 0){ player.jumpBuf = 0; doJump(); } }
+  if (tutStep >= 0 && !waveMode){
+    if (tutStep === 0 && Math.abs(player.x - tutStartX) > 40) tutStep = 1;
+    else if (tutStep === 1 && !player.ground && player.vy < -3) tutStep = 2;
+    else if (tutStep === 3){ tutStep = -1; tutDone = true; try{ localStorage.setItem('hh51-tut1','1'); }catch(e){} flash('🎓 教學完成！往右走、摸到旗桿就過關！', 1700); }
+  } else if (waveMode) tutStep = -1;
   const grav = player.vy < 0 ? (keys.a ? 0.355 : 0.95) : 0.75;
   player.vy = Math.min(12.5, player.vy + grav);
   if (player.star > 0) player.star -= dt;
@@ -1697,11 +1739,11 @@ function collideMove(o, dt){
   if (o.vx > 0){
     const tx = Math.floor(box.r / TILE);
     for (let ty = Math.floor(box.t/TILE); ty <= Math.floor((box.b-1)/TILE); ty++)
-      if (solid(tileAt(tx, ty))){ o.x = tx*TILE - o.w - 0.01; o.hitWall = true; break; }
+      if (solidAt(tx, ty)){ o.x = tx*TILE - o.w - 0.01; o.hitWall = true; break; }
   } else if (o.vx < 0){
     const tx = Math.floor(box.l / TILE);
     for (let ty = Math.floor(box.t/TILE); ty <= Math.floor((box.b-1)/TILE); ty++)
-      if (solid(tileAt(tx, ty))){ o.x = (tx+1)*TILE + 0.01; o.hitWall = true; break; }
+      if (solidAt(tx, ty)){ o.x = (tx+1)*TILE + 0.01; o.hitWall = true; break; }
   }
   // Y axis
   o.y += o.vy * dt * 60;
@@ -1710,12 +1752,12 @@ function collideMove(o, dt){
   if (o.vy > 0){
     const ty = Math.floor(box.b / TILE);
     for (let tx = Math.floor(box.l/TILE); tx <= Math.floor((box.r-1)/TILE); tx++)
-      if (solid(tileAt(tx, ty))){ o.y = ty*TILE - o.h - 0.01; o.vy = 0; o.ground = true; break; }
+      if (solidAt(tx, ty)){ o.y = ty*TILE - o.h - 0.01; o.vy = 0; o.ground = true; break; }
   } else if (o.vy < 0){
     const ty = Math.floor(box.t / TILE);
     for (let tx = Math.floor(box.l/TILE); tx <= Math.floor((box.r-1)/TILE); tx++){
       const ch = tileAt(tx, ty);
-      if (solid(ch)){
+      if (solidAt(tx, ty)){
         o.y = (ty+1)*TILE + 0.01; o.vy = 0;
         if (o === player){
           if (ch==='?') bumpBlock(tx, ty);
@@ -1741,6 +1783,7 @@ function bumpBlock(tx, ty){
 }
 function gainCoin(){
   coins++; score += 100;
+  if (player) floaters.push({x: player.x + player.w/2, y: player.y - 6, text: '+100', color: '#ffd94d', born: performance.now()});
   beep(988,988,.06,'square'); setTimeout(()=>beep(1319,1319,.18,'square'), 55);
   if (coins >= 20 && !oneUp){
     oneUp = true; lives++;
@@ -1780,12 +1823,20 @@ function bumpBrick(tx, ty){
 function step(dt, now){
   if (waveMode){ waveStep(dt, now); return; }
   if (mode !== 'play') return;
+  beatPhase = Math.floor(now / 800) % 2; beatFrac = (now % 800) / 800; // 節拍磚：每 0.8 秒紅藍互換
   timeLeft -= dt;
-  if (timeLeft <= 0){ timeLeft = 0; endGame(false); return; }
+  if (timeLeft <= 30 && !timeWarned){ timeWarned = true; flash('⏰ 只剩 30 秒！', 1200); beep(880,880,.09,'square'); setTimeout(()=>beep(880,880,.09,'square'), 140); }
+  if (timeLeft <= 0){
+    lives--;
+    if (lives <= 0){ lastDeathCause = '時間到'; timeLeft = 0; endGame(false); return; }
+    timeLeft = 60; timeWarned = false;
+    flash('⏰ 時間到！扣一條命（還剩 ' + lives + ' 條），補 60 秒', 1400); beep(392,392,.12); setTimeout(()=>beep(262,262,.18), 120);
+    return;
+  }
   // 分類別改版道具：襪子加速、罐頭拉肚子減速
   if (player.bellyT > 0) player.bellyT -= dt;
   if (player.hideT > 0) player.hideT -= dt;
-  const maxSpd = (keys.b ? 3.4 : 2.2) * (runGear.sock ? 1.35 : 1) * (player.bellyT > 0 ? 0.6 : 1);
+  const maxSpd = (keys.b ? 3.4 : 2.2) * dexPerks().speedMul * (runGear.sock ? 1.35 : 1) * (player.bellyT > 0 ? 0.6 : 1);
   const fric = runGear.sock ? 0.045 : 0.12; // 襪子：地面摩擦變小、會滑行
   const dirIn = keys.left ? -1 : (keys.right ? 1 : 0);
   if (dirIn !== 0){
@@ -1834,7 +1885,13 @@ function step(dt, now){
       }
     } else player.quiltRest = 0;
   }
-  if (player.ground) player.coyote = 0.09; else player.coyote -= dt;
+  if (player.ground) player.coyote = 0.1; else player.coyote -= dt;
+  if (player.jumpBuf > 0){ player.jumpBuf -= dt; if (player.ground || player.coyote > 0){ player.jumpBuf = 0; doJump(); } }
+  if (tutStep >= 0 && !waveMode){
+    if (tutStep === 0 && Math.abs(player.x - tutStartX) > 40) tutStep = 1;
+    else if (tutStep === 1 && !player.ground && player.vy < -3) tutStep = 2;
+    else if (tutStep === 3){ tutStep = -1; tutDone = true; try{ localStorage.setItem('hh51-tut1','1'); }catch(e){} flash('🎓 教學完成！往右走、摸到旗桿就過關！', 1700); }
+  } else if (waveMode) tutStep = -1;
   const grav = player.vy < 0 ? (keys.a ? 0.355 : 0.95) : 0.75;
   player.vy = Math.min(12.5, player.vy + grav);
   if (player.star > 0) player.star -= dt;
@@ -1862,10 +1919,53 @@ function step(dt, now){
     if (d < 16){ c.got = true; gainCoin(); ringAt(player.x + player.w/2, player.y + player.h/2, '#ffd94d', 4, 42, 0.2); }
   }
   magCoins = magCoins.filter(c=>!c.got && c.t < 2);
+  // 上升氣流（第 12 項）：玩家踩進 ^ 氣流柱就緩緩飄升（只作用在玩家，怪不受影響）
+  player.inDraft = false;
+  {
+    const tx0 = Math.floor(player.x / TILE), tx1 = Math.floor((player.x + player.w - 1) / TILE);
+    const ty0 = Math.floor(player.y / TILE), ty1 = Math.floor((player.y + player.h - 1) / TILE);
+    let inD = false;
+    for (let ty = ty0; ty <= ty1 && !inD; ty++) for (let tx = tx0; tx <= tx1; tx++)
+      if (tileAt(tx, ty) === '^'){ inD = true; break; }
+    player.inDraft = inD;
+  }
+  if (player.inDraft){
+    player.vy = Math.max(player.vy - 1.3, -2.6); // 扣掉本幀重力 0.75 後淨上升，幾幀內到達飄升速度
+    if (Math.random() < 0.4) particles.push({type:'spark', x: player.x + Math.random()*player.w, y: player.y + player.h, vx: (Math.random()-0.5)*0.4, vy: -1.6, life: 0.4});
+  }
   player.hitWall = false;
   const fallV = player.vy;
   const prevBottom = player.y + player.h;
   collideMove(player, dt);
+  // 脆化橋（第 12 項）：站在 K 磚上累計 1 秒就碎裂，3 秒後復原；沒人站時裂痕慢慢回復
+  for (const k in crumbleState){
+    const st = crumbleState[k];
+    if (st.gone > 0){
+      st.gone -= dt;
+      if (st.gone <= 0){
+        const [gtx, gty] = k.split(',').map(Number);
+        const gx = gtx*TILE, gy = gty*TILE;
+        if (player.x < gx + TILE && player.x + player.w > gx && player.y < gy + TILE && player.y + player.h > gy) st.gone = 0.25; // 玩家還在格子裡，先別復原
+        else { grid[gty][gtx] = 'K'; delete crumbleState[k]; }
+      }
+    } else if (st.t > 0) st.t = Math.max(0, st.t - dt * 0.5);
+  }
+  if (player.ground){
+    const fty = Math.floor((player.y + player.h + 2) / TILE);
+    for (let ftx = Math.floor(player.x / TILE); ftx <= Math.floor((player.x + player.w - 1) / TILE); ftx++){
+      if (tileAt(ftx, fty) === 'K'){
+        const k = ftx + ',' + fty;
+        const st = crumbleState[k] || (crumbleState[k] = {t: 0, gone: 0});
+        st.t += dt;
+        if (st.t >= 1){
+          grid[fty][ftx] = ' ';
+          st.t = 0; st.gone = 3;
+          burstAt(ftx*TILE + 15, fty*TILE + 15, '#cbb59a', 7, 'shard', 2.6, 0.4);
+          beep(180, 60, .18, 'sawtooth');
+        }
+      }
+    }
+  }
   if (!player.wasGround && player.ground && fallV > 6) player.squashT = now;
   player.wasGround = player.ground;
   if (player.ground && Math.abs(player.vx) > 0.25){
@@ -1912,7 +2012,7 @@ function step(dt, now){
   }
   prevB = !!keys.b;
   if (player.inv > 0) player.inv -= dt;
-  if (player.y > ROWS*TILE + 40){ die(); return; }
+  if (player.y > ROWS*TILE + 40){ die('掉進坑洞'); return; }
   // enemies
   for (const e of enemies){
     if (e.dead) continue;
@@ -1960,7 +2060,7 @@ function step(dt, now){
         } else if (player.sword){
           player.sword = false; player.inv = 2.5;
           flash('🗡️ 寶劍被打掉了！', 800); beep(400,120,.22,'sawtooth');
-        } else { die(); return; }
+        } else { die('被角色從側邊撞到'); return; }
       }
     }
   }
@@ -2184,10 +2284,12 @@ function doJump(){
     const sp = Math.abs(player.vx);
     player.vy = sp > 2.6 ? -10.6 : (sp > 1.2 ? -9.4 : -8.6);
     if (waveMode) player.vy *= 1 + 0.08 * waveUp.jump;
+    else player.vy *= dexPerks().jumpMul; // 圖鑑 30 隻里程碑：跳躍 +8%（故事模式）
     player.airCap = Math.max(2.2, sp);
-    player.ground = false; player.coyote = 0;
+    player.ground = false; player.coyote = 0; player.jumpBuf = 0;
     beep(300,700,.12);
   }
+  else if (mode === 'play' && player) player.jumpBuf = 0.1;
 }
 
 /* ---------- input ---------- */
@@ -2251,7 +2353,7 @@ dpadEl.addEventListener('pointercancel', dpadEnd);
 const btnAEl = document.getElementById('btnA'), btnBEl = document.getElementById('btnB');
 btnAEl.addEventListener('pointerdown', e=>{ e.preventDefault(); setSrc('touch','a',true); if (mode==='rank'){ closeRank(); return; } if (mode==='dex'){ mode='title'; return; } if (mode==='char'){ charConfirm(); return; } if (mode==='cards'){ cardConfirm(); return; } doJump(); });
 RELEASE_EVENTS.forEach(ev=>btnAEl.addEventListener(ev, ()=>setSrc('touch','a',false)));
-btnBEl.addEventListener('pointerdown', e=>{ e.preventDefault(); setSrc('touch','b',true); if (mode==='rank') closeRank(); else if (mode==='dex') mode='title'; else if (mode==='char') charCancel(); });
+btnBEl.addEventListener('pointerdown', e=>{ e.preventDefault(); setSrc('touch','b',true); if (mode==='rank') closeRank(); else if (mode==='title') startWaves(); else if (mode==='dex') mode='title'; else if (mode==='char') charCancel(); });
 RELEASE_EVENTS.forEach(ev=>btnBEl.addEventListener(ev, ()=>setSrc('touch','b',false)));
 document.getElementById('btnStart').addEventListener('pointerdown', e=>{ e.preventDefault(); pressStart(); });
 document.getElementById('btnSelect').addEventListener('pointerdown', e=>{ e.preventDefault(); pressSelect(); });
@@ -2350,6 +2452,8 @@ cv.addEventListener('pointerdown', e=>{
   if (mode==='title'){
     const r = cv.getBoundingClientRect();
     const y = (e.clientY - r.top) * (H / r.height);
+    const x = (e.clientX - r.left) * (W / r.width);
+    if (x > W - 130 && y < 48){ startWaves(); return; }
     if (y > 240 && y < 330){ openCharSelect(); return; }
     pressStart(); return;
   }
@@ -2388,6 +2492,7 @@ window.addEventListener('keydown', e=>{
   }
   if (mode==='title' && D && !e.repeat){ openCharSelect(); e.preventDefault(); return; }
   if (mode==='title' && (L||R) && !e.repeat){ titlePick(R ? 1 : -1); e.preventDefault(); return; }
+  if (mode==='title' && B && !e.repeat){ startWaves(); e.preventDefault(); return; }
   if ((mode==='title'||mode==='over'||mode==='clear') && (L||R||D||U||J||B)) pressStart();
   if (L){ kbHold('left', c||k, true); e.preventDefault(); }
   else if (R){ kbHold('right', c||k, true); e.preventDefault(); }
@@ -2570,6 +2675,43 @@ function drawWorld(now){
         ctx.beginPath(); ctx.ellipse(px+TILE/2, py+TILE/2, rx, 9.5, 0, 0, 7); ctx.fill();
         ctx.strokeStyle = '#c99612'; ctx.lineWidth = 1.6;
         ctx.beginPath(); ctx.ellipse(px+TILE/2, py+TILE/2, rx, 9.5, 0, 0, 7); ctx.stroke();
+      } else if (ch==='K'){
+        const cst = crumbleState[tx + ',' + ty];
+        const ct = cst ? cst.t : 0;
+        const shake = ct > 0.35 ? (Math.random()*2 - 1) * Math.min(2, ct * 2.2) : 0;
+        ctx.fillStyle = '#b08954'; ctx.fillRect(px + shake, py, TILE, TILE);
+        ctx.fillStyle = '#8a6238'; ctx.fillRect(px + shake, py, TILE, 5);
+        ctx.strokeStyle = 'rgba(70,45,20,.6)'; ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(px + shake + 10, py); ctx.lineTo(px + shake + 10, py + TILE);
+        ctx.moveTo(px + shake + 20, py); ctx.lineTo(px + shake + 20, py + TILE);
+        if (ct > 0.3){ ctx.moveTo(px + shake + 4, py + 6); ctx.lineTo(px + shake + 14, py + 18); ctx.lineTo(px + shake + 9, py + 27); }
+        if (ct > 0.65){ ctx.moveTo(px + shake + 26, py + 4); ctx.lineTo(px + shake + 18, py + 15); ctx.lineTo(px + shake + 25, py + 26); }
+        ctx.stroke();
+      } else if (ch==='R' || ch==='L'){
+        const on = (ch === 'R') === (beatPhase === 0);
+        const bcol = ch === 'R' ? '#e5484d' : '#3f7fbf';
+        if (on){
+          ctx.save();
+          if (beatFrac > 0.7) ctx.globalAlpha = 0.6 + 0.4 * Math.abs(Math.sin(now/45)); // 即將消失：閃爍警告
+          ctx.fillStyle = bcol; rr(px+1, py+1, TILE-2, TILE-2, 5); ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,.85)';
+          ctx.beginPath(); ctx.arc(px + TILE/2, py + TILE/2, 5, 0, 7); ctx.fill();
+          ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 2; rr(px+1, py+1, TILE-2, TILE-2, 5); ctx.stroke();
+          ctx.restore();
+        } else {
+          ctx.save(); ctx.globalAlpha = 0.22;
+          ctx.strokeStyle = bcol; ctx.lineWidth = 2; rr(px+2, py+2, TILE-4, TILE-4, 5); ctx.stroke();
+          ctx.restore();
+        }
+      } else if (ch==='^'){
+        ctx.fillStyle = 'rgba(140,220,255,.08)'; ctx.fillRect(px, py, TILE, TILE);
+        ctx.strokeStyle = 'rgba(170,230,255,.75)'; ctx.lineWidth = 2.4;
+        for (let k = 0; k < 2; k++){
+          const off = (now/7 + ty*17 + k*15) % 30;
+          const cy = py + TILE - off;
+          ctx.beginPath(); ctx.moveTo(px + 8, cy); ctx.lineTo(px + TILE/2, cy - 7); ctx.lineTo(px + TILE - 8, cy); ctx.stroke();
+        }
       } else if (ch==='B'){
         ctx.fillStyle = '#b5563c'; ctx.fillRect(px, py+oy, TILE, TILE);
         ctx.strokeStyle = 'rgba(70,25,15,.55)'; ctx.lineWidth = 2;
@@ -2742,6 +2884,20 @@ function drawWorld(now){
       ctx.font = '13px sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('💫', ex + e.w/2 + Math.sin(now/150 + e.x) * 3, e.y - 8);
     }
+    if (!waveMode && !dex[e.id]){
+      const mbob = Math.abs(Math.sin(now/220 + e.x)) * 3;
+      ctx.font = '900 13px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffd94d'; ctx.fillText('▼', ex + e.w/2, e.y - 12 - mbob);
+    }
+  }
+  // floating score texts (item 4)
+  floaters = floaters.filter(f => now - f.born < 1000);
+  for (const f of floaters){
+    const age = (now - f.born) / 1000;
+    ctx.save(); ctx.globalAlpha = age < 0.7 ? 1 : 1 - (age - 0.7) / 0.3;
+    ctx.font = '900 14px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = f.color; ctx.fillText(f.text, f.x - camX, f.y - age * 30);
+    ctx.restore();
   }
   // boss projectiles
   for (const s of bossShots){
@@ -2888,9 +3044,23 @@ function drawWorld(now){
     ctx.fillStyle = '#ffd94d'; ctx.fillText('🪙' + waveCoins, W - 76, 23);
     ctx.fillStyle = '#ff8a8a';
     ctx.fillText('❤ ' + Math.max(0, player.hp) + '/' + player.maxHp, W - 8, 23);
+    if (wave === 1 && waveKills === 0){
+      ctx.font = '700 13px sans-serif'; ctx.textAlign = 'center';
+      const wt = '⚔ B 鈕揮劍／踩頭擊破敵人，撿金幣選強化卡！';
+      const ww = ctx.measureText(wt).width + 20;
+      ctx.fillStyle = 'rgba(10,14,22,0.7)'; rr(W/2 - ww/2, 32, ww, 22, 7); ctx.fill();
+      ctx.fillStyle = '#ffe9a8'; ctx.fillText(wt, W/2, 48);
+    }
     ctx.font = '900 16px "PingFang TC","Microsoft JhengHei",sans-serif';
   } else {
   ctx.textAlign = 'left'; ctx.fillText('SCORE ' + score, 10, 23);
+  if (tutStep < 0 && player){
+    ctx.font = '700 13px sans-serif'; ctx.textAlign = 'left';
+    const objTxt = (goalX > -9000 ? '🎯 旗桿 ➜ ' + Math.max(0, Math.round((goalX - player.x) / TILE)) + ' 格' : '🎯 打倒守衛，旗桿才會開放') + ' ・ 已抓 ' + levelCaughtChars + '/' + levelTotalChars + ' 隻';
+    const ow = ctx.measureText(objTxt).width + 16;
+    ctx.fillStyle = 'rgba(10,14,22,0.55)'; rr(6, 30, ow, 20, 6); ctx.fill();
+    ctx.fillStyle = '#cfe3ff'; ctx.fillText(objTxt, 14, 45);
+  }
   ctx.fillStyle = '#ffd94d'; ctx.fillText('🪙×' + coins, 150, 23);
   if (player){
     let hx = 208;
@@ -2948,6 +3118,42 @@ function drawWorld(now){
     ctx.fillStyle = 'rgba(16,20,18,.88)'; rr((W-w)/2, H-44, w, 32, 9); ctx.fill();
     ctx.fillStyle = '#ffe9a8'; ctx.textAlign = 'center'; ctx.fillText(flashMsg, W/2, H-21);
   }
+  // level-1 phase signposts (item 13: four-act layout markers)
+  if (levelIdx === 0 && mode === 'play' && !waveMode){
+    const SIGNS = [[2,'起步區'],[40,'階梯挑戰'],[74,'雙層路線'],[102,'終點衝刺']];
+    ctx.textAlign = 'center';
+    for (const [tx, label] of SIGNS){
+      const sx = tx*TILE - camX + 15; if (sx < -50 || sx > W + 50) continue;
+      ctx.fillStyle = '#6d4c2f'; ctx.fillRect(sx - 2, 282, 4, 18);
+      ctx.fillStyle = '#8a6238'; rr(sx - 30, 254, 60, 28, 5); ctx.fill();
+      ctx.strokeStyle = '#5d3f22'; ctx.lineWidth = 2; rr(sx - 30, 254, 60, 28, 5); ctx.stroke();
+      ctx.fillStyle = '#ffe9a8'; ctx.font = '700 12px sans-serif'; ctx.fillText(label, sx, 272);
+    }
+  }
+  // level-2 mechanism signs (item 12 demo layout)
+  if (levelIdx === 1 && mode === 'play' && !waveMode){
+    const SIGNS2 = [[59.5, 254, '脆化橋・別久站'], [72.5, 254, '節拍磚・看顏色走'], [93.5, 92, '上升氣流・飄上去']];
+    ctx.textAlign = 'center';
+    for (const [tcx, sy, label] of SIGNS2){
+      const sx = tcx*TILE - camX; if (sx < -80 || sx > W + 80) continue;
+      ctx.font = '700 12px sans-serif';
+      const sw = ctx.measureText(label).width + 18;
+      ctx.fillStyle = '#8a6238'; rr(sx - sw/2, sy, sw, 26, 5); ctx.fill();
+      ctx.strokeStyle = '#5d3f22'; ctx.lineWidth = 2; rr(sx - sw/2, sy, sw, 26, 5); ctx.stroke();
+      ctx.fillStyle = '#ffe9a8'; ctx.fillText(label, sx, sy + 17);
+    }
+  }
+  // level-1 three-step tutorial banner (item 1)
+  if (tutStep >= 0 && mode === 'play' && !waveMode){
+    const TUT = ['👣 第 1 步：用 ← → 移動（手機：左下方向鍵）','🦘 第 2 步：按 Z 或 A 鈕跳躍','👟 第 3 步：從角色的頭頂踩下去，就能抓住牠！'];
+    const t = TUT[tutStep];
+    if (t){
+      ctx.font = '700 14px sans-serif';
+      const w = ctx.measureText(t).width + 34;
+      ctx.fillStyle = 'rgba(10,14,22,0.85)'; rr(W/2 - w/2, 40, w, 30, 9); ctx.fill();
+      ctx.fillStyle = '#ffe9a8'; ctx.textAlign = 'center'; ctx.fillText(t, W/2, 60);
+    }
+  }
 }
 function drawTitle(){
   if (!titleGrad){
@@ -2972,6 +3178,26 @@ function drawTitle(){
   ctx.fillText('你扮演：' + NAME[PLAYER_ID], W/2, 312);
   ctx.fillStyle = '#476b57'; ctx.font = '900 17px sans-serif';
   ctx.fillText(dexCount() >= 51 ? '★ 圖鑑已全制霸 ★' : '圖鑑進度 ' + dexCount() + ' / 51', W/2, 340);
+  // 圖鑑里程碑獎勵（第 10 項）：左上小牌顯示已生效的獎勵／下一個里程碑
+  {
+    const pk = dexPerks(), dn = dexCount(), act = [];
+    if (pk.lives) act.push('命+' + pk.lives);
+    if (pk.speedMul > 1) act.push('跑速+8%');
+    if (pk.jumpMul > 1) act.push('跳躍+8%');
+    if (pk.timeBonus) act.push('時間+30秒');
+    const nextM = DEX_MILESTONES.find(([m])=>dn < m);
+    const ptxt = '🏆 ' + (act.length ? '圖鑑獎勵：' + act.join('・') : ('圖鑑獎勵：' + (nextM ? nextM[0] + ' 隻起解鎖' : '全解鎖')));
+    ctx.font = '900 12px sans-serif'; ctx.textAlign = 'left';
+    const pw = ctx.measureText(ptxt).width + 18;
+    ctx.fillStyle = 'rgba(32,48,60,.88)'; rr(10, 12, pw, 26, 8); ctx.fill();
+    ctx.strokeStyle = '#ffd94d'; ctx.lineWidth = 1.6; rr(10, 12, pw, 26, 8); ctx.stroke();
+    ctx.fillStyle = '#ffd94d'; ctx.fillText(ptxt, 19, 29);
+    ctx.textAlign = 'center';
+  }
+  // persistent wave-mode entry (item 5): always on the title, tap it or press B
+  ctx.fillStyle = '#20303c'; rr(W - 124, 12, 112, 28, 8); ctx.fill();
+  ctx.strokeStyle = '#ffd94d'; ctx.lineWidth = 2; rr(W - 124, 12, 112, 28, 8); ctx.stroke();
+  ctx.fillStyle = '#ffd94d'; ctx.font = '900 13px sans-serif'; ctx.fillText('⚔ 波次守衛', W - 68, 31);
   if ((performance.now()/600|0) % 2 === 0){
     ctx.fillStyle = '#c22e3d'; ctx.font = '900 22px sans-serif';
     ctx.fillText('PRESS START', W/2, 360);
@@ -2987,7 +3213,7 @@ function drawTitle(){
   }
   else ctx.fillText('◀ ▶ 選關：第 ' + (titleLevel+1) + ' 關' + (titleLevel === BOSS_LEVEL ? '（魔王關 👑）' : (LEVEL_BOSSES[titleLevel] ? (titleLevel === LEVELS.length - 1 ? '（最終決戰 👑）' : '（守衛戰 ⚔）') : '')), W/2, 384);
   ctx.fillStyle = '#eaf7ee'; ctx.font = '700 13px sans-serif';
-  ctx.fillText('SELECT 看圖鑑・▼ 選角色', W/2, 409);
+  ctx.fillText('SELECT 看圖鑑・▼ 選角色・B 波次守衛', W/2, 409);
   ctx.font = '12.5px sans-serif';
   ctx.fillText('鍵盤：Enter 開始 · ←→ 選關 · ↓ 選角 · 🎨 換外殼', W/2, 426);
 }
@@ -3015,12 +3241,22 @@ function drawEnd(clear){
     ctx.font = '700 13px "PingFang TC","Microsoft JhengHei",sans-serif'; ctx.fillStyle = '#cfe3d2';
     ctx.fillText(endDesc, W/2, 256);
     if (isNewBest){ ctx.fillStyle = '#ffd94d'; ctx.font = '900 14px sans-serif'; ctx.fillText('★ 新紀錄！ ★', W/2, 276); }
-  } else if (isNewBest){ ctx.fillStyle = '#ffd94d'; ctx.font='900 17px sans-serif'; ctx.fillText('★ 新紀錄！ ★', W/2, 216); }
+  } else {
+    ctx.font = '700 14px "PingFang TC","Microsoft JhengHei",sans-serif'; ctx.fillStyle = '#ffb3a0';
+    if (lastDeathCause) ctx.fillText('💀 死因：' + lastDeathCause, W/2, 200);
+    if (overMissing.length){
+      ctx.fillStyle = '#cfe3d2'; ctx.font = '700 13px sans-serif';
+      const miss = '本關還沒抓到：' + overMissing.join('、');
+      if (ctx.measureText(miss).width <= W - 30) ctx.fillText(miss, W/2, 224);
+      else { const half = Math.ceil(overMissing.length / 2); ctx.fillText('本關還沒抓到：' + overMissing.slice(0, half).join('、'), W/2, 224); ctx.fillText(overMissing.slice(half).join('、'), W/2, 242); }
+    }
+    if (isNewBest){ ctx.fillStyle = '#ffd94d'; ctx.font='900 15px sans-serif'; ctx.fillText('★ 新紀錄！ ★', W/2, 262); }
+  }
   const ids = Object.keys(roundCaught).slice(0, 12);
   ids.forEach((id,i)=>{
     const s = clear ? 44 : 52, per = 6;
     const x = W/2 + ((i%per) - (Math.min(per, ids.length)-1)/2) * (clear ? 56 : 60) - s/2;
-    const y = (clear ? 284 : 240) + ((i/per)|0) * (clear ? 50 : 62);
+    const y = (clear ? 284 : 272) + ((i/per)|0) * (clear ? 50 : 62);
     drawToken(id, x, y, s, false);
   });
   ctx.fillStyle = '#9db8a6'; ctx.font = '700 13px sans-serif';
@@ -3053,6 +3289,15 @@ function drawDex(){
     ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
     const nm = got ? NAME[id] : '？？？';
     ctx.fillText(nm.length > 4 ? nm.slice(0,4) : nm, gx + s/2, gy + s + 11);
+  });
+  // 圖鑑里程碑獎勵一覽（第 10 項）
+  ctx.fillStyle = '#ffd94d'; ctx.font = '900 15px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('🏆 圖鑑里程碑獎勵（故事模式・永久生效）', W/2, 292);
+  ctx.font = '700 13.5px sans-serif';
+  DEX_MILESTONES.forEach(([m, label], i)=>{
+    const got = dexCount() >= m;
+    ctx.fillStyle = got ? '#ffe9a8' : '#7d8f83';
+    ctx.fillText((got ? '✅' : '🔒') + ' 抓滿 ' + m + ' 隻：' + label, W/2, 318 + i * 21);
   });
   ctx.fillStyle = '#9db8a6'; ctx.font = '700 14px sans-serif';
   ctx.fillText('第 ' + (dexPage+1) + ' / 2 頁・SELECT 或方向鍵翻頁・B 回主畫面', W/2, H - 12);
