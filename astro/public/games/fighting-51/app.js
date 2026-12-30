@@ -51,8 +51,8 @@ const impactLabel = document.querySelector('#impact-label');
 const flash = document.querySelector('#flash');
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0d1517);
-scene.fog = new THREE.Fog(0x0d1517, 8, 16);
+scene.background = new THREE.Color(0x070b16);
+scene.fog = new THREE.Fog(0x070b16, 9, 21);
 
 const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
 camera.position.set(0, 1.55, 6.4);
@@ -63,7 +63,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
+renderer.toneMappingExposure = 1.15;
 
 function resize() {
   const width = window.innerWidth;
@@ -77,18 +77,26 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
-const hemi = new THREE.HemisphereLight(0xf7ead0, 0x1d2a24, 2.2);
+// Three-point lighting: warm key (with shadows), cool fill, amber rim.
+const hemi = new THREE.HemisphereLight(0xbdd3ff, 0x2a2018, 0.7);
 scene.add(hemi);
-const keyLight = new THREE.DirectionalLight(0xfff1cf, 3.2);
-keyLight.position.set(2.5, 5, 4);
+const keyLight = new THREE.DirectionalLight(0xffd9a0, 2.6);
+keyLight.position.set(3, 6, 4.5);
 keyLight.castShadow = true;
-keyLight.shadow.mapSize.set(1024, 1024);
-keyLight.shadow.camera.left = -5;
-keyLight.shadow.camera.right = 5;
-keyLight.shadow.camera.top = 5;
+keyLight.shadow.mapSize.set(2048, 2048);
+keyLight.shadow.camera.left = -6;
+keyLight.shadow.camera.right = 6;
+keyLight.shadow.camera.top = 6;
 keyLight.shadow.camera.bottom = -3;
+keyLight.shadow.bias = -0.0005;
 scene.add(keyLight);
-const rimLight = new THREE.PointLight(0xffb340, 18, 9, 1.8);
+const fillLight = new THREE.DirectionalLight(0x7fa8ff, 0.7);
+fillLight.position.set(-4, 3, 3);
+scene.add(fillLight);
+const frontLight = new THREE.DirectionalLight(0xfff4e0, 0.55);
+frontLight.position.set(0, 2.2, 6);
+scene.add(frontLight);
+const rimLight = new THREE.PointLight(0xffb340, 22, 10, 1.8);
 rimLight.position.set(0, 2.6, -1.8);
 scene.add(rimLight);
 
@@ -103,55 +111,183 @@ function box(width, height, depth, color, x, y, z, options = {}) {
   scene.add(mesh);
   return mesh;
 }
+function canvasTexture(size, draw, repeatX = 1, repeatY = 1) {
+  const cv = document.createElement('canvas');
+  cv.width = size; cv.height = size;
+  draw(cv.getContext('2d'), size);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeatX, repeatY);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+function asphaltTexture() {
+  return canvasTexture(256, (g, s) => {
+    g.fillStyle = '#232830'; g.fillRect(0, 0, s, s);
+    for (let i = 0; i < 5200; i++) {
+      const v = 22 + Math.random() * 42;
+      g.fillStyle = `rgb(${v | 0},${(v + 4) | 0},${(v + 10) | 0})`;
+      g.fillRect(Math.random() * s, Math.random() * s, 1.6, 1.6);
+    }
+    for (let i = 0; i < 260; i++) {
+      const v = 70 + Math.random() * 60;
+      g.fillStyle = `rgba(${v | 0},${v | 0},${(v - 8) | 0},0.5)`;
+      g.fillRect(Math.random() * s, Math.random() * s, 1.2, 1.2);
+    }
+  }, 7, 4);
+}
+function facadeTexture(base, litRatio) {
+  return canvasTexture(256, (g, s) => {
+    g.fillStyle = base; g.fillRect(0, 0, s, s);
+    const cols = 8, rows = 12, cw = s / cols, ch = s / rows;
+    for (let x = 0; x < cols; x++) for (let y = 0; y < rows; y++) {
+      if (Math.random() < litRatio) {
+        g.fillStyle = Math.random() < 0.72 ? '#ffca7a' : '#bfd9ff';
+        g.globalAlpha = 0.55 + Math.random() * 0.45;
+      } else {
+        g.fillStyle = '#0a0e18'; g.globalAlpha = 1;
+      }
+      g.fillRect(x * cw + 3, y * ch + 4, cw - 6, ch - 8);
+    }
+    g.globalAlpha = 1;
+  });
+}
+function stripeTexture(colorA, colorB) {
+  return canvasTexture(128, (g, s) => {
+    const w = s / 6;
+    for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? colorA : colorB; g.fillRect(i * w, 0, w, s); }
+  }, 2, 1);
+}
+
 function makeStage() {
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(16, 9), material(0x14231f, { roughness: 0.95 }));
+  // --- Ground: procedural asphalt --------------------------------------
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(26, 14),
+    new THREE.MeshStandardMaterial({ map: asphaltTexture(), roughness: 0.97, metalness: 0 }),
+  );
   ground.rotation.x = -Math.PI / 2;
-  ground.position.z = 1.2;
+  ground.position.set(0, -0.16, 1.4);
   ground.receiveShadow = true;
   scene.add(ground);
 
-  const apron = box(8.4, 0.16, 2.4, 0x24382f, 0, -0.08, 0.25);
-  apron.receiveShadow = true;
-  box(8.4, 0.055, 0.08, 0xffc233, 0, 0.012, 1.28, { emissive: 0x6b4300, emissiveIntensity: 0.7 });
-  box(8.4, 0.055, 0.08, 0xffc233, 0, 0.012, -0.82, { emissive: 0x6b4300, emissiveIntensity: 0.55 });
-  for (let x = -3.6; x <= 3.6; x += 0.8) box(0.035, 0.02, 2.05, 0x385247, x, 0.012, 0.22);
+  // --- Arena mat: dark pad, amber ring + boundary lines -----------------
+  const mat = box(8.6, 0.16, 2.7, 0x1c2733, 0, -0.08, 0.22, { roughness: 0.92 });
+  mat.receiveShadow = true;
+  const ringMat = new THREE.MeshStandardMaterial({ color: 0x8a5f00, emissive: 0xffb52e, emissiveIntensity: 1.05, roughness: 0.6 });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(1.52, 1.7, 72), ringMat);
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.set(0, 0.006, 0.22);
+  ring.receiveShadow = true;
+  scene.add(ring);
+  const lineMat = new THREE.MeshStandardMaterial({ color: 0xd8d2c0, emissive: 0x55503e, emissiveIntensity: 0.35, roughness: 0.7 });
+  const edgeMat = new THREE.MeshStandardMaterial({ color: 0x8a5f00, emissive: 0xffb52e, emissiveIntensity: 0.75, roughness: 0.6 });
+  const mkLine = (w, d, x, z, m) => {
+    const line = new THREE.Mesh(new THREE.BoxGeometry(w, 0.012, d), m);
+    line.position.set(x, 0.006, z);
+    line.receiveShadow = true;
+    scene.add(line);
+  };
+  mkLine(8.6, 0.07, 0, 1.5, edgeMat);
+  mkLine(8.6, 0.07, 0, -1.06, edgeMat);
+  mkLine(0.07, 2.5, -4.24, 0.22, lineMat);
+  mkLine(0.07, 2.5, 4.24, 0.22, lineMat);
+  mkLine(0.05, 2.5, 0, 0.22, lineMat);
 
-  const backWall = box(11, 4.6, 0.18, 0x10201e, 0, 2.25, -2.45);
-  backWall.castShadow = false;
-  box(7.6, 0.16, 0.2, 0xffc233, 0, 3.72, -2.3, { emissive: 0x744a00, emissiveIntensity: 0.8 });
-  box(7.6, 0.1, 0.2, 0x19b8a6, 0, 0.48, -2.3, { emissive: 0x06443d, emissiveIntensity: 0.8 });
-
-  const boothColors = [0x7c2d26, 0x145c50, 0x8a641c, 0x274b63, 0x6b2d43];
-  [-4.25, -2.55, 2.55, 4.25].forEach((x, i) => {
-    box(1.15, 1.15, 0.55, boothColors[i], x, 0.58, -1.95);
-    box(1.42, 0.16, 0.78, boothColors[(i + 1) % boothColors.length], x, 1.26, -1.95);
-    box(0.68, 0.42, 0.06, 0xffd166, x, 0.78, -1.64, { emissive: 0x7a5200, emissiveIntensity: 1.15 });
+  // --- Distant skyline silhouettes with lit windows ---------------------
+  const facades = [facadeTexture('#0b1120', 0.34), facadeTexture('#0d1322', 0.26), facadeTexture('#0a0f1c', 0.4)];
+  [[-7.4, 3.1, 5.6, -6.4, 0], [-3.4, 4.3, 7.2, -7.2, 1], [1.2, 3.6, 6.2, -6.8, 2], [5.6, 4.6, 7.8, -7.4, 0], [8.6, 2.8, 5.0, -6.2, 1]].forEach(([x, w, h, z, fi]) => {
+    const b = new THREE.Mesh(
+      new THREE.BoxGeometry(w, h, 0.4),
+      new THREE.MeshStandardMaterial({ map: facades[fi], roughness: 0.95 }),
+    );
+    b.position.set(x, h / 2 - 0.16, z);
+    scene.add(b);
   });
 
-  [-3.3, 3.3].forEach((x) => {
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 2.5, 10), material(0x30383a));
-    pole.position.set(x, 1.25, -1.55);
+  // --- Night-market booths with striped canopies -------------------------
+  const boothColors = [0x7c2d26, 0x145c50, 0x8a641c, 0x274b63, 0x6b2d43];
+  const stripePairs = [['#a03a30', '#e8ddc8'], ['#1b6e5e', '#e8ddc8'], ['#a87e22', '#efe3c2'], ['#33586e', '#dfe5ea']];
+  [-4.35, -2.6, 2.6, 4.35].forEach((x, i) => {
+    box(1.2, 1.05, 0.6, boothColors[i], x, 0.36, -2.1);
+    box(1.3, 0.14, 0.72, 0x3a2e22, x, 0.95, -2.08);
+    const canopy = new THREE.Mesh(
+      new THREE.BoxGeometry(1.55, 0.05, 0.95),
+      new THREE.MeshStandardMaterial({ map: stripeTexture(...stripePairs[i]), roughness: 0.85 }),
+    );
+    canopy.position.set(x, 1.32, -2.02);
+    canopy.rotation.x = -0.32;
+    canopy.castShadow = true;
+    scene.add(canopy);
+    box(0.7, 0.4, 0.06, 0xffd166, x, 0.62, -1.78, { emissive: 0x8a5a00, emissiveIntensity: 1.3 });
+  });
+
+  // --- Lamp poles ---------------------------------------------------------
+  [-3.4, 3.4].forEach((x) => {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 2.6, 10), material(0x30383a));
+    pole.position.set(x, 1.14, -1.55);
     pole.castShadow = true;
     scene.add(pole);
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.13, 18, 12), material(0xffc233, { emissive: 0xff9d00, emissiveIntensity: 2.4 }));
-    bulb.position.set(x, 2.58, -1.55);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.13, 18, 12), material(0xffc233, { emissive: 0xff9d00, emissiveIntensity: 2.6 }));
+    bulb.position.set(x, 2.52, -1.55);
     scene.add(bulb);
   });
 
+  // --- String lights (sagging catenaries + warm bulbs) --------------------
+  const bulbGeo = new THREE.SphereGeometry(0.045, 10, 8);
+  const bulbMats = [0xffc46b, 0xff9d5c, 0xffe3a1].map((c) => new THREE.MeshBasicMaterial({ color: c }));
+  const wireMat = new THREE.MeshBasicMaterial({ color: 0x05070a });
+  function stringLights(x1, x2, y, z, sag) {
+    const mid = new THREE.Vector3((x1 + x2) / 2, y - sag, z);
+    const curve = new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(x1, y, z), mid, new THREE.Vector3(x2, y, z),
+    );
+    const wire = new THREE.Mesh(new THREE.TubeGeometry(curve, 32, 0.008, 5), wireMat);
+    scene.add(wire);
+    const count = Math.floor((x2 - x1) / 0.42);
+    for (let i = 1; i < count; i++) {
+      const bulb = new THREE.Mesh(bulbGeo, bulbMats[i % bulbMats.length]);
+      bulb.position.copy(curve.getPoint(i / count)).y -= 0.055;
+      scene.add(bulb);
+    }
+  }
+  stringLights(-5.4, 5.4, 3.05, -2.6, 0.55);
+  stringLights(-4.6, 4.6, 2.55, -1.35, 0.45);
+
+  // --- Ferris wheel: emissive rim + light bulbs ---------------------------
   const wheel = new THREE.Group();
-  wheel.position.set(0, 2.9, -2.2);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.35, 0.035, 10, 64), material(0xd9a441, { emissive: 0x593d00, emissiveIntensity: 0.65 }));
-  wheel.add(ring);
+  wheel.position.set(0, 3.15, -3.1);
+  const wheelRing = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.04, 10, 72), material(0xd9a441, { emissive: 0x8a5f00, emissiveIntensity: 0.9 }));
+  wheel.add(wheelRing);
+  const innerRing = new THREE.Mesh(new THREE.TorusGeometry(1.06, 0.022, 8, 56), material(0xb8892f, { emissive: 0x6b4300, emissiveIntensity: 0.7 }));
+  wheel.add(innerRing);
+  const wheelBulbGeo = new THREE.SphereGeometry(0.05, 10, 8);
+  const wheelBulbMats = [0xffd166, 0xff8c5c, 0xfff3c4].map((c) => new THREE.MeshBasicMaterial({ color: c }));
+  for (let i = 0; i < 24; i++) {
+    const angle = (i / 24) * Math.PI * 2;
+    const bulb = new THREE.Mesh(wheelBulbGeo, wheelBulbMats[i % wheelBulbMats.length]);
+    bulb.position.set(Math.cos(angle) * 1.5, Math.sin(angle) * 1.5, 0.06);
+    wheel.add(bulb);
+  }
   for (let i = 0; i < 8; i++) {
     const angle = (i / 8) * Math.PI * 2;
-    const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 2.62, 6), material(0x87917f));
+    const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 2.92, 6), material(0x87917f));
     spoke.rotation.z = angle;
     wheel.add(spoke);
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.12), material(boothColors[i % boothColors.length], { emissive: boothColors[i % boothColors.length], emissiveIntensity: 0.18 }));
-    cabin.position.set(Math.cos(angle) * 1.35, Math.sin(angle) * 1.35, 0.05);
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.18, 0.12), material(boothColors[i % boothColors.length], { emissive: boothColors[i % boothColors.length], emissiveIntensity: 0.35 }));
+    cabin.position.set(Math.cos(angle) * 1.5, Math.sin(angle) * 1.5, 0.05);
     wheel.add(cabin);
   }
+  const hub = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffd166 }));
+  wheel.add(hub);
   scene.add(wheel);
+  // Support towers (static, outside the rotating group).
+  [-0.85, 0.85].forEach((x) => {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 3.3, 8), material(0x39424a));
+    leg.position.set(x, 1.5, -3.1);
+    leg.rotation.z = x > 0 ? 0.26 : -0.26;
+    scene.add(leg);
+  });
   return wheel;
 }
 const ferrisWheel = makeStage();
@@ -662,7 +798,7 @@ function buildSelectCards() {
       randomCard.className = 'char-card random-card';
       randomCard.dataset.side = 'p2';
       randomCard.dataset.char = 'random';
-      randomCard.innerHTML = '<span class="chip chip-random"></span><span class="char-zh">隨機</span><span class="char-en">RANDOM</span>';
+      randomCard.innerHTML = '<span class="chip chip-random"></span><span class="char-row"><span class="char-face char-face-random">?</span><span class="char-names"><span class="char-zh">隨機</span><span class="char-en">RANDOM</span></span></span>';
       randomCard.addEventListener('click', () => applyPick('p2', 'random'));
       grid.appendChild(randomCard);
     }
@@ -673,7 +809,7 @@ function buildSelectCards() {
       card.className = 'char-card';
       card.dataset.side = side;
       card.dataset.char = id;
-      card.innerHTML = `<span class="chip" style="background:${def.css}"></span><span class="char-zh">${def.zh}</span><span class="char-en">${def.en}</span>`;
+      card.innerHTML = `<span class="chip" style="background:${def.css}"></span><span class="char-row"><img class="char-face" src="./assets/portraits/${id}.webp" alt="${def.zh}立繪" loading="lazy"><span class="char-names"><span class="char-zh">${def.zh}</span><span class="char-en">${def.en}</span></span></span>`;
       card.addEventListener('click', () => applyPick(side, id));
       grid.appendChild(card);
     }
@@ -898,6 +1034,8 @@ function updateGame(dt) {
       if (game.roundWinner && game.roundWinner.wins >= WINS_NEEDED) {
         game.phase = 'matchEnd';
         game.matchWinner = game.roundWinner;
+        resultPanel.style.borderColor = ROSTER[game.matchWinner.charId].css;
+        winnerTitle.style.color = ROSTER[game.matchWinner.charId].css;
         winnerTitle.textContent = `${game.matchWinner.displayName}獲勝`;
         winnerDetail.textContent = `以 ${fighters.p1.wins} : ${fighters.p2.wins} 拿下三戰兩勝。`;
         resultPanel.hidden = false;
