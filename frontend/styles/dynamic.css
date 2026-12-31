@@ -63,6 +63,18 @@
   overflow: hidden;
 }
 
+.plotly-retry-btn {
+  margin-left: 10px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border, rgba(151, 190, 181, 0.25));
+  background: rgba(88, 215, 255, 0.12);
+  color: #58d7ff;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.plotly-retry-btn:hover { background: rgba(88, 215, 255, 0.22); }
+
 /* ── Pyodide Python runner ────────────────────────────────────────────────── */
 .pyodide-runner {
   background: var(--surface, rgba(18, 26, 33, 0.92));

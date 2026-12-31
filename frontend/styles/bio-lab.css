@@ -592,6 +592,12 @@
     gap: 4px;
   }
 }
+/* 互動分析圖表（Plotly 兩欄）：手機改直向堆疊，避免兩張圖各被壓成一半寬 */
+@media (max-width: 700px){
+  .bl-ngs .bio-plotly-grid{
+    grid-template-columns: 1fr !important;
+  }
+}
 .bl-ngs .gallery-section{
   max-width: 1100px;
   margin: 0 auto;

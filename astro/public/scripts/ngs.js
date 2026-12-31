@@ -646,6 +646,8 @@ if (typeof window.Chart !== 'undefined') {
         },
         options: {
             responsive: true,
+            // radar 預設 aspectRatio=1 會長成整版面正方形（824px 高），固定寬高比避免佔版
+            aspectRatio: 2.2,
             plugins: { legend: { position: 'top', labels: { boxWidth: 12, padding: 16 } } },
             scales: {
                 r: {

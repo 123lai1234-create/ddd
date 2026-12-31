@@ -9,12 +9,12 @@
 /* ── Lazy CDN loader ──────────────────────────────────────────────────────── */
 
 const _loaded = new Set();
-function loadScript(url, id) {
+function loadScript(url, id, timeoutMs) {
   if (_loaded.has(id || url)) return Promise.resolve();
   return new Promise((resolve, reject) => {
     const s = document.createElement('script');
     s.src = url;
-    const timer = setTimeout(() => reject(new Error('script load timeout: ' + url)), 15000);
+    const timer = setTimeout(() => reject(new Error('script load timeout: ' + url)), timeoutMs || 15000);
     s.onload = () => { clearTimeout(timer); _loaded.add(id || url); resolve(); };
     s.onerror = (e) => { clearTimeout(timer); reject(e); };
     document.head.appendChild(s);
@@ -478,13 +478,36 @@ async function initCytoscape() {
 
 /* ── 7. Plotly.js interactive charts ──────────────────────────────────────── */
 
+function showPlotlyLoadFailure() {
+  document.querySelectorAll('[data-plotly] .plotly-loading').forEach(o => {
+    o.innerHTML = '<span>圖表載入失敗</span><button type="button" class="plotly-retry-btn">重新載入</button>';
+  });
+  document.querySelectorAll('.plotly-retry-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('[data-plotly] .plotly-loading').forEach(o => { o.innerHTML = '<span>載入圖表中...</span>'; });
+      initPlotly();
+    });
+  });
+}
+
 async function initPlotly() {
   const containers = document.querySelectorAll('[data-plotly]');
   if (!containers.length) return;
   try {
-    await loadScript('https://cdn.plot.ly/plotly-2.32.0.min.js', 'plotly');
     if (!window.Plotly) {
-      containers.forEach(el => { const o = el.querySelector('.plotly-loading'); if (o) o.innerHTML = '<span>圖表載入失敗，請重新整理頁面</span>'; });
+      // 主來源走 jsdelivr（與本站 Chart.js 同一 CDN）；cdn.plot.ly 為備援。
+      // Plotly 單檔約 3.6MB，timeout 放寬到 30 秒，單一來源失敗自動換下一個。
+      const sources = [
+        'https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.32.0/plotly.min.js',
+        'https://cdn.plot.ly/plotly-2.32.0.min.js',
+      ];
+      for (const src of sources) {
+        try { await loadScript(src, 'plotly', 30000); } catch (e) { /* 換下一個來源 */ }
+        if (window.Plotly) break;
+      }
+    }
+    if (!window.Plotly) {
+      showPlotlyLoadFailure();
       return;
     }
     const dark = { paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)',
@@ -526,7 +549,7 @@ async function initPlotly() {
       }
     });
   } catch {
-    document.querySelectorAll('[data-plotly] .plotly-loading').forEach(o => { o.innerHTML = '<span>圖表載入失敗，請重新整理頁面</span>'; });
+    showPlotlyLoadFailure();
   }
 }
 
