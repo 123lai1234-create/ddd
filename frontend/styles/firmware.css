@@ -801,54 +801,26 @@ body[data-page="firmware"] { overflow-x: hidden; overflow-x: clip; }
   .fwi-readout { font-size: .76rem; gap: .5rem 1rem; }
 }
 
-/* 本頁目錄（取代舊的裸連結牆）：四組分類＋膠囊連結，與 .fwi-chip 同一套視覺語言 */
-div.firmware-jumps {
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem 1.25rem;
-  margin: 1.2rem auto 1.6rem; padding: 1.1rem 24px;
+/* 本頁目錄：全裝置統一用下拉選單（原生 select＋optgroup 四組分類），取代舊的四欄膠囊牆 */
+.fw-jump-dropdown {
+  display: block;
+  margin: 1.2rem auto 1.6rem; padding: .9rem;
   max-width: 1100px;
   border: 1px solid #2c3a55; border-radius: 14px;
   background: rgba(10, 14, 28, 0.72);
 }
-.fw-jump-title {
-  margin: 0 0 .55rem; font-size: .78rem; font-weight: 700;
+.fw-jump-dropdown-label {
+  display: block; margin: 0 0 .55rem;
+  font-size: .78rem; font-weight: 700;
   letter-spacing: .14em; color: var(--fw-cyan, #00e5ff);
 }
-.fw-jump-links { display: flex; flex-wrap: wrap; gap: .45rem; }
-.fw-jump-links a {
-  display: inline-flex; align-items: center; min-height: 40px;
-  padding: .4rem .8rem; border-radius: 999px;
-  border: 1px solid #658498; color: #d7e6f5; text-decoration: none;
-  font-size: .85rem; line-height: 1.25; background: rgba(5, 8, 18, 0.55);
+.fw-jump-select {
+  display: block; width: 100%; max-width: 480px; min-height: 48px;
+  padding: .6rem .8rem;
+  font-size: 1rem; line-height: 1.3; color: #d7e6f5;
+  background: rgba(5, 8, 18, 0.85);
+  border: 1px solid #658498; border-radius: 10px;
 }
-.fw-jump-links a:hover { border-color: var(--fw-cyan, #00e5ff); color: #fff; }
-.fw-jump-links a:active { transform: translateY(1px); }
-@media (max-width: 960px) {
-  div.firmware-jumps { grid-template-columns: repeat(2, 1fr); }
-}
-@media (max-width: 560px) {
-  div.firmware-jumps { grid-template-columns: 1fr; padding: .9rem; }
-}
-/* 手機版目錄改下拉選單（≤560px，沿用本頁目錄既有斷點）：隱藏膠囊牆，改原生 select 跳錨點 */
-.fw-jump-dropdown { display: none; }
-@media (max-width: 560px) {
-  div.firmware-jumps { display: none; }
-  .fw-jump-dropdown {
-    display: block;
-    margin: 1.2rem auto 1.6rem; padding: .9rem;
-    max-width: 1100px;
-    border: 1px solid #2c3a55; border-radius: 14px;
-    background: rgba(10, 14, 28, 0.72);
-  }
-  .fw-jump-dropdown-label {
-    display: block; margin: 0 0 .55rem;
-    font-size: .78rem; font-weight: 700;
-    letter-spacing: .14em; color: var(--fw-cyan, #00e5ff);
-  }
-  .fw-jump-select {
-    display: block; width: 100%; min-height: 48px;
-    padding: .6rem .8rem;
-    font-size: 1rem; line-height: 1.3; color: #d7e6f5;
-    background: rgba(5, 8, 18, 0.85);
-    border: 1px solid #658498; border-radius: 10px;
-  }
+.fw-jump-select:focus-visible {
+  outline: 2px solid var(--fw-cyan, #00e5ff); outline-offset: 2px;
 }

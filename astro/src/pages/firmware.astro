@@ -80,42 +80,6 @@ const labPosition = navIndex < 0 ? 0 : navIndex + nav.length;
     headInline={headInline}
 >
     <Fragment set:html={bodyHtml.slice(0, labPosition)} />
-    <div class="firmware-jumps" role="navigation" aria-label="本頁目錄">
-        <div class="fw-jump-group">
-            <h3 class="fw-jump-title">自製電路板</h3>
-            <div class="fw-jump-links">
-                <a href="#dt-uart-01">DT-UART-01</a>
-                <a href="#dt-esp32-env">DT-ESP32-ENV</a>
-            </div>
-        </div>
-        <div class="fw-jump-group">
-            <h3 class="fw-jump-title">EDA／晶片設計</h3>
-            <div class="fw-jump-links">
-                <a href="#eda-opamp">CMOS 運算放大器</a>
-                <a href="#eda-bandgap">Bandgap 參考電壓源</a>
-                <a href="#eda-bpf">2.4GHz 帶通濾波器</a>
-                <a href="#verilog-lab">Verilog 互動實驗</a>
-            </div>
-        </div>
-        <div class="fw-jump-group">
-            <h3 class="fw-jump-title">韌體實驗與工具</h3>
-            <div class="fw-jump-links">
-                <a href="#fw-skill-map">韌體技能版圖</a>
-                <a href="#fw-uart-term">UART 終端機</a>
-                <a href="#nano130-circuit-lab">NANO130 電路模擬</a>
-                <a href="#browser-mcu-lab">Wokwi 韌體實驗</a>
-                <a href="#fw-sim">TFT 更新模擬</a>
-                <a href="#fw-works">實作作品</a>
-            </div>
-        </div>
-        <div class="fw-jump-group">
-            <h3 class="fw-jump-title">產品一條龍</h3>
-            <div class="fw-jump-links">
-                <a href="/firmware/gearbox">無人機雲台驅動模組</a>
-                <a href="/cnc-plotter">CNC 繪圖機復刻計畫</a>
-            </div>
-        </div>
-    </div>
     <div class="fw-jump-dropdown">
         <label class="fw-jump-dropdown-label" for="fwJumpSelect">選擇作品</label>
         <select id="fwJumpSelect" class="fw-jump-select" aria-label="選擇作品，跳到該作品段落">
@@ -148,6 +112,15 @@ const labPosition = navIndex < 0 ? 0 : navIndex + nav.length;
         (function () {
             var sel = document.getElementById('fwJumpSelect');
             if (!sel) return;
+            // 帶錨點進頁時，選單直接呈現該項為已選狀態
+            if (window.location.hash) {
+                for (var i = 0; i < sel.options.length; i++) {
+                    if (sel.options[i].value === window.location.hash) {
+                        sel.value = window.location.hash;
+                        break;
+                    }
+                }
+            }
             sel.addEventListener('change', function () {
                 var v = sel.value;
                 if (!v) return;
@@ -155,12 +128,16 @@ const labPosition = navIndex < 0 ? 0 : navIndex + nav.length;
                     var target = document.querySelector(v);
                     if (target) {
                         history.replaceState(null, '', v);
-                        target.scrollIntoView();
+                        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        target.classList.remove('fwi-flash');
+                        void target.offsetWidth;
+                        target.classList.add('fwi-flash');
+                        setTimeout(function () { target.classList.remove('fwi-flash'); }, 2000);
                     }
                 } else {
                     window.location.href = v;
                 }
-                sel.value = '';
+                // 不重置：選過的項目留在選單上，即目前所在位置
             });
         })();
     </script>
@@ -942,7 +919,7 @@ const labPosition = navIndex < 0 ? 0 : navIndex + nav.length;
 
     /* ── 6) 技能 chips / 導覽：平滑捲動＋高亮 ─────── */
     (function initJumps() {
-        document.querySelectorAll('.fwi-chips a, .firmware-jumps a').forEach(function (a) {
+        document.querySelectorAll('.fwi-chips a').forEach(function (a) {
             var href = a.getAttribute('href') || '';
             if (href.charAt(0) !== '#') return;
             a.addEventListener('click', function (e) {
@@ -962,20 +939,11 @@ const labPosition = navIndex < 0 ? 0 : navIndex + nav.length;
 </script>
 
 <style>
-    .firmware-jumps {
-        box-sizing: border-box;
-        max-width: 1100px;
-        margin: 1rem auto;
-    }
     :global(.fw-reference) {
         box-sizing: border-box;
         max-width: 1100px;
         margin: 1rem auto;
         padding: 0 24px;
-    }
-    /* 手機版（≤560px）隱藏膠囊牆，改用 firmware.css 裡的 .fw-jump-dropdown 下拉選單 */
-    @media (max-width: 560px) {
-        .firmware-jumps { display: none; }
     }
     :global(.fw-reference > summary) {
         padding: .8rem 1rem;
