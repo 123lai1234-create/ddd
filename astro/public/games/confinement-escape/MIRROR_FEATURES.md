@@ -90,7 +90,7 @@
   - `js/ui-team.js` `showCard()`：數值列（💨 那行）後加一列按鈕（🎥 3D 檢視＋📐 設計稿，依 GLB3D／VIEWS 判斷）。
   - `js/ui-team.js` `junkPanel()`：每張白卡的遣散按鈕前加「📐 設計稿」按鈕。
   - `js/data-gear.js` `avatar()`：JUNK 分支路徑改 `images/${AV2.has(id)?"avatars-v2":"avatars"}/…`。
-- 獨立頁：`/3d-gallery/`（51 隻一覽）。
+- 獨立頁：`/3d-mascot/`（51 隻一覽；原 `/3d-gallery/` 已於 2026-12-31 併入並轉址）。
 
 ## F. YouTube 播放器移除（YOUTUBE REMOVAL）
 

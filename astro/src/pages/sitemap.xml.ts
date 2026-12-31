@@ -45,7 +45,6 @@ const STATIC_ROUTES: Array<[string, number]> = [
     ['/music/songs/', 0.7],
     ['/games/', 0.8],
     ['/3d-mascot/', 0.7],
-    ['/3d-gallery/', 0.7],
     ['/stock-app/', 0.7],
     ['/diving/', 0.7],
     ['/facility-survival/', 0.7],

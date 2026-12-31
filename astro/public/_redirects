@@ -48,3 +48,6 @@
 /protein-mpnn/ /bio-lab/#protein-mpnn 301
 /stem-cell /bio-lab/#stem-cell 301
 /stem-cell/ /bio-lab/#stem-cell 301
+# 2026-12-31 3D 畫廊整頁併入 /3d-mascot/（內容已移植；/3d-gallery/ 目錄下的模型與圖片資產路徑不動）
+/3d-gallery /3d-mascot/ 301
+/3d-gallery/ /3d-mascot/ 301

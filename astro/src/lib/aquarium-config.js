@@ -129,7 +129,7 @@ export const SPECIES = [
     { id: 'grouper', tank: 'stream', name: '石斑', latin: 'Epinephelus spp.', page: '作品頁', url: '/works', emoji: '🐠', x: 85, y: 30, model: true, inTank: true,
       visual: { kind: 'fish', len: 100, wid: 41, cruise: 26, body: '#8a6f4d', belly: '#b89c6e', tail: '#77572f', pattern: 'spots' },
       swim: { depth: 0.30, yBand: [0.15, 0.50], dir: -1 } },
-    { id: 'crystal', tank: 'stream', name: '水晶蝦', latin: 'Caridina cantonensis', page: '3D 畫廊', url: '/3d-gallery', emoji: '🦐', x: 30, y: 68, model: true, inTank: true,
+    { id: 'crystal', tank: 'stream', name: '水晶蝦', latin: 'Caridina cantonensis', page: '3D 人偶展示', url: '/3d-mascot', emoji: '🦐', x: 30, y: 68, model: true, inTank: true,
       visual: { kind: 'shrimp', len: 58, cruise: 15, body: '#eae3d3', band: '#d94f3d', claw: null, waveFreq: 11 },
       swim: { depth: 0.85, yBand: [0.52, 0.84], dir: 1 } },
     { id: 'prawn', tank: 'stream', name: '泰國蝦', latin: 'Macrobrachium rosenbergii', page: '遊戲區', url: '/games', emoji: '🦐', x: 66, y: 76, model: true, inTank: true,

@@ -51,10 +51,10 @@ const STAT_BOSS_SIZE = '0.4 MB';
 
 const STAT_PIG_SIZE = '0.4 MB';
 
-/* ── 合併展示區資料（2026-12-31 三塊合一）──────────────────────────
- * 51 隻角色的 3D 模型來源與 /3d-gallery 的 ROSTER 完全同一批
+/* ── 合併展示區資料（2026-12-31 三塊合一；同日 /3d-gallery 整頁併入本頁）──
+ * 51 隻角色的 3D 模型來源與原 /3d-gallery 的 ROSTER 完全同一批
  * （ddd-models jsDelivr / 站內 /3d-gallery/*.glb），含每隻的
- * camera-target / orbit / 內建動畫名；改模型版本時兩邊要一起改。
+ * camera-target / orbit / 內建動畫名；/3d-gallery 已改轉址到本頁。
  * 十種風格圖鑑：每隻在 /images/characters/<id>-styles/ 有 style-01~10.webp
  * （小男孩 boy 依站主裁決不列入本頁選單）。 */
 const ROSTER51 = [
@@ -110,6 +110,44 @@ const ROSTER51 = [
     { id: 'witch', emoji: '🧙‍♀️', name: '女巫', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/witch-dance.glb', target: '-0.06m 1.03m -0.00m', orbit: '0deg 82deg 5.12m', anim: 'Pajama Dance' },
 ];
 
+/* 睡衣四隻（2026-12-31 由 /3d-gallery 併入）：Nuralif Taher〈Dance nobody pajama
+ * version〉的睡衣舞版本，GLB 是站內 /3d-gallery/pajama-*.glb（資產路徑不動）。 */
+const PAJAMA4 = [
+    { id: 'pj-pig', emoji: '🐷', name: '睡衣豬', src: '/3d-gallery/pajama-pig-dance.glb', target: '0.00m 0.74m 0.04m', orbit: '0deg 82deg 3.68m', poster: '/3d-gallery/thumbs/pig.webp' },
+    { id: 'pj-cat', emoji: '🐱', name: '睡衣貓', src: '/3d-gallery/pajama-cat-dance.glb', target: '-0.01m 0.53m 0.00m', orbit: '0deg 82deg 2.69m', poster: '/3d-gallery/thumbs/cat.webp' },
+    { id: 'pj-bear', emoji: '🐻', name: '睡衣熊', src: '/3d-gallery/pajama-bear-dance.glb', target: '0.00m 0.55m 0.02m', orbit: '0deg 82deg 2.77m', poster: '/3d-gallery/thumbs/bear.webp' },
+    { id: 'pj-frog', emoji: '🐸', name: '睡衣蛙', src: '/3d-gallery/pajama-frog-dance.glb', target: '0.00m 0.54m 0.01m', orbit: '0deg 82deg 2.73m', poster: '/3d-gallery/thumbs/frog.webp' },
+];
+
+/* 卡片人偶 16 隻（2026-12-31 由 /3d-gallery 併入）：卡片遊戲的人偶收藏，
+ * GLB 來源與原 gallery 的 DOLLS16 相同（ddd-models@v25，部份借用 51 隻同名 GLB）；
+ * img 是 /images/dolls16/<img>.webp 卡圖檔名（與選單 id 不同，id 加 doll16- 前綴避開撞名）。 */
+const DOLL_GLB_BASE = 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v25/models/';
+const DOLLS16 = [
+    { id: 'doll16-courier', img: 'courier', name: '外送員', src: DOLL_GLB_BASE + 'courier.glb', target: '0.00m 0.79m 0.02m', orbit: '0deg 82deg 3.89m' },
+    { id: 'doll16-poison', img: 'poison', name: '毒師', src: DOLL_GLB_BASE + 'poison.glb', target: '0.00m 0.85m 0.00m', orbit: '0deg 82deg 4.21m' },
+    { id: 'doll16-hypnotist', img: 'hypnotist', name: '催眠師', src: DOLL_GLB_BASE + 'hypnotist.glb', target: '0.00m 0.81m 0.00m', orbit: '0deg 82deg 4.00m' },
+    { id: 'doll16-highworker', img: 'highworker', name: '高空作業員', src: DOLL_GLB_BASE + 'climber.glb', target: '0.00m 0.84m -0.02m', orbit: '0deg 82deg 4.18m' },
+    { id: 'doll16-genefreak', img: 'genefreak', name: '基因怪人', src: DOLL_GLB_BASE + 'geneFreak.glb', target: '0.00m 0.90m -0.03m', orbit: '0deg 82deg 4.44m' },
+    { id: 'doll16-werewolf', img: 'werewolf', name: '狼人', src: DOLL_GLB_BASE + 'werewolf.glb', target: '0.00m 0.81m 0.00m', orbit: '0deg 82deg 4.01m' },
+    { id: 'doll16-doctor', img: 'doctor', name: '醫生', src: DOLL_GLB_BASE + 'medic.glb', target: '0.00m 0.76m 0.00m', orbit: '0deg 82deg 3.74m' },
+    { id: 'doll16-lucky', img: 'lucky', name: '幸運兒', src: DOLL_GLB_BASE + 'lucky.glb', target: '0.00m 0.87m 0.03m', orbit: '0deg 82deg 4.32m' },
+    { id: 'doll16-magician', img: 'magician', name: '魔術師', src: DOLL_GLB_BASE + 'magician.glb', target: '0.00m 0.86m 0.00m', orbit: '0deg 82deg 4.24m' },
+    { id: 'doll16-matchmaker', img: 'matchmaker', name: '月老', src: DOLL_GLB_BASE + 'matchmaker.glb', target: '0.00m 0.86m 0.00m', orbit: '0deg 82deg 4.27m' },
+    { id: 'doll16-cheerleader', img: 'cheerleader', name: '啦啦隊員', src: DOLL_GLB_BASE + 'cheerleader.glb', target: '0.00m 0.80m 0.00m', orbit: '0deg 82deg 3.98m' },
+    { id: 'doll16-alchemist', img: 'alchemist', name: '煉金術士', src: DOLL_GLB_BASE + 'alchemist.glb', target: '0.00m 0.77m 0.00m', orbit: '0deg 82deg 3.81m' },
+    { id: 'doll16-princess', img: 'princess', name: '長髮公主', src: DOLL_GLB_BASE + 'princess.glb', target: '0.00m 0.78m 0.00m', orbit: '0deg 82deg 3.87m' },
+    { id: 'doll16-philanthropist', img: 'philanthropist', name: '慈善家', src: DOLL_GLB_BASE + 'philanthropist.glb', target: '0.00m 0.77m 0.00m', orbit: '0deg 82deg 3.80m' },
+    { id: 'doll16-tycoon', img: 'tycoon', name: '富豪', src: DOLL_GLB_BASE + 'tycoon.glb', target: '0.00m 0.76m -0.02m', orbit: '0deg 82deg 3.75m' },
+    { id: 'doll16-inventor', img: 'inventor', name: '發明家', src: DOLL_GLB_BASE + 'inventor.glb', target: '0.00m 0.81m 0.00m', orbit: '0deg 82deg 4.04m' },
+];
+
+/* 紙娃娃名單（原 /3d-gallery modal 的「紙娃娃」分頁）：有 /3d-gallery/puppets/<id>.webm 的角色 */
+const PUPPETS = [["ashen", "阿燼"], ["assassin", "刺客"], ["bartender", "飲品師"], ["berserker", "狂戰士"], ["bodyguard", "保鑣"], ["bomb", "橡膠人"], ["boss", "黑社會老大"], ["butcher", "屠夫"], ["chef", "廚師"], ["chemist", "化學家"], ["climber", "攀岩者"], ["courier", "郵差"], ["exorcist", "還魂師"], ["fatty", "肥宅"], ["geneFreak", "基因怪人"], ["gourmet", "老饕"], ["hacker", "駭客"], ["hunter", "獵人"], ["janitor", "清潔工"], ["leader", "團長"], ["lucky", "幸運兒"], ["medic", "醫官"], ["merc", "雇傭兵"], ["miner", "礦工"], ["paramedic", "急救員"], ["runner", "馬拉松跑者"], ["scavenger", "拾荒者"], ["sentinel", "哨兵"], ["shade", "暗影使者"], ["sniper", "狙擊手"], ["survivor", "求生教官"], ["tamer", "馴獸師"], ["trucker", "貨車司機"], ["tycoon", "富豪"], ["vampire", "吸血鬼"], ["veteran", "鐵血老兵"], ["witch", "女巫"], ["fatty2", "肥宅二號"]];
+
+/* 三視圖設計稿名單：/games/confinement-escape/images/views/<id>.webp 實際存在的 51 張 */
+const SHEETS51 = [["arsonist", "縱火犯"], ["ashen", "阿燼"], ["assassin", "刺客"], ["bartender", "飲品師"], ["berserker", "狂戰士"], ["bodyguard", "保鑣"], ["bomb", "橡膠人"], ["boss", "黑社會老大"], ["butcher", "屠夫"], ["chair", "斷腿椅子"], ["chef", "廚師"], ["chemist", "化學家"], ["climber", "攀岩者"], ["courier", "郵差"], ["detective", "私家偵探"], ["diver", "潛水員"], ["exorcist", "還魂師"], ["fatty", "肥宅"], ["fatty2", "肥宅二號"], ["gambler", "賭徒"], ["geneFreak", "基因怪人"], ["gourmet", "老饕"], ["hacker", "駭客"], ["herbalist", "草藥師"], ["hunter", "獵人"], ["janitor", "清潔工"], ["leader", "團長"], ["locker", "空的鐵櫃"], ["lucky", "幸運兒"], ["medic", "醫官"], ["mediocre", "庸才"], ["merc", "雇傭兵"], ["miner", "礦工"], ["paramedic", "急救員"], ["qing", "晴"], ["quilt", "發霉棉被"], ["runner", "馬拉松跑者"], ["scavenger", "拾荒者"], ["sentinel", "哨兵"], ["shade", "暗影使者"], ["sniper", "狙擊手"], ["sock", "一雙襪子"], ["survivor", "求生教官"], ["tamer", "馴獸師"], ["tin", "過期罐頭"], ["torch", "壞掉的手電筒"], ["trucker", "貨車司機"], ["tycoon", "富豪"], ["vampire", "吸血鬼"], ["veteran", "鐵血老兵"], ["witch", "女巫"]];
+
 /* 十種風格：value 對應 viewer 渲染處理（下方 STYLES）、idx 對應圖鑑圖 style-(idx+1).webp */
 const STYLE10 = [
     { value: 'original', label: '① 原始Q版', name: '原始Q版（主風格）', desc: '清晰線條、可愛表情、品牌主視覺' },
@@ -134,15 +172,18 @@ const ART_JSON = JSON.stringify({
     dirs: Object.fromEntries([
         ...MASCOT_ART.map(([id]) => [id, '/images/characters/' + id + '-styles/']),
         ...ROSTER51.map((c) => [c.id, '/images/characters/' + c.id + '-styles/']),
+        ['boss51', '/images/characters/boss-styles/'],
     ]),
-    labels: Object.fromEntries([...MASCOT_ART, ...ROSTER51.map((c) => [c.id, c.name])]),
+    labels: Object.fromEntries([...MASCOT_ART, ...ROSTER51.map((c) => [c.id, c.name]), ['boss51', '黑社會老大']]),
+    /* 卡片人偶沒有十種風格圖，圖鑑區改顯示原始卡圖（單張） */
+    full: Object.fromEntries(DOLLS16.map((d) => [d.id, '/images/dolls16/' + d.img + '.webp'])),
     styles: STYLE10.map((s) => ({ name: s.name, desc: s.desc })),
 });
 ---
 
 <Base
     title="3D Mascot | 3D 人偶展示"
-    description="3D 人偶展示 — 一個展示區切換 58 隻角色（8 隻人偶＋51 隻圖鑑角色）的真 3D 模型與十種風格圖鑑，可旋轉縮放、切換骨架動畫。人偶：香菇柯基、綠機器人、哲學家、黑貓、水晶怪、小豬、老大、胖胖星人。"
+    description="3D 人偶展示 — 一個展示區切換 79 隻角色（8 隻人偶＋51 隻圖鑑角色＋睡衣四隻＋卡片人偶 16 隻）的真 3D 模型與十種風格圖鑑，頁面下方另有新立繪牆、2D 紙娃娃與三視圖設計稿（原 /3d-gallery 已併入本頁），可旋轉縮放、切換骨架動畫。人偶：香菇柯基、綠機器人、哲學家、黑貓、水晶怪、小豬、老大、胖胖星人。"
     bodyPage="index"
     pageStyles={["/styles/index.css"]}
     pageScripts={["/scripts/app-config.js"]}
@@ -178,6 +219,8 @@ const ART_JSON = JSON.stringify({
             <p class="subtitle char-subtitle" data-char="boss" hidden>老大 · 黑西裝、墨鏡與毛領大衣。此為重建測試版，可直接在右下角按 🔄 切換使用。</p>
             <p class="subtitle char-subtitle" data-char="pangpang" hidden>胖胖星人 · 扁圓身形、薄荷綠外皮與黃色觸角。</p>
             <p class="subtitle char-subtitle" data-char="roster" hidden></p>
+            <p class="subtitle char-subtitle" data-char="pajama" hidden>睡衣四隻 —— Nuralif Taher〈Dance nobody pajama version〉的睡衣舞版本（粉紅豬、灰條紋貓、棕熊、綠青蛙），會自己跳睡衣舞。滑鼠拖曳可以旋轉、滾輪縮放。</p>
+            <p class="subtitle char-subtitle" data-char="doll16" hidden>卡片人偶 —— 卡片遊戲的人偶收藏（2026-12-31 由 /3d-gallery 併入本頁），旁邊是這隻的原始卡圖。滑鼠拖曳可以旋轉、滾輪縮放。</p>
         </header>
 
         <!-- 合併展示區（2026-12-31）：角色下拉（人偶 8＋角色 51）＋風格下拉（十種）＋單一 viewer，全頁只剩這一區 -->
@@ -198,6 +241,17 @@ const ART_JSON = JSON.stringify({
                 <optgroup label="🎭 51 隻角色">
                     {ROSTER51.map((c) => (
                         <option value={c.id} data-id={c.id} data-group="roster" data-artdir={'/images/characters/' + c.id + '-styles/'} data-src={c.src} data-orbit={c.orbit} data-target={c.target} data-anim={c.anim} data-tris="—" data-mats="—" data-size="—" data-engine="ddd-models" data-title={c.emoji + ' ' + c.name + ' · 真 3D 模型'}>{c.emoji + ' ' + c.name}</option>
+                    ))}
+                    <option value="boss51" data-id="boss51" data-group="roster" data-artdir="/images/characters/boss-styles/" data-src="https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/boss-dance.glb" data-orbit="0deg 82deg 3.69m" data-target="0.00m 0.75m 0.01m" data-anim="Pajama Dance" data-tris="—" data-mats="—" data-size="—" data-engine="ddd-models" data-title="🕴️ 黑社會老大 · 真 3D 模型">🕴️ 黑社會老大</option>
+                </optgroup>
+                <optgroup label="🛌 睡衣四隻">
+                    {PAJAMA4.map((c) => (
+                        <option value={c.id} data-id={c.id} data-group="pajama" data-src={c.src} data-orbit={c.orbit} data-target={c.target} data-anim="Pajama Dance" data-poster={c.poster} data-tris="—" data-mats="—" data-size="—" data-engine="ddd-models" data-title={c.emoji + ' ' + c.name + ' · 真 3D 模型'}>{c.emoji + ' ' + c.name}</option>
+                    ))}
+                </optgroup>
+                <optgroup label="🎴 卡片人偶（16 隻）">
+                    {DOLLS16.map((d) => (
+                        <option value={d.id} data-id={d.id} data-group="doll16" data-src={d.src} data-orbit={d.orbit} data-target={d.target} data-poster={'/images/dolls16/' + d.img + '.webp'} data-tris="—" data-mats="—" data-size="—" data-engine="ddd-models" data-title={'🎴 ' + d.name + ' · 卡片人偶 3D 模型'}>{'🎴 ' + d.name}</option>
                     ))}
                 </optgroup>
             </select>
@@ -315,6 +369,14 @@ const ART_JSON = JSON.stringify({
             <div><div class="num" id="statEngine">TRELLIS.2</div><div class="lbl">生成引擎</div></div>
         </div>
 
+        <div class="more-nav" role="navigation" aria-label="本頁其他內容">
+            <span class="more-nav-label">本頁還有（原 3D 畫廊併入）：</span>
+            <a href="#sec-art51">🖼️ 新立繪牆</a>
+            <a href="#sec-puppets">🕺 紙娃娃</a>
+            <a href="#sec-sheets">📐 三視圖設計稿</a>
+            <a href="#sec-comic">🎬 漫劇女主角</a>
+        </div>
+
         <p class="mascot-3d-hint char-hint" data-char="corgi">
             💡 這隻是<b>用照片生成的</b>：把香菇柯基照片上傳到 3DValley，以 <b>TRELLIS.2 Standard</b> 免費生成，
             帶 14 根骨頭的骨架與三段動畫（待機擺動、揮手、鞠躬），進頁面會自動輪播。
@@ -344,6 +406,96 @@ const ART_JSON = JSON.stringify({
             💡 這隻是<b>用 Blender 程序化建模</b>的：粉紅圓胖身體、橢圓豬鼻、垂耳、捲尾，
             帶 20 根骨頭的骨架。拖曳 = 旋轉，滾輪 = 縮放。
         </p>
+
+
+        <!-- ── 以下四區 2026-12-31 由 /3d-gallery 併入（該頁已改轉址到本頁）── -->
+        <section class="gsec" id="sec-art51" aria-label="遊戲角色新立繪">
+            <h2 class="gsec-title">🖼️ 遊戲角色・新立繪（陸續更新中）</h2>
+            <p class="gsec-desc">《禁閉逃殺》51 位角色用桌機 ComfyUI＋Animagine XL 3.1 逐隻重畫的正常比例新版立繪與三視圖設定表，做好一隻就放上一隻。<b>點任何一張卡片</b>，可以在「全身立繪」和「三視圖設定表」之間切換看。目前上架 <span id="g51count">…</span> 位，其餘製作中。</p>
+            <div class="g51grid">
+      <figure class="g51card" data-full="/3d-gallery/chars51/arsonist-full.webp" data-sheet="/3d-gallery/chars51/arsonist-sheet.webp" data-name="縱火犯"><img src="/3d-gallery/chars51/arsonist-full.webp" alt="縱火犯新版立繪" loading="lazy" decoding="async"><figcaption><b>縱火犯</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/ashen-full.webp" data-sheet="/3d-gallery/chars51/ashen-sheet.webp" data-name="阿燼"><img src="/3d-gallery/chars51/ashen-full.webp" alt="阿燼新版立繪" loading="lazy" decoding="async"><figcaption><b>阿燼</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/assassin-full.webp" data-sheet="/3d-gallery/chars51/assassin-sheet.webp" data-name="刺客"><img src="/3d-gallery/chars51/assassin-full.webp" alt="刺客新版立繪" loading="lazy" decoding="async"><figcaption><b>刺客</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/bartender-full.webp" data-sheet="/3d-gallery/chars51/bartender-sheet.webp" data-name="飲品師"><img src="/3d-gallery/chars51/bartender-full.webp" alt="飲品師新版立繪" loading="lazy" decoding="async"><figcaption><b>飲品師</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/berserker-full.webp" data-sheet="/3d-gallery/chars51/berserker-sheet.webp" data-name="狂戰士"><img src="/3d-gallery/chars51/berserker-full.webp" alt="狂戰士新版立繪" loading="lazy" decoding="async"><figcaption><b>狂戰士</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/bodyguard-full.webp" data-sheet="/3d-gallery/chars51/bodyguard-sheet.webp" data-name="保鑣"><img src="/3d-gallery/chars51/bodyguard-full.webp" alt="保鑣新版立繪" loading="lazy" decoding="async"><figcaption><b>保鑣</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/butcher-full.webp" data-sheet="/3d-gallery/chars51/butcher-sheet.webp" data-name="屠夫"><img src="/3d-gallery/chars51/butcher-full.webp" alt="屠夫新版立繪" loading="lazy" decoding="async"><figcaption><b>屠夫</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/chef-full.webp" data-sheet="/3d-gallery/chars51/chef-sheet.webp" data-name="廚師"><img src="/3d-gallery/chars51/chef-full.webp" alt="廚師新版立繪" loading="lazy" decoding="async"><figcaption><b>廚師</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/chemist-full.webp" data-sheet="/3d-gallery/chars51/chemist-sheet.webp" data-name="化學家"><img src="/3d-gallery/chars51/chemist-full.webp" alt="化學家新版立繪" loading="lazy" decoding="async"><figcaption><b>化學家</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/courier-full.webp" data-sheet="/3d-gallery/chars51/courier-sheet.webp" data-name="郵差"><img src="/3d-gallery/chars51/courier-full.webp" alt="郵差新版立繪" loading="lazy" decoding="async"><figcaption><b>郵差</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/detective-full.webp" data-sheet="/3d-gallery/chars51/detective-sheet.webp" data-name="私家偵探"><img src="/3d-gallery/chars51/detective-full.webp" alt="私家偵探新版立繪" loading="lazy" decoding="async"><figcaption><b>私家偵探</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/boss-full.webp" data-sheet="/3d-gallery/chars51/boss-sheet.webp" data-name="黑社會老大"><img src="/3d-gallery/chars51/boss-full.webp" alt="黑社會老大新版立繪" loading="lazy" decoding="async"><figcaption><b>黑社會老大</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/bomb-full.webp" data-sheet="/3d-gallery/chars51/bomb-sheet.webp" data-name="橡膠人"><img src="/3d-gallery/chars51/bomb-full.webp" alt="橡膠人新版立繪" loading="lazy" decoding="async"><figcaption><b>橡膠人</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/climber-full.webp" data-sheet="/3d-gallery/chars51/climber-sheet.webp" data-name="攀岩者"><img src="/3d-gallery/chars51/climber-full.webp" alt="攀岩者新版立繪" loading="lazy" decoding="async"><figcaption><b>攀岩者</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/diver-full.webp" data-sheet="/3d-gallery/chars51/diver-sheet.webp" data-name="潛水員"><img src="/3d-gallery/chars51/diver-full.webp" alt="潛水員新版立繪" loading="lazy" decoding="async"><figcaption><b>潛水員</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/exorcist-full.webp" data-sheet="/3d-gallery/chars51/exorcist-sheet.webp" data-name="還魂師"><img src="/3d-gallery/chars51/exorcist-full.webp" alt="還魂師新版立繪" loading="lazy" decoding="async"><figcaption><b>還魂師</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/fatty-full.webp" data-sheet="/3d-gallery/chars51/fatty-sheet.webp" data-name="肥宅"><img src="/3d-gallery/chars51/fatty-full.webp" alt="肥宅新版立繪" loading="lazy" decoding="async"><figcaption><b>肥宅</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/gambler-full.webp" data-sheet="/3d-gallery/chars51/gambler-sheet.webp" data-name="賭徒"><img src="/3d-gallery/chars51/gambler-full.webp" alt="賭徒新版立繪" loading="lazy" decoding="async"><figcaption><b>賭徒</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/geneFreak-full.webp" data-sheet="/3d-gallery/chars51/geneFreak-sheet.webp" data-name="基因怪人"><img src="/3d-gallery/chars51/geneFreak-full.webp" alt="基因怪人新版立繪" loading="lazy" decoding="async"><figcaption><b>基因怪人</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/gourmet-full.webp" data-sheet="/3d-gallery/chars51/gourmet-sheet.webp" data-name="老饕"><img src="/3d-gallery/chars51/gourmet-full.webp" alt="老饕新版立繪" loading="lazy" decoding="async"><figcaption><b>老饕</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/hacker-full.webp" data-sheet="/3d-gallery/chars51/hacker-sheet.webp" data-name="黑客"><img src="/3d-gallery/chars51/hacker-full.webp" alt="黑客新版立繪" loading="lazy" decoding="async"><figcaption><b>黑客</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/herbalist-full.webp" data-sheet="/3d-gallery/chars51/herbalist-sheet.webp" data-name="草藥師"><img src="/3d-gallery/chars51/herbalist-full.webp" alt="草藥師新版立繪" loading="lazy" decoding="async"><figcaption><b>草藥師</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/hunter-full.webp" data-sheet="/3d-gallery/chars51/hunter-sheet.webp" data-name="獵人"><img src="/3d-gallery/chars51/hunter-full.webp" alt="獵人新版立繪" loading="lazy" decoding="async"><figcaption><b>獵人</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/janitor-full.webp" data-sheet="/3d-gallery/chars51/janitor-sheet.webp" data-name="清潔工"><img src="/3d-gallery/chars51/janitor-full.webp" alt="清潔工新版立繪" loading="lazy" decoding="async"><figcaption><b>清潔工</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/leader-full.webp" data-sheet="/3d-gallery/chars51/leader-sheet.webp" data-name="團長"><img src="/3d-gallery/chars51/leader-full.webp" alt="團長新版立繪" loading="lazy" decoding="async"><figcaption><b>團長</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/lucky-full.webp" data-sheet="/3d-gallery/chars51/lucky-sheet.webp" data-name="幸運兒"><img src="/3d-gallery/chars51/lucky-full.webp" alt="幸運兒新版立繪" loading="lazy" decoding="async"><figcaption><b>幸運兒</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/medic-full.webp" data-sheet="/3d-gallery/chars51/medic-sheet.webp" data-name="醫官"><img src="/3d-gallery/chars51/medic-full.webp" alt="醫官新版立繪" loading="lazy" decoding="async"><figcaption><b>醫官</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/mediocre-full.webp" data-sheet="/3d-gallery/chars51/mediocre-sheet.webp" data-name="庸才"><img src="/3d-gallery/chars51/mediocre-full.webp" alt="庸才新版立繪" loading="lazy" decoding="async"><figcaption><b>庸才</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/merc-full.webp" data-sheet="/3d-gallery/chars51/merc-sheet.webp" data-name="雇傭兵"><img src="/3d-gallery/chars51/merc-full.webp" alt="雇傭兵新版立繪" loading="lazy" decoding="async"><figcaption><b>雇傭兵</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/miner-full.webp" data-sheet="/3d-gallery/chars51/miner-sheet.webp" data-name="礦工"><img src="/3d-gallery/chars51/miner-full.webp" alt="礦工新版立繪" loading="lazy" decoding="async"><figcaption><b>礦工</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/paramedic-full.webp" data-sheet="/3d-gallery/chars51/paramedic-sheet.webp" data-name="急救員"><img src="/3d-gallery/chars51/paramedic-full.webp" alt="急救員新版立繪" loading="lazy" decoding="async"><figcaption><b>急救員</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/qing-full.webp" data-sheet="/3d-gallery/chars51/qing-sheet.webp" data-name="晴"><img src="/3d-gallery/chars51/qing-full.webp" alt="晴新版立繪" loading="lazy" decoding="async"><figcaption><b>晴</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/runner-full.webp" data-sheet="/3d-gallery/chars51/runner-sheet.webp" data-name="馬拉松跑者"><img src="/3d-gallery/chars51/runner-full.webp" alt="馬拉松跑者新版立繪" loading="lazy" decoding="async"><figcaption><b>馬拉松跑者</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/scavenger-full.webp" data-sheet="/3d-gallery/chars51/scavenger-sheet.webp" data-name="拾荒者"><img src="/3d-gallery/chars51/scavenger-full.webp" alt="拾荒者新版立繪" loading="lazy" decoding="async"><figcaption><b>拾荒者</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/sentinel-full.webp" data-sheet="/3d-gallery/chars51/sentinel-sheet.webp" data-name="哨兵"><img src="/3d-gallery/chars51/sentinel-full.webp" alt="哨兵新版立繪" loading="lazy" decoding="async"><figcaption><b>哨兵</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/shade-full.webp" data-sheet="/3d-gallery/chars51/shade-sheet.webp" data-name="暗影使者"><img src="/3d-gallery/chars51/shade-full.webp" alt="暗影使者新版立繪" loading="lazy" decoding="async"><figcaption><b>暗影使者</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/sniper-full.webp" data-sheet="/3d-gallery/chars51/sniper-sheet.webp" data-name="狙擊手"><img src="/3d-gallery/chars51/sniper-full.webp" alt="狙擊手新版立繪" loading="lazy" decoding="async"><figcaption><b>狙擊手</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/survivor-full.webp" data-sheet="/3d-gallery/chars51/survivor-sheet.webp" data-name="求生教官"><img src="/3d-gallery/chars51/survivor-full.webp" alt="求生教官新版立繪" loading="lazy" decoding="async"><figcaption><b>求生教官</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/tamer-full.webp" data-sheet="/3d-gallery/chars51/tamer-sheet.webp" data-name="馴獸師"><img src="/3d-gallery/chars51/tamer-full.webp" alt="馴獸師新版立繪" loading="lazy" decoding="async"><figcaption><b>馴獸師</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/trucker-full.webp" data-sheet="/3d-gallery/chars51/trucker-sheet.webp" data-name="貨車司機"><img src="/3d-gallery/chars51/trucker-full.webp" alt="貨車司機新版立繪" loading="lazy" decoding="async"><figcaption><b>貨車司機</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/tycoon-full.webp" data-sheet="/3d-gallery/chars51/tycoon-sheet.webp" data-name="富豪"><img src="/3d-gallery/chars51/tycoon-full.webp" alt="富豪新版立繪" loading="lazy" decoding="async"><figcaption><b>富豪</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/vampire-full.webp" data-sheet="/3d-gallery/chars51/vampire-sheet.webp" data-name="吸血鬼"><img src="/3d-gallery/chars51/vampire-full.webp" alt="吸血鬼新版立繪" loading="lazy" decoding="async"><figcaption><b>吸血鬼</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/veteran-full.webp" data-sheet="/3d-gallery/chars51/veteran-sheet.webp" data-name="鐵血老兵"><img src="/3d-gallery/chars51/veteran-full.webp" alt="鐵血老兵新版立繪" loading="lazy" decoding="async"><figcaption><b>鐵血老兵</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+      <figure class="g51card" data-full="/3d-gallery/chars51/witch-full.webp" data-sheet="/3d-gallery/chars51/witch-sheet.webp" data-name="女巫"><img src="/3d-gallery/chars51/witch-full.webp" alt="女巫新版立繪" loading="lazy" decoding="async"><figcaption><b>女巫</b><span class="g51tag">全身立繪・點我看設定表</span></figcaption></figure>
+            </div>
+        </section>
+
+        <section class="gsec" id="sec-puppets" aria-label="2D 紙娃娃">
+            <h2 class="gsec-title">🕺 2D 紙娃娃人偶</h2>
+            <p class="gsec-desc">設計稿切件＋2D 骨架做的跳舞版紙娃娃（原 /3d-gallery 各角色檢視窗的「紙娃娃」分頁）。選一隻就播放；肥宅有 SR 版與肥宅二號 SSR 版兩支。</p>
+            <div class="gsel-row">
+                <label for="puppetSelect">選擇角色</label>
+                <select id="puppetSelect" class="mini-select" aria-label="選擇紙娃娃角色">
+                    {PUPPETS.map(([id, name]) => (
+                        <option value={id}>{name}</option>
+                    ))}
+                </select>
+            </div>
+            <video id="puppetVideo" class="puppet-video" muted loop playsinline preload="none" poster="/3d-gallery/puppets/ashen.jpg"></video>
+        </section>
+
+        <section class="gsec" id="sec-sheets" aria-label="三視圖設計稿">
+            <h2 class="gsec-title">📐 三視圖設計稿</h2>
+            <p class="gsec-desc">51 隻角色的原始三視圖設計稿：轉面角度 0°（正面）→ 90°（左側面）→ 180°（背面），同張內三視圖等高、同接地線。選一隻看大圖。</p>
+            <div class="gsel-row">
+                <label for="sheetSelect">選擇角色</label>
+                <select id="sheetSelect" class="mini-select" aria-label="選擇三視圖設計稿角色">
+                    {SHEETS51.map(([id, name]) => (
+                        <option value={id}>{name}</option>
+                    ))}
+                </select>
+            </div>
+            <img id="sheetImg" class="sheet-img" src="/games/confinement-escape/images/views/arsonist.webp" alt="縱火犯 三視圖設計稿" loading="lazy" decoding="async">
+        </section>
+
+        <section class="gsec" id="sec-comic" aria-label="漫劇角色設定">
+            <h2 class="gsec-title">🎬 漫劇女主角・角色設定</h2>
+            <p class="gsec-desc">AI 漫劇製作中的女主角定妝：黑短髮鮑伯頭、藍眼、水手服＋紅緞帶、黑過膝襪、棕色樂福鞋。用桌機 ComfyUI＋Animagine XL 3.1 在本地生成；全身立繪與三視圖設定表是之後每一格漫畫的角色基準，確保每格長相一致。</p>
+            <div class="comicwrap">
+                <figure class="comic-full"><img src="/3d-gallery/comic-heroine-full.webp" alt="漫劇女主角全身立繪" loading="lazy" decoding="async"><figcaption>全身立繪</figcaption></figure>
+                <figure class="comic-sheet"><img src="/3d-gallery/comic-heroine-sheet.webp" alt="漫劇女主角三視圖設定表" loading="lazy" decoding="async"><figcaption>三視圖設定表（正面／側面／背面＋臉部）</figcaption></figure>
+            </div>
+        </section>
 
         <div class="mascot-3d-info char-info" data-char="corgi">
             <h3>這隻香菇柯基是怎麼做的？</h3>
@@ -730,6 +882,7 @@ const ART_JSON = JSON.stringify({
             /* 選到跟目前同一隻（src 沒變）不會再有 load 事件，直接揭開遮罩 */
             try { if (modelLoaded && viewer.src && new URL(viewer.src, location.href).href === expectedSrc) hideLoading(); } catch (_) {}
             if (d.artdir) viewer.setAttribute('poster', d.artdir + 'style-01.webp');
+            else if (d.poster) viewer.setAttribute('poster', d.poster);
             viewer.cameraOrbit = d.orbit;
             viewer.cameraTarget = d.target;
             const o = parseOrbit(d.orbit);
@@ -742,11 +895,16 @@ const ART_JSON = JSON.stringify({
             if (statEngine) statEngine.textContent = d.engine;
             let subMatched = false;
             subtitles.forEach((el) => { const on = el.dataset.char === d.id; el.hidden = !on; if (on) subMatched = true; });
+            if (!subMatched && d.group && d.group !== 'roster') {
+                /* 睡衣／卡片人偶組：用整組共用的副標（data-char=組名） */
+                const gs = subtitles.find((el) => el.dataset.char === d.group);
+                if (gs) { gs.hidden = false; subMatched = true; }
+            }
             if (!subMatched) {
                 const rs = subtitles.find((el) => el.dataset.char === 'roster');
                 if (rs) {
                     rs.hidden = false;
-                    rs.textContent = d.title.replace(' · 真 3D 模型', '') + ' —— 51 隻圖鑑角色之一，3D 模型與 /3d-gallery 同一批（ddd-models）。滑鼠拖曳可以旋轉、滾輪縮放。';
+                    rs.textContent = d.title.replace(' · 真 3D 模型', '') + ' —— 51 隻圖鑑角色之一，3D 模型來自 ddd-models。滑鼠拖曳可以旋轉、滾輪縮放。';
                 }
             }
             hints.forEach((el) => { el.hidden = el.dataset.char !== d.id; });
@@ -754,7 +912,7 @@ const ART_JSON = JSON.stringify({
             currentCharId = d.id;
             setAnimSelect('Idle');
             refreshAnimButtons();
-            if (statsRow) statsRow.style.display = d.group === 'roster' ? 'none' : '';
+            if (statsRow) statsRow.style.display = (d.group === 'roster' || d.group === 'pajama' || d.group === 'doll16') ? 'none' : '';
             if (charHasAnim(d.id)) {
                 if (animControls) animControls.hidden = false;
                 if (modelLoaded) startCorgiAnim();
@@ -763,7 +921,7 @@ const ART_JSON = JSON.stringify({
             }
             /* 51 隻角色：GLB 內建動畫（跳舞／idle）用 autoplay 播放（stopCorgiAnim 已清掉
              * 人偶系統的 animationName，autoplay 會播第一段內建動畫）；人偶則移除 autoplay 交回骨架系統。 */
-            if (d.group === 'roster') {
+            if (d.group === 'roster' || d.group === 'pajama') {
                 viewer.setAttribute('autoplay', '');
             } else {
                 viewer.removeAttribute('autoplay');
@@ -942,10 +1100,23 @@ const ART_JSON = JSON.stringify({
         let artChar = 'corgi';
         function renderArt() {
             if (!artData || !artImg) return;
-            const dir = artData.dirs[artChar];
             const fig = document.getElementById('styleArt');
+            const tagEl = fig ? fig.querySelector('.style-art-tag') : null;
+            /* 卡片人偶：沒有十種風格圖，改顯示原始卡圖（單張、與風格選單無關） */
+            const full = artData.full ? artData.full[artChar] : null;
+            if (full) {
+                if (fig) fig.style.display = '';
+                artImg.src = full;
+                artImg.alt = (artData.labels[artChar] || artChar) + '・卡片人偶卡圖';
+                if (artName) artName.textContent = '卡片人偶・原始卡圖';
+                if (artDesc) artDesc.textContent = '卡片遊戲的人偶收藏；左邊是這隻的 3D 模型本體';
+                if (tagEl) tagEl.textContent = '卡片人偶 · 原始卡圖';
+                return;
+            }
+            const dir = artData.dirs[artChar];
             if (!dir) { if (fig) fig.style.display = 'none'; return; }
             if (fig) fig.style.display = '';
+            if (tagEl) tagEl.textContent = '十種風格 · 正式圖鑑圖';
             const idx = Math.max(0, STYLE_ORDER.indexOf(styleSelect.value));
             const st = artData.styles[idx] || artData.styles[0];
             const label = artData.labels[artChar] || artChar;
@@ -962,7 +1133,7 @@ const ART_JSON = JSON.stringify({
          * 一次，兩種執行順序都正確；之後的手動切換仍走 __updateArt。 */
         try {
             const q = new URLSearchParams(location.search).get('char');
-            if (q && artData && artData.dirs[q]) artChar = q;
+            if (q && artData && (artData.dirs[q] || (artData.full && artData.full[q]))) artChar = q;
             else if (charSelectEl && artData && artData.dirs[charSelectEl.value]) artChar = charSelectEl.value;
         } catch (_) {}
         renderArt();
@@ -973,6 +1144,56 @@ const ART_JSON = JSON.stringify({
             const wanted = new URLSearchParams(location.search).get('style');
             if (wanted && STYLES[wanted] && wanted !== 'original') applyStyle(wanted, false);
         } catch (_) {}
+    })();
+    </script>
+    <script is:inline>
+    (function () {
+        /* 新立繪牆（2026-12-31 由 /3d-gallery 併入）：點卡片切換 全身立繪 ⇄ 三視圖設定表 */
+        document.querySelectorAll('.g51card').forEach(function (card) {
+            card.addEventListener('click', function () {
+                var img = card.querySelector('img');
+                var tag = card.querySelector('.g51tag');
+                var showingSheet = img.getAttribute('src') === card.dataset.sheet;
+                img.setAttribute('src', showingSheet ? card.dataset.full : card.dataset.sheet);
+                img.setAttribute('alt', card.dataset.name + (showingSheet ? '新版立繪' : '三視圖設定表'));
+                if (tag) tag.textContent = showingSheet ? '全身立繪・點我看設定表' : '三視圖設定表・點我回立繪';
+            });
+        });
+        var cnt = document.getElementById('g51count');
+        if (cnt) cnt.textContent = document.querySelectorAll('.g51card').length;
+
+        /* 紙娃娃：選角即換片；捲到附近才開始播、離開就停（省電／省流量） */
+        var psel = document.getElementById('puppetSelect');
+        var pvid = document.getElementById('puppetVideo');
+        if (psel && pvid) {
+            var applyPuppet = function () {
+                var id = psel.value;
+                pvid.poster = '/3d-gallery/puppets/' + id + '.jpg';
+                pvid.src = '/3d-gallery/puppets/' + id + '.webm';
+                pvid.play().catch(function () {});
+            };
+            psel.addEventListener('change', applyPuppet);
+            if ('IntersectionObserver' in window) {
+                var io = new IntersectionObserver(function (es) {
+                    es.forEach(function (e) {
+                        if (e.isIntersecting) { if (!pvid.getAttribute('src')) applyPuppet(); else pvid.play().catch(function () {}); }
+                        else if (!pvid.paused) pvid.pause();
+                    });
+                }, { rootMargin: '120px' });
+                io.observe(pvid);
+            }
+        }
+
+        /* 三視圖設計稿：選角換大圖 */
+        var ssel = document.getElementById('sheetSelect');
+        var simg = document.getElementById('sheetImg');
+        if (ssel && simg) {
+            ssel.addEventListener('change', function () {
+                var opt = ssel.selectedOptions[0];
+                simg.src = '/games/confinement-escape/images/views/' + ssel.value + '.webp';
+                simg.alt = (opt ? opt.textContent : '') + ' 三視圖設計稿';
+            });
+        }
     })();
     </script>
 </Base>
@@ -1731,5 +1952,72 @@ const ART_JSON = JSON.stringify({
         .style-art img {
             flex: none;
         }
+    }
+
+    /* ── 2026-12-31 由 /3d-gallery 併入的四區 ─────────────────────── */
+    .more-nav {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem 0.9rem;
+        margin: 1.25rem 0 0;
+        font-size: 0.9rem;
+    }
+    .more-nav-label { color: var(--muted, #8b949e); font-weight: 700; }
+    .more-nav a {
+        color: var(--text, #e9f0ec);
+        font-weight: 700;
+        text-decoration: none;
+        border-bottom: 1.5px solid rgba(251, 202, 31, 0.55);
+        padding-bottom: 1px;
+    }
+    .more-nav a:hover { border-color: #fbca1f; }
+
+    .gsec { margin-top: 3rem; scroll-margin-top: 84px; }
+    .gsec-title { margin: 0 0 0.5rem; font-size: clamp(1.25rem, 3vw, 1.6rem); }
+    .gsec-desc { margin: 0 0 1rem; color: var(--muted, #8b949e); font-size: 0.93rem; line-height: 1.7; }
+
+    .g51grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
+    .g51card {
+        margin: 0; cursor: pointer; background: #121826; border: 1px solid #26314a;
+        border-radius: 12px; overflow: hidden;
+        transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+    .g51card:hover { transform: translateY(-4px); border-color: #4a6db3; }
+    .g51card img { width: 100%; height: auto; display: block; }
+    .g51card figcaption {
+        display: flex; justify-content: space-between; align-items: center; gap: 8px;
+        padding: 8px 10px; color: #dbe4f5; font-size: 14px;
+    }
+    .g51card .g51tag { font-size: 11px; color: #8e9bb0; }
+
+    .gsel-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-bottom: 1rem; }
+    .gsel-row label { font-size: 0.92rem; font-weight: 700; color: var(--text, #e9f0ec); }
+    .mini-select {
+        flex: 1 1 220px; max-width: 360px; min-height: 44px;
+        padding: 0.5rem 1rem; font-size: 16px; font-weight: 800;
+        color: var(--text, #e9f0ec);
+        background: rgba(88, 215, 255, 0.06);
+        border: 1.5px solid rgba(88, 215, 255, 0.35);
+        border-radius: 999px; cursor: pointer; color-scheme: dark;
+    }
+    .mini-select option { background: #10222c; color: #e9f0ec; font-weight: 700; }
+
+    .puppet-video {
+        width: 100%; max-width: 470px; margin: 0 auto; display: block;
+        aspect-ratio: 470 / 560; object-fit: cover;
+        background: #0b0d11; border-radius: 12px;
+    }
+    .sheet-img {
+        width: 100%; height: auto; display: block;
+        background: #121826; border: 1px solid #26314a; border-radius: 12px;
+    }
+    .comicwrap { display: grid; grid-template-columns: minmax(180px, 300px) 1fr; gap: 14px; align-items: start; }
+    .comicwrap figure { margin: 0; background: #121826; border: 1px solid #26314a; border-radius: 12px; overflow: hidden; }
+    .comicwrap img { width: 100%; height: auto; display: block; }
+    .comicwrap figcaption { padding: 8px 10px; color: #dbe4f5; font-size: 13px; }
+    @media (max-width: 640px) {
+        .comicwrap { grid-template-columns: 1fr; }
+        .g51grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
     }
 </style>

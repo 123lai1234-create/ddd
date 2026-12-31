@@ -92,11 +92,11 @@ const rides = [
     {
         id: 'lighthouse',
         name: '觀景燈塔',
-        tag: '3D Gallery',
-        url: '/3d-gallery',
+        tag: '3D Mascot',
+        url: '/3d-mascot',
         color: '#c44536',
         softColor: '#f4e1c1',
-        sub: '51 隻 3D 畫廊',
+        sub: '3D 人偶展示 · 79 隻角色',
     },
     {
         id: 'swings',
@@ -4007,7 +4007,7 @@ html {
             curGlb = glb || null;
             titleEl.innerHTML = '<span class="dolls-chip" style="background:' + color + '"></span>' + name;
             var galleryLink = document.querySelector('.dolls-gallery-link');
-            if (galleryLink) galleryLink.href = btn.getAttribute('data-gallery') || '/3d-gallery';
+            if (galleryLink) galleryLink.href = btn.getAttribute('data-gallery') || '/3d-mascot';
             modal.classList.add('on');
             document.body.style.overflow = 'hidden';
             stage.style.setProperty('--doll-color', color);
@@ -4019,7 +4019,7 @@ html {
                 stage.innerHTML = '<div class="dolls-nomodel">'
                     + '<img src="' + img + '" alt="' + name + '">'
                     + '<p>這隻的 3D 人偶尚未製作</p>'
-                    + '<a href="/3d-gallery">去 3D 人偶頁逛逛 →</a></div>';
+                    + '<a href="/3d-mascot">去 3D 人偶頁逛逛 →</a></div>';
                 if (closeBtn) closeBtn.focus();
                 return;
             }
@@ -4054,7 +4054,7 @@ html {
                         stage.innerHTML = '<div class="dolls-nomodel">'
                             + '<p>3D 模型載入失敗</p>'
                             + '<button type="button" class="dolls-rotbtn" id="dolls-retry">重試</button>'
-                            + ' <a href="/3d-gallery">去 3D 人偶頁 →</a></div>';
+                            + ' <a href="/3d-mascot">去 3D 人偶頁 →</a></div>';
                         var rb = document.getElementById('dolls-retry');
                         if (rb) rb.addEventListener('click', function () { if (curBtn) openDoll(curBtn); });
                     },
