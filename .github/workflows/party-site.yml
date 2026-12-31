@@ -56,8 +56,13 @@ jobs:
             sleep 15
           done
           [[ "$code" == 200 ]]
-          root_loc=$(curl -sS --max-time 25 -o /dev/null -w '%{redirect_url}' "https://donttalk-party.pages.dev/" || true)
-          echo "GET / -> $root_loc"
+          root_loc=""
+          for i in $(seq 1 12); do
+            root_loc=$(curl -sS --max-time 25 -o /dev/null -w '%{redirect_url}' "https://donttalk-party.pages.dev/" || true)
+            echo "try $i: GET / -> $root_loc"
+            [[ "$root_loc" == *"/party" ]] && break
+            sleep 15
+          done
           [[ "$root_loc" == *"/party" ]]
           gcode=$(curl -sS --max-time 25 -o /dev/null -w '%{http_code}' "https://donttalk-party.pages.dev/g/5zpy5v2h")
           echo "GET /g/5zpy5v2h -> $gcode"
