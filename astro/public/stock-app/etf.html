@@ -1133,6 +1133,35 @@
     .page-nav-select.nav-select-sm{width:auto;min-height:36px;padding:6px 28px 6px 10px;font-size:12px}
     @media (max-width:768px){.page-nav-select{max-width:none}.page-nav-select.nav-select-sm{width:100%;min-height:40px}}
   </style>
+<style>
+/* ===== UI/UX overrides (2026-12-31 audit) ===== */
+.header h1{background:none;-webkit-text-fill-color:var(--txt);color:var(--txt);letter-spacing:.5px}
+.header-actions button{min-height:40px}
+.page-nav-select{min-height:40px}
+.page-nav-select.nav-select-sm{min-height:40px}
+#gotoStockPageBtn{min-height:40px}
+.search-box input{min-height:40px}
+.btn-add-stock{min-height:40px}
+.fib-toggle-btn{min-height:40px;display:inline-flex;align-items:center;justify-content:center}
+.btn-trades{min-height:40px;display:flex;align-items:center;justify-content:center}
+.mgp-refresh{font-size:12px;min-height:40px}
+.macro-ticker-toggle{min-width:40px;min-height:40px}
+.macro-ticker-more{min-height:40px;display:inline-flex;align-items:center;padding:0 6px}
+body{display:flex;flex-direction:column;height:100dvh}
+.container{flex:1 1 auto;min-height:0;height:auto}
+.app-footer{position:static!important}
+@media(max-width:768px){
+body{display:block;height:auto;padding-bottom:0!important}
+.container{flex:none}
+.header-actions button,.index-tab-btn,.fib-toggle-btn,.timeframe-btns button{min-height:40px;font-size:12px}
+.chart-header{flex-direction:row;flex-wrap:wrap;align-items:center}
+.chart-header .ticker-info{flex:0 0 100%}
+.chart-header>div:not(.ticker-info){flex:0 0 100%}
+}
+@media(max-width:480px){
+.panel-section h3,.signal-log h3,.ma-table tr td,.signal-entry,.gap-detail-item,.fib-level-row{font-size:12px}
+}
+</style>
 </head>
 <body>
 
@@ -1998,7 +2027,7 @@ function loadIndexChart(ticker) {
       renderIndexSummary(data.summary, lt);
       renderIndexGapList(data.gaps);
     })
-    .catch(function(e){ showToast("❌ 載入 "+name+" 失敗: "+e.message,"sell"); })
+    .catch(function(e){ showToast("❌ 載入 "+name+" 失敗: "+e.message,"sell"); var _ct=document.getElementById("chartTitle"); if(_ct) _ct.textContent="載入失敗"; var _cs=document.getElementById("chartSub"); if(_cs) _cs.textContent="資料暫時無法取得，請稍後再試"; })
     .finally(function(){ document.getElementById("loadingOverlay").style.display="none"; });
 }
 
@@ -2462,6 +2491,7 @@ function loadStock(code, days) {
       }).catch(function(e){
         try { clearRollingLowLine(); } catch(_){}
         showToast("❌ 載入 "+code+" 失敗: "+e.message,"sell");
+        var _ct=document.getElementById("chartTitle"); if(_ct) _ct.textContent="載入失敗"; var _cs=document.getElementById("chartSub"); if(_cs) _cs.textContent="資料暫時無法取得，請稍後再試";
       })
     .finally(function(){ document.getElementById("loadingOverlay").style.display="none"; });
 }
@@ -2866,6 +2896,7 @@ function mkCard(cls,val,label) {
       // Toast
       // ══════════════════════════════════════════
       function showToast(msg, type) {
+        msg = String(msg).replace(/Failed to fetch/g, "無法連線到伺服器，請稍後再試").replace(/Load failed/g, "無法連線到伺服器，請稍後再試");
         var c=document.getElementById("toastContainer");
         var t=document.createElement("div");
         t.className="toast "+(type||"info");
