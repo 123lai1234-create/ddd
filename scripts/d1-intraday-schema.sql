@@ -1,5 +1,5 @@
 -- 盤中報價池 D1 schema（2026-12-31，Neon → D1 根治搬移）
--- 資料庫：donttalk-rail（b5625871-87ef-47fe-5db-6aa746bea1a3，與 rail_snapshots 同一顆）
+-- 資料庫：donttalk-rail（b5625871-87ef-47fe-85db-6aa746bea1a3，與 rail_snapshots 同一顆）
 --
 -- 讀取端（api/[...catchall].mjs 的 d1Query）與寫入端（scripts/sync_intraday.py）
 -- 都會在首次使用時自動 CREATE TABLE IF NOT EXISTS，所以這份 SQL 只是

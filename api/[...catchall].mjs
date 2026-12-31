@@ -122,7 +122,7 @@ async function q(sql, params = []) { return await dbq(sql, params); }
 // 被時區格式坑到，epoch 數值比較最穩；回應時再轉回 ISO 字串，
 // 對外形狀與 Neon timestamptz 回傳一致。
 const D1_INTRADAY_DB_ID =
-  process.env.D1_INTRADAY_DATABASE_ID || "b5625871-87ef-47fe-5db-6aa746bea1a3";
+  process.env.D1_INTRADAY_DATABASE_ID || "b5625871-87ef-47fe-85db-6aa746bea1a3";
 function d1IntradayConfigured() {
   return Boolean(process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_API_TOKEN);
 }

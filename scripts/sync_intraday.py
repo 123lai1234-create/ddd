@@ -9,7 +9,7 @@ from decimal import Decimal
 # 已有，cloudflare-pages.yml 在用；token 需含 Account/D1/Edit 權限）。
 # D1_DATABASE_ID 可覆寫（預設 donttalk-rail）；D1_API_BASE 供本機測試。
 # 時間存 epoch ms（INTEGER），與讀取端（catchall d1Query）約定一致。
-D1_DATABASE_ID = os.environ.get("D1_DATABASE_ID", "b5625871-87ef-47fe-5db-6aa746bea1a3")
+D1_DATABASE_ID = os.environ.get("D1_DATABASE_ID", "b5625871-87ef-47fe-85db-6aa746bea1a3")
 D1_API_BASE = os.environ.get("D1_API_BASE", "https://api.cloudflare.com")
 
 def d1_query(sql, params=()):
