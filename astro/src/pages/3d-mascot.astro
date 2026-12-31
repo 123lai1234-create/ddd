@@ -295,7 +295,7 @@ const ART_JSON = JSON.stringify({
                 <option value="Idle" selected>🧍 待機</option>
                 <option value="Wave">👋 揮手</option>
                 <option value="Bow">🙇 鞠躬</option>
-                <option value="Dance">💃 跳舞</option>
+                <option value="Dance">💃 跳舞（修復中）</option>
                 <option value="Jump">🦘 跳躍</option>
                 <option value="Run">🏃 跑步</option>
                 <option value="Cheer">🙌 歡呼</option>
@@ -583,6 +583,8 @@ const ART_JSON = JSON.stringify({
             if (!animSelect) return;
             Array.from(animSelect.options).forEach((o) => {
                 if (o.value === 'Jump' || o.value === 'Cheer') o.disabled = !charHasClip(o.value);
+                // 2026-12-31：跳舞 clip 驗收 FAIL（頭部側傾超紅線），重 bake 完成前先停用
+                if (o.value === 'Dance') o.disabled = true;
             });
             const sel = animSelect.selectedOptions[0];
             if (sel && sel.disabled) setAnimSelect('Idle');
