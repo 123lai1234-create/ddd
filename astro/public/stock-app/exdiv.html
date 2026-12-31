@@ -514,6 +514,14 @@
 
     
   </style>
+
+  <style>
+    /* ===== 導覽/篩選下拉化（2026-12-31，比照 /firmware/ 修法）===== */
+    .page-nav-select{appearance:none;-webkit-appearance:none;background-color:var(--bg3,#1e1e42);color:var(--txt,#e0e0ff);border:1px solid var(--bdr,#2a2a5a);border-radius:8px;padding:8px 32px 8px 12px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;min-height:40px;width:100%;max-width:480px;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' stroke='%238888aa' stroke-width='2' fill='none' stroke-linecap='round'/></svg>");background-repeat:no-repeat;background-position:right 12px center}
+    .page-nav-select:focus{outline:none;border-color:var(--cyan,#00bcd4)}
+    .page-nav-select.nav-select-sm{width:auto;min-height:36px;padding:6px 28px 6px 10px;font-size:12px}
+    @media (max-width:768px){.page-nav-select{max-width:none}.page-nav-select.nav-select-sm{width:100%;min-height:40px}}
+  </style>
 </head>
 <body>
 
@@ -523,22 +531,19 @@
       <!-- 第一行：標題 + 漢堡按鈕 -->
       <div style="display:flex;align-items:center;gap:10px">
         <h1>📊 台股均線買賣訊號系統</h1>
-        <button class="nav-toggle" id="navToggle" onclick="toggleNav()">
-          ☰ 選單
-        </button>
       </div>
 
       <!-- 第二行：導覽列 -->
-      <div class="page-switch-btns" id="pageNav">
-        <button class="page-switch-btn" onclick="window.location.href='index.html'">📊 股票版</button>
-        <button class="page-switch-btn" onclick="window.location.href='etf.html'">📈 ETF版</button>
-        <button class="page-switch-btn" onclick="window.location.href='warming.html'">🌡️ 升溫區調節</button>
-        <button class="page-switch-btn active" onclick="void(0)">📅 除權息</button>
-        <button class="page-switch-btn" onclick="window.location.href='macro.html'">🌐 總經數據</button>
-        <button class="page-switch-btn" onclick="window.location.href='signal-filter.html'">🔍 股票訊號篩選</button>
-        <button class="page-switch-btn" onclick="window.location.href='etf-filter.html'">🔍 ETF訊號篩選</button>
-        <button class="page-switch-btn" onclick="window.open('predict.html','_blank')">🎯 盯盤預測覆盤</button>
-      </div>
+      <select class="page-nav-select" id="pageNav" aria-label="切換頁面" onchange="pageNavJump(this)">
+        <option value="index.html">📊 股票版</option>
+        <option value="etf.html">📈 ETF版</option>
+        <option value="warming.html">🌡️ 升溫區調節</option>
+        <option value="" selected>📅 除權息</option>
+        <option value="macro.html">🌐 總經數據</option>
+        <option value="signal-filter.html">🔍 股票訊號篩選</option>
+        <option value="etf-filter.html">🔍 ETF訊號篩選</option>
+        <option value="predict.html" data-blank="1">🎯 盯盤預測覆盤</option>
+      </select>
 
     </div>
 
@@ -560,10 +565,12 @@
 
   <div class="controls">
     <button class="btn" onclick="loadExdivData()">🔄 重新整理</button>
-    <button class="btn-secondary" id="btn7" onclick="filterDays(7)">未來 7 天</button>
-    <button class="btn-secondary" id="btn30" onclick="filterDays(30)">未來 30 天</button>
-    <button class="btn-secondary active" id="btn90" onclick="filterDays(90)">未來 90 天</button>
-    <button class="btn-secondary" id="btn180" onclick="filterDays(180)">未來 180 天</button>
+    <select class="page-nav-select nav-select-sm" id="exdivDaysSel" aria-label="顯示天數" onchange="filterDays(parseInt(this.value,10))">
+      <option value="7">未來 7 天</option>
+      <option value="30">未來 30 天</option>
+      <option value="90" selected>未來 90 天</option>
+      <option value="180">未來 180 天</option>
+    </select>
     <div class="search-box" style="margin-left:auto">
       <input type="text" id="searchInput" placeholder="🔍 搜尋股票名稱或代碼..." 
              oninput="filterTable()">
@@ -878,10 +885,9 @@ function renderStats() {
 function filterDays(days) {
   currentDays = days;
 
-  ['btn7', 'btn30', 'btn90', 'btn180'].forEach(id => {
-    document.getElementById(id).classList.remove('active');
-  });
-  document.getElementById('btn' + days).classList.add('active');
+  // 天數改下拉後同步選單值（原按鈕已移除，保留 null 防護）
+  var daysSel = document.getElementById('exdivDaysSel');
+  if (daysSel) daysSel.value = String(days);
 
   loadExdivData();
 }
@@ -923,5 +929,19 @@ function filterTable() {
   <span style="font-size:10px;color:#555577">台股均線買賣訊號系統</span>
 </div>
 
+
+<script>
+  /* 頁面導覽下拉：選了照原本按鈕的開法跳頁（同頁/新分頁），選單恆顯示目前頁 */
+  function pageNavJump(sel) {
+    var opt = sel.options[sel.selectedIndex];
+    var href = opt ? opt.value : '';
+    for (var i = 0; i < sel.options.length; i++) {
+      if (sel.options[i].value === '') { sel.selectedIndex = i; break; }
+    }
+    if (!href) return;
+    if (opt.getAttribute('data-blank')) window.open(href, '_blank');
+    else window.location.href = href;
+  }
+</script>
 </body>
-</html>
+</html>

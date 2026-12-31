@@ -82,6 +82,14 @@ body{font-variant-numeric:tabular-nums}
 ::-webkit-scrollbar-thumb{background:#22335c;border-radius:4px}
 ::-webkit-scrollbar-track{background:transparent}
 </style>
+
+  <style>
+    /* ===== 導覽/篩選下拉化（2026-12-31，比照 /firmware/ 修法）===== */
+    .page-nav-select{appearance:none;-webkit-appearance:none;background-color:var(--bg3,#1e1e42);color:var(--txt,#e0e0ff);border:1px solid var(--bdr,#2a2a5a);border-radius:8px;padding:8px 32px 8px 12px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;min-height:40px;width:100%;max-width:480px;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' stroke='%238888aa' stroke-width='2' fill='none' stroke-linecap='round'/></svg>");background-repeat:no-repeat;background-position:right 12px center}
+    .page-nav-select:focus{outline:none;border-color:var(--cyan,#00bcd4)}
+    .page-nav-select.nav-select-sm{width:auto;min-height:36px;padding:6px 28px 6px 10px;font-size:12px}
+    @media (max-width:768px){.page-nav-select{max-width:none}.page-nav-select.nav-select-sm{width:100%;min-height:40px}}
+  </style>
 </head>
 <body>
 
@@ -91,35 +99,32 @@ body{font-variant-numeric:tabular-nums}
       <!-- 第一行：標題 + 漢堡按鈕 -->
       <div style="display:flex;align-items:center;gap:10px">
         <h1>📊 台股均線買賣訊號系統</h1>
-        <button class="nav-toggle" id="navToggle" onclick="toggleNav()">
-          ☰ 選單
-        </button>
       </div>
 
       <!-- 第二行：導覽列 -->
-      <div class="page-switch-btns" id="pageNav">
-        <button class="page-switch-btn" onclick="window.location.href='sitemap.html'">🗺️ 網站地圖</button>
-        <button class="page-switch-btn active" onclick="void(0)">📊 股票版</button>
-        <button class="page-switch-btn" onclick="window.location.href='etf.html'">📈 ETF版</button>
-        <button class="page-switch-btn" onclick="window.location.href='warming.html'">🌡️ 升溫區調節</button>
-        <button class="page-switch-btn" onclick="window.location.href='exdiv.html'">📅 除權息</button>
-        <button class="page-switch-btn" onclick="window.location.href='macro.html'">🌐 總經數據</button>
-        <button class="page-switch-btn" onclick="window.location.href='signal-filter.html'">🔍 股票訊號篩選</button>
-        <button class="page-switch-btn" onclick="window.location.href='etf-filter.html'">🔍 ETF訊號篩選</button>
-        <button class="page-switch-btn" onclick="window.open('predict.html','_blank')">🎯 盯盤預測覆盤</button>
-        <button class="page-switch-btn" onclick="window.open('etf_holdings.html','_blank')">🧩 ETF共同持股</button>
-        <button class="page-switch-btn" onclick="window.open('etf_holdings_tracker.html','_blank')">🔄 ETF持股變動</button>
-        <button class="page-switch-btn" onclick="window.open('sold-too-early.html','_blank')">🦅 賣飛股票</button>
-        <button class="page-switch-btn" onclick="window.open('uptrend-watch.html','_blank')">🌱 上升趨勢觀察</button>
-        <button class="page-switch-btn" onclick="window.open('heatmap.html','_blank')">🔥 漲跌市值熱力圖</button>
-        <button class="page-switch-btn" onclick="window.open('price-compare.html','_blank')">📉 走勢比較圖</button>
-        <button class="page-switch-btn" onclick="window.open('rebalance.html','_blank')">⚖️ 資產再平衡</button>
-        <button class="page-switch-btn" onclick="window.open('ai-capex.html','_blank')">🏗️ AI 資本支出</button>
-        <button class="page-switch-btn" onclick="window.open('revenue.html','_blank')">📈 月營收</button>
-        <button class="page-switch-btn" onclick="window.open('fin-report.html','_blank')">📑 財報整理</button>
-        <button class="page-switch-btn" onclick="window.open('conference.html','_blank')">📅 法說會 AI</button>
-        <button class="page-switch-btn" onclick="window.open('admin_logs.html','_blank')">📜 系統 Log 檢視</button>
-      </div>
+      <select class="page-nav-select" id="pageNav" aria-label="切換頁面" onchange="pageNavJump(this)">
+        <option value="sitemap.html">🗺️ 網站地圖</option>
+        <option value="" selected>📊 股票版</option>
+        <option value="etf.html">📈 ETF版</option>
+        <option value="warming.html">🌡️ 升溫區調節</option>
+        <option value="exdiv.html">📅 除權息</option>
+        <option value="macro.html">🌐 總經數據</option>
+        <option value="signal-filter.html">🔍 股票訊號篩選</option>
+        <option value="etf-filter.html">🔍 ETF訊號篩選</option>
+        <option value="predict.html" data-blank="1">🎯 盯盤預測覆盤</option>
+        <option value="etf_holdings.html" data-blank="1">🧩 ETF共同持股</option>
+        <option value="etf_holdings_tracker.html" data-blank="1">🔄 ETF持股變動</option>
+        <option value="sold-too-early.html" data-blank="1">🦅 賣飛股票</option>
+        <option value="uptrend-watch.html" data-blank="1">🌱 上升趨勢觀察</option>
+        <option value="heatmap.html" data-blank="1">🔥 漲跌市值熱力圖</option>
+        <option value="price-compare.html" data-blank="1">📉 走勢比較圖</option>
+        <option value="rebalance.html" data-blank="1">⚖️ 資產再平衡</option>
+        <option value="ai-capex.html" data-blank="1">🏗️ AI 資本支出</option>
+        <option value="revenue.html" data-blank="1">📈 月營收</option>
+        <option value="fin-report.html" data-blank="1">📑 財報整理</option>
+        <option value="conference.html" data-blank="1">📅 法說會 AI</option>
+        <option value="admin_logs.html" data-blank="1">📜 系統 Log 檢視</option>
+      </select>
 
     </div>
 
@@ -129,10 +134,10 @@ body{font-variant-numeric:tabular-nums}
               style="background:var(--blue)">
         📡 啟動盤中監控
       </button>
-      <div class="index-tab-btns">
-        <button class="index-tab-btn" onclick="loadIndexChart('^TWII')">📈 加權</button>
-        <button class="index-tab-btn" onclick="loadIndexChart('^TWOII')">📈 櫃買</button>
-      </div>
+      <select class="page-nav-select nav-select-sm" id="indexModeSel" aria-label="大盤指數">
+        <option value="^TWII">📈 加權</option>
+        <option value="^TWOII">📈 櫃買</option>
+      </select>
       <button id="btnScan">🔍 全部掃描</button>
       <button id="btnReport">📋 彙總報表</button>
       <button onclick="openRecipientsModal()" style="background:var(--purple)">
@@ -321,11 +326,11 @@ body{font-variant-numeric:tabular-nums}
         <span class="price-display" id="chartPrice">-</span>
         <span class="change-display" id="chartChange"></span>
       </div>
-      <div class="timeframe-btns">
-        <button data-days="60">2M</button>
-        <button class="active" data-days="120">4M</button>
-        <button data-days="250">1Y</button>
-      </div>
+      <select class="page-nav-select nav-select-sm" id="timeframeSel" aria-label="圖表期間" style="margin-left:auto">
+        <option value="60">2M</option>
+        <option value="120" selected>4M</option>
+        <option value="250">1Y</option>
+      </select>
 
       <!-- ★ Fibonacci 開關 -->
       <button class="fib-toggle-btn" id="btnFibToggle" onclick="toggleFib()">
@@ -480,18 +485,10 @@ body{font-variant-numeric:tabular-nums}
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
           <h3 style="margin-bottom:0">📈 績效統計</h3>
           <div style="display:flex;gap:4px">
-            <button id="btn-strategy-original" onclick="switchStrategy('original')"
-              style="padding:3px 8px;border-radius:4px;border:1px solid var(--blue);
-                     background:var(--blue);color:#fff;font-size:10px;cursor:pointer;
-                     font-weight:700;transition:all .2s">
-              原始策略
-            </button>
-            <button id="btn-strategy-new" onclick="switchStrategy('new')"
-              style="padding:3px 8px;border-radius:4px;border:1px solid var(--bdr);
-                     background:transparent;color:var(--txt2);font-size:10px;cursor:pointer;
-                     transition:all .2s">
-              量價背離減碼
-            </button>
+            <select class="page-nav-select nav-select-sm" id="strategySel" aria-label="策略" onchange="switchStrategy(this.value)">
+                <option value="original" selected>原始策略</option>
+                <option value="new">量價背離減碼</option>
+              </select>
           </div>
         </div>
         <div id="perfPanel"><div class="loading-text">選擇股票後顯示</div></div>
@@ -752,6 +749,66 @@ body{font-variant-numeric:tabular-nums}
   </div>
 
 <script src="/stock-app/app.js"></script>
+<script>
+  /* 頁面導覽下拉：選了照原本按鈕的開法跳頁（同頁/新分頁），選單恆顯示目前頁 */
+  function pageNavJump(sel) {
+    var opt = sel.options[sel.selectedIndex];
+    var href = opt ? opt.value : '';
+    for (var i = 0; i < sel.options.length; i++) {
+      if (sel.options[i].value === '') { sel.selectedIndex = i; break; }
+    }
+    if (!href) return;
+    if (opt.getAttribute('data-blank')) window.open(href, '_blank');
+    else window.location.href = href;
+  }
+</script>
+
+<script>
+  /* 下拉化接線（2026-12-31）：指數/期間下拉 → 照原按鈕行為呼叫既有函數，不改 API 與參數 */
+  (function () {
+    var idxSel = document.getElementById('indexModeSel');
+    if (idxSel) {
+      idxSel.addEventListener('change', function () { loadIndexChart(idxSel.value); });
+      var _sw = window.switchToIndexMode;
+      if (typeof _sw === 'function') {
+        window.switchToIndexMode = function (ticker) {
+          _sw(ticker);
+          if (ticker === '^TWII' || ticker === '^TWOII') idxSel.value = ticker;
+        };
+      }
+    }
+    var tfSel = document.getElementById('timeframeSel');
+    if (tfSel) {
+      tfSel.addEventListener('change', function () {
+        var d = parseInt(tfSel.value, 10);
+        if (window.currentMode === 'index') loadIndexChart(window.currentIndexTicker);
+        else loadStock(window.currentCode, d);
+      });
+      var _ls = window.loadStock;
+      if (typeof _ls === 'function') {
+        window.loadStock = function (code, days) {
+          _ls(code, days);
+          if (days) {
+            var v = String(days), ok = false;
+            for (var i = 0; i < tfSel.options.length; i++) if (tfSel.options[i].value === v) ok = true;
+            if (ok) tfSel.value = v;
+          }
+        };
+      }
+    }
+  })();
+</script>
+
+<script>
+  /* 策略下拉接線：原 switchStrategy 會 restyle 已移除的按鈕，改走等效包裝（設 currentStrategy + 重載目前個股） */
+  window.switchStrategy = function (strategy) {
+    window.currentStrategy = strategy;
+    var sel = document.getElementById('strategySel');
+    if (sel) sel.value = strategy;
+    if (window.currentCode) loadStock(window.currentCode, window.currentDays);
+  };
+</script>
+
 
   
       

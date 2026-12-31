@@ -1125,6 +1125,14 @@
 
 
   </style>
+
+  <style>
+    /* ===== 導覽/篩選下拉化（2026-12-31，比照 /firmware/ 修法）===== */
+    .page-nav-select{appearance:none;-webkit-appearance:none;background-color:var(--bg3,#1e1e42);color:var(--txt,#e0e0ff);border:1px solid var(--bdr,#2a2a5a);border-radius:8px;padding:8px 32px 8px 12px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;min-height:40px;width:100%;max-width:480px;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' stroke='%238888aa' stroke-width='2' fill='none' stroke-linecap='round'/></svg>");background-repeat:no-repeat;background-position:right 12px center}
+    .page-nav-select:focus{outline:none;border-color:var(--cyan,#00bcd4)}
+    .page-nav-select.nav-select-sm{width:auto;min-height:36px;padding:6px 28px 6px 10px;font-size:12px}
+    @media (max-width:768px){.page-nav-select{max-width:none}.page-nav-select.nav-select-sm{width:100%;min-height:40px}}
+  </style>
 </head>
 <body>
 
@@ -1134,31 +1142,28 @@
       <!-- 第一行：標題 + 漢堡按鈕 -->
       <div style="display:flex;align-items:center;gap:10px">
         <h1>📊 台股均線買賣訊號系統</h1>
-        <button class="nav-toggle" id="navToggle" onclick="toggleNav()">
-          ☰ 選單
-        </button>
       </div>
 
       <!-- 第二行：導覽列 -->
-      <div class="page-switch-btns" id="pageNav">
-        <button class="page-switch-btn" onclick="window.location.href='index.html'">📊 股票版</button>
-        <button class="page-switch-btn active" onclick="void(0)">📈 ETF版</button>
-        <button class="page-switch-btn" onclick="window.location.href='warming.html'">🌡️ 升溫區調節</button>
-        <button class="page-switch-btn" onclick="window.location.href='exdiv.html'">📅 除權息</button>
-        <button class="page-switch-btn" onclick="window.location.href='macro.html'">🌐 總經數據</button>
-        <button class="page-switch-btn" onclick="window.location.href='signal-filter.html'">🔍 股票訊號篩選</button>
-        <button class="page-switch-btn" onclick="window.location.href='etf-filter.html'">🔍 ETF訊號篩選</button>
-        <button class="page-switch-btn" onclick="window.open('predict.html','_blank')">🎯 盯盤預測覆盤</button>
-      </div>
+      <select class="page-nav-select" id="pageNav" aria-label="切換頁面" onchange="pageNavJump(this)">
+        <option value="index.html">📊 股票版</option>
+        <option value="" selected>📈 ETF版</option>
+        <option value="warming.html">🌡️ 升溫區調節</option>
+        <option value="exdiv.html">📅 除權息</option>
+        <option value="macro.html">🌐 總經數據</option>
+        <option value="signal-filter.html">🔍 股票訊號篩選</option>
+        <option value="etf-filter.html">🔍 ETF訊號篩選</option>
+        <option value="predict.html" data-blank="1">🎯 盯盤預測覆盤</option>
+      </select>
 
     </div>
 
     <!-- 右側功能按鈕（不變） -->
     <div class="header-actions">
-      <div class="index-tab-btns">
-        <button class="index-tab-btn" onclick="loadIndexChart('^TWII')">📈 加權</button>
-        <button class="index-tab-btn" onclick="loadIndexChart('^TWOII')">📈 櫃買</button>
-      </div>
+      <select class="page-nav-select nav-select-sm" id="indexModeSel" aria-label="大盤指數">
+        <option value="^TWII">📈 加權</option>
+        <option value="^TWOII">📈 櫃買</option>
+      </select>
       <button id="btnScan">🔍 全部掃描</button>
       <button id="btnReport">📋 彙總報表</button>
     </div>
@@ -1200,13 +1205,11 @@
         <span class="price-display" id="chartPrice">-</span>
         <span class="change-display" id="chartChange"></span>
       </div>
-      <div class="timeframe-btns">
-        <button data-days="60">2M</button>
-        <button class="active" data-days="120">4M</button>
-        <button data-days="250">1Y</button>
-
-
-      </div>
+      <select class="page-nav-select nav-select-sm" id="timeframeSel" aria-label="圖表期間" style="margin-left:auto">
+        <option value="60">2M</option>
+        <option value="120" selected>4M</option>
+        <option value="250">1Y</option>
+      </select>
 
       <!-- ★ Fibonacci 開關 -->
       <button class="fib-toggle-btn" id="btnFibToggle" onclick="toggleFib()">
@@ -3439,5 +3442,55 @@ function mkCard(cls,val,label) {
   });
   </script>
 
-      </body>
-      </html>
+      
+<script>
+  /* 頁面導覽下拉：選了照原本按鈕的開法跳頁（同頁/新分頁），選單恆顯示目前頁 */
+  function pageNavJump(sel) {
+    var opt = sel.options[sel.selectedIndex];
+    var href = opt ? opt.value : '';
+    for (var i = 0; i < sel.options.length; i++) {
+      if (sel.options[i].value === '') { sel.selectedIndex = i; break; }
+    }
+    if (!href) return;
+    if (opt.getAttribute('data-blank')) window.open(href, '_blank');
+    else window.location.href = href;
+  }
+</script>
+
+<script>
+  /* 下拉化接線（2026-12-31）：指數/期間下拉 → 照原按鈕行為呼叫既有函數，不改 API 與參數 */
+  (function () {
+    var idxSel = document.getElementById('indexModeSel');
+    if (idxSel) {
+      idxSel.addEventListener('change', function () { loadIndexChart(idxSel.value); });
+      var _sw = window.switchToIndexMode;
+      if (typeof _sw === 'function') {
+        window.switchToIndexMode = function (ticker) {
+          _sw(ticker);
+          if (ticker === '^TWII' || ticker === '^TWOII') idxSel.value = ticker;
+        };
+      }
+    }
+    var tfSel = document.getElementById('timeframeSel');
+    if (tfSel) {
+      tfSel.addEventListener('change', function () {
+        var d = parseInt(tfSel.value, 10);
+        if (window.currentMode === 'index') loadIndexChart(window.currentIndexTicker);
+        else loadStock(window.currentCode, d);
+      });
+      var _ls = window.loadStock;
+      if (typeof _ls === 'function') {
+        window.loadStock = function (code, days) {
+          _ls(code, days);
+          if (days) {
+            var v = String(days), ok = false;
+            for (var i = 0; i < tfSel.options.length; i++) if (tfSel.options[i].value === v) ok = true;
+            if (ok) tfSel.value = v;
+          }
+        };
+      }
+    }
+  })();
+</script>
+</body>
+      </html>
