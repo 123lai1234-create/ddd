@@ -44,10 +44,17 @@ jobs:
 
       - name: Smoke check
         run: |
-          sleep 15
-          code=$(curl -sS --max-time 25 -o /dev/null -w '%{http_code}' "https://donttalk-party.pages.dev/party")
-          echo "GET /party -> $code"
+          # 新專案上線後邊緣傳播要一點時間，輪詢最多約 3 分鐘。
+          for i in $(seq 1 12); do
+            code=$(curl -sS --max-time 25 -o /dev/null -w '%{http_code}' "https://donttalk-party.pages.dev/party" || true)
+            echo "try $i: GET /party -> $code"
+            [[ "$code" == 200 ]] && break
+            sleep 15
+          done
           [[ "$code" == 200 ]]
+          root_loc=$(curl -sS --max-time 25 -o /dev/null -w '%{redirect_url}' "https://donttalk-party.pages.dev/" || true)
+          echo "GET / -> $root_loc"
+          [[ "$root_loc" == *"/party" ]]
           gcode=$(curl -sS --max-time 25 -o /dev/null -w '%{http_code}' "https://donttalk-party.pages.dev/g/5zpy5v2h")
           echo "GET /g/5zpy5v2h -> $gcode"
           [[ "$gcode" == 200 ]]
