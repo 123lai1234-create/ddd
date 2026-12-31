@@ -29,3 +29,4 @@ User-agent: cohere-ai
 Disallow: /
 
 Sitemap: https://donttalk.pages.dev/sitemap.xml
+Sitemap: https://donttalk.pages.dev/sitemap-party.xml

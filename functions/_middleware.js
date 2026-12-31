@@ -154,6 +154,8 @@ function isWhitelisted(pathname) {
   if (pathname.startsWith("/stores/")) return true;
   if (pathname.startsWith("/store/")) return true;
   if (pathname.startsWith("/og/")) return true;
+  // 揪團 SEO sitemap（代理到 LINE 後端）：給搜尋引擎爬蟲公開讀取。
+  if (pathname === "/sitemap-party.xml") return true;
   // 揪團管理頁殼：頁殼不含資料，資料授權由後端 admin session 把關。
   if (pathname === "/party-admin" || pathname.startsWith("/party-admin/")) return true;
   // 揪團個人頁 /me（代理到 LINE 後端）：頁面本身公開，身分由 LIFF
