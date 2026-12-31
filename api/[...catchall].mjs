@@ -107,6 +107,106 @@ function dbUrl() { return _dbUrl(); }
 
 async function q(sql, params = []) { return await dbq(sql, params); }
 
+// ── Cloudflare D1：盤中報價池（intraday_quotes）──────────────────────
+// 2026-12-31 根治：盤中報價池原存 Neon `market_intraday_quotes`，
+// intraday_status / intraday_check 每次請求都打 Neon HTTP，燒免費版
+// 傳輸額度（5GB/月；2026-12 實測 rail 快照燒 8.78GB 鎖過一次，12-31
+// stock 相關端點又因 Neon 402 整片停擺到 1/1 重置）。報價池改存
+// Cloudflare D1（donttalk-rail，與 rail_snapshots 同一顆；D1 不按流量
+// 計費）。catchall 跑在 Vercel/Render（Node）沒有 D1 binding，改走
+// D1 HTTP API，與上面 Neon HTTP 的存取慣例一致。
+// Env：CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN 兩者都有才啟用
+// D1 路徑；未設定時維持 Neon 舊路徑（部署順序不影響行為）。
+// D1_INTRADAY_DATABASE_ID 可覆寫資料庫 id（預設 donttalk-rail）。
+// 時間欄位存 epoch ms（INTEGER）：字串時間在 SQLite 做範圍比較容易
+// 被時區格式坑到，epoch 數值比較最穩；回應時再轉回 ISO 字串，
+// 對外形狀與 Neon timestamptz 回傳一致。
+const D1_INTRADAY_DB_ID =
+  process.env.D1_INTRADAY_DATABASE_ID || "b5625871-87ef-47fe-5db-6aa746bea1a3";
+function d1IntradayConfigured() {
+  return Boolean(process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_API_TOKEN);
+}
+async function d1Query(sql, params = []) {
+  const ctrl = new AbortController();
+  const tid = setTimeout(() => ctrl.abort(), 6000);
+  let res;
+  try {
+    res = await fetch(
+      `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/d1/database/${D1_INTRADAY_DB_ID}/query`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}`,
+          "User-Agent": _UA,
+        },
+        body: JSON.stringify({ sql, params }),
+        signal: ctrl.signal,
+      },
+    );
+  } catch (e) {
+    clearTimeout(tid);
+    throw new Error(`D1 fetch failed: ${e.name}: ${e.message}`);
+  }
+  clearTimeout(tid);
+  const text = await res.text();
+  if (!res.ok) throw new Error(`D1 HTTP ${res.status}: ${text.slice(0, 200)}`);
+  let parsed;
+  try { parsed = JSON.parse(text); } catch (e) { throw new Error(`D1 JSON parse: ${e.message}`); }
+  if (!parsed.success) {
+    throw new Error(`D1 error: ${JSON.stringify((parsed.errors || []).slice(0, 2))}`);
+  }
+  const first = Array.isArray(parsed.result) ? parsed.result[0] : null;
+  return { rows: first && Array.isArray(first.results) ? first.results : [] };
+}
+let _d1IntradayEnsure = null;
+function ensureIntradayD1Table() {
+  if (!_d1IntradayEnsure) {
+    _d1IntradayEnsure = (async () => {
+      await d1Query(
+        `CREATE TABLE IF NOT EXISTS intraday_quotes (
+           symbol TEXT PRIMARY KEY,
+           price REAL NOT NULL,
+           quoted_at INTEGER NOT NULL,
+           fetched_at INTEGER NOT NULL
+         )`,
+      );
+      await d1Query(
+        `CREATE INDEX IF NOT EXISTS idx_intraday_quotes_quoted_at ON intraday_quotes (quoted_at)`,
+      );
+      return true;
+    })().catch((e) => { _d1IntradayEnsure = null; throw e; });
+  }
+  return _d1IntradayEnsure;
+}
+// 台北日曆日（YYYY-MM-DD）：報價新鮮度照 Neon 時代規則以台北交易日判定。
+function taipeiDateStr(d) {
+  return new Date(d.getTime() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+}
+// 與舊 SQL 完全同義：quoted_at 在 [now-20min, now] 內且屬台北當日。
+function intradayFresh(quotedMs, now) {
+  if (!Number.isFinite(quotedMs)) return false;
+  const nowMs = now.getTime();
+  if (quotedMs < nowMs - 20 * 60 * 1000 || quotedMs > nowMs) return false;
+  return taipeiDateStr(new Date(quotedMs)) === taipeiDateStr(now);
+}
+
+// ── market_price_bars 讀取快取（2026-12-31）────────────────────────
+// K 線／日收盤是日資料，一天只被 loader 更新幾次；stock-app 每次開頁
+// 與 watchlist 輪詢都整批打 Neon 是傳輸額度的另一大來源。比照本檔
+// _watchCache 慣例，用 isolate 記憶體快取查詢結果（短 TTL），
+// 不改任何回應契約（快取的是 rows，組裝邏輯照舊）。
+const _barsCache = new Map(); // key -> { at, rows }
+const BARS_CACHE_TTL_MS = 300000; // 5 分鐘
+async function qBarsCached(key, sql, params) {
+  const hit = _barsCache.get(key);
+  if (hit && Date.now() - hit.at < BARS_CACHE_TTL_MS) return hit.rows;
+  const { rows } = await q(sql, params);
+  if (_barsCache.size > 200) _barsCache.clear();
+  _barsCache.set(key, { at: Date.now(), rows });
+  return rows;
+}
+
 // ── helpers ──────────────────────────────────────────────────────────
 const H_JSON = { "Content-Type": "application/json; charset=utf-8" };
 const CACHE_NO_STORE = { "Cache-Control": "no-store" };
@@ -307,7 +407,8 @@ function _cacheSet(code, rows) {
 async function getCandles(code, limit = 200) {
   const cached = _cacheGet(code);
   if (cached) return cached.slice(0, limit);
-  const { rows } = await q(
+  const rows = await qBarsCached(
+    `klines:${ticker}:${days}`,
     `SELECT DISTINCT ON (trade_date) trade_date, open_price AS open, high_price AS high,
             low_price AS low, close_price AS close, volume
      FROM market_price_bars
@@ -476,7 +577,8 @@ async function watchlistQuotes(request) {
   if (!codes.length) return json({ ok: false, error: 'missing codes' }, { status: 400 });
   const placeholders = codes.map((_, i) => '$' + (i + 1)).join(',');
   try {
-    const { rows } = await q(
+    const rows = await qBarsCached(
+      "wlq:" + codes.join(","),
       `SELECT symbol, close_price, trade_date FROM (
          SELECT symbol, close_price, trade_date,
            ROW_NUMBER() OVER (PARTITION BY symbol ORDER BY trade_date DESC) AS rn
@@ -515,8 +617,8 @@ async function marketBars(request) {
   if (!Number.isFinite(limit)) limit = 500;
   limit = Math.min(2000, Math.max(1, limit));
   try {
-    const { rows } = symbol
-      ? await q(
+    const rows = symbol
+      ? await qBarsCached(`bars:${symbol}:${assetType}:${limit}`, 
           `SELECT to_char(trade_date, 'YYYY-MM-DD') AS trade_date, symbol, open_price, high_price, low_price, close_price, volume, change_value
            FROM (
              SELECT DISTINCT ON (trade_date) symbol, trade_date, open_price, high_price, low_price, close_price, volume, change_value
@@ -526,7 +628,7 @@ async function marketBars(request) {
            ) d ORDER BY trade_date DESC LIMIT $3`,
           [symbol, assetType, limit]
         )
-      : await q(
+      : await qBarsCached(`bars::${assetType}:${limit}`, 
           `SELECT to_char(trade_date, 'YYYY-MM-DD') AS trade_date, symbol, open_price, high_price, low_price, close_price, volume, change_value
            FROM (
              SELECT DISTINCT ON (symbol, trade_date) symbol, trade_date, open_price, high_price, low_price, close_price, volume, change_value
@@ -1952,17 +2054,52 @@ async function indexEndpoint(request) {
 }
 
 async function intradayScanStatus(request) {
+  // 2026-12-31：報價池改走 D1（見 d1Query 註解）。source 字串維持
+  // "neon_intraday_quotes" 不變——它是前端/smoke 認的池識別值，
+  // 改值屬契約變更，另案處理；回應形狀與欄位完全照舊。
   try {
-    const { rows } = await q(`SELECT COUNT(*)::int AS quote_count,
-      MAX(quoted_at) AS last_quote, MAX(fetched_at) AS last_run,
-      COUNT(*) FILTER (WHERE quoted_at >= now() - interval '20 minutes' AND quoted_at <= now()
-        AND (quoted_at AT TIME ZONE 'Asia/Taipei')::date = (now() AT TIME ZONE 'Asia/Taipei')::date)::int AS fresh_count
-      FROM market_intraday_quotes`);
-    const row = rows[0] || {};
-    const fresh = Number(row.fresh_count || 0);
+    let stat;
+    if (d1IntradayConfigured()) {
+      await ensureIntradayD1Table();
+      const now = new Date();
+      const { rows } = await d1Query(
+        `SELECT COUNT(*) AS quote_count, MAX(quoted_at) AS last_quote_ms,
+           MAX(fetched_at) AS last_run_ms FROM intraday_quotes`,
+      );
+      const row = rows[0] || {};
+      // 新鮮數：先以 epoch 視窗縮小範圍，再逐筆照台北交易日判定（與舊 SQL 同義）。
+      const { rows: windowRows } = await d1Query(
+        `SELECT quoted_at FROM intraday_quotes WHERE quoted_at >= ? AND quoted_at <= ?`,
+        [now.getTime() - 20 * 60 * 1000, now.getTime()],
+      );
+      const todayTpe = taipeiDateStr(now);
+      const fresh = windowRows.filter(
+        (r) => taipeiDateStr(new Date(Number(r.quoted_at))) === todayTpe,
+      ).length;
+      stat = {
+        quote_count: Number(row.quote_count || 0),
+        last_quote: row.last_quote_ms == null ? null : new Date(Number(row.last_quote_ms)).toISOString(),
+        last_run: row.last_run_ms == null ? null : new Date(Number(row.last_run_ms)).toISOString(),
+        fresh_count: fresh,
+      };
+    } else {
+      const { rows } = await q(`SELECT COUNT(*)::int AS quote_count,
+        MAX(quoted_at) AS last_quote, MAX(fetched_at) AS last_run,
+        COUNT(*) FILTER (WHERE quoted_at >= now() - interval '20 minutes' AND quoted_at <= now()
+          AND (quoted_at AT TIME ZONE 'Asia/Taipei')::date = (now() AT TIME ZONE 'Asia/Taipei')::date)::int AS fresh_count
+        FROM market_intraday_quotes`);
+      const row = rows[0] || {};
+      stat = {
+        quote_count: Number(row.quote_count || 0),
+        last_quote: row.last_quote || null,
+        last_run: row.last_run || null,
+        fresh_count: Number(row.fresh_count || 0),
+      };
+    }
+    const fresh = stat.fresh_count;
     return json({ ok: true, enabled: fresh > 0, source: "neon_intraday_quotes",
-      last_run: row.last_run || null, last_quote: row.last_quote || null,
-      quote_count: Number(row.quote_count || 0), fresh_count: fresh,
+      last_run: stat.last_run, last_quote: stat.last_quote,
+      quote_count: stat.quote_count, fresh_count: fresh,
       message: fresh > 0 ? "Recent quotes available for scan" : "No recent quotes; market may be closed or ingestion delayed",
       strategy_configured: true });
   } catch {
@@ -10707,13 +10844,32 @@ async function storedIntradayQuote(request, routeCode) {
   const code = routeCode || new URL(request.url).searchParams.get("code") || "";
   if (!/^[0-9]{4,6}[A-Z]?$/.test(code)) return json({ error: "Invalid code" }, { status: 400 });
   try {
-    const { rows } = await q(`SELECT price, quoted_at,
-      (quoted_at BETWEEN now() - interval '20 minutes' AND now()
-       AND (quoted_at AT TIME ZONE 'Asia/Taipei')::date = (now() AT TIME ZONE 'Asia/Taipei')::date) AS fresh,
-      ((quoted_at AT TIME ZONE 'Asia/Taipei')::date)::text AS trade_day
-      FROM market_intraday_quotes WHERE symbol = $1`, [code]);
-    if (!rows.length) return json({ ok: false, error: "No collected quote" }, { status: 404 });
-    const quote = rows[0];
+    // 2026-12-31：報價池改走 D1（見 d1Query 註解）；正規化成與 Neon 列
+    // 相同的 { price, quoted_at, fresh, trade_day } 後共用下方組裝邏輯，
+    // 回應形狀不變。歷史日收盤仍查 Neon market_price_bars（另一張表，
+    // 不在本次搬移範圍）。
+    let quote;
+    if (d1IntradayConfigured()) {
+      await ensureIntradayD1Table();
+      const { rows } = await d1Query(
+        `SELECT price, quoted_at FROM intraday_quotes WHERE symbol = ?`, [code]);
+      if (!rows.length) return json({ ok: false, error: "No collected quote" }, { status: 404 });
+      const quotedMs = Number(rows[0].quoted_at);
+      quote = {
+        price: rows[0].price,
+        quoted_at: new Date(quotedMs).toISOString(),
+        fresh: intradayFresh(quotedMs, new Date()),
+        trade_day: taipeiDateStr(new Date(quotedMs)),
+      };
+    } else {
+      const { rows } = await q(`SELECT price, quoted_at,
+        (quoted_at BETWEEN now() - interval '20 minutes' AND now()
+         AND (quoted_at AT TIME ZONE 'Asia/Taipei')::date = (now() AT TIME ZONE 'Asia/Taipei')::date) AS fresh,
+        ((quoted_at AT TIME ZONE 'Asia/Taipei')::date)::text AS trade_day
+        FROM market_intraday_quotes WHERE symbol = $1`, [code]);
+      if (!rows.length) return json({ ok: false, error: "No collected quote" }, { status: 404 });
+      quote = rows[0];
+    }
     const price = Number(quote.price);
     let intraday = null;
     if (quote.fresh) {

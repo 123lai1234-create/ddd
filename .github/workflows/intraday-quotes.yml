@@ -1,6 +1,8 @@
 name: Intraday quote ingestion
 
-# 台股盤中行情同步（scripts/sync_intraday.py → Neon market_intraday_quotes）。
+# 台股盤中行情同步（scripts/sync_intraday.py → Cloudflare D1 intraday_quotes）。
+# 2026-12-31 前是寫 Neon market_intraday_quotes；Neon 傳輸額度爆掉後
+# 報價池搬 D1（代號清單仍讀 Neon watchlist，讀不到時退回 D1 既有代號）。
 #
 # 為什麼不用 */15 cron 逐次觸發、而是「交易日啟動長駐 job、自己每 15 分鐘跑」：
 #   GitHub 對高頻 schedule 的實際投遞率很差——本 workflow 原本每交易日應跑
@@ -47,6 +49,11 @@ jobs:
     timeout-minutes: 300
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      # 2026-12-31：報價池改存 Cloudflare D1（sync_intraday.py 用）。
+      # 兩個 secret 與 cloudflare-pages.yml 共用既有的；token 需含
+      # Account/D1/Edit 權限（只有 Pages 權限會在 D1 API 被拒，見 PR 說明）。
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - name: Sync every 15 min until Taipei 13:35 (manual dispatch = one round)
