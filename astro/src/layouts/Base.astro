@@ -118,6 +118,30 @@ const personSchema = {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script is:inline>
+      // LIFF 深連結轉址（2026-12-31）：LIFF endpoint 設在站根，LINE 開啟
+      // liff.line.me/<id>/g/<code>?focus=<joinId> 時，會轉到
+      // /?liff.state=%2Fg%2F<code>%3Ffocus%3D<joinId> —— 目標路徑只放在
+      // liff.state 參數裡，首頁必須自己消費它，否則使用者會被丟在首頁
+      // （揪團推播卡「審核這筆申請」實測斷裂）。在 head 最前面同步執行、
+      // 頁面渲染前就 replace 過去；無 liff.state 的一般訪客零副作用。
+      (function () {
+        try {
+          var state = new URLSearchParams(location.search).get('liff.state');
+          if (!state) return;
+          var target = state;
+          // 偶爾會多包一層 encoding，解到像站內路徑為止（最多兩層）
+          for (var i = 0; i < 2 && target.charAt(0) !== '/'; i++) {
+            try { target = decodeURIComponent(target); } catch (_) { break; }
+          }
+          // 只允許站內絕對路徑（擋 open redirect），且不轉回自己造成迴圈
+          if (target.charAt(0) !== '/' || target.charAt(1) === '/') return;
+          if (target.indexOf('liff.state') !== -1) return;
+          if (target === location.pathname + location.search) return;
+          location.replace(target);
+        } catch (_) { /* 轉址失敗就照常顯示首頁 */ }
+      })();
+    </script>
+    <script is:inline>
       document.documentElement.classList.add('js-reveal');
       try { if (!document.referrer || document.referrer.indexOf(location.host) === -1) { window.scrollTo(0, 0); } } catch(_) { window.scrollTo(0, 0); }
     </script>
