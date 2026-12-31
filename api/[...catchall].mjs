@@ -207,6 +207,269 @@ async function qBarsCached(key, sql, params) {
   return rows;
 }
 
+// ── 每日 K 線改存 D1（daily_bars）──────────────────────────────────
+// 2026-12-31 根治（續 intraday_quotes）：stockKlines / watchlistQuotes /
+// marketBars 的主資料原本都讀 Neon market_price_bars，Neon 傳輸額度
+// 爆掉時三支一起躺（stock 回 500、另兩支 503）。日 K 改以 D1 為主：
+//   D1 daily_bars 快取 → 缺檔/過期時即時回補證交所官方資料
+//   （上市 TWSE STOCK_DAY、上櫃 TPEx st43，逐月抓）→ 兩者都失敗
+//   才退回原 Neon 查詢（Neon 只當備援，不再燒它的流量當主路徑）。
+// D1 存取沿用上方 d1Query（同一顆 donttalk-rail、同一組 env）；
+// env 未設定時 d1DailyConfigured() 為 false，三支自動走原 Neon 路徑。
+// trade_date 存 ISO 字串（YYYY-MM-DD）：字典序即日期序，SQLite 字串
+// 比較安全。volume 一律存「股」：TWSE STOCK_DAY 本來就是股數；
+// TPEx st43 原始是千股，入庫前 ×1000 對齊舊 Neon bars 的慣例。
+function d1DailyConfigured() { return d1IntradayConfigured(); }
+let _d1DailyEnsure = null;
+function ensureDailyBarsTable() {
+  if (!_d1DailyEnsure) {
+    _d1DailyEnsure = (async () => {
+      await d1Query(
+        `CREATE TABLE IF NOT EXISTS daily_bars (
+           symbol TEXT NOT NULL,
+           trade_date TEXT NOT NULL,
+           open_price REAL,
+           high_price REAL,
+           low_price REAL,
+           close_price REAL,
+           volume INTEGER,
+           change_value REAL,
+           fetched_at INTEGER NOT NULL,
+           PRIMARY KEY (symbol, trade_date)
+         )`,
+      );
+      await d1Query(
+        `CREATE INDEX IF NOT EXISTS idx_daily_bars_symbol_date ON daily_bars (symbol, trade_date DESC)`,
+      );
+      return true;
+    })().catch((e) => { _d1DailyEnsure = null; throw e; });
+  }
+  return _d1DailyEnsure;
+}
+// 最近一個「應已有完整日 K」的交易日（台北）：平日 14:00 後算當日，
+// 其餘（盤中/盤前/週末）退回上一個平日。連假不建模：回補有節流，
+// 假期間最多每 10 分鐘白探一次本月，不會打爆官方端點。
+function expectedLatestTradingDayIso(now = new Date()) {
+  const tpe = new Date(now.getTime() + 8 * 3600 * 1000);
+  const cur = new Date(Date.UTC(tpe.getUTCFullYear(), tpe.getUTCMonth(), tpe.getUTCDate()));
+  const dow = cur.getUTCDay();
+  const isWeekday = dow >= 1 && dow <= 5;
+  if (!(isWeekday && tpe.getUTCHours() >= 14)) {
+    do { cur.setUTCDate(cur.getUTCDate() - 1); } while (cur.getUTCDay() === 0 || cur.getUTCDay() === 6);
+  }
+  return cur.toISOString().slice(0, 10);
+}
+function _rocToIso(s) {
+  const m = String(s || "").trim().match(/^(\d{2,3})\/(\d{1,2})\/(\d{1,2})$/);
+  if (!m) return null;
+  return `${Number(m[1]) + 1911}-${String(Number(m[2])).padStart(2, "0")}-${String(Number(m[3])).padStart(2, "0")}`;
+}
+function _numTw(v) {
+  if (v == null) return null;
+  const s = String(v).replace(/,/g, "").trim();
+  if (!s || s === "--" || s === "---") return null;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
+}
+function _changeTw(v) {
+  if (v == null) return null;
+  let s = String(v).replace(/,/g, "").trim();
+  if (s.startsWith("X") || s.startsWith("x")) s = s.slice(1).trim(); // 除權息不比價日（X0.00 之類）
+  if (!s || s === "--") return null;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
+}
+async function _fetchJsonTimeout(url, ms = 8000) {
+  const ctrl = new AbortController();
+  const tid = setTimeout(() => ctrl.abort(), ms);
+  try {
+    const r = await fetch(url, { headers: { "User-Agent": _UA }, signal: ctrl.signal });
+    if (!r.ok) throw new Error(`official HTTP ${r.status}`);
+    return await r.json();
+  } finally { clearTimeout(tid); }
+}
+// TWSE STOCK_DAY 單月：data 列 = [日期, 成交股數, 成交金額, 開盤, 最高,
+// 最低, 收盤, 漲跌價差, 成交筆數, 註記]。查無此檔/該月無資料 → 回 []。
+async function fetchTwseMonth(symbol, y, m) {
+  const yyyymm = `${y}${String(m).padStart(2, "0")}`;
+  const j = await _fetchJsonTimeout(
+    `https://www.twse.com.tw/exchangeReport/STOCK_DAY?response=json&date=${yyyymm}01&stockNo=${encodeURIComponent(symbol)}`);
+  const data = Array.isArray(j?.data) ? j.data : [];
+  const out = [];
+  for (const row of data) {
+    if (!Array.isArray(row) || row.length < 8) continue;
+    const iso = _rocToIso(row[0]);
+    const close = _numTw(row[6]);
+    if (!iso || close == null || close <= 0) continue;
+    out.push({
+      trade_date: iso,
+      open_price: _numTw(row[3]), high_price: _numTw(row[4]), low_price: _numTw(row[5]),
+      close_price: close, volume: _numTw(row[1]), change_value: _changeTw(row[7]),
+    });
+  }
+  return out;
+}
+// TPEx st43 單月：aaData 列欄序同 TWSE，但成交股數是「千股」、金額「千元」。
+async function fetchTpexMonth(symbol, y, m) {
+  const roc = `${y - 1911}/${String(m).padStart(2, "0")}`;
+  const j = await _fetchJsonTimeout(
+    `https://www.tpex.org.tw/web/stock/aftertrading/daily_trading_info/st43_result.php?l=zh-tw&d=${roc}&stkno=${encodeURIComponent(symbol)}`);
+  const data = Array.isArray(j?.aaData) ? j.aaData : [];
+  const out = [];
+  for (const row of data) {
+    if (!Array.isArray(row) || row.length < 8) continue;
+    const iso = _rocToIso(row[0]);
+    const close = _numTw(row[6]);
+    if (!iso || close == null || close <= 0) continue;
+    const volK = _numTw(row[1]);
+    out.push({
+      trade_date: iso,
+      open_price: _numTw(row[3]), high_price: _numTw(row[4]), low_price: _numTw(row[5]),
+      close_price: close, volume: volK == null ? null : Math.round(volK * 1000), change_value: _changeTw(row[7]),
+    });
+  }
+  return out;
+}
+async function upsertDailyBars(symbol, rows) {
+  if (!rows.length) return;
+  const now = Date.now();
+  const BATCH = 10; // 9 參數/列；D1 單句綁定參數上限保守抓 100
+  for (let i = 0; i < rows.length; i += BATCH) {
+    const part = rows.slice(i, i + BATCH);
+    const params = [];
+    for (const r of part) {
+      params.push(symbol, r.trade_date, r.open_price, r.high_price, r.low_price, r.close_price, r.volume, r.change_value, now);
+    }
+    await d1Query(
+      `INSERT INTO daily_bars (symbol, trade_date, open_price, high_price, low_price, close_price, volume, change_value, fetched_at)
+       VALUES ${part.map(() => "(?,?,?,?,?,?,?,?,?)").join(",")}
+       ON CONFLICT(symbol, trade_date) DO UPDATE SET
+         open_price = excluded.open_price, high_price = excluded.high_price,
+         low_price = excluded.low_price, close_price = excluded.close_price,
+         volume = excluded.volume, change_value = excluded.change_value,
+         fetched_at = excluded.fetched_at`,
+      params);
+  }
+}
+// D1 讀取，正規化成 Neon market_price_bars 的列形狀（多帶 symbol 無妨）。
+async function readDailyBarsD1(symbol, limit) {
+  await ensureDailyBarsTable();
+  const { rows } = await d1Query(
+    `SELECT trade_date, open_price, high_price, low_price, close_price, volume, change_value
+     FROM daily_bars WHERE symbol = ? ORDER BY trade_date DESC LIMIT ?`,
+    [symbol, limit]);
+  return rows.map((r) => ({ ...r, symbol }));
+}
+const _dailyBackfill = new Map(); // symbol -> { at, promise }
+async function _backfillDailyBarsInner(symbol, needCount) {
+  const expected = expectedLatestTradingDayIso();
+  const [cy, cm] = taipeiDateStr(new Date()).split("-").map(Number);
+  const maxMonths = Math.min(30, Math.max(3, Math.ceil(needCount / 18) + 2));
+  const have = async () => {
+    const { rows } = await d1Query(
+      `SELECT COUNT(*) AS n, MAX(trade_date) AS latest FROM daily_bars WHERE symbol = ?`, [symbol]);
+    return { n: Number(rows[0]?.n || 0), latest: rows[0]?.latest || null };
+  };
+  let market = null; // 'twse' | 'tpex'，探到就固定，之後月份只打該市場
+  let anyFetchError = false;
+  for (let off = 0; off < maxMonths; off++) {
+    const d = new Date(Date.UTC(cy, cm - 1 - off, 1));
+    const y = d.getUTCFullYear(), mo = d.getUTCMonth() + 1;
+    let rows = null;
+    if (market !== "tpex") {
+      try { rows = await fetchTwseMonth(symbol, y, mo); } catch { anyFetchError = true; rows = null; }
+    }
+    if ((rows == null || rows.length === 0) && market !== "twse") {
+      try {
+        const t = await fetchTpexMonth(symbol, y, mo);
+        if (t.length) { rows = t; market = "tpex"; }
+        else if (rows == null) rows = t;
+      } catch { anyFetchError = true; }
+    } else if (rows && rows.length) {
+      market = "twse";
+    }
+    if (rows && rows.length) await upsertDailyBars(symbol, rows);
+    const h = await have();
+    if (h.n >= needCount && h.latest && h.latest >= expected) break;
+    if (off >= 1 && h.n === 0 && market == null) break; // 兩市場連兩個月都空 → 查無此檔
+  }
+  const h = await have();
+  return { count: h.n, latest: h.latest, fetchFailed: anyFetchError && h.n === 0 };
+}
+// 主入口：回 DESC 列陣列（Neon 列形狀）；回 null = D1 與官方都不可用，
+// 呼叫端應退回 Neon 備援；回 [] = 確定查無此檔（官方兩市場都空）。
+const DAILY_BARS_TTL_MS = 300000; // 5 分鐘，比照 _barsCache
+const _dailyBarsCache = new Map(); // symbol -> { at, rows }
+async function getDailyBars(symbol, needCount) {
+  if (!d1DailyConfigured()) return null;
+  const need = Math.min(2000, Math.max(2, needCount || 200));
+  const expected = expectedLatestTradingDayIso();
+  const hit = _dailyBarsCache.get(symbol);
+  if (hit && Date.now() - hit.at < DAILY_BARS_TTL_MS
+      && hit.rows.length >= need && hit.rows[0] && hit.rows[0].trade_date >= expected) {
+    return hit.rows.slice(0, need);
+  }
+  let rows = await readDailyBarsD1(symbol, need).catch(() => null);
+  if (rows == null) return null; // D1 本身不可用 → Neon 備援
+  const freshEnough = rows.length >= need && rows[0] && rows[0].trade_date >= expected;
+  if (!freshEnough) {
+    const st = _dailyBackfill.get(symbol);
+    // 節流：有舊資料且上次回補量已涵蓋本次需求 → 10 分鐘內不重抓；
+    // 完全沒資料 → 60 秒內不重抓（防壞代號打爆官方端點）。需求變大
+    // （先問 120 根、再問 500 根）不受節流，立刻補抓差額。
+    const throttleMs = rows.length ? 10 * 60 * 1000 : 60 * 1000;
+    const within = st && Date.now() - st.at < throttleMs;
+    const covered = st && (st.need || 0) >= need;
+    if (!(within && (covered || !rows.length))) {
+      const entry = { at: Date.now(), need, promise: null };
+      entry.promise = _backfillDailyBarsInner(symbol, need)
+        .catch(() => ({ count: 0, latest: null, fetchFailed: true }));
+      _dailyBackfill.set(symbol, entry);
+      const res = await entry.promise;
+      const after = await readDailyBarsD1(symbol, need).catch(() => null);
+      if (after != null) rows = after;
+      if (!rows.length && res.fetchFailed) return null; // 官方也抓不到 → Neon 備援
+    }
+  }
+  if (_dailyBarsCache.size > 200) _dailyBarsCache.clear();
+  _dailyBarsCache.set(symbol, { at: Date.now(), rows });
+  return rows.slice(0, need);
+}
+// watchlistQuotes 用：一次拿多檔各最近 perCode 根（close/date），缺檔逐檔回補。
+// 回 Map<code, [{symbol, trade_date, close_price}...]>（DESC）；D1 不可用回 null。
+async function getDailyBarsMulti(codes, perCode = 2) {
+  if (!d1DailyConfigured()) return null;
+  await ensureDailyBarsTable();
+  const byCode = new Map();
+  for (let i = 0; i < codes.length; i += 50) { // D1 參數上限：50 檔一批
+    const part = codes.slice(i, i + 50);
+    const { rows } = await d1Query(
+      `SELECT symbol, trade_date, close_price FROM daily_bars
+       WHERE symbol IN (${part.map(() => "?").join(",")}) AND close_price > 0
+       ORDER BY symbol ASC, trade_date DESC`, part);
+    for (const r of rows) {
+      const arr = byCode.get(r.symbol) || [];
+      if (arr.length < perCode) arr.push(r);
+      byCode.set(r.symbol, arr);
+    }
+  }
+  const expected = expectedLatestTradingDayIso();
+  let budget = 6; // 每請求至多回補 6 檔，避免冷啟動一次打爆官方端點；輪詢會逐步補齊
+  for (const code of codes) {
+    if (budget <= 0) break;
+    const arr = byCode.get(code);
+    if (arr && arr.length >= perCode && arr[0].trade_date >= expected) continue;
+    budget--;
+    const got = await getDailyBars(code, 30).catch(() => null);
+    if (got && got.length) {
+      byCode.set(code, got.slice(0, perCode).map((r) => ({
+        symbol: code, trade_date: r.trade_date, close_price: r.close_price,
+      })));
+    }
+  }
+  return byCode;
+}
+
 // ── helpers ──────────────────────────────────────────────────────────
 const H_JSON = { "Content-Type": "application/json; charset=utf-8" };
 const CACHE_NO_STORE = { "Cache-Control": "no-store" };
@@ -575,6 +838,27 @@ async function watchlistQuotes(request) {
     .filter((s) => /^[0-9]{4,6}[A-Z]?$/.test(s))
     .slice(0, 200);
   if (!codes.length) return json({ ok: false, error: 'missing codes' }, { status: 400 });
+  // 2026-12-31：主資料改 D1 daily_bars（每檔最近 2 根日 K，缺檔自動
+  // 回補官方）；D1 一檔都查不到（未設定/不可用/官方也抓不到）才落回
+  // 下方原 Neon 查詢當備援。回應契約 { ok, quotes } 不變。
+  if (d1DailyConfigured()) {
+    try {
+      const byCode = await getDailyBarsMulti(codes, 2);
+      if (byCode && byCode.size) {
+        const quotes = {};
+        for (const code of codes) {
+          const arr = byCode.get(code);
+          if (!arr || !arr.length) continue;
+          quotes[code] = {
+            close: Number(arr[0].close_price),
+            prev: arr.length > 1 ? Number(arr[1].close_price) : null,
+            date: String(arr[0].trade_date).slice(0, 10),
+          };
+        }
+        if (Object.keys(quotes).length) return json({ ok: true, quotes });
+      }
+    } catch { /* D1 路徑失敗 → Neon 備援 */ }
+  }
   const placeholders = codes.map((_, i) => '$' + (i + 1)).join(',');
   try {
     const rows = await qBarsCached(
@@ -616,6 +900,28 @@ async function marketBars(request) {
   let limit = Number.parseInt(u.searchParams.get('limit') || '500', 10);
   if (!Number.isFinite(limit)) limit = 500;
   limit = Math.min(2000, Math.max(1, limit));
+  // 2026-12-31：有 symbol 且為 stock/etf 時主資料改 D1 daily_bars，
+  // records 形狀與下方 Neon 路徑完全一致；期貨與無 symbol 的全市場
+  // 查詢維持原 Neon 路徑（D1 沒有那批資料）。
+  if (symbol && assetType !== 'futures' && d1DailyConfigured()) {
+    try {
+      const d1rows = await getDailyBars(symbol, limit);
+      if (d1rows && d1rows.length) {
+        const records = d1rows.map((r) => ({
+          symbol: r.symbol || symbol,
+          assetType,
+          tradeDate: String(r.trade_date).slice(0, 10),
+          open: r.open_price == null ? null : Number(r.open_price),
+          high: r.high_price == null ? null : Number(r.high_price),
+          low: r.low_price == null ? null : Number(r.low_price),
+          close: Number(r.close_price),
+          volume: r.volume == null ? null : Number(r.volume),
+          changeValue: r.change_value == null ? null : Number(r.change_value),
+        }));
+        return json({ ok: true, symbol, assetType, count: records.length, records });
+      }
+    } catch { /* D1 路徑失敗 → Neon 備援 */ }
+  }
   try {
     const rows = symbol
       ? await qBarsCached(`bars:${symbol}:${assetType}:${limit}`, 
@@ -716,21 +1022,32 @@ async function stockKlines(request, ticker) {
     //   收到重複 time 在 render 時拋 "Value is null" 刷爆 console。
     //   改用 DISTINCT ON (trade_date) 每交易日只取一筆，優先官方 TWSE 來源，
     //   其次最新抓取（fetched_at）。LIMIT 在去重後套用 = 真正 days 根 K 線。
-    const { rows } = await q(
-      `SELECT DISTINCT ON (trade_date) trade_date, open_price, high_price, low_price, close_price, volume, change_value
-       FROM market_price_bars
-       WHERE symbol = $1
-         AND trade_date IS NOT NULL
-         AND (
-           (asset_type = 'stock' AND market = 'TWSE')
-           OR asset_type = 'etf'
-         )
-       ORDER BY trade_date DESC,
-         (source_name = 'twse_STOCK_DAY_ALL') DESC,
-         fetched_at DESC NULLS LAST
-       LIMIT $2`,
-      [ticker, days]
-    );
+    // 2026-12-31：主資料改 D1 daily_bars（getDailyBars：D1 快取＋官方
+    // 回補，列形狀已正規化成 Neon 列）；回 null（D1 未設定或 D1+官方
+    // 都不可用）才退回下方原 Neon 查詢當備援。financial/capital 的
+    // Neon 查詢在下方各自有 try/catch，Neon 掛掉時降級 null 不 500。
+    let rows = null;
+    if (d1DailyConfigured()) {
+      try { rows = await getDailyBars(ticker, days); } catch { rows = null; }
+    }
+    if (!rows) {
+      const r = await q(
+        `SELECT DISTINCT ON (trade_date) trade_date, open_price, high_price, low_price, close_price, volume, change_value
+         FROM market_price_bars
+         WHERE symbol = $1
+           AND trade_date IS NOT NULL
+           AND (
+             (asset_type = 'stock' AND market = 'TWSE')
+             OR asset_type = 'etf'
+           )
+         ORDER BY trade_date DESC,
+           (source_name = 'twse_STOCK_DAY_ALL') DESC,
+           fetched_at DESC NULLS LAST
+         LIMIT $2`,
+        [ticker, days]
+      );
+      rows = r.rows;
+    }
     // 2026-08-26: 改成 200 + 空 candles，避免前端 lightweight-charts 爆 "Value is null"。
     //   這個 endpoint 是公開 cacheable lookups，回 404 會讓前端 fetch 進入 catch 分支，
     //   但舊版前端不處理 catch 直接 setData([])，新版則會 try/catch 但 console 還是會刷錯誤。
