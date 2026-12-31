@@ -40,7 +40,11 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy party-site --project-name=donttalk-party --branch main
+          # 必須在 party-site/ 裡面部署：在 repo 根目錄跑時 wrangler 會
+          # 把根目錄的 functions/（donttalk 主站那包，含登入 gate 與
+          # line-sso）一起打包，2026-12-31 首版就這樣被蓋掉。
+          workingDirectory: party-site
+          command: pages deploy . --project-name=donttalk-party --branch main
 
       - name: Smoke check
         run: |
