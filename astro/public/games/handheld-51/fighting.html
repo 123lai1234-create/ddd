@@ -7,19 +7,28 @@
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html, body { width:100%; height:100dvh; background:#090d12; overflow:hidden; }
-  body { font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif; }
-  #fight-frame { position:fixed; inset:0; width:100%; height:100dvh; border:0; display:block; background:#090d12; }
+  body { font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif; display:flex; flex-direction:column; }
+  /* 頂欄：回遊戲庫固定在欄內，不再浮動遮住遊戲 HUD（P1 名字/血條） */
+  #topbar {
+    flex:0 0 auto; z-index:60;
+    height:calc(40px + env(safe-area-inset-top, 0px));
+    padding-top:env(safe-area-inset-top, 0px);
+    padding-left:calc(10px + env(safe-area-inset-left, 0px));
+    padding-right:calc(10px + env(safe-area-inset-right, 0px));
+    display:flex; align-items:center; gap:12px;
+    background:#0d1218; border-bottom:2px solid #e8e2d0;
+  }
   #back-btn {
-    position:fixed; z-index:60;
-    left:calc(8px + env(safe-area-inset-left, 0px));
-    top:calc(8px + env(safe-area-inset-top, 0px));
-    display:flex; align-items:center; gap:6px;
-    min-height:44px; padding:0 14px; border-radius:999px;
+    display:inline-flex; align-items:center; gap:6px;
+    min-height:30px; padding:0 12px; border-radius:999px;
     background:rgba(9,13,18,.82); border:2px solid #e8e2d0; color:#f4f1e8;
-    font-size:14px; font-weight:900; letter-spacing:.04em; text-decoration:none;
-    box-shadow:0 4px 0 #000; opacity:.88;
+    font-size:13px; font-weight:900; letter-spacing:.04em; text-decoration:none;
+    box-shadow:0 3px 0 #000; white-space:nowrap;
   }
   #back-btn:active { transform:translateY(2px); background:#ffc233; color:#111; box-shadow:0 1px 0 #000; }
+  .topbar-title { color:#aeb8ad; font-size:13px; font-weight:900; letter-spacing:.08em; white-space:nowrap; }
+  .topbar-title b { color:#ffc233; }
+  #fight-frame { flex:1 1 auto; width:100%; min-height:0; border:0; display:block; background:#090d12; }
   #rotate-overlay {
     position:fixed; inset:0; z-index:100; display:none;
     background:#090d12; color:#f4f1e8;
@@ -34,12 +43,21 @@
   #rotate-overlay h1 { font-size:24px; font-weight:900; letter-spacing:.06em; }
   #rotate-overlay h1 .pin { color:#ffc233; }
   #rotate-overlay p { color:#aeb8ad; font-size:15px; line-height:1.7; }
+  /* 直向提示的顯示一律由 CSS media query 控制：跟著實際 viewport 方向即時切換，
+     不依賴 JS 事件——真機/WebView 旋轉時 resize 常漏接、orientationchange
+     又常帶舊尺寸，舊版 JS inline display 就這樣卡死在顯示狀態。 */
+  @media (orientation: portrait) and (max-width: 1023px) and (pointer: coarse) {
+    #rotate-overlay { display:flex; }
+  }
 </style>
 <meta name="theme-color" content="#090d12">
 </head>
 <body>
+  <header id="topbar">
+    <a id="back-btn" href="/games/handheld-51/" aria-label="回遊戲庫">← 回遊戲庫</a>
+    <span class="topbar-title"><b>51隻格鬥版</b>｜掌機遊戲間</span>
+  </header>
   <iframe id="fight-frame" src="/games/fighting-51/" title="51隻格鬥版" allow="fullscreen" allowfullscreen></iframe>
-  <a id="back-btn" href="/games/handheld-51/" aria-label="回遊戲庫">← 回遊戲庫</a>
 
   <div id="rotate-overlay" role="alert">
     <div class="phone">📱</div>
@@ -49,17 +67,26 @@
 
 <script>
 (function () {
-  // 強制橫向：直向＋寬<1024＋主要指標非滑鼠（手機/平板）時擋住
+  // 強制橫向提示：顯示/隱藏改由 CSS orientation media query 控制（見樣式段），
+  // JS 不再寫 inline display（舊寫法在真機旋轉後事件漏接就卡住不消失）。
+  // 這裡只做兩件事：清掉任何殘留的 inline display、方向變化時提醒 iframe 內遊戲重算版面。
   var overlay = document.getElementById('rotate-overlay');
-  function checkOrientation() {
-    var portrait = window.innerHeight > window.innerWidth;
-    var narrow = window.innerWidth < 1024;
-    var hasMouse = window.matchMedia('(pointer: fine)').matches;
-    overlay.style.display = (portrait && narrow && !hasMouse) ? 'flex' : 'none';
+  var frame = document.getElementById('fight-frame');
+  if (overlay) overlay.style.display = '';
+  function nudgeGameResize() {
+    try {
+      if (frame && frame.contentWindow) frame.contentWindow.dispatchEvent(new Event('resize'));
+    } catch (err) { /* 未載入或跨源就略過 */ }
   }
-  window.addEventListener('resize', checkOrientation);
-  window.addEventListener('orientationchange', checkOrientation);
-  checkOrientation();
+  function onViewportChange() {
+    nudgeGameResize();
+    // orientationchange 常在新尺寸生效前觸發，補一發延遲重算
+    setTimeout(nudgeGameResize, 350);
+  }
+  window.addEventListener('resize', onViewportChange);
+  window.addEventListener('orientationchange', onViewportChange);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', onViewportChange);
+  window.addEventListener('pageshow', onViewportChange);
 
   // 第一次點擊嘗試全螢幕＋鎖橫向（不支援就略過）
   var tried = false;

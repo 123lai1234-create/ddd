@@ -135,10 +135,20 @@
     #loading-status { color: var(--amber); font-weight: 800; min-height: 24px; margin-bottom: 12px; }
     #result-panel h1 { color: var(--amber); }
 
-    #select-panel { width: min(760px, calc(100vw - 32px)); max-height: calc(100dvh - 24px); overflow-y: auto; text-align: left; }
+    #select-panel { width: min(760px, calc(100vw - 32px)); max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; text-align: left; padding-bottom: 6px; }
     #select-panel h1 { text-align: center; }
     #select-panel .eyebrow { text-align: center; }
     #select-panel .panel-button { display: block; margin: 4px auto 0; min-width: 220px; }
+    /* 載入狀態＋開始鈕做成黏底 footer：panel 內容比螢幕高時，未捲到底也永遠看得到、按得到。
+       （panel 自身的 padding-bottom 在 Chrome 的 scrollHeight 計算會被漏掉，
+         所以間距改放 footer 內側，捲到底時按鈕也不會被裁。） */
+    .select-footer {
+      position: sticky; bottom: 0; z-index: 2;
+      background: var(--panel);
+      border-top: 2px solid rgba(232, 226, 208, .22);
+      padding: 8px 0 26px; margin-top: 6px;
+    }
+    .select-footer #loading-status { text-align: center; margin-bottom: 8px; }
     .select-side { margin: 14px 0 4px; }
     .select-label { font-weight: 900; font-size: 15px; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .side-tag { display: inline-block; padding: 2px 9px; font-size: 12px; letter-spacing: .08em; color: #111; }
@@ -230,6 +240,42 @@
       #announcement { top: 24%; }
     }
 
+    /* 矮螢幕（橫向手機等）：選角改 P1/P2 並排＋直式小卡，整體盡量一屏放完；
+       放不完時 panel 內部可捲，黏底 footer 保證開始鈕永遠按得到。桌機（高螢幕）不受影響。 */
+    @media (max-height: 500px) {
+      #select-panel {
+        width: min(880px, calc(100vw - 16px));
+        max-height: calc(100dvh - 16px);
+        padding: 10px 14px 6px;
+        display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; align-content: start;
+      }
+      #select-panel > .eyebrow, #select-panel > h1,
+      #select-panel > .select-note, #select-panel > .select-footer { grid-column: 1 / -1; }
+      #select-panel > .select-side { min-width: 0; }
+      #p1-cards { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+      #p2-cards { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+      .char-card { min-width: 0; }
+      #select-panel .eyebrow { font-size: 10px; }
+      #select-panel h1 { font-size: 30px; margin: 2px 0 2px; }
+      .select-side { margin: 4px 0 2px; }
+      .select-label { font-size: 13px; margin-bottom: 5px; }
+      .card-grid { gap: 5px; }
+      .char-card { min-height: 0; padding: 0 3px 5px; }
+      .char-card .chip { height: 8px; margin-bottom: 3px; width: calc(100% + 6px); margin-left: -3px; }
+      .char-card .char-row { flex-direction: column; align-items: center; gap: 2px; }
+      .char-card .char-face { width: 30px; height: 30px; }
+      #p2-cards .char-face { width: 30px; height: 30px; }
+      .char-card .char-names { align-items: center; }
+      .char-card .char-zh { font-size: 11px; }
+      .char-card .char-en { font-size: 8px; }
+      .select-note { font-size: 11px; line-height: 1.45; margin: 4px auto 2px; }
+      .select-footer { padding: 6px 0 10px; margin-top: 2px; }
+      .select-footer #loading-status { min-height: 18px; font-size: 12px; margin-bottom: 5px; }
+      #select-panel .panel-button { min-height: 38px; font-size: 15px; min-width: 200px; }
+      #result-panel { padding: 14px 18px; }
+      #result-panel h1 { font-size: 34px; }
+    }
+
     #rotate-overlay {
       position: fixed; inset: 0; z-index: 999; display: none;
       background: var(--dark); color: var(--ink);
@@ -244,6 +290,11 @@
     #rotate-overlay h2 { font-size: 24px; font-weight: 900; letter-spacing: .06em; margin: 0; }
     #rotate-overlay h2 .pin { color: var(--amber); }
     #rotate-overlay p { color: var(--muted); font-size: 15px; line-height: 1.7; margin: 0; }
+    /* 直向提示一律由 CSS media query 控制（同掌機殼頁）：跟著實際 viewport 方向切換，
+       不依賴 JS 事件，真機旋轉後才不會卡住不消失。 */
+    @media (orientation: portrait) and (max-width: 1023px) and (pointer: coarse) {
+      #rotate-overlay { display: flex; }
+    }
   </style>
 </head>
 <body>
@@ -288,8 +339,10 @@
         <div class="card-grid" id="p2-cards" role="group" aria-label="P2 選角"></div>
       </div>
       <p class="select-note">三戰兩勝。輕拳快攻、重踢破防、格擋只受一成傷害；能量滿格後施放必殺（必殺動作暫以重擊變體代用）。電腦 AI 模式下 P2 由電腦隨機選角。</p>
-      <div id="loading-status">角色載入中…</div>
-      <button id="start-button" class="panel-button" type="button" disabled>開始對戰</button>
+      <div class="select-footer">
+        <div id="loading-status">角色載入中…</div>
+        <button id="start-button" class="panel-button" type="button" disabled>開始對戰</button>
+      </div>
     </section>
 
     <section id="result-panel" class="center-panel" hidden>
@@ -350,18 +403,12 @@
   </script>
   <script type="module" src="./app.js"></script>
   <script>
-    // 強制橫向：直向＋寬<1024＋主要指標非滑鼠（手機/平板）時以覆蓋層擋住互動
+    // 強制橫向提示：顯示/隱藏改由 CSS orientation media query 控制（見樣式段），
+    // 不再用 JS 寫 inline display——真機旋轉時 resize/orientationchange 事件
+    // 常漏接或帶舊尺寸，舊寫法會讓提示層卡住不消失。這裡只清掉殘留的 inline 值。
     (function () {
       var overlay = document.getElementById('rotate-overlay');
-      function checkOrientation() {
-        var portrait = window.innerHeight > window.innerWidth;
-        var narrow = window.innerWidth < 1024;
-        var hasMouse = window.matchMedia('(pointer: fine)').matches;
-        overlay.style.display = (portrait && narrow && !hasMouse) ? 'flex' : 'none';
-      }
-      window.addEventListener('resize', checkOrientation);
-      window.addEventListener('orientationchange', checkOrientation);
-      checkOrientation();
+      if (overlay) overlay.style.display = '';
     })();
   </script>
 </body>
