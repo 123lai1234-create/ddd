@@ -65,7 +65,13 @@ def load_codes():
     except Exception as e:
         print(f"watchlist read from Neon failed ({type(e).__name__}); falling back to D1 symbols", flush=True)
     rows = d1_query("SELECT symbol FROM intraday_quotes ORDER BY symbol")
-    return [r["symbol"] for r in rows]
+    codes = [r["symbol"] for r in rows]
+    if codes:
+        return codes
+    # 兩邊都空（例如 Neon 額度爆掉＋D1 新池尚未灌資料）：用 stock-app
+    # 內建的預設自選清單墊底，讓報價池第一天就能啟動，不要整天空轉。
+    print("Neon and D1 both empty; bootstrapping with stock-app default watchlist", flush=True)
+    return ["2330", "2454", "2317", "0050"]
 
 ensure_table()
 codes = load_codes()

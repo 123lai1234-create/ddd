@@ -50,10 +50,11 @@ jobs:
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       # 2026-12-31：報價池改存 Cloudflare D1（sync_intraday.py 用）。
-      # 兩個 secret 與 cloudflare-pages.yml 共用既有的；token 需含
-      # Account/D1/Edit 權限（只有 Pages 權限會在 D1 API 被拒，見 PR 說明）。
+      # ACCOUNT_ID 與 cloudflare-pages.yml 共用既有 secret；token 改用
+      # 專屬的 D1_API_TOKEN（需 Account/D1/Edit 權限）——共用的那支只有
+      # Pages 權限、打 D1 會被 403，不能覆寫它（會弄壞 Pages 部署）。
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.D1_API_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - name: Sync every 15 min until Taipei 13:35 (manual dispatch = one round)
