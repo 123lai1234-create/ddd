@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>盯盤預測覆盤｜台股均線買賣訊號系統</title>
+  <link rel="icon" type="image/svg+xml" href="/stock-app/favicon.svg">
+  <link rel="shortcut icon" href="/stock-app/favicon.svg">
+  <style>
+    :root{--bg:#0f0f23;--bg2:#1a1a3e;--bg3:#1e1e42;--txt:#e0e0ff;--txt2:#8888aa;--green:#00c853;--red:#ff1744;--orange:#ff9100;--purple:#d500f9;--blue:#448aff;--cyan:#00bcd4;--bdr:#2a2a5a}
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{font-family:Segoe UI,Microsoft JhengHei,sans-serif;background:var(--bg);color:var(--txt);overflow-x:hidden}
+    .header{background:linear-gradient(135deg,var(--bg2),#12122e);padding:12px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--bdr);position:sticky;top:0;z-index:100}
+    .header h1{font-size:18px;background:linear-gradient(90deg,var(--blue),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+    .header-actions{display:flex;gap:8px;align-items:center}
+    .header-actions button{background:var(--blue);border:none;color:#fff;padding:6px 14px;border-radius:6px;cursor:pointer;font-size:13px;transition:all .2s;min-height:36px}
+    .header-actions button:hover{opacity:.85;transform:translateY(-1px)}
+    .header-actions button.ghost{background:transparent;border:1px solid var(--bdr);color:var(--txt2)}
+    .header-actions button.ghost:hover{border-color:var(--blue);color:var(--blue);opacity:1;transform:none}
+    .wrap{max-width:1100px;margin:0 auto;padding:18px 20px 40px}
+    .intro{color:var(--txt2);font-size:12.5px;line-height:1.8;margin-bottom:16px}
+    .statsline{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
+    .stat{background:var(--bg2);border:1px solid var(--bdr);border-radius:10px;padding:14px 16px}
+    .stat .slabel{font-size:11px;color:var(--txt2);letter-spacing:1px;margin-bottom:6px}
+    .stat .sval{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--orange)}
+    .stat .ssub{font-size:12px;color:var(--txt2);margin-top:4px;line-height:1.6}
+    .note{background:var(--bg3);border:1px solid var(--bdr);border-left:3px solid var(--orange);border-radius:8px;padding:10px 14px;font-size:12.5px;color:var(--txt2);line-height:1.7;margin-bottom:6px}
+    h2.sec{font-size:16px;margin:22px 0 4px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    h2.sec .rate{color:var(--orange);font-variant-numeric:tabular-nums;font-size:15px}
+    .badge{display:inline-block;padding:2px 10px;border-radius:10px;font-size:11px;font-weight:700;background:#ff91002e;color:var(--orange)}
+    .badge.done{background:#448aff2e;color:var(--blue)}
+    .sub2{color:var(--txt2);font-size:12px;line-height:1.7;margin-bottom:10px}
+    .pgrid{display:grid;grid-template-columns:1fr;gap:6px}
+    @media (min-width:760px){.pgrid{grid-template-columns:1fr 1fr}}
+    .prow{display:flex;align-items:baseline;gap:8px;background:var(--bg2);border:1px solid var(--bdr);border-radius:8px;padding:8px 12px}
+    .prow .pname{font-weight:600;font-size:14px;white-space:nowrap}
+    .prow .pcode{color:var(--txt2);font-size:12px;white-space:nowrap}
+    .prow .preason{color:var(--txt2);font-size:12px;line-height:1.6;flex:1;min-width:160px}
+    .prow .preason b.up{color:var(--red)}
+    .prow .preason b.down{color:var(--green)}
+    .prow .preason b.flat{color:var(--txt)}
+    .chip{font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap}
+    .chip.up{background:#ff17442e;color:var(--red)}
+    .chip.down{background:#00c8532e;color:var(--green)}
+    .chip.flat{background:#448aff2e;color:var(--blue)}
+    .hitmark{font-size:13px;font-weight:700;white-space:nowrap}
+    .hitmark.ok{color:var(--green)}
+    .hitmark.ng{color:var(--red)}
+    .empty{color:var(--txt2);text-align:center;padding:36px 16px;font-size:13.5px;line-height:1.9}
+    footer{color:var(--txt2);font-size:11.5px;text-align:center;padding:8px 16px 28px;line-height:1.7}
+    @media (max-width:600px){
+      .header{padding:10px 12px}
+      .header h1{font-size:15px}
+      .wrap{padding:14px 12px 32px}
+      .statsline{grid-template-columns:1fr 1fr}
+      .stat .sval{font-size:24px}
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>🎯 盯盤預測覆盤</h1>
+    <div class="header-actions">
+      <button class="ghost" onclick="window.location.href='index.html'">📊 回股票版</button>
+      <button onclick="loadPredict(true)">🔄 重新整理</button>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="intro">
+      盯盤清單 57 檔（加權指數＋台股 50 大與熱門 ETF）。每個交易日早上 08:30 用日 K 技術訊號（昨收漲跌、5 日趨勢、量能、距 20 日高低點）產生方向預測並鎖定、不可事後修改；收盤後 14:00 對帳實際漲跌（±0.5% 內算盤整），命中率照實累積。純技術訊號的統計實驗，不是投資建議。
+    </div>
+    <div id="predictBody"><div class="empty">預測資料載入中…<br>（伺服器若剛睡醒，第一筆資料約需 10–15 秒）</div></div>
+  </div>
+
+  <footer>
+    資料來源：本站後端每日排程（訊號取自 Yahoo Finance 日 K）・本頁每 60 秒自動刷新<br>
+    本系統為均線訊號研究工具，預測結果僅供參考，不構成任何投資建議。
+  </footer>
+
+<script>
+  var PRED_API = 'https://line-bot-api-sxhz.onrender.com/api/stock-predictions';
+  var DIR_LABEL = { up: '看漲', down: '看跌', flat: '盤整' };
+  var predBody = document.getElementById('predictBody');
+  var hasData = false;
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function dirChip(d) {
+    return '<span class="chip ' + d + '">' + (DIR_LABEL[d] || d) + '</span>';
+  }
+  function rateText(rate) {
+    return (rate === null || rate === undefined) ? '—' : (rate * 100).toFixed(1) + '%';
+  }
+  function fmtPctSigned(v) {
+    if (v === null || v === undefined) return '—';
+    return (v > 0 ? '+' : '') + Number(v).toFixed(2) + '%';
+  }
+
+  function renderPredict(data) {
+    var parts = [];
+    var o = data.stats && data.stats.overall, l20 = data.stats && data.stats.last20;
+    if (o && o.total > 0) {
+      parts.push('<div class="statsline">'
+        + '<div class="stat"><div class="slabel">累積命中率</div><div class="sval">' + rateText(o.hitRate) + '</div>'
+        + '<div class="ssub">命中 ' + o.hits + ' / ' + o.total + ' 檔・共 ' + o.days + ' 個交易日</div></div>'
+        + '<div class="stat"><div class="slabel">最近 20 個交易日命中率</div><div class="sval">' + rateText(l20 && l20.hitRate) + '</div>'
+        + '<div class="ssub">命中 ' + (l20 ? l20.hits : 0) + ' / ' + (l20 ? l20.total : 0) + ' 檔</div></div>'
+        + '</div>');
+    } else {
+      parts.push('<div class="note">📊 命中率統計尚未開始累積：第一批預測已鎖定，今日 14:00 收盤對帳後，這裡會開始顯示累積命中率與逐檔覆盤。</div>');
+    }
+
+    var today = data.today;
+    if (today && today.items && today.items.length) {
+      var gen = today.generatedAt ? new Date(today.generatedAt).toLocaleString('zh-TW', { hour12: false }) : '';
+      parts.push('<h2 class="sec">今日預測 ' + esc(today.date) + ' <span class="badge">待收盤對帳</span></h2>');
+      if (gen) parts.push('<div class="sub2">預測產生時間 ' + esc(gen) + '，已鎖定不可修改，14:00 收盤後自動對帳。</div>');
+      parts.push('<div class="pgrid">' + today.items.map(function (it) {
+        return '<div class="prow">'
+          + '<span class="pname">' + esc(it.name) + '</span><span class="pcode">' + esc(it.code) + '</span>'
+          + dirChip(it.direction)
+          + '<span class="preason">' + esc(it.reason) + '</span>'
+          + '</div>';
+      }).join('') + '</div>');
+    }
+
+    var last = data.lastDay;
+    if (last && last.items && last.items.length) {
+      parts.push('<h2 class="sec">最近對帳日 ' + esc(last.date) + ' <span class="rate">命中率 ' + rateText(last.hitRate) + '（' + last.hits + '/' + last.total + '）</span></h2>');
+      parts.push('<div class="pgrid">' + last.items.map(function (it) {
+        var cls = it.actualPct > 0 ? 'up' : (it.actualPct < 0 ? 'down' : 'flat');
+        var mark = it.status === 'reconciled'
+          ? (it.hit ? '<span class="hitmark ok">✓ 命中</span>' : '<span class="hitmark ng">✗ 未中</span>')
+          : '<span class="hitmark">—</span>';
+        return '<div class="prow">'
+          + '<span class="pname">' + esc(it.name) + '</span><span class="pcode">' + esc(it.code) + '</span>'
+          + '<span class="preason">預測 ' + (DIR_LABEL[it.direction] || it.direction) + ' → 實際 <b class="' + cls + '">' + fmtPctSigned(it.actualPct) + '</b>（' + (DIR_LABEL[it.actualDirection] || '—') + '）</span>'
+          + mark
+          + '</div>';
+      }).join('') + '</div>');
+    }
+
+    if (!parts.length) {
+      parts.push('<div class="empty">預測系統剛上線，第一批預測在下一個交易日早上 08:30 產生後會出現在這裡。</div>');
+    }
+    predBody.innerHTML = parts.join('');
+    hasData = true;
+  }
+
+  function loadPredict(manual) {
+    if (manual && !hasData) {
+      predBody.innerHTML = '<div class="empty">預測資料載入中…<br>（伺服器若剛睡醒，第一筆資料約需 10–15 秒）</div>';
+    }
+    fetch(PRED_API, { cache: 'no-store' })
+      .then(function (res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+      .then(renderPredict)
+      .catch(function () {
+        if (!hasData) {
+          predBody.innerHTML = '<div class="empty">預測資料暫時讀不到，稍後會自動重試。<br>（伺服器若剛睡醒，約需 10–15 秒）</div>';
+        }
+      });
+  }
+  loadPredict(false);
+  setInterval(function () { loadPredict(false); }, 60000);
+</script>
+</body>
+</html>
