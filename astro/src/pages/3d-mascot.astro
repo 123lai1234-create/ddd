@@ -50,11 +50,99 @@ const STAT_BOSS_MATS = '21';
 const STAT_BOSS_SIZE = '0.3 MB';
 
 const STAT_PIG_SIZE = '0.3 MB';
+
+/* ── 合併展示區資料（2026-12-31 三塊合一）──────────────────────────
+ * 51 隻角色的 3D 模型來源與 /3d-gallery 的 ROSTER 完全同一批
+ * （ddd-models jsDelivr / 站內 /3d-gallery/*.glb），含每隻的
+ * camera-target / orbit / 內建動畫名；改模型版本時兩邊要一起改。
+ * 十種風格圖鑑：每隻在 /images/characters/<id>-styles/ 有 style-01~10.webp
+ * （小男孩 boy 依站主裁決不列入本頁選單）。 */
+const ROSTER51 = [
+    { id: 'arsonist', emoji: '🔥', name: '縱火犯', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v6/models/dance/arsonist-dance.glb', target: '0.01m 0.83m -0.06m', orbit: '0deg 82deg 4.09m', anim: 'Pajama Dance' },
+    { id: 'ashen', emoji: '⚔️', name: '阿燼', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/ashen-dance.glb', target: '0.00m 0.81m -0.11m', orbit: '0deg 82deg 4.07m', anim: 'Pajama Dance' },
+    { id: 'assassin', emoji: '🗡️', name: '刺客', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/assassin-dance.glb', target: '0.00m 0.84m -0.06m', orbit: '0deg 82deg 4.16m', anim: 'Pajama Dance' },
+    { id: 'bartender', emoji: '🍸', name: '飲品師', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/bartender-dance.glb', target: '0.00m 0.84m -0.02m', orbit: '0deg 82deg 4.14m', anim: 'Pajama Dance' },
+    { id: 'berserker', emoji: '🪓', name: '狂戰士', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/berserker-dance.glb', target: '-0.00m 0.79m -0.11m', orbit: '0deg 82deg 4.03m', anim: 'Pajama Dance' },
+    { id: 'bodyguard', emoji: '🕶️', name: '保鑣', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/bodyguard-dance.glb', target: '0.00m 0.75m 0.01m', orbit: '0deg 82deg 3.69m', anim: 'Pajama Dance' },
+    { id: 'bomb', emoji: '🎈', name: '橡膠人', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/bomb-dance.glb', target: '0.01m 0.82m -0.01m', orbit: '0deg 82deg 4.07m', anim: 'Pajama Dance' },
+    { id: 'butcher', emoji: '🔪', name: '屠夫', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v38/models/butcher.glb', target: '0.00m 0.76m 0.01m', orbit: '0deg 82deg 3.74m', anim: 'idle' },
+    { id: 'chair', emoji: '🪑', name: '斷腿椅子', src: '/3d-gallery/chair-hull.glb', target: '0.04m 0.92m 0.11m', orbit: '0deg 82deg 4.58m', anim: '' },
+    { id: 'chef', emoji: '👨‍🍳', name: '廚師', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/chef-dance.glb', target: '-0.06m 0.00m 0.01m', orbit: '0deg 82deg 2.5m', anim: 'Pajama Dance' },
+    { id: 'chemist', emoji: '🧪', name: '化學家', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/chemist-dance.glb', target: '0.00m 0.78m -0.00m', orbit: '0deg 82deg 3.84m', anim: 'Pajama Dance' },
+    { id: 'climber', emoji: '🧗', name: '攀岩者', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/climber-dance.glb', target: '0.00m 0.84m -0.02m', orbit: '0deg 82deg 4.18m', anim: 'Pajama Dance' },
+    { id: 'courier', emoji: '📮', name: '郵差', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/courier-dance.glb', target: '0.00m 0.79m 0.02m', orbit: '0deg 82deg 3.89m', anim: 'Pajama Dance' },
+    { id: 'detective', emoji: '🔍', name: '私家偵探', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/detective-dance.glb', target: '0.00m 0.90m -0.00m', orbit: '0deg 82deg 4.44m', anim: 'Pajama Dance' },
+    { id: 'diver', emoji: '🤿', name: '潛水員', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/diver-dance.glb', target: '-0.06m 0.79m 0.03m', orbit: '0deg 82deg 3.92m', anim: 'Pajama Dance' },
+    { id: 'exorcist', emoji: '📿', name: '還魂師', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/exorcist-dance.glb', target: '-0.00m 0.72m -0.12m', orbit: '0deg 82deg 3.58m', anim: 'Pajama Dance' },
+    { id: 'fatty', emoji: '🎮', name: '肥宅', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/fatty-dance.glb', target: '0.00m 0.74m -0.04m', orbit: '0deg 82deg 3.69m', anim: 'Pajama Dance' },
+    { id: 'fatty2', emoji: '🎧', name: '肥宅二號', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/fatty2-dance.glb', target: '0.00m 0.77m -0.02m', orbit: '0deg 82deg 3.81m', anim: 'Pajama Dance' },
+    { id: 'gambler', emoji: '🎲', name: '賭徒', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/gambler-dance.glb', target: '0.00m 0.77m 0.01m', orbit: '0deg 82deg 3.79m', anim: 'Pajama Dance' },
+    { id: 'geneFreak', emoji: '🧬', name: '基因怪人', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v38/models/geneFreak.glb', target: '0.00m 0.90m -0.03m', orbit: '0deg 82deg 4.44m', anim: 'idle' },
+    { id: 'gourmet', emoji: '🍽️', name: '老饕', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/gourmet-dance.glb', target: '0.00m 0.77m -0.01m', orbit: '0deg 82deg 3.82m', anim: 'Pajama Dance' },
+    { id: 'hacker', emoji: '💻', name: '駭客', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v38/models/hacker.glb', target: '0.00m 0.42m 0.00m', orbit: '0deg 82deg 2.1m', anim: 'idle' },
+    { id: 'herbalist', emoji: '🌿', name: '草藥師', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/herbalist-dance.glb', target: '0.00m 0.72m -0.04m', orbit: '0deg 82deg 3.56m', anim: 'Pajama Dance' },
+    { id: 'hunter', emoji: '🏹', name: '獵人', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/hunter-dance.glb', target: '0.04m 0.77m -0.03m', orbit: '0deg 82deg 3.79m', anim: 'Pajama Dance' },
+    { id: 'janitor', emoji: '🧹', name: '清潔工', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/janitor-dance.glb', target: '0.04m 0.78m -0.01m', orbit: '0deg 82deg 3.86m', anim: 'Pajama Dance' },
+    { id: 'leader', emoji: '🎖️', name: '團長', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v38/models/leader.glb', target: '0.05m 0.76m -0.10m', orbit: '0deg 82deg 3.83m', anim: 'idle' },
+    { id: 'locker', emoji: '🗄️', name: '空的鐵櫃', src: '/3d-gallery/locker-detail.glb', target: '0.00m 1.00m -0.01m', orbit: '0deg 82deg 4.92m', anim: '' },
+    { id: 'lucky', emoji: '🍀', name: '幸運兒', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/lucky-dance.glb', target: '0.00m 0.87m 0.03m', orbit: '0deg 82deg 4.32m', anim: 'Pajama Dance' },
+    { id: 'medic', emoji: '🩺', name: '醫官', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/medic-dance.glb', target: '0.00m 0.76m 0.00m', orbit: '0deg 82deg 3.74m', anim: 'Pajama Dance' },
+    { id: 'mediocre', emoji: '👑', name: '庸才', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/mediocre-dance.glb', target: '0.01m 0.81m -0.03m', orbit: '0deg 82deg 3.99m', anim: 'Pajama Dance' },
+    { id: 'merc', emoji: '🎯', name: '雇傭兵', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/merc-dance.glb', target: '0.00m 0.91m -0.01m', orbit: '0deg 82deg 4.52m', anim: 'Pajama Dance' },
+    { id: 'miner', emoji: '⛏️', name: '礦工', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/miner-dance.glb', target: '0.13m 0.89m -0.00m', orbit: '0deg 82deg 4.42m', anim: 'Pajama Dance' },
+    { id: 'paramedic', emoji: '🚑', name: '急救員', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v38/models/paramedic.glb', target: '0.00m 0.88m 0.01m', orbit: '0deg 82deg 4.34m', anim: 'idle' },
+    { id: 'qing', emoji: '👼', name: '晴', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v38/models/qing.glb', target: '0.01m 1.07m -0.00m', orbit: '0deg 82deg 5.3m', anim: 'idle' },
+    { id: 'quilt', emoji: '🛏️', name: '發霉棉被', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v31/models/quilt.glb', target: '0.00m 0.99m 0.00m', orbit: '0deg 82deg 4.91m', anim: 'idle' },
+    { id: 'runner', emoji: '🏃', name: '馬拉松跑者', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v38/models/runner.glb', target: '0.00m 0.86m -0.05m', orbit: '0deg 82deg 4.29m', anim: 'idle' },
+    { id: 'scavenger', emoji: '🎒', name: '拾荒者', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/scavenger-dance.glb', target: '0.00m 0.75m -0.06m', orbit: '0deg 82deg 3.72m', anim: 'Pajama Dance' },
+    { id: 'sentinel', emoji: '🛡️', name: '哨兵', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/sentinel-dance.glb', target: '-0.22m 0.83m 0.07m', orbit: '0deg 82deg 4.16m', anim: 'Pajama Dance' },
+    { id: 'shade', emoji: '🌑', name: '暗影使者', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v38/models/shade.glb', target: '0.00m 0.88m -0.06m', orbit: '0deg 82deg 4.46m', anim: 'idle' },
+    { id: 'sniper', emoji: '🔭', name: '狙擊手', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v38/models/sniper.glb', target: '-0.14m 0.82m 0.07m', orbit: '0deg 82deg 4.04m', anim: 'idle' },
+    { id: 'sock', emoji: '🧦', name: '一雙襪子', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v31/models/sock.glb', target: '0.00m 0.99m -0.01m', orbit: '0deg 82deg 4.91m', anim: 'idle' },
+    { id: 'survivor', emoji: '🏕️', name: '求生教官', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v38/models/survivor.glb', target: '0.00m 0.74m -0.02m', orbit: '0deg 82deg 3.65m', anim: 'idle' },
+    { id: 'tamer', emoji: '🦁', name: '馴獸師', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v38/models/tamer.glb', target: '0.00m 0.89m -0.00m', orbit: '0deg 82deg 4.42m', anim: 'idle' },
+    { id: 'tin', emoji: '🥫', name: '過期罐頭', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v31/models/tin.glb', target: '0.00m 0.99m -0.00m', orbit: '0deg 82deg 4.91m', anim: 'idle' },
+    { id: 'torch', emoji: '🔦', name: '壞掉的手電筒', src: '/3d-gallery/torch-detail.glb', target: '0.00m 0.99m -0.01m', orbit: '0deg 82deg 4.9m', anim: '' },
+    { id: 'trucker', emoji: '🚚', name: '貨車司機', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v36/models/trucker.glb', target: '0.00m 0.81m 0.07m', orbit: '0deg 82deg 4.03m', anim: 'idle' },
+    { id: 'tycoon', emoji: '💰', name: '富豪', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v38/models/tycoon.glb', target: '0.00m 0.76m -0.02m', orbit: '0deg 82deg 3.75m', anim: 'idle' },
+    { id: 'vampire', emoji: '🧛', name: '吸血鬼', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v38/models/vampire.glb', target: '-0.01m 0.42m 0.00m', orbit: '0deg 82deg 2.1m', anim: 'idle' },
+    { id: 'veteran', emoji: '🎒', name: '鐵血老兵', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v38/models/veteran.glb', target: '0.00m 0.73m -0.04m', orbit: '0deg 82deg 3.6m', anim: 'idle' },
+    { id: 'witch', emoji: '🧙‍♀️', name: '女巫', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/witch-dance.glb', target: '-0.06m 1.03m -0.00m', orbit: '0deg 82deg 5.12m', anim: 'Pajama Dance' },
+];
+
+/* 十種風格：value 對應 viewer 渲染處理（下方 STYLES）、idx 對應圖鑑圖 style-(idx+1).webp */
+const STYLE10 = [
+    { value: 'original', label: '① 原始Q版', name: '原始Q版（主風格）', desc: '清晰線條、可愛表情、品牌主視覺' },
+    { value: 'toon3d', label: '② 3D卡通', name: '3D卡通（Pixar風）', desc: '立體建模、柔和光影、角色生動' },
+    { value: 'watercolor', label: '③ 手繪水彩', name: '手繪水彩風', desc: '水彩筆觸、溫潤色彩、文藝感' },
+    { value: 'anime', label: '④ 日系動漫', name: '日系動漫風', desc: '日系動畫、乾淨線條、情感豐富' },
+    { value: 'clay', label: '⑤ 黏土手作', name: '黏土手作風', desc: '手作黏土質感、溫暖療癒' },
+    { value: 'pixel', label: '⑥ 像素風', name: '像素風（Pixel Art）', desc: '8-bit 像素、經典遊戲風、輕量可愛' },
+    { value: 'sketch', label: '⑦ 手繪線稿', name: '手繪線稿風', desc: '鉛筆手繪、質樸線條、創作草稿感' },
+    { value: 'cel', label: '⑧ 賽璐璐美式', name: '賽璐璐美式卡通風', desc: '美式卡通、鮮明線條、活潑張力' },
+    { value: 'realism', label: '⑨ 3D擬真', name: '3D擬真風（寫實Q）', desc: '擬真材質、細緻質感、電影感' },
+    { value: 'inkwash', label: '⑩ 國風水墨', name: '國風水墨風', desc: '水墨筆觸、留白意境、東方風格' },
+];
+
+/* 圖鑑資料（角色→風格圖目錄／中文名）：序列化後放進頁面 #artData 供 style script 讀。
+ * boy（小男孩）依站主裁決不列入。 */
+const MASCOT_ART = [
+    ['corgi', '香菇柯基'], ['robot', '綠機器人'], ['philosopher', '哲學家'], ['cat', '黑貓'],
+    ['crystal', '水晶怪'], ['pig', '小豬'], ['boss', '老大'], ['pangpang', '胖胖星人'],
+];
+const ART_JSON = JSON.stringify({
+    dirs: Object.fromEntries([
+        ...MASCOT_ART.map(([id]) => [id, '/images/characters/' + id + '-styles/']),
+        ...ROSTER51.map((c) => [c.id, '/images/characters/' + c.id + '-styles/']),
+    ]),
+    labels: Object.fromEntries([...MASCOT_ART, ...ROSTER51.map((c) => [c.id, c.name])]),
+    styles: STYLE10.map((s) => ({ name: s.name, desc: s.desc })),
+});
 ---
 
 <Base
     title="3D Mascot | 3D 人偶展示"
-    description="3D 人偶展示 — 八隻角色的真 3D 模型，可用滑鼠旋轉縮放，並能即時切換十四種動畫風格。角色：香菇柯基、綠機器人、哲學家、黑貓、水晶怪、小豬、老大（重建測試）、胖胖星人；下方還有 59 隻人偶的十種風格圖鑑。"
+    description="3D 人偶展示 — 一個展示區切換 58 隻角色（8 隻人偶＋51 隻圖鑑角色）的真 3D 模型與十種風格圖鑑，可旋轉縮放、切換骨架動畫。人偶：香菇柯基、綠機器人、哲學家、黑貓、水晶怪、小豬、老大、胖胖星人。"
     bodyPage="index"
     pageStyles={["/styles/index.css"]}
     pageScripts={["/scripts/app-config.js"]}
@@ -89,48 +177,42 @@ const STAT_PIG_SIZE = '0.3 MB';
             </p>
             <p class="subtitle char-subtitle" data-char="boss" hidden>老大 · 黑西裝、墨鏡與毛領大衣。此為重建測試版，可直接在右下角按 🔄 切換使用。</p>
             <p class="subtitle char-subtitle" data-char="pangpang" hidden>胖胖星人 · 扁圓身形、薄荷綠外皮與黃色觸角。</p>
-            <p class="subtitle char-subtitle" data-char="boy" hidden>
-                元嬰不說小男孩 · 托腮坐姿、藍 polo 與深藍短褲 ——
-                跟頁面下方「十種風格」是同一個角色。用 Blender 程序化建模（blender/chibi_boy_sit_build.py），沒有用到照片或 AI 生成。滑鼠拖曳可以旋轉、滾輪縮放。
-            </p>
+            <p class="subtitle char-subtitle" data-char="roster" hidden></p>
         </header>
 
-        <!-- 人物切換：八隻角色共用同一個 model-viewer（2026-12-30 改下拉選單，站主裁決全頁選單化） -->
+        <!-- 合併展示區（2026-12-31）：角色下拉（人偶 8＋角色 51）＋風格下拉（十種）＋單一 viewer，全頁只剩這一區 -->
+        <!-- 人物切換：全部角色共用同一個 model-viewer（2026-12-30 改下拉選單，站主裁決全頁選單化） -->
         <div class="char-switcher">
             <label class="char-switcher-label" for="charSelect">🎭 選擇角色</label>
             <select id="charSelect" class="char-select" aria-label="選擇角色">
-                <option value="corgi" data-id="corgi" data-src="/models/mascot-3d.glb" data-orbit="0deg 82deg 2.8m" data-target="0m 0m 0m" data-tris={STAT_TRIS} data-mats={STAT_MATS} data-size={STAT_SIZE} data-engine="TRELLIS.2" data-title="🍄 香菇柯基 · 真 3D 模型" selected>🍄 香菇柯基</option>
-                <option value="robot" data-id="robot" data-src="/models/character-robot.glb" data-orbit="0deg 82deg 5.2m" data-target="0m 1.0m 0m" data-tris={STAT_ROBOT_TRIS} data-mats={STAT_ROBOT_MATS} data-size={STAT_ROBOT_SIZE} data-engine="Blender 程序化" data-title="🤖 綠機器人 · 真 3D 模型">🤖 綠機器人</option>
-                <option value="philosopher" data-id="philosopher" data-src="/models/character-philosopher.glb" data-orbit="0deg 82deg 5.2m" data-target="0m 1.0m 0m" data-tris={STAT_PHILOSOPHER_TRIS} data-mats={STAT_PHILOSOPHER_MATS} data-size={STAT_PHILOSOPHER_SIZE} data-engine="Blender 程序化" data-title="🧙 哲學家 · 真 3D 模型">🧙 哲學家</option>
-                <option value="cat" data-id="cat" data-src="/models/character-cat.glb" data-orbit="0deg 82deg 5.2m" data-target="0m 1.0m 0m" data-tris={STAT_CAT_TRIS} data-mats={STAT_CAT_MATS} data-size={STAT_CAT_SIZE} data-engine="Blender 程序化" data-title="🐈‍⬛ 黑貓 · 真 3D 模型">🐈‍⬛ 黑貓</option>
-                <option value="crystal" data-id="crystal" data-src="/models/character-crystal.glb" data-orbit="0deg 82deg 5.2m" data-target="0m 1.0m 0m" data-tris={STAT_CRYSTAL_TRIS} data-mats={STAT_CRYSTAL_MATS} data-size={STAT_CRYSTAL_SIZE} data-engine="Blender 程序化" data-title="💎 水晶怪 · 真 3D 模型">💎 水晶怪</option>
-                <option value="pig" data-id="pig" data-src="/models/character-pig.glb" data-orbit="0deg 82deg 5.2m" data-target="0m 1.0m 0m" data-tris={STAT_PIG_TRIS} data-mats={STAT_PIG_MATS} data-size={STAT_PIG_SIZE} data-engine="Blender 程序化" data-title="🐷 小豬 · 真 3D 模型">🐷 小豬</option>
-                <option value="boss" data-id="boss" data-src="/models/character-boss-v1.glb" data-orbit="0deg 82deg 5.2m" data-target="0m 1.0m 0m" data-tris={STAT_BOSS_TRIS} data-mats={STAT_BOSS_MATS} data-size={STAT_BOSS_SIZE} data-engine="重建測試版" data-title="🕶️ 老大 · 重建測試版">🕶️ 老大（重建測試）</option>
-                <option value="pangpang" data-id="pangpang" data-src="/models/character-pangpang.glb" data-orbit="20deg 82deg 5.2m" data-target="0m 1.05m 0m" data-tris="77.4 K" data-mats="6" data-size="0.3 MB" data-engine="Blender 程序化" data-title="胖胖星人 · 原創扁圓版">胖胖星人</option>
+                <optgroup label="🧸 人偶（8 隻）">
+                <option value="corgi" data-id="corgi" data-group="doll" data-artdir="/images/characters/corgi-styles/" data-src="/models/mascot-3d.glb" data-orbit="0deg 82deg 2.8m" data-target="0m 0m 0m" data-tris={STAT_TRIS} data-mats={STAT_MATS} data-size={STAT_SIZE} data-engine="TRELLIS.2" data-title="🍄 香菇柯基 · 真 3D 模型" selected>🍄 香菇柯基</option>
+                <option value="robot" data-id="robot" data-group="doll" data-artdir="/images/characters/robot-styles/" data-src="/models/character-robot.glb" data-orbit="0deg 82deg 5.2m" data-target="0m 1.0m 0m" data-tris={STAT_ROBOT_TRIS} data-mats={STAT_ROBOT_MATS} data-size={STAT_ROBOT_SIZE} data-engine="Blender 程序化" data-title="🤖 綠機器人 · 真 3D 模型">🤖 綠機器人</option>
+                <option value="philosopher" data-id="philosopher" data-group="doll" data-artdir="/images/characters/philosopher-styles/" data-src="/models/character-philosopher.glb" data-orbit="0deg 82deg 5.2m" data-target="0m 1.0m 0m" data-tris={STAT_PHILOSOPHER_TRIS} data-mats={STAT_PHILOSOPHER_MATS} data-size={STAT_PHILOSOPHER_SIZE} data-engine="Blender 程序化" data-title="🧙 哲學家 · 真 3D 模型">🧙 哲學家</option>
+                <option value="cat" data-id="cat" data-group="doll" data-artdir="/images/characters/cat-styles/" data-src="/models/character-cat.glb" data-orbit="0deg 82deg 5.2m" data-target="0m 1.0m 0m" data-tris={STAT_CAT_TRIS} data-mats={STAT_CAT_MATS} data-size={STAT_CAT_SIZE} data-engine="Blender 程序化" data-title="🐈‍⬛ 黑貓 · 真 3D 模型">🐈‍⬛ 黑貓</option>
+                <option value="crystal" data-id="crystal" data-group="doll" data-artdir="/images/characters/crystal-styles/" data-src="/models/character-crystal.glb" data-orbit="0deg 82deg 5.2m" data-target="0m 1.0m 0m" data-tris={STAT_CRYSTAL_TRIS} data-mats={STAT_CRYSTAL_MATS} data-size={STAT_CRYSTAL_SIZE} data-engine="Blender 程序化" data-title="💎 水晶怪 · 真 3D 模型">💎 水晶怪</option>
+                <option value="pig" data-id="pig" data-group="doll" data-artdir="/images/characters/pig-styles/" data-src="/models/character-pig.glb" data-orbit="0deg 82deg 5.2m" data-target="0m 1.0m 0m" data-tris={STAT_PIG_TRIS} data-mats={STAT_PIG_MATS} data-size={STAT_PIG_SIZE} data-engine="Blender 程序化" data-title="🐷 小豬 · 真 3D 模型">🐷 小豬</option>
+                <option value="boss" data-id="boss" data-group="doll" data-artdir="/images/characters/boss-styles/" data-src="/models/character-boss-v1.glb" data-orbit="0deg 82deg 5.2m" data-target="0m 1.0m 0m" data-tris={STAT_BOSS_TRIS} data-mats={STAT_BOSS_MATS} data-size={STAT_BOSS_SIZE} data-engine="重建測試版" data-title="🕶️ 老大 · 重建測試版">🕶️ 老大（重建測試）</option>
+                <option value="pangpang" data-id="pangpang" data-group="doll" data-artdir="/images/characters/pangpang-styles/" data-src="/models/character-pangpang.glb" data-orbit="20deg 82deg 5.2m" data-target="0m 1.05m 0m" data-tris="77.4 K" data-mats="6" data-size="0.3 MB" data-engine="Blender 程序化" data-title="胖胖星人 · 原創扁圓版">胖胖星人</option>
+                </optgroup>
+                <optgroup label="🎭 51 隻角色">
+                    {ROSTER51.map((c) => (
+                        <option value={c.id} data-id={c.id} data-group="roster" data-artdir={'/images/characters/' + c.id + '-styles/'} data-src={c.src} data-orbit={c.orbit} data-target={c.target} data-anim={c.anim} data-tris="—" data-mats="—" data-size="—" data-engine="ddd-models" data-title={c.emoji + ' ' + c.name + ' · 真 3D 模型'}>{c.emoji + ' ' + c.name}</option>
+                    ))}
+                </optgroup>
             </select>
         </div>
 
-        <!-- 風格切換：十四種動畫風格即時套在同一隻角色上（濾鏡／取樣／舞台，不改模型本體；2026-12-30 改下拉選單） -->
+        <!-- 風格切換（2026-12-31 合併）：十種風格——右側／下方圖鑑圖是該風格的正式圖，viewer 同步套上最接近的即時渲染處理（不改模型本體） -->
         <div class="style-switcher">
-            <label class="style-switcher-label" for="styleSelect">🎨 風格</label>
-            <select id="styleSelect" class="style-select" aria-label="選擇動畫風格">
-                <option value="original" selected>原版</option>
-                <option value="plush">🧸 真人布偶</option>
-                <option value="gothic">🦇 哥德定格</option>
-                <option value="blocky">🧱 方塊遊戲角</option>
-                <option value="clay">🏺 農場黏土</option>
-                <option value="flat">✏️ 平面卡通</option>
-                <option value="ink">🖌️ 水墨剪影</option>
-                <option value="rubber">🎞️ 橡皮管</option>
-                <option value="pixel">👾 16-bit 像素</option>
-                <option value="cardboard">📦 紙板剪紙</option>
-                <option value="lowpoly">🔺 90s 低多邊形</option>
-                <option value="felt">🧶 毛氈</option>
-                <option value="watercolor">🎨 水彩</option>
-                <option value="anime">✨ 動畫風</option>
+            <label class="style-switcher-label" for="styleSelect">🎨 風格（十種）</label>
+            <select id="styleSelect" class="style-select" aria-label="選擇風格">
+                {STYLE10.map((s, i) => (
+                    <option value={s.value} selected={i === 0}>{s.label}</option>
+                ))}
             </select>
         </div>
-        <p class="style-note" id="styleNote">原本的 3D 渲染。</p>
+        <p class="style-note" id="styleNote">原始Q版（主風格）：左邊是 3D 模型本體，旁邊是這個風格的正式圖鑑圖。</p>
         <svg width="0" height="0" style="position:absolute" aria-hidden="true">
             <defs>
                 <filter id="stylePosterize">
@@ -167,6 +249,7 @@ const STAT_PIG_SIZE = '0.3 MB';
         </svg>
 
         <!-- model-viewer 需要「父容器有明確高度」，這裡是整頁能不能看到模型的關鍵 -->
+        <div class="showcase-main">
         <div class="mascot-3d-stage" id="stage">
             <model-viewer
                 id="chibiViewer"
@@ -193,22 +276,35 @@ const STAT_PIG_SIZE = '0.3 MB';
             <div class="mascot-3d-floor" aria-hidden="true"></div>
             <p class="mascot-3d-loading" id="mvLoading">載入 3D 模型中…</p>
         </div>
+            <figure class="style-art" id="styleArt">
+                <img id="styleArtImg" src="/images/characters/corgi-styles/style-01.webp" alt="香菇柯基・原始Q版（主風格）" width="296" height="402" loading="lazy" decoding="async" />
+                <figcaption class="style-art-cap">
+                    <span class="style-art-name" id="styleArtName">原始Q版（主風格）</span>
+                    <span class="style-art-desc" id="styleArtDesc">清晰線條、可愛表情、品牌主視覺</span>
+                    <span class="style-art-tag">十種風格 · 正式圖鑑圖</span>
+                </figcaption>
+            </figure>
+        </div>
 
-        <!-- 骨架動畫（有 skin + 三段動畫的角色才顯示，名單見下方 ANIM_CHARS）：
-             進頁面自動輪播 待機→揮手→待機→鞠躬；按鈕與點模型可手動觸發。
-             2026-12-30 新增 Dance/Jump/Run/Cheer 四段（CMU mocap retarget），按鈕手動觸發 -->
+        <!-- 骨架動畫（有 skin + 動畫的角色才顯示，名單見下方 ANIM_CHARS）：
+             進頁面自動輪播 待機→揮手→待機→鞠躬；2026-12-31 追加指示改下拉選單
+             （選了就播、停在目前動作）＋自動輪播只留一個開關鈕。 -->
         <div class="anim-controls" id="animControls" hidden>
-            <span class="anim-controls-label">🦴 骨架動畫</span>
-            <button type="button" class="anim-btn" id="animWave">👋 揮手</button>
-            <button type="button" class="anim-btn" id="animBow">🙇 鞠躬</button>
-            <button type="button" class="anim-btn" id="animDance">💃 跳舞</button>
-            <button type="button" class="anim-btn" id="animJump">🦘 跳躍</button>
-            <button type="button" class="anim-btn" id="animRun">🏃 跑步</button>
-            <button type="button" class="anim-btn" id="animCheer">🙌 歡呼</button>
+            <label class="anim-controls-label" for="animSelect">🦴 骨架動畫</label>
+            <select id="animSelect" class="anim-select" aria-label="選擇骨架動畫">
+                <option value="Idle" selected>🧍 待機</option>
+                <option value="Wave">👋 揮手</option>
+                <option value="Bow">🙇 鞠躬</option>
+                <option value="Dance">💃 跳舞</option>
+                <option value="Jump">🦘 跳躍</option>
+                <option value="Run">🏃 跑步</option>
+                <option value="Cheer">🙌 歡呼</option>
+            </select>
+            <button type="button" class="anim-btn anim-auto-btn" id="animAuto">⏸ 暫停輪播</button>
             <span class="anim-note" id="animNote">自動輪播中：待機擺動 → 揮手 → 待機 → 鞠躬</span>
         </div>
 
-        <div class="stats-row">
+        <div class="stats-row" id="statsRow">
             <div><div class="num" id="statTris">{STAT_TRIS}</div><div class="lbl">三角面</div></div>
             <div><div class="num" id="statMats">{STAT_MATS}</div><div class="lbl">材質區</div></div>
             <div><div class="num" id="statSize">{STAT_SIZE}</div><div class="lbl">GLB 大小</div></div>
@@ -301,1169 +397,10 @@ const STAT_PIG_SIZE = '0.3 MB';
             </p>
         </div>
 
-        <div class="mascot-3d-info char-info" data-char="boy" hidden>
-            <h3>這隻小男孩是怎麼做的？</h3>
-            <p>
-                照頁面下方「十種風格」那張 2D 設定圖，用 Blender 程序化建模：托腮坐姿、藍 polo、
-                深藍短褲、交叉腿，全部用參數化曲面拼出來，沒有用到照片或 AI 生成。
-                尺寸是從參考圖量出來的（blender/measure_boy_sit.py）。
-                這隻沒有骨架，所以不播 Idle／Wave／Bow，只會走待機與點擊反應的假動作。
-            </p>
-        </div>
 
-        <!-- 人偶十種風格：全 59 隻角色（小男孩／香菇柯基／7 隻人偶＋51 隻圖鑑角色），各自十種視覺風格切換 -->
-        <section class="chibi-styles" aria-label="人偶十種風格">
-            <h2 class="chibi-styles-title">🎨 人偶十種風格</h2>
-            <p class="chibi-styles-sub" id="chibiStylesSub">同一個角色、同一套藍 polo 與托腮姿勢，換上十種視覺風格。先選角色，再用下方選單即時切換。</p>
-            <div class="chibi-char-switcher">
-                <label class="chibi-char-label" for="chibiCharSelect">🧑‍🎨 選擇角色</label>
-                <select id="chibiCharSelect" class="chibi-char-select" aria-label="選擇角色">
-                    <option value="boy" selected>🧒 小男孩</option>
-                    <option value="corgi">🐶 香菇柯基</option>
-                    <option value="robot">🤖 綠機器人</option>
-                    <option value="philosopher">🧙 哲學家</option>
-                    <option value="cat">🐈‍⬛ 黑貓</option>
-                    <option value="crystal">💎 水晶怪</option>
-                    <option value="pig">🐷 小豬</option>
-                    <option value="boss">🕶️ 老大</option>
-                    <option value="pangpang">👽 胖胖星人</option>
-                    <option value="arsonist">🔥 縱火犯</option>
-                    <option value="ashen">⚔️ 阿燼</option>
-                    <option value="assassin">🗡️ 刺客</option>
-                    <option value="bartender">🍸 飲品師</option>
-                    <option value="berserker">🪓 狂戰士</option>
-                    <option value="bodyguard">🕶️ 保鑣</option>
-                    <option value="bomb">🎈 橡膠人</option>
-                    <option value="butcher">🔪 屠夫</option>
-                    <option value="chair">🪑 斷腿椅子</option>
-                    <option value="chef">👨‍🍳 廚師</option>
-                    <option value="chemist">🧪 化學家</option>
-                    <option value="climber">🧗 攀岩者</option>
-                    <option value="courier">📮 郵差</option>
-                    <option value="detective">🔍 私家偵探</option>
-                    <option value="diver">🤿 潛水員</option>
-                    <option value="exorcist">📿 還魂師</option>
-                    <option value="fatty">🎮 肥宅</option>
-                    <option value="fatty2">🎧 肥宅二號</option>
-                    <option value="gambler">🎲 賭徒</option>
-                    <option value="geneFreak">🧬 基因怪人</option>
-                    <option value="gourmet">🍽️ 老饕</option>
-                    <option value="hacker">💻 黑客</option>
-                    <option value="herbalist">🌿 草藥師</option>
-                    <option value="hunter">🏹 獵人</option>
-                    <option value="janitor">🧹 清潔工</option>
-                    <option value="leader">🎖️ 團長</option>
-                    <option value="locker">🗄️ 空的鐵櫃</option>
-                    <option value="lucky">🍀 幸運兒</option>
-                    <option value="medic">🩺 醫官</option>
-                    <option value="mediocre">👑 庸才</option>
-                    <option value="merc">🎯 雇傭兵</option>
-                    <option value="miner">⛏️ 礦工</option>
-                    <option value="paramedic">🚑 急救員</option>
-                    <option value="qing">👼 晴</option>
-                    <option value="quilt">🛏️ 發霉棉被</option>
-                    <option value="runner">🏃 馬拉松跑者</option>
-                    <option value="scavenger">🎒 拾荒者</option>
-                    <option value="sentinel">🛡️ 哨兵</option>
-                    <option value="shade">🌑 暗影使者</option>
-                    <option value="sniper">🔭 狙擊手</option>
-                    <option value="sock">🧦 一雙襪子</option>
-                    <option value="survivor">🏕️ 求生教官</option>
-                    <option value="tamer">🦁 馴獸師</option>
-                    <option value="tin">🥫 過期罐頭</option>
-                    <option value="torch">🔦 壞掉的手電筒</option>
-                    <option value="trucker">🚚 貨車司機</option>
-                    <option value="tycoon">💰 富豪</option>
-                    <option value="vampire">🧛 吸血鬼</option>
-                    <option value="veteran">🎒 鐵血老兵</option>
-                    <option value="witch">🧙‍♀️ 女巫</option>
-                </select>
-            </div>
-            <div class="chibi-styles-stage">
-                <img id="chibiStyleImg" src="/img/chibi-styles/style-01.webp" alt="元嬰不說小男孩・原始Q版（主風格）" width="296" height="402" loading="lazy" decoding="async" />
-            </div>
-            <div class="chibi-style-switcher">
-                <label class="chibi-char-label" for="chibiStyleSelect">🎨 選擇風格</label>
-                <select id="chibiStyleSelect" class="chibi-style-select" aria-label="選擇風格">
-                    <option value="0" selected>① 原始Q版</option>
-                    <option value="1">② 3D卡通</option>
-                    <option value="2">③ 手繪水彩</option>
-                    <option value="3">④ 日系動漫</option>
-                    <option value="4">⑤ 黏土手作</option>
-                    <option value="5">⑥ 像素風</option>
-                    <option value="6">⑦ 手繪線稿</option>
-                    <option value="7">⑧ 賽璐璐美式</option>
-                    <option value="8">⑨ 3D擬真</option>
-                    <option value="9">⑩ 國風水墨</option>
-                </select>
-            </div>
-            <p class="style-note" id="chibiStyleNote">原始Q版（主風格）・清晰線條、可愛表情、品牌主視覺</p>
-        </section>
     </div>
 
-    <script is:inline>
-    (function () {
-        var img = document.getElementById('chibiStyleImg');
-        var note = document.getElementById('chibiStyleNote');
-        var sub = document.getElementById('chibiStylesSub');
-        var styleSel = document.getElementById('chibiStyleSelect');
-        var charSelect = document.getElementById('chibiCharSelect');
-        if (!img || !styleSel) return;
-        var CHARS = {
-            boy: {
-                label: '元嬰不說小男孩',
-                sub: '同一個角色、同一套藍 polo 與托腮姿勢，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/img/chibi-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            corgi: {
-                label: '香菇柯基',
-                sub: '同一個角色、同一頂香菇傘蓋與招呼姿勢，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/corgi-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻毛髮、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            robot: {
-                label: '綠機器人',
-                sub: '同一個角色、同一身軍綠裝甲與單顆青藍大眼，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/robot-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻金屬、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            philosopher: {
-                label: '哲學家',
-                sub: '同一個角色、同一頭白髮白鬍與藍腰帶白袍，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/philosopher-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            cat: {
-                label: '黑貓',
-                sub: '同一個角色、同一身黑毛與黃色豎瞳，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/cat-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻毛髮、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            crystal: {
-                label: '水晶怪',
-                sub: '同一個角色、同一顆淺藍多面體身形，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/crystal-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻折射、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            pig: {
-                label: '小豬',
-                sub: '同一個角色、同一身粉紅圓胖身形與橢圓豬鼻，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/pig-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            boss: {
-                label: '老大',
-                sub: '同一個角色、同一副墨鏡與毛領黑大衣，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/boss-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            pangpang: {
-                label: '胖胖星人',
-                sub: '同一個角色、同一副扁圓身形、薄荷綠外皮與黃色觸角，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/pangpang-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            arsonist: {
-                label: '縱火犯',
-                sub: '同一個角色、同一身火焰頭髮與橘色消防裝，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/arsonist-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            ashen: {
-                label: '阿燼',
-                sub: '同一個角色、同一身紫色鎧甲、披風與長劍，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/ashen-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            assassin: {
-                label: '刺客',
-                sub: '同一個角色、同一身黑色兜帽斗篷與面罩，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/assassin-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            bartender: {
-                label: '飲品師',
-                sub: '同一個角色、同一身淺藍頭髮與黑色圍裙，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/bartender-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            berserker: {
-                label: '狂戰士',
-                sub: '同一個角色、同一身紅色怒髮與毛皮披風，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/berserker-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            bodyguard: {
-                label: '保鑣',
-                sub: '同一個角色、同一身黑色西裝與墨鏡，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/bodyguard-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            bomb: {
-                label: '橡膠人',
-                sub: '同一個角色、同一身草帽與紅背心，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/bomb-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            butcher: {
-                label: '屠夫',
-                sub: '同一個角色、同一身髒圍裙與一頭亂髮，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/butcher-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            chair: {
-                label: '斷腿椅子',
-                sub: '同一個角色、同一身木頭椅身與金屬椅腳，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/chair-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻表面、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            chef: {
-                label: '廚師',
-                sub: '同一個角色、同一身廚師高帽與紅領巾，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/chef-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            chemist: {
-                label: '化學家',
-                sub: '同一個角色、同一身護目鏡與實驗白袍，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/chemist-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            climber: {
-                label: '攀岩者',
-                sub: '同一個角色、同一身黃色安全帽與攀登吊帶，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/climber-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            courier: {
-                label: '郵差',
-                sub: '同一個角色、同一身藍色制服與領帶，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/courier-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            detective: {
-                label: '私家偵探',
-                sub: '同一個角色、同一身長風衣與偵探帽，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/detective-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            diver: {
-                label: '潛水員',
-                sub: '同一個角色、同一身青色潛水衣與金色胸甲，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/diver-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            exorcist: {
-                label: '還魂師',
-                sub: '同一個角色、同一身紫色長髮與額頭符咒，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/exorcist-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            fatty: {
-                label: '肥宅',
-                sub: '同一個角色、同一身黑色帽衫與紫色耳機，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/fatty-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            fatty2: {
-                label: '肥宅二號',
-                sub: '同一個角色、同一身藍色外套與圓滾肚子，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/fatty2-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            gambler: {
-                label: '賭徒',
-                sub: '同一個角色、同一身墨鏡西裝與金錶，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/gambler-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            geneFreak: {
-                label: '基因怪人',
-                sub: '同一個角色、同一身黑綠長外套與高挑身形，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/geneFreak-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            gourmet: {
-                label: '老饕',
-                sub: '同一個角色、同一身眼鏡鬍子與棕色背心，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/gourmet-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            hacker: {
-                label: '黑客',
-                sub: '同一個角色、同一身黑色帽衫與大耳機，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/hacker-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            herbalist: {
-                label: '草藥師',
-                sub: '同一個角色、同一身綠色和風服與花朵裙，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/herbalist-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            hunter: {
-                label: '獵人',
-                sub: '同一個角色、同一身迷彩服與戰術背心，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/hunter-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            janitor: {
-                label: '清潔工',
-                sub: '同一個角色、同一身橘色工作服與護目鏡，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/janitor-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            leader: {
-                label: '團長',
-                sub: '同一個角色、同一身白色軍裝與紅披風，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/leader-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            locker: {
-                label: '空的鐵櫃',
-                sub: '同一個角色、同一身銀色鐵櫃身與輪子，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/locker-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻表面、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            lucky: {
-                label: '幸運兒',
-                sub: '同一個角色、同一身綠色外套與星星棒球帽，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/lucky-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            medic: {
-                label: '醫官',
-                sub: '同一個角色、同一身白袍與聽診器，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/medic-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            mediocre: {
-                label: '庸才',
-                sub: '同一個角色、同一身白色帽衫與金色皇冠，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/mediocre-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            merc: {
-                label: '雇傭兵',
-                sub: '同一個角色、同一身軍用頭盔與黑色面罩，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/merc-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            miner: {
-                label: '礦工',
-                sub: '同一個角色、同一身黃色礦工帽與頭燈，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/miner-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            paramedic: {
-                label: '急救員',
-                sub: '同一個角色、同一身紅十字白衫與急救腰包，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/paramedic-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            qing: {
-                label: '晴',
-                sub: '同一個角色、同一身薄荷綠長裙與頭頂光環，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/qing-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            quilt: {
-                label: '發霉棉被',
-                sub: '同一個角色、同一身拼布棉被身與小臉蛋，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/quilt-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻表面、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            runner: {
-                label: '馬拉松跑者',
-                sub: '同一個角色、同一身藍色背心與頭帶，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/runner-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            scavenger: {
-                label: '拾荒者',
-                sub: '同一個角色、同一身迷彩兜帽外套與口罩，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/scavenger-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            sentinel: {
-                label: '哨兵',
-                sub: '同一個角色、同一身黑色裝甲與青藍護目鏡，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/sentinel-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻金屬、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            shade: {
-                label: '暗影使者',
-                sub: '同一個角色、同一身黑色長袍與紫色寶石，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/shade-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻布料、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            sniper: {
-                label: '狙擊手',
-                sub: '同一個角色、同一身沙漠迷彩與耳機帽，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/sniper-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            sock: {
-                label: '一雙襪子',
-                sub: '同一個角色、同一身紅藍條紋衫與針織身，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/sock-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻表面、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            survivor: {
-                label: '求生教官',
-                sub: '同一個角色、同一身迷彩軍裝與大鬍子，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/survivor-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            tamer: {
-                label: '馴獸師',
-                sub: '同一個角色、同一身卡其探險裝與寬邊帽，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/tamer-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            tin: {
-                label: '過期罐頭',
-                sub: '同一個角色、同一身藍色罐頭身與金屬手腳，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/tin-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻表面、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            torch: {
-                label: '壞掉的手電筒',
-                sub: '同一個角色、同一身消防員藍裝與頭盔，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/torch-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            trucker: {
-                label: '貨車司機',
-                sub: '同一個角色、同一身藍襯衫吊帶與黑帽，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/trucker-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            tycoon: {
-                label: '富豪',
-                sub: '同一個角色、同一身黑金西裝與金色緞帶，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/tycoon-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            vampire: {
-                label: '吸血鬼',
-                sub: '同一個角色、同一身銀髮紅眼與黑紅披風，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/vampire-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            veteran: {
-                label: '鐵血老兵',
-                sub: '同一個角色、同一身綠色軍裝與大背包，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/veteran-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            },
-            witch: {
-                label: '女巫',
-                sub: '同一個角色、同一身粉紅長髮與星星巫師帽，換上十種視覺風格。先選角色，再用下方選單即時切換。',
-                dir: '/images/characters/witch-styles/',
-                styles: [
-                    ['原始Q版（主風格）', '清晰線條、可愛表情、品牌主視覺'],
-                    ['3D卡通（Pixar風）', '立體建模、柔和光影、角色生動'],
-                    ['手繪水彩風', '水彩筆觸、溫潤色彩、文藝感'],
-                    ['日系動漫風', '日系動畫、乾淨線條、情感豐富'],
-                    ['黏土手作風', '手作黏土質感、溫暖療癒'],
-                    ['像素風（Pixel Art）', '8-bit 像素、經典遊戲風、輕量可愛'],
-                    ['手繪線稿風', '鉛筆手繪、質樸線條、創作草稿感'],
-                    ['賽璐璐美式卡通風', '美式卡通、鮮明線條、活潑張力'],
-                    ['3D擬真風（寫實Q）', '擬真材質、細緻皮膚、電影感'],
-                    ['國風水墨風', '水墨筆觸、留白意境、東方風格']
-                ]
-            }
-        };
-        var curChar = 'boy';
-        var curStyle = 0;
-        function fileFor(charKey, idx) {
-            var n = idx + 1;
-            return CHARS[charKey].dir + 'style-' + (n < 10 ? '0' : '') + n + '.webp';
-        }
-        function show(idx) {
-            curStyle = idx;
-            var c = CHARS[curChar];
-            var s = c.styles[idx];
-            if (styleSel.value !== String(idx)) styleSel.value = String(idx);
-            img.style.opacity = '0';
-            var next = new Image();
-            next.onload = function () {
-                img.src = fileFor(curChar, idx);
-                img.alt = c.label + '・' + s[0];
-                img.style.opacity = '1';
-            };
-            next.onerror = function () { img.style.opacity = '1'; };
-            next.src = fileFor(curChar, idx);
-            if (note) note.textContent = s[0] + '・' + s[1];
-        }
-        function setChar(charKey) {
-            if (!CHARS[charKey]) return;
-            curChar = charKey;
-            if (charSelect && charSelect.value !== charKey) charSelect.value = charKey;
-            if (sub) sub.textContent = CHARS[charKey].sub;
-            show(curStyle);
-            warm();
-        }
-        var warmed = {};
-        function warm() {
-            var k = curChar;
-            if (warmed[k]) return; warmed[k] = true;
-            CHARS[k].styles.forEach(function (_, i) { var p = new Image(); p.src = fileFor(k, i); });
-        }
-        var stage = document.querySelector('.chibi-styles');
-        if ('IntersectionObserver' in window && stage) {
-            var io = new IntersectionObserver(function (es) {
-                if (es.some(function (e) { return e.isIntersecting; })) { warm(); io.disconnect(); }
-            }, { rootMargin: '400px' });
-            io.observe(stage);
-        } else if ('requestIdleCallback' in window) { requestIdleCallback(warm); }
-        else { window.addEventListener('load', warm); }
-        styleSel.addEventListener('change', function () { show(+styleSel.value); });
-        if (charSelect) {
-            charSelect.addEventListener('change', function () { setChar(charSelect.value); });
-        }
-    })();
-    </script>
+    <div id="artData" hidden data-art={ART_JSON}></div>
     <script is:inline src="/scripts/mascot-motions.js"></script>
     <script is:inline>
     (function () {
@@ -1474,6 +411,7 @@ const STAT_PIG_SIZE = '0.3 MB';
         const statMats = document.getElementById('statMats');
         const statSize = document.getElementById('statSize');
         const statEngine = document.getElementById('statEngine');
+        const statsRow = document.getElementById('statsRow');
         const charSelect = document.getElementById('charSelect');
         const charOptions = charSelect ? Array.from(charSelect.options) : [];
         const subtitles = Array.from(document.querySelectorAll('.char-subtitle'));
@@ -1508,12 +446,15 @@ const STAT_PIG_SIZE = '0.3 MB';
             }
         } catch (_) { motions = null; }
 
-        /* ── 骨架動畫自動輪播（ANIM_CHARS 名單內的 GLB 都有 skin + Idle/Wave/Bow，
-         * 另加 Dance/Jump/Run/Cheer 四段新手動觸發；pig 只有 Dance/Run）──
-         * 進頁面自動播：待機 6s → 揮手 → 待機 5.5s → 鞠躬 → 循環。
-         * prefers-reduced-motion 時不自動播，只留按鈕／點模型手動觸發。 */
+        /* ── 骨架動畫（ANIM_CHARS 名單內的 GLB 都有 skin + Idle/Wave/Bow，
+         * 另加 Dance/Jump/Run/Cheer 四段；pig 只有 Dance/Run）──
+         * 2026-12-31 改下拉選單：選動作即播放、選單停在目前動作；
+         * 自動輪播（待機 6s → 揮手 → 待機 5.5s → 鞠躬 → 循環）只留一個開關鈕。
+         * prefers-reduced-motion 時不自動播，只留下拉手動觸發。 */
         const animControls = document.getElementById('animControls');
         const animNote = document.getElementById('animNote');
+        const animSelect = document.getElementById('animSelect');
+        const animAuto = document.getElementById('animAuto');
         const reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
         const CLIP_MS = { Wave: 2600, Bow: 3100, Dance: 3550, Jump: 2150, Run: 3000, Cheer: 2700 };
         const CLIP_REPS = { Run: 3 };
@@ -1526,13 +467,19 @@ const STAT_PIG_SIZE = '0.3 MB';
         let animToken = 0;
         let currentCharId = 'corgi';
         let modelLoaded = false;
+        /* 自動輪播開關（2026-12-31 站主追加指示：動作改下拉、輪播只留一個開關鈕）。
+         * 減少動態偏好時預設關。 */
+        let carouselOn = !reducedMotion;
         /* 有骨架＋三段動畫（Idle/Wave/Bow）的角色：骨架動畫系統只對這些角色啟用 */
         const ANIM_CHARS = new Set(['corgi', 'robot', 'philosopher', 'cat', 'crystal', 'pig', 'boss', 'pangpang']);
         function charHasAnim(id) { return ANIM_CHARS.has(id); }
 
         function animLater(fn, ms) { animTimers.push(setTimeout(fn, ms)); }
         function animClear() { animTimers.forEach(clearTimeout); animTimers = []; }
+        /* 動作下拉永遠停在目前播放的動作 */
+        function setAnimSelect(name) { if (animSelect && animSelect.value !== name) animSelect.value = name; }
         function playIdle() {
+            setAnimSelect('Idle');
             try {
                 viewer.animationName = 'Idle';
                 viewer.currentTime = 0;
@@ -1541,6 +488,7 @@ const STAT_PIG_SIZE = '0.3 MB';
         }
         function playOnce(name, after) {
             const token = animToken;
+            setAnimSelect(name);
             try {
                 viewer.animationName = name;
                 viewer.currentTime = 0;
@@ -1561,18 +509,26 @@ const STAT_PIG_SIZE = '0.3 MB';
                 });
             }, IDLE_BEFORE_WAVE);
         }
+        function refreshAutoBtn() {
+            if (animAuto) animAuto.textContent = carouselOn ? '⏸ 暫停輪播' : '▶ 自動輪播';
+        }
         function startCorgiAnim() {
             if (animControls) animControls.hidden = false;
             refreshAnimButtons();
+            refreshAutoBtn();
             if (reducedMotion) {
-                if (animNote) animNote.textContent = '已依減少動態偏好暫停自動播放，可用按鈕手動觸發';
+                if (animNote) animNote.textContent = '已依減少動態偏好暫停自動播放，可用下拉選單手動觸發';
                 return;
             }
-            if (animNote) animNote.textContent = '自動輪播中：待機擺動 → 揮手 → 待機 → 鞠躬';
             animToken++;
             animClear();
             playIdle();
-            scheduleCarousel();
+            if (carouselOn) {
+                if (animNote) animNote.textContent = '自動輪播中：待機擺動 → 揮手 → 待機 → 鞠躬';
+                scheduleCarousel();
+            } else if (animNote) {
+                animNote.textContent = '自動輪播已暫停，用下拉選單選動作播放';
+            }
         }
         function stopCorgiAnim() {
             animToken++;
@@ -1587,24 +543,49 @@ const STAT_PIG_SIZE = '0.3 MB';
             playOnce(name, () => {
                 if (reducedMotion) { try { viewer.pause(); } catch (_) {} return; }
                 playIdle();
-                scheduleCarousel();
+                if (carouselOn) scheduleCarousel();
             });
         }
-        const waveBtn = document.getElementById('animWave');
-        const bowBtn = document.getElementById('animBow');
-        if (waveBtn) waveBtn.addEventListener('click', () => triggerClip('Wave'));
-        if (bowBtn) bowBtn.addEventListener('click', () => triggerClip('Bow'));
-        const danceBtn = document.getElementById('animDance');
-        const jumpBtn = document.getElementById('animJump');
-        const runBtn = document.getElementById('animRun');
-        const cheerBtn = document.getElementById('animCheer');
-        if (danceBtn) danceBtn.addEventListener('click', () => triggerClip('Dance'));
-        if (jumpBtn) jumpBtn.addEventListener('click', () => triggerClip('Jump'));
-        if (runBtn) runBtn.addEventListener('click', () => triggerClip('Run'));
-        if (cheerBtn) cheerBtn.addEventListener('click', () => triggerClip('Cheer'));
+        /* 動作下拉：選了就播、選單停在該動作；選「待機」回 Idle（輪播開著就接著輪播） */
+        if (animSelect) animSelect.addEventListener('change', () => {
+            if (!charHasAnim(currentCharId)) return;
+            const name = animSelect.value;
+            if (name === 'Idle') {
+                animToken++;
+                animClear();
+                playIdle();
+                if (carouselOn && !reducedMotion) scheduleCarousel();
+                return;
+            }
+            triggerClip(name);
+        });
+        /* 自動輪播開關鈕 */
+        if (animAuto) animAuto.addEventListener('click', () => {
+            carouselOn = !carouselOn;
+            refreshAutoBtn();
+            if (!charHasAnim(currentCharId) || reducedMotion) {
+                if (animNote) animNote.textContent = reducedMotion
+                    ? '已依減少動態偏好暫停自動播放，可用下拉選單手動觸發'
+                    : '自動輪播已暫停，用下拉選單選動作播放';
+                return;
+            }
+            animToken++;
+            animClear();
+            if (carouselOn) {
+                if (animNote) animNote.textContent = '自動輪播中：待機擺動 → 揮手 → 待機 → 鞠躬';
+                scheduleCarousel();
+            } else {
+                if (animNote) animNote.textContent = '自動輪播已暫停，用下拉選單選動作播放';
+                playIdle();
+            }
+        });
         function refreshAnimButtons() {
-            if (jumpBtn) jumpBtn.disabled = !charHasClip('Jump');
-            if (cheerBtn) cheerBtn.disabled = !charHasClip('Cheer');
+            if (!animSelect) return;
+            Array.from(animSelect.options).forEach((o) => {
+                if (o.value === 'Jump' || o.value === 'Cheer') o.disabled = !charHasClip(o.value);
+            });
+            const sel = animSelect.selectedOptions[0];
+            if (sel && sel.disabled) setAnimSelect('Idle');
         }
         document.addEventListener('visibilitychange', () => {
             if (!charHasAnim(currentCharId) || reducedMotion) return;
@@ -1662,6 +643,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             }
             viewer.setAttribute('alt', d.title);
             viewer.setAttribute('src', d.src);
+            if (d.artdir) viewer.setAttribute('poster', d.artdir + 'style-01.webp');
             viewer.cameraOrbit = d.orbit;
             viewer.cameraTarget = d.target;
             const o = parseOrbit(d.orbit);
@@ -1672,16 +654,35 @@ const STAT_PIG_SIZE = '0.3 MB';
             if (statMats) statMats.textContent = d.mats;
             if (statSize) statSize.textContent = d.size;
             if (statEngine) statEngine.textContent = d.engine;
-            subtitles.forEach((el) => { el.hidden = el.dataset.char !== d.id; });
+            let subMatched = false;
+            subtitles.forEach((el) => { const on = el.dataset.char === d.id; el.hidden = !on; if (on) subMatched = true; });
+            if (!subMatched) {
+                const rs = subtitles.find((el) => el.dataset.char === 'roster');
+                if (rs) {
+                    rs.hidden = false;
+                    rs.textContent = d.title.replace(' · 真 3D 模型', '') + ' —— 51 隻圖鑑角色之一，3D 模型與 /3d-gallery 同一批（ddd-models）。滑鼠拖曳可以旋轉、滾輪縮放。';
+                }
+            }
             hints.forEach((el) => { el.hidden = el.dataset.char !== d.id; });
             infos.forEach((el) => { el.hidden = el.dataset.char !== d.id; });
             currentCharId = d.id;
+            setAnimSelect('Idle');
+            refreshAnimButtons();
+            if (statsRow) statsRow.style.display = d.group === 'roster' ? 'none' : '';
             if (charHasAnim(d.id)) {
                 if (animControls) animControls.hidden = false;
                 if (modelLoaded) startCorgiAnim();
             } else {
                 stopCorgiAnim();
             }
+            /* 51 隻角色：GLB 內建動畫（跳舞／idle）用 autoplay 播放（stopCorgiAnim 已清掉
+             * 人偶系統的 animationName，autoplay 會播第一段內建動畫）；人偶則移除 autoplay 交回骨架系統。 */
+            if (d.group === 'roster') {
+                viewer.setAttribute('autoplay', '');
+            } else {
+                viewer.removeAttribute('autoplay');
+            }
+            if (window.__updateArt) window.__updateArt(d.id);
         }
 
         if (charSelect) charSelect.addEventListener('change', () => {
@@ -1732,21 +733,18 @@ const STAT_PIG_SIZE = '0.3 MB';
         if (!viewer || !stage || !styleSelect) return;
 
         const STYLES = {
-            original: { filter: '', note: '原本的 3D 渲染。' },
-            plush:    { filter: 'saturate(1.18) contrast(0.94) brightness(1.07)', note: '真人布偶：柔光＋暖色調，毛絨感以濾鏡近似——近看仍是 3D 模型。' },
-            gothic:   { filter: 'grayscale(0.72) contrast(1.3) brightness(0.76)', vignette: true, jitter: true, note: '哥德定格：暗色高反差＋暗角＋頓格抖動，模仿逐格動畫的陰森感。' },
-            blocky:   { filter: 'saturate(1.5) contrast(1.1)', pixel: 84, note: '方塊遊戲角：粗像素取樣＋高飽和，近似方塊遊戲世界的色塊感。' },
-            clay:     { filter: 'saturate(0.85) contrast(0.92) brightness(1.08)', note: '農場黏土：霧面柔色、降低對比，像手捏黏土定格。' },
-            flat:     { filter: 'url(#stylePosterize) saturate(1.3) contrast(1.08)', note: '平面 2D 卡通：色階壓平成立體插畫感（部分瀏覽器不支援 SVG 濾鏡時效果較弱）。' },
-            ink:      { filter: 'brightness(0)', stage: 'paper', note: '水墨剪影：只剩純黑剪影，舞台換成宣紙白底。' },
-            rubber:   { filter: 'grayscale(1) contrast(1.24) brightness(1.03)', vignette: true, grain: true, note: '橡皮管：1930 年代黑白卡通＋底片噪點與暗角。' },
-            pixel:    { filter: 'saturate(1.22) contrast(1.06)', pixel: 168, note: '16-bit 像素：低解析取樣再放大，家用主機時代的顆粒感。' },
-            cardboard:{ filter: 'sepia(0.45) saturate(0.72) contrast(0.97) brightness(1.06)', stage: 'kraft', note: '紙板剪紙：牛皮紙色調，舞台也換成紙板色。' },
-            lowpoly:  { filter: 'url(#stylePosterize) saturate(1.32) contrast(1.12)', pixel: 260, note: '90s 低多邊形：色階壓平＋輕像素的硬派色塊感（模型面數不變，是渲染近似）。' },
-            felt:     { filter: 'url(#styleFelt) saturate(1.06) contrast(0.95) brightness(1.05)', grain: true, note: '毛氈：邊緣以亂流位移＋柔化做出氈布的毛邊感，再覆一層噪點近似纖維顆粒（渲染近似，模型本體不變）。' },
-            watercolor:{ filter: 'url(#styleWatercolor) saturate(1.12) contrast(0.94) brightness(1.06)', grain: true, stage: 'washi', note: '水彩：邊緣以亂流位移暈開成滲色感，舞台換成米白紙色＋紙紋噪點（部分瀏覽器不支援 SVG 濾鏡時效果較弱）。' },
-            anime:    { filter: 'url(#styleCel) saturate(1.45) contrast(1.1) brightness(1.02)', note: '動畫風：色階壓成賽璐璐色塊＋高飽和，並以膨脹遮罩描深色輪廓邊（部分瀏覽器不支援 SVG 濾鏡時只剩色彩效果）。' },
+            original: { filter: '', note: '原始Q版（主風格）：左邊是 3D 模型本體，旁邊是這個風格的正式圖鑑圖。' },
+            toon3d:   { filter: 'saturate(1.3) contrast(1.06) brightness(1.04)', note: '3D卡通：提高飽和與亮度，近似 Pixar 風的乾淨立體感（渲染近似），旁邊是正式圖鑑圖。' },
+            watercolor:{ filter: 'url(#styleWatercolor) saturate(1.12) contrast(0.94) brightness(1.06)', grain: true, stage: 'washi', note: '手繪水彩：邊緣以亂流位移暈開成滲色感，舞台換成米白紙色＋紙紋噪點（部分瀏覽器不支援 SVG 濾鏡時效果較弱）。' },
+            anime:    { filter: 'url(#styleCel) saturate(1.45) contrast(1.1) brightness(1.02)', note: '日系動漫：色階壓成賽璐璐色塊＋高飽和，並以膨脹遮罩描深色輪廓邊（部分瀏覽器不支援 SVG 濾鏡時只剩色彩效果）。' },
+            clay:     { filter: 'saturate(0.85) contrast(0.92) brightness(1.08)', note: '黏土手作：霧面柔色、降低對比，像手捏黏土定格（渲染近似），旁邊是正式圖鑑圖。' },
+            pixel:    { filter: 'saturate(1.22) contrast(1.06)', pixel: 168, note: '像素風：低解析取樣再放大，8-bit 經典遊戲的顆粒感，旁邊是正式圖鑑圖。' },
+            sketch:   { filter: 'grayscale(0.85) contrast(1.25) brightness(1.15)', note: '手繪線稿：去色＋高反差近似鉛筆線條（渲染近似），旁邊是正式圖鑑圖。' },
+            cel:      { filter: 'url(#stylePosterize) saturate(1.4) contrast(1.1)', note: '賽璐璐美式：色階壓平＋鮮明飽和的美式卡通色塊感，旁邊是正式圖鑑圖。' },
+            realism:  { filter: 'contrast(1.1) saturate(0.92) brightness(0.98)', note: '3D擬真：壓低飽和、拉高對比的電影感（渲染近似，模型本體不變），旁邊是正式圖鑑圖。' },
+            inkwash:  { filter: 'url(#styleWatercolor) sepia(0.3) saturate(0.75) contrast(0.96) brightness(1.06)', grain: true, stage: 'washi', note: '國風水墨：暖灰色調＋邊緣暈開＋紙紋，近似水墨留白意境（渲染近似），旁邊是正式圖鑑圖。' },
         };
+        const STYLE_ORDER = ['original', 'toon3d', 'watercolor', 'anime', 'clay', 'pixel', 'sketch', 'cel', 'realism', 'inkwash'];
 
         let pixRaf = null;
         function stopPixel() {
@@ -1836,6 +834,7 @@ const STAT_PIG_SIZE = '0.3 MB';
             stage.classList.toggle('fx-jitter', !!s.jitter);
             if (note) note.textContent = s.note;
             if (s.pixel) startPixel(s.pixel);
+            renderArt();
             if (pushUrl) {
                 try {
                     const url = new URL(location.href);
@@ -1844,6 +843,34 @@ const STAT_PIG_SIZE = '0.3 MB';
                 } catch (_) {}
             }
         }
+
+        /* ── 十種風格圖鑑圖（與 viewer 同一個展示區）：角色／風格一切換就換圖。
+         * 資料來自 #artData（frontmatter 的 ROSTER51／STYLE10 產生），
+         * 每隻的 dir 下有 style-01~10.webp（已逐檔驗存在），不會點了才 404。 */
+        const artImg = document.getElementById('styleArtImg');
+        const artName = document.getElementById('styleArtName');
+        const artDesc = document.getElementById('styleArtDesc');
+        const charSelectEl = document.getElementById('charSelect');
+        let artData = null;
+        try { artData = JSON.parse(document.getElementById('artData').getAttribute('data-art')); } catch (_) {}
+        let artChar = 'corgi';
+        function renderArt() {
+            if (!artData || !artImg) return;
+            const dir = artData.dirs[artChar];
+            const fig = document.getElementById('styleArt');
+            if (!dir) { if (fig) fig.style.display = 'none'; return; }
+            if (fig) fig.style.display = '';
+            const idx = Math.max(0, STYLE_ORDER.indexOf(styleSelect.value));
+            const st = artData.styles[idx] || artData.styles[0];
+            const label = artData.labels[artChar] || artChar;
+            artImg.src = dir + 'style-' + String(idx + 1).padStart(2, '0') + '.webp';
+            artImg.alt = label + '・' + st.name;
+            if (artName) artName.textContent = st.name;
+            if (artDesc) artDesc.textContent = st.desc;
+        }
+        window.__updateArt = (id) => { artChar = id; renderArt(); };
+        if (charSelectEl) charSelectEl.addEventListener('change', () => { artChar = charSelectEl.value; renderArt(); });
+        renderArt();
 
         styleSelect.addEventListener('change', () => applyStyle(styleSelect.value, true));
 
@@ -2452,5 +1479,118 @@ const STAT_PIG_SIZE = '0.3 MB';
 
     .chibi-styles .style-note {
         text-align: center;
+    }
+
+    /* ── 2026-12-31 合併展示區：viewer＋風格圖鑑圖同一區 ─────────────── */
+    .showcase-main {
+        display: flex;
+        gap: 1.25rem;
+        align-items: stretch;
+        margin: 1.75rem 0;
+    }
+
+    .showcase-main .mascot-3d-stage {
+        flex: 1 1 auto;
+        min-width: 0;
+        margin: 0;
+    }
+
+    .style-art {
+        flex: 0 0 288px;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        border-radius: 18px;
+        overflow: hidden;
+        border: 1px solid rgba(251, 202, 31, 0.22);
+        background: rgba(255, 255, 255, 0.03);
+    }
+
+    .style-art img {
+        display: block;
+        width: 100%;
+        height: auto;
+        flex: 1 1 auto;
+        object-fit: cover;
+        object-position: top center;
+        min-height: 0;
+    }
+
+    .style-art-cap {
+        display: flex;
+        flex-direction: column;
+        gap: 0.15rem;
+        padding: 0.7rem 0.9rem 0.85rem;
+    }
+
+    .style-art-name {
+        font-size: 0.98rem;
+        font-weight: 800;
+        color: var(--text, #e9f0ec);
+    }
+
+    .style-art-desc {
+        font-size: 0.82rem;
+        color: var(--muted, #8b949e);
+    }
+
+    .style-art-tag {
+        margin-top: 0.25rem;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        color: rgba(251, 202, 31, 0.85);
+    }
+
+    /* 動作下拉（2026-12-31 追加指示：pill 按鈕改選單，熱區 ≥44px） */
+    .anim-select {
+        flex: 0 1 220px;
+        min-height: 44px;
+        padding: 0.5rem 1rem;
+        font-size: 16px;
+        font-weight: 800;
+        color: var(--text, #e9f0ec);
+        background: rgba(123, 240, 190, 0.08);
+        border: 1.5px solid rgba(123, 240, 190, 0.4);
+        border-radius: 999px;
+        cursor: pointer;
+        color-scheme: dark;
+        transition: border-color 0.15s;
+    }
+
+    .anim-select:hover {
+        border-color: rgba(123, 240, 190, 0.8);
+    }
+
+    .anim-select:focus-visible {
+        outline: 2px solid rgba(123, 240, 190, 0.9);
+        outline-offset: 2px;
+    }
+
+    .anim-select option {
+        background: #14231c;
+        color: #e9f0ec;
+        font-weight: 700;
+    }
+
+    .anim-auto-btn {
+        min-height: 44px;
+    }
+
+    @media (max-width: 900px) {
+        .showcase-main {
+            flex-direction: column;
+        }
+
+        .style-art {
+            flex: 0 0 auto;
+            max-width: 340px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .style-art img {
+            flex: none;
+        }
     }
 </style>
