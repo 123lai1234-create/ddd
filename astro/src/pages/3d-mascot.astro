@@ -3,53 +3,53 @@ import Base from '../layouts/Base.astro';
 
 const MODEL_URL = '/models/mascot-3d.glb';
 // 真實數據 —— 由 scripts/sync-mascot-stats.mjs 直接解析 public/models/mascot-3d.glb 得出，不要手填。
-// 解析結果：130,862 tris / 3 materials / 1,152,752 bytes
-// 大小用截尾（1.0 MB）；改用另一種請加 --round 後重跑。
+// 解析結果：130,862 tris / 3 materials / 2,789,728 bytes
+// 大小用截尾（2.6 MB）；改用另一種請加 --round 後重跑。
 const STAT_TRIS = '131 K';
 const STAT_MATS = '3';
-const STAT_SIZE = '1.0 MB';
+const STAT_SIZE = '2.6 MB';
 
 // 真實數據 —— 由 scripts/sync-mascot-stats.mjs 直接解析 public/models/character-robot.glb 得出，不要手填。
-// 解析結果：185,706 tris / 4 materials / 724,352 bytes
-// 大小用截尾（0.6 MB）；改用另一種請加 --round 後重跑。
+// 解析結果：185,706 tris / 4 materials / 814,428 bytes
+// 大小用截尾（0.7 MB）；改用另一種請加 --round 後重跑。
 const STAT_ROBOT_TRIS = '186 K';
 const STAT_ROBOT_MATS = '4';
-const STAT_ROBOT_SIZE = '0.6 MB';
+const STAT_ROBOT_SIZE = '0.7 MB';
 
 // 真實數據 —— 由 scripts/sync-mascot-stats.mjs 直接解析 public/models/character-philosopher.glb 得出，不要手填。
-// 解析結果：146,690 tris / 13 materials / 813,004 bytes
-// 大小用截尾（0.7 MB）；改用另一種請加 --round 後重跑。
+// 解析結果：146,690 tris / 13 materials / 939,032 bytes
+// 大小用截尾（0.8 MB）；改用另一種請加 --round 後重跑。
 const STAT_PHILOSOPHER_TRIS = '147 K';
 const STAT_PHILOSOPHER_MATS = '13';
-const STAT_PHILOSOPHER_SIZE = '0.7 MB';
+const STAT_PHILOSOPHER_SIZE = '0.8 MB';
 
 // 真實數據 —— 由 scripts/sync-mascot-stats.mjs 直接解析 public/models/character-cat.glb 得出，不要手填。
-// 解析結果：49,556 tris / 5 materials / 308,248 bytes
-// 大小用截尾（0.2 MB）；改用另一種請加 --round 後重跑。
+// 解析結果：49,556 tris / 5 materials / 398,324 bytes
+// 大小用截尾（0.3 MB）；改用另一種請加 --round 後重跑。
 const STAT_CAT_TRIS = '49.6 K';
 const STAT_CAT_MATS = '5';
-const STAT_CAT_SIZE = '0.2 MB';
+const STAT_CAT_SIZE = '0.3 MB';
 
 // 真實數據 —— 由 scripts/sync-mascot-stats.mjs 直接解析 public/models/character-crystal.glb 得出，不要手填。
-// 解析結果：3,256 tris / 2 materials / 107,592 bytes
+// 解析結果：3,256 tris / 2 materials / 197,784 bytes
 // 大小用截尾（0.1 MB）；改用另一種請加 --round 後重跑。
 const STAT_CRYSTAL_TRIS = '3.3 K';
 const STAT_CRYSTAL_MATS = '2';
 const STAT_CRYSTAL_SIZE = '0.1 MB';
 
 // 真實數據 —— 由 scripts/sync-mascot-stats.mjs 直接解析 public/models/character-pig.glb 得出，不要手填。
-// 解析結果：55,912 tris / 8 materials / 329,816 bytes
-// 大小用截尾（0.3 MB）；改用另一種請加 --round 後重跑。
+// 解析結果：55,912 tris / 8 materials / 420,084 bytes
+// 大小用截尾（0.4 MB）；改用另一種請加 --round 後重跑。
 const STAT_PIG_TRIS = '55.9 K';
 const STAT_PIG_MATS = '8';
 // 真實數據 —— 由 scripts/sync-mascot-stats.mjs 直接解析 public/models/character-boss-v1.glb 得出，不要手填。
-// 解析結果：50,049 tris / 21 materials / 376,008 bytes
-// 大小用截尾（0.3 MB）；改用另一種請加 --round 後重跑。
+// 解析結果：50,049 tris / 21 materials / 466,088 bytes
+// 大小用截尾（0.4 MB）；改用另一種請加 --round 後重跑。
 const STAT_BOSS_TRIS = '50.0 K';
 const STAT_BOSS_MATS = '21';
-const STAT_BOSS_SIZE = '0.3 MB';
+const STAT_BOSS_SIZE = '0.4 MB';
 
-const STAT_PIG_SIZE = '0.3 MB';
+const STAT_PIG_SIZE = '0.4 MB';
 
 /* ── 合併展示區資料（2026-12-31 三塊合一）──────────────────────────
  * 51 隻角色的 3D 模型來源與 /3d-gallery 的 ROSTER 完全同一批
@@ -146,7 +146,7 @@ const ART_JSON = JSON.stringify({
     bodyPage="index"
     pageStyles={["/styles/index.css"]}
     pageScripts={["/scripts/app-config.js"]}
-    headInline={`<script>self.ModelViewerElement=self.ModelViewerElement||{};self.ModelViewerElement.meshoptDecoderLocation="/scripts/meshopt_decoder.js";</script><script type="module" src="/scripts/model-viewer.min.js"></script><link rel="preload" as="fetch" type="model/gltf-binary" href="/models/mascot-3d.glb" crossorigin>`}
+    headInline={`<script>self.ModelViewerElement=self.ModelViewerElement||{};self.ModelViewerElement.meshoptDecoderLocation="/scripts/meshopt_decoder.js";</script><script type="module" src="/scripts/model-viewer.min.js"></script>`}
 >
     <div class="mascot-3d-page">
         <header class="mascot-3d-head">
@@ -262,7 +262,7 @@ const ART_JSON = JSON.stringify({
                 field-of-view="30deg"
                 shadow-intensity="0.7"
                 shadow-softness="0.85"
-                exposure="0.85"
+                exposure="1.0"
                 interaction-prompt="auto"
                 interaction-prompt-style="wiggle"
                 touch-action="pan-y"
@@ -274,7 +274,11 @@ const ART_JSON = JSON.stringify({
             <div class="style-vignette" id="styleVignette" hidden aria-hidden="true"></div>
             <div class="style-grain" id="styleGrain" hidden aria-hidden="true"></div>
             <div class="mascot-3d-floor" aria-hidden="true"></div>
-            <p class="mascot-3d-loading" id="mvLoading">載入 3D 模型中…</p>
+            <!-- 載入遮罩：切換角色／風格時立刻蓋住舊模型，新模型 load 完成才揭開（2026-12-31 修） -->
+            <div class="mv-overlay" id="mvOverlay" role="status" aria-live="polite">
+                <div class="mv-spinner" aria-hidden="true"></div>
+                <p class="mascot-3d-loading" id="mvLoading">載入 3D 模型中…</p>
+            </div>
         </div>
             <figure class="style-art" id="styleArt">
                 <img id="styleArtImg" src="/images/characters/corgi-styles/style-01.webp" alt="香菇柯基・原始Q版（主風格）" width="296" height="402" loading="lazy" decoding="async" />
@@ -295,7 +299,7 @@ const ART_JSON = JSON.stringify({
                 <option value="Idle" selected>🧍 待機</option>
                 <option value="Wave">👋 揮手</option>
                 <option value="Bow">🙇 鞠躬</option>
-                <option value="Dance">💃 跳舞（修復中）</option>
+                <option value="Dance">💃 跳舞</option>
                 <option value="Jump">🦘 跳躍</option>
                 <option value="Run">🏃 跑步</option>
                 <option value="Cheer">🙌 歡呼</option>
@@ -583,8 +587,7 @@ const ART_JSON = JSON.stringify({
             if (!animSelect) return;
             Array.from(animSelect.options).forEach((o) => {
                 if (o.value === 'Jump' || o.value === 'Cheer') o.disabled = !charHasClip(o.value);
-                // 2026-12-31：跳舞 clip 驗收 FAIL（頭部側傾超紅線），重 bake 完成前先停用
-                if (o.value === 'Dance') o.disabled = true;
+                // 跳舞 clip 已於 2026-12-31 修復複驗通過（頭部限幅＋sink 修正），重新啟用
             });
             const sel = animSelect.selectedOptions[0];
             if (sel && sel.disabled) setAnimSelect('Idle');
@@ -616,17 +619,97 @@ const ART_JSON = JSON.stringify({
             return m ? { theta: parseFloat(m[1]), phi: parseFloat(m[2]), radius: parseFloat(m[3]) } : null;
         }
 
-        const done = () => {
-            modelLoaded = true;
-            if (charHasAnim(currentCharId)) startCorgiAnim();
+        /* ── 載入遮罩＋競態防護＋fit-to-view（2026-12-31 修）────────────
+         * 站主實錄抓到三件事：(1) 部分模型載入後又小又暗、縮在畫面下方；
+         * (2) 切換角色時 viewer 慢好幾拍還停在上一隻；(3) 深連結初始
+         * 畫面下半身被裁。查實原因：
+         * ・ROSTER51 的 target/orbit 是逐隻手量值，但 v31/v36/v38 那批
+         *   模型（tin/sock/quilt/trucker/butcher）的實測 bbox 與名單值
+         *   差很多——tin 實測高 1.00m、中心 y=0.50，名單卻給 target
+         *   y=0.99＋半徑 4.91m；butcher 實測中心 y≈0.00，名單給 0.76。
+         * ・model-viewer 在新模型 load 時會依「前一隻的尺寸」自動縮放
+         *   相機半徑，手量值會被改掉（arsonist 設定 4.09m、load 後
+         *   實測被縮到約 3.5m → 腳被裁出畫面）。
+         * 解法：每次 load 完成用 getDimensions()/getBoundingBoxCenter()
+         * 實測 bbox，依 viewer 當下實際寬高比重算 target 與半徑
+         * （fit-to-view，全角色同一套公式，不逐隻寫死）；切換當下
+         * 立刻顯示遮罩蓋住舊模型，load 事件用 src 比對防舊模型晚到
+         * 蓋掉新選擇。 */
+        const overlay = document.getElementById('mvOverlay');
+        let expectedSrc = '';
+        try { expectedSrc = new URL(viewer.getAttribute('src') || '', location.href).href; } catch (_) {}
+        let fittedSize = null;
+
+        function showLoading() {
+            if (overlay) { overlay.hidden = false; overlay.classList.remove('is-error'); }
             if (loading) {
-                loading.textContent = '';
-                loading.hidden = true;
+                loading.textContent = '載入 3D 模型中…';
+                loading.hidden = false;
+                loading.classList.remove('is-error');
             }
+        }
+        function hideLoading() {
+            if (overlay) overlay.hidden = true;
+            if (loading) { loading.textContent = ''; loading.hidden = true; }
+        }
+        function neededDistance(size) {
+            let fovDeg = 30;
+            try { fovDeg = viewer.getFieldOfView() || 30; } catch (_) {}
+            const fov = fovDeg * Math.PI / 180;
+            const w = viewer.clientWidth || 640;
+            const h = viewer.clientHeight || 480;
+            const aspect = Math.max(0.3, w / Math.max(1, h));
+            const fill = 0.78;
+            const distH = (size.y / 2) / Math.tan(fov / 2) / fill;
+            const distW = (size.x / 2) / (Math.tan(fov / 2) * aspect) / fill;
+            return Math.max(distH, distW, 1.1);
+        }
+        function fitCameraToModel() {
+            let size, center;
+            try { size = viewer.getDimensions(); center = viewer.getBoundingBoxCenter(); } catch (_) { return; }
+            if (!size || !center || !(size.y > 0) || !(size.x > 0)) return;
+            fittedSize = { x: size.x, y: size.y, z: size.z };
+            const dist = neededDistance(fittedSize);
+            viewer.cameraTarget = center.x.toFixed(3) + 'm ' + center.y.toFixed(3) + 'm ' + center.z.toFixed(3) + 'm';
+            viewer.cameraOrbit = base.theta.toFixed(2) + 'deg ' + base.phi.toFixed(2) + 'deg ' + dist.toFixed(2) + 'm';
+            base = { theta: base.theta, phi: base.phi, radius: dist };
+        }
+        /* 視窗轉向／縮放後只做「拉遠補救」：需要距離比現在大才重套 fit，
+           不跟使用者手動縮放搶鏡頭。 */
+        let resizeTimer = 0;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(() => {
+                if (!fittedSize || !modelLoaded) return;
+                let cur = 0;
+                try { cur = viewer.getCameraOrbit().radius; } catch (_) {}
+                if (cur > 0 && neededDistance(fittedSize) > cur + 0.05) fitCameraToModel();
+            }, 250);
+        });
+        /* 目前 viewer 顯示的是不是「最新選擇」那隻（舊請求晚到時 src 已換掉）。
+           注意：viewer.src 回的是屬性原字串——本站模型是相對路徑、CDN 模型
+           是絕對路徑，兩邊都要先 resolve 成絕對 URL 再比，否則本站模型
+           （corgi 等）永遠比不上、遮罩不會揭開（本機實測抓到）。 */
+        function isCurrentLoad() {
+            try {
+                if (!expectedSrc) return true;
+                const cur = viewer.src ? new URL(viewer.src, location.href).href : '';
+                return !cur || cur === expectedSrc;
+            } catch (_) { return true; }
+        }
+
+        const done = () => {
+            if (!isCurrentLoad()) return;
+            modelLoaded = true;
+            fitCameraToModel();
+            hideLoading();
+            if (charHasAnim(currentCharId)) startCorgiAnim();
         };
         const fail = () => {
+            if (!isCurrentLoad()) return;
+            if (overlay) { overlay.hidden = false; overlay.classList.add('is-error'); }
             if (loading) {
-                loading.textContent = '3D 模型載入失敗（' + (viewer.getAttribute('src') || 'unknown') + '）';
+                loading.textContent = '3D 模型載入失敗，請檢查網路後重新整理（' + (viewer.getAttribute('src') || 'unknown') + '）';
                 loading.hidden = false;
                 loading.classList.add('is-error');
             }
@@ -638,13 +721,14 @@ const ART_JSON = JSON.stringify({
         function select(opt) {
             const d = opt.dataset;
             if (charSelect && charSelect.value !== d.id) charSelect.value = d.id;
-            if (loading) {
-                loading.textContent = '載入 3D 模型中…';
-                loading.hidden = false;
-                loading.classList.remove('is-error');
-            }
+            /* 切換當下立刻蓋上遮罩（不等 load），舊模型不再裸露在畫面上；
+               同時記下這次要載的 src，done/fail 用它擋晚到的舊載入。 */
+            try { expectedSrc = new URL(d.src, location.href).href; } catch (_) { expectedSrc = ''; }
+            showLoading();
             viewer.setAttribute('alt', d.title);
             viewer.setAttribute('src', d.src);
+            /* 選到跟目前同一隻（src 沒變）不會再有 load 事件，直接揭開遮罩 */
+            try { if (modelLoaded && viewer.src && new URL(viewer.src, location.href).href === expectedSrc) hideLoading(); } catch (_) {}
             if (d.artdir) viewer.setAttribute('poster', d.artdir + 'style-01.webp');
             viewer.cameraOrbit = d.orbit;
             viewer.cameraTarget = d.target;
@@ -872,6 +956,15 @@ const ART_JSON = JSON.stringify({
         }
         window.__updateArt = (id) => { artChar = id; renderArt(); };
         if (charSelectEl) charSelectEl.addEventListener('change', () => { artChar = charSelectEl.value; renderArt(); });
+        /* 深連結 ?char= 初始同步（2026-12-31 修）：script 1 的 select()
+         * 可能在 __updateArt 定義之前就跑完（或反序），圖鑑卡會停在預設
+         * corgi。這裡在首次 renderArt 前直接照網址參數／下拉目前值對齊
+         * 一次，兩種執行順序都正確；之後的手動切換仍走 __updateArt。 */
+        try {
+            const q = new URLSearchParams(location.search).get('char');
+            if (q && artData && artData.dirs[q]) artChar = q;
+            else if (charSelectEl && artData && artData.dirs[charSelectEl.value]) artChar = charSelectEl.value;
+        } catch (_) {}
         renderArt();
 
         styleSelect.addEventListener('change', () => applyStyle(styleSelect.value, true));
@@ -1120,18 +1213,54 @@ const ART_JSON = JSON.stringify({
         pointer-events: none;
     }
 
-    .mascot-3d-loading {
+    /* 載入遮罩（2026-12-31）：蓋住整個舞台＋轉圈，切換當下就出現，
+       不再讓舊模型裸露、或只剩一行小字掛在半載入的模型上 */
+    .mv-overlay {
         position: absolute;
         inset: 0;
+        z-index: 8;
         display: flex;
+        flex-direction: column;
         align-items: center;
         justify-content: center;
+        gap: 0.9rem;
+        /* 不透明：半透明會讓舊模型／poster 透出來，看起來像沒切換 */
+        background: radial-gradient(120% 90% at 50% 16%, #12202f, #0a1119 72%);
+    }
+
+    .mv-overlay[hidden] {
+        display: none;
+    }
+
+    .mv-spinner {
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        border: 4px solid rgba(88, 215, 255, 0.18);
+        border-top-color: #58d7ff;
+        animation: mvSpin 0.8s linear infinite;
+    }
+
+    .mv-overlay.is-error .mv-spinner {
+        display: none;
+    }
+
+    @keyframes mvSpin {
+        to { transform: rotate(360deg); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .mv-spinner { animation-duration: 2.4s; }
+    }
+
+    .mascot-3d-loading {
         margin: 0;
         color: var(--muted, #8b949e);
-        font-size: 0.9rem;
+        font-size: 0.95rem;
         letter-spacing: 0.04em;
         pointer-events: none;
-        transition: opacity 0.4s;
+        text-align: center;
+        padding: 0 1rem;
     }
 
     .mascot-3d-loading[hidden] {
@@ -1577,6 +1706,14 @@ const ART_JSON = JSON.stringify({
 
     .anim-auto-btn {
         min-height: 44px;
+    }
+
+    /* 本頁限定（2026-12-31）：全站浮動人偶停靠右下角時會遮住右側圖鑑卡
+       的標題，本頁改停靠左下角避開。只改初始停靠邊——Chatbot 本體不動，
+       使用者拖曳過的位置（inline style）照常優先、照常還原。 */
+    :global(body #chatbot-anchor) {
+        right: auto;
+        left: 18px;
     }
 
     @media (max-width: 900px) {

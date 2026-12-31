@@ -44,7 +44,8 @@ const MODELS = [
   { glb: 'public/models/character-crystal.glb', prefix: 'CRYSTAL' },
   { glb: 'public/models/character-pig.glb', prefix: 'PIG' },
   { glb: 'public/models/character-boss-v1.glb', prefix: 'BOSS' },
-  { glb: 'public/models/character-boy.glb', prefix: 'BOY' },
+  // character-boy 已依站主裁決下架（GLB 與頁面常數皆移除），2026-12-31 自清單移除，
+  // 否則本腳本會因找不到檔案而整支中止、其餘角色的統計也更新不了。
 ];
 
 const GLB_MAGIC = 0x46546c67; // 'glTF' little-endian

@@ -21,7 +21,17 @@
 //   /offline miss 時回 Response.error()。本版補上最後一層內嵌
 //   offline 頁，保證導覽與 HTML 請求永遠拿到一個 200 HTML，
 //   不再 resolve undefined / error；同時 bump 強制重裝清舊 cache。
-const CACHE_VERSION = 'v12';
+// 2026-12-31 v13: 站主在 /3d-mascot 實錄抓到 sw.js:111
+//   `Uncaught (in promise) TypeError: Failed to fetch`。來源是舊版
+//   「帶 ?query 的請求一律 respondWith(fetch(request))」那條分支沒接
+//   catch——而且它排在 navigate 判斷之前，連 /3d-mascot/?char=…
+//   這種帶參數的導覽都被迫走無 fallback 的 network-only，fetch 一
+//   失敗就拋錯、還可能整頁變網路錯誤。本版改成：導覽（含 query）
+//   先走 network-first＋完整 fallback 鏈；帶 query 的非導覽資源
+//   直接不攔截、交給瀏覽器原生處理；其餘資源的失敗 fallback 把
+//   Response.error() 換成 504，不再製造 "FetchEvent resulted in a
+//   network error response" 的 console 噪音。
+const CACHE_VERSION = 'v13';
 const CACHE_NAME = `portfolio-${CACHE_VERSION}`;
 // 2026-10-13: 改用 `/offline`（cleanUrls: true 把 .html 拿掉，Vercel 上
 // `/offline.html` 會 404；本地 file:// 預覽時兩者皆可但 Vercel 只有 `/offline`）
@@ -105,24 +115,17 @@ self.addEventListener('fetch', (event) => {
     return; // let the browser handle it normally
   }
 
-  // 帶 ?v=... cache-bust 參數的請求：永遠 network-only，失敗讓瀏覽器自己 fallback
-  // 不 fallback caches.match（避免 0.1 KB 404 緩存被拿來當作 v=... 的內容）
-  if (url.search.length > 1) {
-    event.respondWith(fetch(request));
+  if (request.cache === 'no-store') {
     return;
   }
 
-  // Only handle safe, same-origin basic requests.
-  if (request.cache === 'no-store' || request.mode === 'no-cors') {
-    return;
-  }
-
-  // Network-first for HTML navigations: fall back to cache, then offline
-  // page, then the inline fallback — never undefined, never error.
+  // Network-first for HTML navigations（包含帶 ?char= 這類 query 的網址）:
+  // fall back to cache, then offline page, then the inline fallback —
+  // never undefined, never error.
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
-        .catch(() => caches.match(request).then(
+        .catch(() => caches.match(request, { ignoreSearch: true }).then(
           (cached) => cached
             || caches.match(OFFLINE_URL).then((off) => off || offlineFallbackResponse())
         ))
@@ -130,18 +133,33 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // 帶 ?v=... cache-bust 參數的非導覽請求：不攔截，交給瀏覽器原生
+  // 處理（本來就是 network-only 語意）。v12 以前在這裡
+  // respondWith(fetch(request)) 又沒接 catch，網路一失敗就拋
+  // Uncaught (in promise) TypeError: Failed to fetch（sw.js:111）。
+  if (url.search.length > 1) {
+    return;
+  }
+
+  // Only handle safe, same-origin basic requests.
+  if (request.mode === 'no-cors') {
+    return;
+  }
+
   // 其他資源：cache-first（但 cache 是空的，新策略不 cache 進來）
   // 2026-09-24: 加 .catch() 避免網路錯誤拋 Uncaught (in promise) TypeError
   // 2026-09-30: navigation fallback 到 offline.html，避免 Response.error() 空白
+  // 2026-12-31: 非 HTML 的失敗改回 504 而非 Response.error()，避免
+  //   console 再出現 "FetchEvent resulted in a network error response"
   event.respondWith(
     caches.match(request).then((cached) => cached || fetch(request).catch((err) => {
       console.warn('[SW] resource fetch failed', request.url, err && err.message);
       // Accept: text/html → 視為 navigation 失敗，給 offline.html，連 offline
-      // 都沒有時給內嵌 fallback（不再回 Response.error()）；其他→ Response.error()
+      // 都沒有時給內嵌 fallback（不再回 Response.error()）；其他→ 504
       if ((request.headers.get('Accept') || '').includes('text/html')) {
         return caches.match(OFFLINE_URL).then((off) => off || offlineFallbackResponse());
       }
-      return Response.error();
+      return new Response('', { status: 504, statusText: 'Offline' });
     }))
   );
 });
