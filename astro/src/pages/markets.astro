@@ -35,6 +35,27 @@
   .card .meta .stale-note { color: #ffb84d; }
   .card canvas { width: 100%; height: 44px; display: block; margin-top: 8px; }
   .empty { color: #8b949e; text-align: center; padding: 48px 16px; font-size: 14px; line-height: 1.8; }
+  .predict { margin-top: 28px; border-top: 1px solid #30363d; padding-top: 18px; }
+  .predict h2 { font-size: 18px; margin: 0 0 4px; }
+  .predict .sub2 { color: #8b949e; font-size: 12px; line-height: 1.7; margin-bottom: 12px; }
+  .predict .statsline { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .predict .stat { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 8px 12px; font-size: 13px; }
+  .predict .stat b { font-size: 16px; font-variant-numeric: tabular-nums; }
+  .predict h3 { font-size: 15px; margin: 18px 0 8px; }
+  .predict h3 .rate { color: #ffb84d; font-variant-numeric: tabular-nums; }
+  .prow { display: flex; align-items: baseline; gap: 8px; background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 8px 12px; }
+  .prow .pname { font-weight: 600; font-size: 14px; white-space: nowrap; }
+  .prow .pcode { color: #8b949e; font-size: 12px; white-space: nowrap; }
+  .prow .preason { color: #8b949e; font-size: 12px; line-height: 1.6; flex: 1; min-width: 180px; }
+  .chip { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
+  .chip.up { background: rgba(248,81,73,0.16); color: #f85149; }
+  .chip.down { background: rgba(63,185,80,0.16); color: #3fb950; }
+  .chip.flat { background: rgba(139,148,158,0.18); color: #adbac7; }
+  .hitmark { font-size: 13px; font-weight: 700; white-space: nowrap; }
+  .hitmark.ok { color: #3fb950; }
+  .hitmark.ng { color: #f85149; }
+  .pgrid { display: grid; grid-template-columns: 1fr; gap: 6px; }
+  @media (min-width: 760px) { .pgrid { grid-template-columns: 1fr 1fr; } }
   footer { color: #8b949e; font-size: 12px; text-align: center; padding: 20px 16px 32px; line-height: 1.7; }
   @media (max-width: 600px) { .bar .sub { display: none; } }
 </style>
@@ -55,6 +76,14 @@
     </div>
     <div class="grid" id="grid"></div>
     <div class="empty" id="emptyState">載入中…</div>
+
+    <section class="predict" id="predictSection">
+      <h2>📈 台股盯盤預測覆盤</h2>
+      <div class="sub2">
+        盯盤清單 57 檔（加權指數＋台股 50 大與熱門 ETF）。每個交易日早上 08:30 用日 K 技術訊號（昨收漲跌、5 日趨勢、量能、距 20 日高低點）產生方向預測並鎖定、不可事後修改；收盤後 14:00 對帳實際漲跌（±0.5% 內算盤整），命中率照實累積。純技術訊號的統計實驗，不是投資建議。
+      </div>
+      <div id="predictBody"><div class="sub2">預測資料載入中…</div></div>
+    </section>
   </main>
   <footer>
     資料來源：Yahoo Finance 公開報價（後端每 60 秒更新；本頁每 30 秒自動刷新）<br>
@@ -189,6 +218,75 @@
   }
   load();
   setInterval(load, 30000);
+</script>
+
+<script>
+  const PRED_API = 'https://line-bot-api-sxhz.onrender.com/api/stock-predictions';
+  const DIR_LABEL = { up: '看漲', down: '看跌', flat: '盤整' };
+  const predBody = document.getElementById('predictBody');
+
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function dirChip(d) {
+    return `<span class="chip ${d}">${DIR_LABEL[d] || d}</span>`;
+  }
+  function rateText(rate) {
+    return rate === null || rate === undefined ? '—' : (rate * 100).toFixed(1) + '%';
+  }
+  function fmtPctSigned(v) {
+    if (v === null || v === undefined) return '—';
+    return (v > 0 ? '+' : '') + v.toFixed(2) + '%';
+  }
+
+  function renderPredict(data) {
+    const parts = [];
+    const o = data.stats?.overall, l20 = data.stats?.last20;
+    if (o && o.total > 0) {
+      parts.push(`<div class="statsline">
+        <span class="stat">累積命中率 <b>${rateText(o.hitRate)}</b>（命中 ${o.hits} / ${o.total} 檔，${o.days} 個交易日）</span>
+        <span class="stat">最近 20 個交易日 <b>${rateText(l20?.hitRate)}</b>（命中 ${l20?.hits ?? 0} / ${l20?.total ?? 0} 檔）</span>
+      </div>`);
+    }
+    const today = data.today;
+    if (today && today.items && today.items.length) {
+      const gen = today.generatedAt ? new Date(today.generatedAt).toLocaleString('zh-TW', { hour12: false }) : '';
+      parts.push(`<h3>今日預測・待收盤對帳 <span class="rate">${esc(today.date)}</span></h3>`);
+      if (gen) parts.push(`<div class="sub2">預測產生時間 ${esc(gen)}，已鎖定不可修改，14:00 收盤後自動對帳。</div>`);
+      parts.push('<div class="pgrid">' + today.items.map(it => `
+        <div class="prow">
+          <span class="pname">${esc(it.name)}</span><span class="pcode">${esc(it.code)}</span>
+          ${dirChip(it.direction)}
+          <span class="preason">${esc(it.reason)}</span>
+        </div>`).join('') + '</div>');
+    }
+    const last = data.lastDay;
+    if (last && last.items && last.items.length) {
+      parts.push(`<h3>最近對帳日 ${esc(last.date)} <span class="rate">命中率 ${rateText(last.hitRate)}（${last.hits}/${last.total}）</span></h3>`);
+      parts.push('<div class="pgrid">' + last.items.map(it => `
+        <div class="prow">
+          <span class="pname">${esc(it.name)}</span><span class="pcode">${esc(it.code)}</span>
+          <span class="preason">預測 ${DIR_LABEL[it.direction] || it.direction} → 實際 <b class="${it.actualPct > 0 ? 'up' : (it.actualPct < 0 ? 'down' : 'flat')}">${fmtPctSigned(it.actualPct)}</b>（${DIR_LABEL[it.actualDirection] || '—'}）</span>
+          ${it.status === 'reconciled' ? (it.hit ? '<span class="hitmark ok">✓ 命中</span>' : '<span class="hitmark ng">✗ 未中</span>') : '<span class="hitmark">—</span>'}
+        </div>`).join('') + '</div>');
+    }
+    if (!parts.length) {
+      parts.push('<div class="sub2">預測系統剛上線，第一批預測在下一個交易日早上 08:30 產生後會出現在這裡。</div>');
+    }
+    predBody.innerHTML = parts.join('');
+  }
+
+  async function loadPredict() {
+    try {
+      const res = await fetch(PRED_API, { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      renderPredict(await res.json());
+    } catch (e) {
+      predBody.innerHTML = '<div class="sub2">預測資料暫時讀不到，稍後再試。</div>';
+    }
+  }
+  loadPredict();
+  setInterval(loadPredict, 60000);
 </script>
 </body>
 </html>
