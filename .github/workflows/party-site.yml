@@ -1,0 +1,53 @@
+# Deploy the standalone party site (donttalk-party.pages.dev).
+# The site is a thin Cloudflare Pages shell in party-site/ whose catch-all
+# Function proxies every path to the LINE backend on Render. No build step.
+# Reuses the same repo secrets as cloudflare-pages.yml.
+name: Deploy donttalk-party site
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'party-site/**'
+      - '.github/workflows/party-site.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: party-site
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Create Pages project (first run only; fails harmlessly after)
+        uses: cloudflare/wrangler-action@v3
+        continue-on-error: true
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages project create donttalk-party --production-branch main
+
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy party-site --project-name=donttalk-party --branch main
+
+      - name: Smoke check
+        run: |
+          sleep 15
+          code=$(curl -sS --max-time 25 -o /dev/null -w '%{http_code}' "https://donttalk-party.pages.dev/party")
+          echo "GET /party -> $code"
+          [[ "$code" == 200 ]]
+          gcode=$(curl -sS --max-time 25 -o /dev/null -w '%{http_code}' "https://donttalk-party.pages.dev/g/5zpy5v2h")
+          echo "GET /g/5zpy5v2h -> $gcode"
+          [[ "$gcode" == 200 ]]

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://donttalk-party.pages.dev/sitemap-party.xml
