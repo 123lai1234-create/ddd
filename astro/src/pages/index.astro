@@ -188,11 +188,27 @@ const pickIndex = dayOfYear % rides.length;
                 <p class="park-daily" data-park-daily hidden></p>
             </div>
             <div class="park-date-block">
-                <span class="park-day" data-park-day>WED</span>
+                <span class="park-day" data-park-day>---</span>
                 <span class="park-dot">·</span>
-                <span class="park-date-num" data-park-date>10.07</span>
+                <span class="park-date-num" data-park-date>--.--</span>
             </div>
         </header>
+
+        <script is:inline>
+            // 日期牌即時更新（2026-12-31）：獨立極小 script 緊貼 markup，
+            // 不依賴頁尾大 IIFE——大 IIFE 沒跑起來時日期牌才不會停在預設值
+            // （站主實測停在寫死的 10.07）。預設值也改中性佔位，不再放假日期。
+            (function () {
+                try {
+                    var d = new Date();
+                    var days = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+                    var dayEl = document.querySelector('[data-park-day]');
+                    var dateEl = document.querySelector('[data-park-date]');
+                    if (dayEl) dayEl.textContent = days[d.getDay()];
+                    if (dateEl) dateEl.textContent = String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0');
+                } catch (_) { /* 更新失敗就留佔位，不顯示錯日期 */ }
+            })();
+        </script>
 
         <script is:inline>
             // 環島小火車點擊：連的是本頁下方的鐵道地圖面板，攔下點擊改成切換視角＋捲過去。

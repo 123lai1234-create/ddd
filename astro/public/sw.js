@@ -31,7 +31,10 @@
 //   直接不攔截、交給瀏覽器原生處理；其餘資源的失敗 fallback 把
 //   Response.error() 換成 504，不再製造 "FetchEvent resulted in a
 //   network error response" 的 console 噪音。
-const CACHE_VERSION = 'v13';
+// 2026-12-31 v14: 站主實測首頁日期牌停在寫死的 10.07（疑舊版 SW
+//   快取的舊首頁沒汰換）。bump 強制重裝清舊 cache；日期牌本身已改
+//   中性佔位＋緊貼 markup 的獨立更新 script，不再依賴頁尾 IIFE。
+const CACHE_VERSION = 'v14';
 const CACHE_NAME = `portfolio-${CACHE_VERSION}`;
 // 2026-10-13: 改用 `/offline`（cleanUrls: true 把 .html 拿掉，Vercel 上
 // `/offline.html` 會 404；本地 file:// 預覽時兩者皆可但 Vercel 只有 `/offline`）
