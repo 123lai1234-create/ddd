@@ -23,8 +23,12 @@ def d1_query(sql, params=()):
         headers={"Content-Type": "application/json", "Authorization": f"Bearer {token}"},
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=30) as res:
-        body = json.loads(res.read())
+    try:
+        with urllib.request.urlopen(req, timeout=30) as res:
+            body = json.loads(res.read())
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode("utf-8", "replace")[:500]
+        raise RuntimeError(f"D1 HTTP {e.code}: {detail}") from e
     if not body.get("success"):
         raise RuntimeError(f"D1 error: {json.dumps(body.get('errors'))[:200]}")
     result = body.get("result") or [{}]
