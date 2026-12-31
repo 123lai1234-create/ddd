@@ -156,6 +156,10 @@ function isWhitelisted(pathname) {
   if (pathname.startsWith("/og/")) return true;
   // 揪團管理頁殼：頁殼不含資料，資料授權由後端 admin session 把關。
   if (pathname === "/party-admin" || pathname.startsWith("/party-admin/")) return true;
+  // 揪團個人頁 /me（代理到 LINE 後端）：頁面本身公開，身分由 LIFF
+  // idToken 驗章／後端 admin session 把關（v31 補上代理與放行前，
+  // 此路徑會落到靜態站 404）。
+  if (pathname === "/me" || pathname.startsWith("/me/")) return true;
   // 機器人圖片：LINE 伺服器匿名抓圖用，後端原本就公開托管。
   if (pathname.startsWith("/characters/")) return true;
   if (pathname.startsWith("/loading51/")) return true;
