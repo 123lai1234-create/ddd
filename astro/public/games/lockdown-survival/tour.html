@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d0f14">
+<meta name="description" content="禁閉逃殺 LBR：職業、道具與地圖導覽。">
+<title>禁閉逃殺｜遊戲導覽</title>
+<link rel="icon" type="image/x-icon" href="/games/lockdown-survival/LBR_Favicon_MultiSize.ico">
+<link rel="preload" as="image" href="/games/lockdown-survival/tour-assets/poster_pro.2e4d563b.webp">
+<script src="/games/lockdown-survival/tour-assets/lbr_codex.js"></script>
+<style>
+:root{--bg:#0d0f14;--panel:#161a22;--panel2:#1d222c;--line:#2c3340;--text:#e9ecf2;--dim:#9aa3b2;--gold:#ffd54f;--cyan:#00e5ff;--mag:#ff4fd8;--red:#ff5252}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.6;-webkit-tap-highlight-color:transparent}
+img{max-width:100%}
+button{font:inherit}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 20px;border-radius:999px;border:2px solid var(--c,var(--cyan));background:rgba(10,12,18,.72);color:var(--c,var(--cyan));font-weight:900;font-size:15px;text-decoration:none;cursor:pointer;box-shadow:0 0 12px color-mix(in srgb,var(--c,#00e5ff) 45%,transparent)}
+.btn.pri{--c:#ff4fd8}
+/* ---------- 區塊 ---------- */
+section{width:min(760px,100%);margin:0 auto;padding:28px 16px}
+#pane-map{width:min(1500px,100%)}   /* 地圖頁在 PC 上可以比其他頁寬，實際大小由螢幕高度決定 */
+#pane-map .vh,#pane-map .map-tip{max-width:1100px;margin-left:auto;margin-right:auto}
+@media (min-width:900px){#pane-map{width:100%}}   /* 電腦版：地圖吃滿整個寬度（上下捲動頁面看全圖），手機版不變 */
+.sec-h{display:flex;align-items:baseline;gap:10px;margin:0 0 6px}
+.sec-h h2{margin:0;font-size:22px;font-weight:900}
+.sec-h small{color:var(--dim);font-size:13px}
+.lead{margin:0 0 14px;color:var(--dim);font-size:14px}
+.pane{display:none}.pane.on{display:block}
+.mode{display:flex;justify-content:flex-end;margin:-4px 0 10px}
+.seg{display:inline-flex;border:2px solid #555;border-radius:999px;overflow:hidden}
+.seg button{border:0;background:#26262c;color:#9a9aa6;font-weight:800;font-size:13px;padding:5px 14px;cursor:pointer}
+.seg button.on{background:#ffcc80;color:#1a1a1a}
+/* ---------- 卡片格 ---------- */
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.card{display:flex;flex-direction:column;align-items:center;gap:4px;padding:0;border:0;background:none;color:var(--text);cursor:pointer;text-align:center}
+.card img{width:100%;height:auto;display:block;transition:transform .15s,filter .15s;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.card:active img{transform:scale(.97)}
+/* 跟玩家端相同的固定外框：職業卡 228:306（拉伸填滿）、道具卡 237:366（完整顯示） */
+.card.pro img{aspect-ratio:228/306;height:auto;object-fit:fill}
+.card.item img{aspect-ratio:237/366;height:auto;object-fit:contain}
+.pop .hd img.pro{aspect-ratio:228/306;height:auto;object-fit:fill}
+.pop .hd img.item{width:78px;aspect-ratio:237/366;height:auto;object-fit:contain}
+.card span{font-size:13px;font-weight:800;color:var(--c,#ddd)}
+/* ---------- 地圖 ---------- */
+.map-box{border-radius:14px;overflow:hidden;border:2px solid #2b3240;background:#151515;margin:0 auto;max-width:100%;transition:height .2s}
+#tourMap{display:block;width:100%;border:0;visibility:hidden;background:#151515}
+.map-tip{display:flex;gap:8px;align-items:flex-start;margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#121a24;border:1px solid #23415a;color:#cfe7ff;font-size:14px}
+.map-tip .tip-more{display:none;flex:none;margin-left:auto;align-self:center;background:#1b2a47;border:1px solid #2f5a85;color:#bfe3ff;border-radius:999px;padding:2px 12px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+/* PC：說明縮成一行，點「展開」才顯示全部 */
+@media (min-width:900px) and (hover:hover){
+  .map-tip.fold{align-items:center;padding:7px 12px}
+  .map-tip.fold>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 auto}
+  .map-tip.fold>div br{display:none}
+  .map-tip .tip-more{display:inline-block}
+}
+.map-loading{padding:40px 0;text-align:center;color:var(--dim)}
+/* ---------- 彈出視窗 ---------- */
+.pop{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(0,0,0,.66)}
+.pop.on{display:flex}
+.pop .box{position:relative;width:min(440px,100%);max-height:86vh;overflow-y:auto;overscroll-behavior:contain;background:#1b1b1f;border:3px solid var(--pc,#888);border-radius:16px;padding:14px 14px 16px;box-shadow:0 0 22px color-mix(in srgb,var(--pc,#888) 45%,transparent)}
+.pop .box::-webkit-scrollbar{width:10px}.pop .box::-webkit-scrollbar-track{background:#14171d;border-radius:6px;margin:14px 0}.pop .box::-webkit-scrollbar-thumb{background:var(--pc,#5b6b8a);border-radius:6px;border:2px solid #14171d}
+.pop .hd{display:flex;gap:12px;align-items:center;margin-bottom:8px}
+.pop .hd img{width:86px;flex:none;border-radius:6px}
+.pop .hd .nm{font-size:22px;font-weight:900;color:var(--pc)}
+.pop .hd .sub{display:inline-block;margin-top:4px;font-size:12px;font-weight:900;padding:1px 8px;border-radius:999px;border:1.5px solid var(--pc);color:var(--pc)}
+.pop .row{display:flex;align-items:center;gap:8px;margin:6px 0 2px}
+.pop .sk{margin:10px 0;padding:10px 12px;border-radius:12px;background:#22232a;border:1px solid #33343d}
+.pop .sk b{font-size:16px;color:var(--pc)}
+.pop .sk p,.pop .it p{margin:4px 0 0;font-size:15px;color:#e3e3e8}
+.pop .src{margin-top:10px;font-size:13px;color:#b8bcc7}
+.pop .x{display:block;margin:14px auto 0;padding:8px 26px;border-radius:10px;border:2px solid #888;background:#2a2a30;color:#fff;font-weight:800;font-size:15px;cursor:pointer}
+.ri-line{font-size:15px;margin:4px 0}.ri-y{color:#ffd54f;font-weight:800}
+html.simple .sk-d{display:none}html:not(.simple) .sk-s{display:none}
+.lbr-lys{display:inline-flex;flex-wrap:wrap;gap:3px;margin-left:6px;vertical-align:2px}
+.lbr-ly{display:inline-block;padding:0 6px;border-radius:5px;color:#161616;font-weight:900;font-size:12px;line-height:1.7;cursor:pointer;white-space:nowrap}
+.lbr-ly.sm{font-size:11px;padding:0 4px;line-height:1.5;margin:0 1px;vertical-align:1px}
+.lbr-tg{font-weight:900;cursor:pointer;white-space:nowrap;margin:0 1px}
+.lbr-note{font-size:.86em;color:#a9a9b3}
+#tagPop .box{--pc:#5b6b8a}
+#tagPop .t{font-size:17px;font-weight:900;margin-bottom:6px}
+#tagPop .h{margin:10px 0 2px;font-weight:900;color:#ffcc80}#tagPop p{margin:2px 0}#tagPop ul{margin:2px 0;padding-left:20px}#tagPop li{margin:2px 0;font-size:14px}
+footer{padding:26px 16px calc(30px + env(safe-area-inset-bottom));text-align:center;color:#6c7486;font-size:12px}
+@media (min-width:640px){.grid{grid-template-columns:repeat(4,1fr)}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* ===================== 2026-12 改版：目錄＋下方分頁列 ===================== */
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+.view{display:none}.view.on{display:block}
+/* 目錄 */
+.home{width:min(560px,100%);margin:0 auto;padding:0 0 10px}
+.home-top{position:relative;height:clamp(170px,24vh,230px);overflow:hidden;background:#000}
+.home-top img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 8%}
+.home-top::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(9,12,20,.55) 0%,rgba(9,12,20,.8) 55%,var(--bg) 100%)}
+.home-top .in{position:absolute;left:0;right:0;bottom:0;z-index:1;text-align:center;padding:0 18px 6px}
+.home-top .lbr-logo{display:block;width:min(250px,66%);height:auto;margin:0 auto 2px;filter:drop-shadow(0 0 14px rgba(0,229,255,.4)) drop-shadow(0 0 22px rgba(255,79,216,.28))}
+.home-top .ttl{font-size:21px;font-weight:900;letter-spacing:.12em}
+.home-top p{margin:2px 0 0;color:#cfd8ea;font-size:13.5px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:11px;padding:14px 14px 0}
+.tile{position:relative;display:block;height:clamp(150px,21vh,190px);border-radius:16px;overflow:hidden;border:1px solid #2c3a5a;background:#121a2c;color:var(--text);text-decoration:none;transition:transform .15s,border-color .15s}
+.tile:active{transform:scale(.98)}
+@media(hover:hover){.tile:hover{border-color:#4f6c9e;transform:translateY(-2px)}}
+.tile .th{position:absolute;inset:0;background-size:cover;background-position:center}
+.tile .sh{position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(7,10,18,.96) 72%)}
+.tile .tx{position:absolute;left:11px;right:10px;bottom:9px}
+.tile b{display:block;font-size:16.5px;line-height:1.3}.tile small{display:block;color:#c4cde0;font-size:12px;line-height:1.4}
+.tile .bd{position:absolute;top:9px;left:9px;z-index:1;background:rgba(0,0,0,.65);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:1px 9px;font-size:11.5px;color:#e6f6ff}
+.tile.tv{border-color:rgba(34,211,238,.55);box-shadow:0 0 16px rgba(34,211,238,.14)}
+.tile .play{position:absolute;top:42%;left:50%;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;background:rgba(34,211,238,.85);display:flex;align-items:center;justify-content:center;font-size:22px;color:#032;box-shadow:0 0 20px #22d3ee}
+.cards3{position:absolute;inset:14px 6px 62px;display:flex;justify-content:center;align-items:flex-start}
+.cards3 img{width:34%;max-width:78px;height:auto;border-radius:6px;box-shadow:0 6px 14px rgba(0,0,0,.8);margin:0 -5%}
+.cards3 img:nth-child(1){transform:rotate(-10deg) translateY(10px)}.cards3 img:nth-child(3){transform:rotate(10deg) translateY(10px)}.cards3 img:nth-child(2){position:relative;z-index:2;transform:translateY(-4px)}
+.game{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 14px 0;height:52px;border-radius:14px;background:linear-gradient(90deg,#4a1240,#5d1550);border:1px solid var(--mag);font-weight:800;font-size:16.5px;color:#ffe3fa;text-decoration:none;box-shadow:0 0 18px rgba(255,79,216,.2)}
+.game.online{margin-top:8px;background:linear-gradient(90deg,#0c3048,#123f5c);border-color:#00e5ff;color:#dff7ff;box-shadow:0 0 18px rgba(0,229,255,.35)}
+.hint{text-align:center;color:#7c8aa8;font-size:12px;margin-top:10px}
+/* 影片 */
+.vid{position:relative;min-height:calc(100svh - 76px);display:none;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;padding:24px 16px;width:100%}
+.vid.on{display:flex}
+.vid img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(6px) brightness(.35);transform:scale(1.05)}
+.vbox{position:relative;z-index:1;width:min(320px,82vw)}
+.vbox video{display:block;width:100%;aspect-ratio:718/1280;border-radius:16px;border:1px solid #2a3550;background:#000;box-shadow:0 0 30px rgba(34,211,238,.22)}
+.vx{position:absolute;top:-14px;right:-14px;z-index:2;width:40px;height:40px;border-radius:50%;background:#1d2a45;border:1px solid #4a6596;color:#fff;font-size:18px;cursor:pointer}
+.vtip{position:relative;z-index:1;margin-top:14px;color:#c4cde0;font-size:13px}
+/* 內容頁標題列 */
+.vh{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:10px;margin:-28px -16px 14px;padding:10px 16px;background:rgba(11,16,32,.94);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid #1f2a42}
+.vh-logo img{height:30px;width:auto;display:block}
+.vh b{font-size:18px}.vh span{margin-left:auto;color:#8f9bb6;font-size:13px;text-align:right}
+.vh-mt{flex:none;padding:5px 11px;border-radius:999px;border:1px solid #00b8d4;background:#0f2a33;color:#9becff;font-size:13px;font-weight:800;text-decoration:none;white-space:nowrap}
+@media(max-width:520px){#pane-map .vh span{display:none}#pane-map .vh-mt{margin-left:auto}}
+/* 下方分頁列 */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:60;display:grid;grid-template-columns:repeat(5,1fr);height:calc(64px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:rgba(13,19,34,.96);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-top:1px solid #26324d}
+.tabbar a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:11.5px;color:#8f9bb6;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.tabbar a i{font-style:normal;font-size:20px;line-height:1.2;filter:grayscale(.6);opacity:.85}
+.tabbar a[aria-current]{color:#9eeeff}.tabbar a[aria-current] i{filter:none;opacity:1}
+.tabbar a[aria-current]::before{content:"";position:absolute;top:0;width:40px;height:3px;border-radius:0 0 3px 3px;background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+@media(min-width:700px){.tabbar{left:50%;right:auto;transform:translateX(-50%);width:560px;border:1px solid #26324d;border-bottom:0;border-radius:16px 16px 0 0}}
+
+.sk-s{white-space:pre-line}
+</style>
+</head>
+<body>
+<section class="view home on" id="view-home" aria-label="目錄">
+  <div class="home-top">
+    <img class="bg" src="/games/lockdown-survival/tour-assets/poster_pro.2e4d563b.webp" alt="">
+    <div class="in">
+      <h1 class="sr">禁閉逃殺 遊戲導覽</h1>
+      <img class="lbr-logo" src="/games/lockdown-survival/tour-assets/logo_banner.0a267ffe.webp" alt="LBR" width="760" height="278">
+      <div class="ttl">禁閉逃殺．遊戲導覽</div>
+      <p>六輪生存、投毒、交鋒。先看看你會遇到什麼。</p>
+    </div>
+  </div>
+  <div class="tiles">
+    <a class="tile tv" href="#video" data-view="video"><span class="th" style="background-image:url(/games/lockdown-survival/tour-assets/tour_intro_cover.f3ca00fd.webp)"></span><span class="sh"></span><span class="bd">30 秒</span><span class="play">▶</span><span class="tx"><b>新手教學</b><small>先看影片，最快上手</small></span></a>
+    <a class="tile" href="#pro" data-view="pro"><span class="cards3"><img src="/games/lockdown-survival/pro_card/pro_card_bartender.webp" alt="" loading="lazy"><img src="/games/lockdown-survival/pro_card/pro_card_hacker.webp" alt="" loading="lazy"><img src="/games/lockdown-survival/pro_card/pro_card_beast_tamer.webp" alt="" loading="lazy"></span><span class="sh"></span><span class="bd"><span class="nPro">18</span> 種</span><span class="tx"><b>🧑‍🤝‍🧑 職業</b><small>每個職業的技能</small></span></a>
+    <a class="tile" href="#item" data-view="item"><span class="cards3"><img src="/games/lockdown-survival/item_card/item_card_gas_mask.webp" alt="" loading="lazy"><img src="/games/lockdown-survival/item_card/item_card_adrenaline.webp" alt="" loading="lazy"><img src="/games/lockdown-survival/item_card/item_card_food.webp" alt="" loading="lazy"></span><span class="sh"></span><span class="bd"><span class="nItem">18</span> 種</span><span class="tx"><b>🎒 道具</b><small>用途與取得地點</small></span></a>
+    <a class="tile" href="#map" data-view="map"><span class="th" style="background-image:url(/games/lockdown-survival/tour-assets/tour_map_thumb.7fe138c8.webp);background-size:150%;background-position:40% 30%"></span><span class="sh"></span><span class="bd">可以玩</span><span class="tx"><b>🗺️ 互動地圖</b><small>點房間看解說</small></span></a>
+  </div>
+  <a class="game" href="/games/lockdown-survival/online.html">🎮 前往遊戲端（加入遊戲）</a>
+  <a class="game online" href="/games/lockdown-survival/online.html">🌐 前往線上版（不需要 GM）</a>
+  <div class="hint">點任一個方塊開始看，下方分頁可以隨時切換</div>
+</section>
+
+<section class="view vid" id="view-video" aria-label="新手教學影片">
+  <img class="bg" src="/games/lockdown-survival/tour-assets/poster_pro.2e4d563b.webp" alt="">
+  <div class="vbox">
+    <button type="button" class="vx" data-view="home" aria-label="關閉影片，回到目錄">✕</button>
+    <video id="introVideo" controls playsinline preload="none" poster="/games/lockdown-survival/tour-assets/tour_intro_cover.f3ca00fd.webp">
+      <source src="/games/lockdown-survival/tour-assets/tour_intro.585cd577.mp4" type="video/mp4">
+    </video>
+  </div>
+  <div class="vtip">看完或按 ✕ 回到目錄</div>
+</section>
+
+<section class="view pane" id="pane-pro" aria-label="職業">
+  <div class="vh"><a href="#home" data-view="home" class="vh-logo" aria-label="回到目錄"><img src="/games/lockdown-survival/tour-assets/logo_banner.0a267ffe.webp" alt="LBR"></a><b>職業</b><span><span id="proCount"></span> 種・點卡片看技能</span></div>
+  <p class="lead">點卡片看技能。「詳細」會標出傷害層級與標籤，點標籤可看說明。</p>
+  <div class="mode"><span class="seg"><button data-m="s">簡易</button><button data-m="d">詳細</button></span></div>
+  <div class="grid" id="proGrid"></div>
+</section>
+
+<section class="view pane" id="pane-item" aria-label="道具">
+  <div class="vh"><a href="#home" data-view="home" class="vh-logo" aria-label="回到目錄"><img src="/games/lockdown-survival/tour-assets/logo_banner.0a267ffe.webp" alt="LBR"></a><b>道具</b><span><span id="itemCount"></span> 種・點卡片看用途</span></div>
+  <p class="lead">點卡片看用途；「詳細」另外列出可以在哪裡拿到。</p>
+  <div class="mode"><span class="seg"><button data-m="s">簡易</button><button data-m="d">詳細</button></span></div>
+  <div class="grid" id="itemGrid"></div>
+</section>
+
+<section class="view pane" id="pane-map" aria-label="地圖">
+  <div class="vh"><a href="#home" data-view="home" class="vh-logo" aria-label="回到目錄"><img src="/games/lockdown-survival/tour-assets/logo_banner.0a267ffe.webp" alt="LBR"></a><b>地圖</b><span>自由探索・點房間看解說</span><a class="vh-mt" href="#map" title="切換到體驗版的精靈圖（地圖）測試頁">🧪 精靈圖測試</a></div>
+  <div class="map-tip fold" id="mapTip">🕹️<div>點任何房間，角色就會走過去，走到<b style="color:#ffd54f">功能房間</b>會跳出解說。<br>想直接看解說，<b style="color:#ffd54f">長按房間圖示</b>就可以，不用等角色走過去。<br>單指拖曳可以上下左右移動地圖，雙指縮放。</div><button type="button" class="tip-more" id="mapTipBtn" onclick="var m=document.getElementById('mapTip');m.classList.toggle('fold');this.textContent=m.classList.contains('fold')?'展開說明':'收合';setTimeout(function(){if(window.sizeMap)sizeMap()},30)">展開說明</button></div>
+  <div class="map-box"><div class="map-loading" id="mapLoading">地圖載入中…</div><iframe id="tourMap" title="禁閉逃殺地圖"></iframe></div>
+</section>
+
+<nav class="tabbar" aria-label="導覽分頁">
+  <a href="#home" data-view="home"><i>🏠</i>目錄</a>
+  <a href="#video" data-view="video"><i>▶️</i>影片</a>
+  <a href="#pro" data-view="pro"><i>🧑‍🤝‍🧑</i>職業</a>
+  <a href="#item" data-view="item"><i>🎒</i>道具</a>
+  <a href="#map" data-view="map"><i>🗺️</i>地圖</a>
+</nav>
+
+<div class="pop" id="cardPop"><div class="box"></div></div>
+<div class="pop" id="tagPop"><div class="box"></div></div>
+
+<script>
+(function(){
+'use strict';
+var C=window.LBR_CODEX||{layers:{},layerRules:[],tags:{},tagCommon:[],pros:[],items:[],rooms:{}};
+C.pros=(C.pros||[]).filter(function(p){return !p.preview||C.previewLive;});
+var $=function(id){return document.getElementById(id);};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});};
+
+/* ---------- 標籤、層級（跟玩家端同一套寫法） ---------- */
+function layerBadge(k,small){var L=C.layers[k];if(!L)return '';return '<span class="lbr-ly'+(small?' sm':'')+'" data-ly="'+k+'" style="background:'+L.color+'">'+L.name+'</span>';}
+function tierBadges(a){return (a&&a.length)?'<span class="lbr-lys">'+a.map(function(k){return layerBadge(k);}).join('')+'</span>':'';}
+function rich(t){return esc(t).replace(/\(\((.+?)\)\)/g,'<span class="lbr-note">（$1）</span>').replace(/\[([^\]]{1,4})\]/g,function(m,n){return C.tags[n]?'<span class="lbr-tg" data-tg="'+n+'" style="color:'+C.tags[n].color+'">['+n+']</span>':m;}).replace(/\{([1-4s])\}/g,function(m,k){return layerBadge(k,true);});}
+function plain(t){return String(t).replace(/\(\((.+?)\)\)/g,'').replace(/\[([^\]]{1,4})\]/g,'$1').replace(/\{[1-4s]\}/g,'');}
+
+/* ---------- 簡易／詳細 ---------- */
+function setMode(m){document.documentElement.classList.toggle('simple',m!=='d');document.querySelectorAll('.seg button').forEach(function(b){b.classList.toggle('on',b.dataset.m===m);});try{localStorage.setItem('lbr_tour_mode',m);}catch(e){}}
+(function(){var m='s';try{m=localStorage.getItem('lbr_tour_mode')||'s';}catch(e){}setMode(m);})();
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.seg button');if(b){e.preventDefault();setMode(b.dataset.m);}});
+
+/* ---------- 彈出視窗 ---------- */
+function openPop(id,html,color){var p=$(id),box=p.querySelector('.box');box.style.setProperty('--pc',color||'#888');box.innerHTML=html+'<button type="button" class="x">關閉</button>';box.scrollTop=0;p.classList.add('on');}
+function closePop(p){p.classList.remove('on');}
+document.querySelectorAll('.pop').forEach(function(p){p.addEventListener('click',function(e){if(e.target===p||e.target.classList.contains('x'))closePop(p);});});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){var t=$('tagPop');if(t.classList.contains('on'))closePop(t);else closePop($('cardPop'));}});
+function tagPop(kind,key){
+  var li=function(a){return '<ul>'+(a||[]).map(function(x){return '<li>'+rich(x)+'</li>';}).join('')+'</ul>';},col,title,body='';
+  if(kind==='ly'){var L=C.layers[key];if(!L)return;col=L.color;title=layerBadge(key)+' 傷害層級';body='<p>'+esc(L.desc)+'</p><div class="h">這一層包含</div>'+li(L.items)+'<div class="h">層級規則</div>'+li(C.layerRules);}
+  else{var T=C.tags[key];if(!T)return;col=T.color;title='<span style="color:'+T.color+'">['+esc(key)+']</span> 傷害標籤';
+    body='<div class="h">結算層級</div><p>'+T.layer.map(function(k){return layerBadge(k);}).join('')+'</p><div class="h">傷害來源</div>'+li(T.src)+'<div class="h">可以擋下</div>'+li(T.block)+(T.mod&&T.mod.length?'<div class="h">加成與變化</div>'+li(T.mod):'')+'<div class="h">共通規則</div>'+li(C.tagCommon);}
+  openPop('tagPop','<div class="t">'+title+'</div>'+body,col);
+}
+document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('.lbr-ly,.lbr-tg');if(!t)return;e.preventDefault();e.stopPropagation();tagPop(t.classList.contains('lbr-ly')?'ly':'tg',t.classList.contains('lbr-ly')?t.dataset.ly:t.dataset.tg);},true);
+
+/* ---------- 職業 ---------- */
+var proImg=function(k){return '/games/lockdown-survival/pro_card/pro_card_'+k+'.webp';};
+$('proCount').textContent=C.pros.length;
+$('proGrid').innerHTML=C.pros.map(function(p,i){return '<button type="button" class="card pro" data-i="'+i+'" style="--c:'+p.color+'"><img loading="lazy" src="'+proImg(p.key)+'" alt="'+esc(p.name)+'" width="228" height="306"><span>'+esc(p.icon||'')+' '+esc(p.name)+'</span></button>';}).join('');
+$('proGrid').addEventListener('click',function(e){var b=e.target.closest('.card');if(!b)return;var p=C.pros[+b.dataset.i];
+  var sk=p.skills.map(function(s){var simple=s[3]!=null?s[3]:plain(s[1]);return '<div class="sk"><b>'+esc(s[0])+'</b><span class="sk-d">'+tierBadges(s[2])+'</span><p class="sk-s">'+esc(simple)+'</p><p class="sk-d">'+rich(s[1])+'</p></div>';}).join('');
+  openPop('cardPop','<div class="hd"><img class="pro" src="'+proImg(p.key)+'" alt=""><div><div class="nm">'+esc(p.icon||'')+' '+esc(p.name)+'</div><span class="sub">'+p.skills.length+' 個技能</span></div></div><div class="mode"><span class="seg"><button data-m="s">簡易</button><button data-m="d">詳細</button></span></div>'+sk,p.color);
+  setMode(document.documentElement.classList.contains('simple')?'s':'d');
+});
+
+/* ---------- 道具 ---------- */
+var itemImg=function(k){return '/games/lockdown-survival/item_card/item_card_'+k+'.webp';};
+$('itemCount').textContent=C.items.length;
+$('itemGrid').innerHTML=C.items.map(function(it,i){return '<button type="button" class="card item" data-i="'+i+'" style="--c:'+it.color+'"><img loading="lazy" src="'+itemImg(it.key)+'" alt="'+esc(it.name)+'" width="237" height="366"><span>'+esc(it.name)+'</span></button>';}).join('');
+$('itemGrid').addEventListener('click',function(e){var b=e.target.closest('.card');if(!b)return;var it=C.items[+b.dataset.i];
+  var body='<div class="it"><p class="sk-s">'+esc(it.s)+'</p><p class="sk-d">'+rich(it.d||it.s)+'</p>'+(it.src?'<div class="src sk-d">📍 取得處：'+esc(it.src)+'</div>':'')+'</div>';
+  openPop('cardPop','<div class="hd"><img class="item" src="'+itemImg(it.key)+'" alt=""><div><div class="nm">'+esc(it.name)+'</div><span class="sub">'+esc(it.cat||'')+'</span></div></div><div class="mode"><span class="seg"><button data-m="s">簡易</button><button data-m="d">詳細</button></span></div>'+body,it.color);
+  setMode(document.documentElement.classList.contains('simple')?'s':'d');
+});
+
+/* ---------- 房間解說 ---------- */
+function roomPop(id){var d=C.rooms[String(id||'').toUpperCase()];if(!d)return;
+  var body=d.l.map(function(x){return x===''?'<div style="height:6px"></div>':'<div class="ri-line'+(Array.isArray(x)?' ri-y':'')+'">'+esc(Array.isArray(x)?x[1]:x)+'</div>';}).join('');
+  openPop('cardPop','<div class="hd"><div><div class="nm">'+esc(String(d.t).replace(/[【】]/g,'').trim())+'</div><span class="sub">功能房間</span></div></div>'+body,'#ffd54f');}
+
+/* ---------- 分頁 ---------- */
+var VIEWS={home:'view-home',video:'view-video',pro:'pane-pro',item:'pane-item',map:'pane-map'};
+function go(v,fromHash){
+  if(!VIEWS[v])v='home';
+  Object.keys(VIEWS).forEach(function(k){var e=$(VIEWS[k]);if(e)e.classList.toggle('on',k===v);});
+  document.querySelectorAll('.tabbar [data-view]').forEach(function(a){if(a.dataset.view===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+  document.body.dataset.view=v;
+  var vid=$('introVideo');
+  if(v==='video'){if(vid){try{var pr=vid.play();if(pr&&pr.catch)pr.catch(function(){});}catch(e){}}}
+  else if(vid&&!vid.paused){try{vid.pause();}catch(e){}}
+  if(v==='map')mountMap();
+  window.scrollTo(0,0);
+  if(!fromHash){var h='#'+v;if(location.hash!==h){if(v==='home')history.pushState(null,'',location.pathname+location.search);else history.pushState(null,'',h);}}
+}
+// 只處理帶 data-view 的連結／按鈕（body 上也有 data-view 記錄目前頁面，不能被當成切換按鈕）
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-view],button[data-view]');if(!a)return;e.preventDefault();go(a.dataset.view);});
+window.addEventListener('popstate',function(){go(String(location.hash||'').slice(1)||'home',true);});
+(function(){var v=$('introVideo');if(v)v.addEventListener('ended',function(){if(document.body.dataset.view==='video')go('home');});})();
+document.querySelectorAll('.nPro').forEach(function(e){e.textContent=C.pros.length;});
+document.querySelectorAll('.nItem').forEach(function(e){e.textContent=C.items.length;});
+
+/* ---------- 地圖：與玩家端同一份地圖（自由移動、不計步數） ---------- */
+/* 🎯 地圖聚焦：與玩家端共用（導覽頁沒有起點，只用人物放大跟隨與聚焦開關） */
+var FOCUS_TAG='<script>window.__LBR_FOCUS_CFG__={start:false,page:false};<\/script><script src="/games/lockdown-survival/assets/lbr_mapfocus.377fc996.js"><\/script>';
+var HELI_TAG='<script src="/games/lockdown-survival/assets/lbr_heli.0557bb81.js"><\/script>';
+var GENE_TAG='<script>window.__LBR_GENELAB__={gene:false};<\/script>';   // 🧬 基因庫新外觀（缸裡漂浮基因怪人；與玩家端、線上版共用，改檔名要一起改 player.html 的 GENELAB_JS）   // 🚁 直升機精靈圖（與玩家端共用；改檔名要一起改 player.html 的 HELI_JS）
+var MAP_URL='/games/lockdown-survival/tour-assets/lbr_map.795e6572.html',ADDON_URL='/games/lockdown-survival/assets/lbr_map_player.ed2b22d9.html',mapMounted=false,START='B302';
+var FUNC=Object.keys(C.rooms);
+function compose(core,addon){var part=function(k){var m=String(addon||'').match(new RegExp('<!--@'+k+'-->([\\s\\S]*?)(?=<!--@|$)'));return m?m[1]:'';};return String(core||'').replace('<!--LBR_MAP_HEAD-->',function(){return part('head');}).replace('<!--LBR_MAP_PRE-->',function(){return part('pre');}).replace('<!--LBR_MAP_POST-->',function(){return part('post');});}
+/* 地圖窗口大小：
+   一般大小：手機整張地圖剛好放進一個螢幕高（填滿寬度）；電腦（寬 900px 以上）地圖吃滿整個寬度，上下捲動頁面看全圖。
+   放大時：窗口往下延伸，最多到一個螢幕高；再大就在框內捲動。 */
+var zoomF=1,baseW=0;
+function mapBarH(){try{var b=$('tourMap').contentDocument.getElementById('bar');return b?Math.ceil(b.getBoundingClientRect().height):116;}catch(e){return 116;}}
+function headH(){var h=document.querySelector('#pane-map .vh');return h?h.getBoundingClientRect().height:0;}
+function tabH(){var t=document.querySelector('.tabbar');return t?t.getBoundingClientRect().height:76;}
+function sizeMap(){
+  var f=$('tourMap'),box=f&&f.parentNode;if(!f||!box)return;
+  box.style.width='';var full=Math.max(240,box.parentNode.clientWidth||box.clientWidth||320);
+  var vh=window.innerHeight||700,bar=mapBarH();
+  var boxTop=box.offsetTop-((document.getElementById('pane-map')||{}).offsetTop||0);
+  var avail=vh-tabH()-boxTop-bar-16;                      // 一個螢幕高放得下全圖
+  var w=window.innerWidth>=900?full:Math.min(full,Math.max(avail,vh*0.42)*1.384);    // 電腦（寬 900px 以上）吃滿寬度；手機一個螢幕高放得下全圖，太矮的視窗也保留基本大小
+  box.style.width=Math.round(w)<full-2?(Math.round(w)+4)+'px':'';
+  baseW=f.clientWidth||Math.round(w);   // 以實際框寬為準
+  applyH();
+}
+function applyH(){
+  var f=$('tourMap');if(!f)return;var bar=mapBarH(),mapH=(baseW||f.clientWidth)/1.384;
+  var want=bar+mapH*zoomF+(zoomF>1?10:0),cap=(window.innerHeight||700)-tabH()-headH()-22;
+  f.style.height=Math.round(zoomF>1?Math.min(want,Math.max(cap,bar+mapH)):bar+mapH)+'px';
+}
+window.sizeMap=sizeMap;
+var rsT=0;window.addEventListener('resize',function(){if(!mapMounted)return;clearTimeout(rsT);rsT=setTimeout(function(){sizeMap();mapZoom(zoomF,true);},80);});
+function mapZoom(fac,quiet){
+  var grow=fac>zoomF;zoomF=fac;
+  try{var d=$('tourMap').contentDocument,w=d.getElementById('mapWrap'),m=d.getElementById('map');if(!w||!m)return;
+    var h=Math.round((baseW||d.documentElement.clientWidth||w.clientWidth)/1.384*fac);m.style.setProperty('height',h+'px','important');m.style.setProperty('width',Math.round(h*1.384)+'px','important');}catch(e){}
+  applyH();
+  if(!quiet&&fac>1){   // 放大後讓窗口整個出現在畫面裡
+    var r=$('tourMap').parentNode.getBoundingClientRect(),limit=(window.innerHeight||700)-tabH();
+    var hh=headH();if(r.bottom>limit||r.top<hh)window.scrollBy({top:r.top-hh-6,behavior:'smooth'});
+  }
+}
+function mountMap(){
+  if(mapMounted)return;mapMounted=true;
+  var f=$('tourMap'),get=function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error(r.status);return r.text();});};
+  Promise.all([get(MAP_URL),get(ADDON_URL)]).then(function(a){
+    var src=compose(a[0],a[1]);
+    var css="<style id=\"playerMapOverrides\">#status{display:none!important}#startRoomSelect,#stepsInput,#playerRoleSelect{display:none!important}#startRoomSelect+*,#stepsInput+*,#playerRoleSelect+*{display:none!important}#side,body.lbr-gm-integrated #side{display:none!important}#layout{height:auto!important;display:block!important;min-height:0!important}#mapWrap{height:auto!important;min-height:0;flex:none!important;overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior:contain;overscroll-behavior-y:none;-webkit-overflow-scrolling:touch;touch-action:none!important;scrollbar-width:auto;max-height:none!important}#map{display:block!important;height:auto!important;max-width:none!important;touch-action:none!important}#mapWrap::-webkit-scrollbar{height:8px!important;display:block!important}#mapWrap::-webkit-scrollbar-track{background:#333!important}#mapWrap::-webkit-scrollbar-thumb{background:#aaa!important;border-radius:8px!important}#mapWrap::-webkit-scrollbar-thumb:hover{background:#ddd!important}#zoomCycleBtn{display:inline-block!important;white-space:nowrap}<\/style>";
+    var bridge="<script id=\"tourTouchBridge\">(function(){\n/* 導覽頁手勢：單指先判斷方向。\n   水平：交給地圖本體（左右捲動）。\n   垂直：先捲動地圖本身（放大後可以上下移動地圖）；地圖捲到頂或底時，剩下的距離改捲動外層頁面。 */\nvar wrap=document.getElementById('mapWrap');if(!wrap)return;\nwindow.__LBR_TOUCH_AXIS_OWNER__=true;window.__LBR_TOUCH_AXIS__='';\nvar P=null;try{P=window.parent;void P.document;}catch(e){P=null;}\nvar mode='',sx=0,sy=0,lastY=0,vel=0,lastAt=0,inertia=0;\nfunction scrollBy(d){var before=wrap.scrollTop;wrap.scrollTop=before+d;var rest=d-(wrap.scrollTop-before);if(Math.abs(rest)>.5&&P){try{P.scrollBy(0,rest);}catch(e){}}}\nfunction stop(){if(inertia){cancelAnimationFrame(inertia);inertia=0;}}\nfunction glide(v){if(Math.abs(v)<.6)return;var prev=performance.now();var step=function(now){var dt=Math.min(32,now-prev);prev=now;v*=Math.pow(.95,dt/16);if(Math.abs(v)<.2){inertia=0;return;}scrollBy(v*dt/16);inertia=requestAnimationFrame(step);};inertia=requestAnimationFrame(step);}\nwrap.addEventListener('touchstart',function(e){stop();window.__LBR_TOUCH_AXIS__='';if(!e.touches||e.touches.length!==1){mode='';return;}var t=e.touches[0];sx=t.clientX;sy=t.clientY;lastY=t.screenY;mode='pending';vel=0;lastAt=performance.now();},{capture:true,passive:true});\nwrap.addEventListener('touchmove',function(e){\n  if(!e.touches||e.touches.length!==1||!mode)return;var t=e.touches[0];\n  if(mode==='pending'){var dx=t.clientX-sx,dy=t.clientY-sy;if(Math.hypot(dx,dy)<8){e.preventDefault();return;}mode=Math.abs(dx)>Math.abs(dy)*1.15?'h':'v';window.__LBR_TOUCH_AXIS__=mode;lastY=t.screenY;lastAt=performance.now();}\n  if(mode!=='v')return;e.preventDefault();\n  var now=performance.now(),d=lastY-t.screenY;lastY=t.screenY;scrollBy(d);vel=vel*.6+(d/Math.max(1,now-lastAt)*16)*.4;lastAt=now;\n},{capture:true,passive:false});\nwrap.addEventListener('touchend',function(){var m=mode;mode='';if(m==='v')glide(vel);vel=0;},{capture:true,passive:true});\nwrap.addEventListener('touchcancel',function(){mode='';vel=0;},{capture:true,passive:true});\n})();<\/script>\n";
+    css+="<style id=\"tourMapLayout\">html{height:100%!important}html body,html body.lbr-gm-integrated{height:100%!important;width:100%!important;margin:0!important;overflow:hidden!important;display:flex!important;flex-direction:column!important}html body #bar{flex:none!important}html body #layout,html body.lbr-gm-integrated #layout{display:block!important;flex:1 1 auto!important;height:auto!important;min-height:0!important;width:100%!important;max-width:100%!important;overflow:hidden!important}html body #mapWrap,html body.lbr-gm-integrated #mapWrap{height:100%!important;max-height:none!important;min-height:0!important;width:100%!important;max-width:100%!important;overflow:auto!important;overscroll-behavior:contain}#mapWrap::-webkit-scrollbar{width:8px!important;height:8px!important}#mapWrap::-webkit-scrollbar-thumb{background:#00e5ff88!important;border-radius:8px}<\/style>";
+    var tour='<style>#resetPlayerBtn,#eventLayerBtn{display:none!important}#travelPathLayer,#teleportPathLayer,#roomFrameLayer{display:none!important}#resetBtn{grid-column:1/-1!important;flex:1 1 100%!important;width:100%!important;max-width:none!important}#iconPair{grid-template-columns:1fr!important}</style><script>(function(){'+
+      'window.__LBR_GM_STEPS__=99;var FUNC='+JSON.stringify(FUNC)+';'+
+      'function info(r){try{window.parent.postMessage({type:"TOUR_ROOM_INFO",room:r},"*");}catch(e){}}'+
+      /* 走到之後：把目前房間當成新的起點、清掉路線、步數補滿；到了功能房間就顯示解說 */
+      /* 有些房間依進入方向停在岔路口或入口，而不是房間中心（例如 103 → B106 停在梯子下、B102）。重置時保留實際停靠點，否則角色會瞬移回房間中心 */
+      'setInterval(function(){try{if(moving||!Array.isArray(travelHistory)||travelHistory.length<2)return;var r=currentRoom,cp=currentRoutePoint(),po=currentRoutePointOverride,pv=currentRouteVertexId;testStartRoom=r;window.__LBR_SUPPRESS_PARENT_ROUTE_PROGRESS__=true;resetPlayer(true);var np=currentRoutePoint();if(cp&&np&&Math.hypot(cp.x-np.x,cp.y-np.y)>1){currentRoutePointOverride=po?{x:po.x,y:po.y}:null;currentRouteVertexId=po?null:pv;renderToken(cp.x,cp.y);}window.__LBR_SUPPRESS_PARENT_ROUTE_PROGRESS__=false;remainingSteps=99;try{updateStepUI();}catch(e){}if(FUNC.indexOf(r)>=0)info(r);}catch(e){}},120);'+
+      /* 已經站在功能房間時，再點一下也顯示解說 */
+      'document.addEventListener("click",function(e){var t=e.target,r=t&&t.dataset&&t.dataset.room;if(r&&r===currentRoom&&!moving&&FUNC.indexOf(r)>=0)info(r);},true);'+
+      '})();<\/script>';
+    f.addEventListener('load',function(){
+      var msg={type:'LBR_GM_MAP_STATE',offlineTest:true,movementLocked:false,startRoom:START,steps:99,role:'survival',graphRole:'normal',graphs:null,start202Extras:[],gasLayers:[],playerPurifiedRooms:[]};
+      try{f.contentWindow.postMessage(msg,'*');}catch(e){}
+      try{if(typeof f.contentWindow.__LBR_PLAYER_APPLY_PARENT_STATE__==='function')f.contentWindow.__LBR_PLAYER_APPLY_PARENT_STATE__({startRoom:START,steps:99,role:'survival',graphRole:'normal',graphs:null,start202Extras:[]});}catch(e){}
+      try{f.contentWindow.postMessage({type:'LBR_PLAYER_ROLE_SET',role:'survival',graphRole:'normal'},'*');}catch(e){}
+      $('mapLoading').style.display='none';f.style.visibility='visible';sizeMap();mapZoom(1,true);setTimeout(function(){sizeMap();mapZoom(zoomF,true);},300);
+    });
+    sizeMap();
+    f.srcdoc=src.replace('</head>',css+'</head>').replace('</body>',bridge+tour+FOCUS_TAG+HELI_TAG+GENE_TAG+'</body>');
+  }).catch(function(){mapMounted=false;$('mapLoading').textContent='地圖載入失敗，請檢查網路後點這裡重試。';$('mapLoading').onclick=function(){$('mapLoading').textContent='地圖載入中…';mountMap();};});
+}
+window.addEventListener('message',function(e){var f=$('tourMap');if(!f||e.source!==f.contentWindow)return;var d=e.data||{};
+  if(d.type==='TOUR_ROOM_INFO'||d.type==='LBR_PLAYER_MAP_ROOM_INFO')roomPop(d.room);
+  if(d.type==='LBR_PLAYER_MAP_OUTER_SCROLL_BY'&&d.deltaY)window.scrollBy(0,d.deltaY);
+  /* 放大縮小時外框高度固定，只放大框內的地圖，地圖在框內上下左右捲動 */
+  if(d.type==='LBR_PLAYER_MAP_ZOOM')mapZoom(Math.max(2,Math.min(4,Number(d.factor)||2)));
+  if(d.type==='LBR_PLAYER_MAP_ZOOM_RESET')mapZoom(1);
+});
+// 開頁：有 #pro／#item／#map／#video 就直接打開那一頁，否則顯示目錄
+go(String(location.hash||'').slice(1)||'home',true);
+})();
+</script>
+</body>
+</html>
