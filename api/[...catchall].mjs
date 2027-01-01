@@ -733,7 +733,18 @@ function distHighPct(arr, window) {
 // ── handlers: health & basic CRUD ────────────────────────────────────
 async function healthz(request) {
   let dbOk = false;
-  try { await q("SELECT 1 AS ok"); dbOk = true; } catch {}
+  // 2027-01-01：db 改驗「主資料庫」。報價資料（盤中池／日 K／自選）已
+  // 搬 Cloudflare D1（見 d1Query 註解），Neon 只剩財報欄位與備援；
+  // 舊版 db 只驗 Neon，Neon 額度爆掉時 db=false 會讓 smoke 誤判整個
+  // 後端死亡（2026-12-31 實況：報價端點其實可由 D1 供應）。改成：
+  // D1 有設定先驗 D1，任一資料庫通就算 db=true；D1 未設定的部署
+  // （舊環境）維持只驗 Neon。回應形狀 {status,node,t,db} 不變。
+  if (d1IntradayConfigured()) {
+    try { await d1Query("SELECT 1 AS ok"); dbOk = true; } catch {}
+  }
+  if (!dbOk) {
+    try { await q("SELECT 1 AS ok"); dbOk = true; } catch {}
+  }
   return json({ status: "ok", node: process.version, t: Date.now(), db: dbOk });
 }
 
@@ -11163,8 +11174,8 @@ async function storedIntradayQuote(request, routeCode) {
   try {
     // 2026-12-31：報價池改走 D1（見 d1Query 註解）；正規化成與 Neon 列
     // 相同的 { price, quoted_at, fresh, trade_day } 後共用下方組裝邏輯，
-    // 回應形狀不變。歷史日收盤仍查 Neon market_price_bars（另一張表，
-    // 不在本次搬移範圍）。
+    // 回應形狀不變。歷史日收盤 2027-01-01 起也改 D1 daily_bars 為主
+    // （見下方 fresh 分支），Neon market_price_bars 只當備援。
     let quote;
     if (d1IntradayConfigured()) {
       await ensureIntradayD1Table();
@@ -11190,13 +11201,35 @@ async function storedIntradayQuote(request, routeCode) {
     const price = Number(quote.price);
     let intraday = null;
     if (quote.fresh) {
-      const history = await q(`SELECT DISTINCT ON (trade_date) close_price
-        FROM market_price_bars
-        WHERE symbol = $1 AND asset_type IN ('stock', 'etf') AND market IN ('TWSE', 'TPEx')
-          AND trade_date < $2::date AND close_price > 0
-        ORDER BY trade_date DESC, (source_name = 'twse_STOCK_DAY_ALL') DESC, fetched_at DESC NULLS LAST
-        LIMIT 59`, [code, quote.trade_day]);
-      intraday = evaluateIntradaySignals(price, history.rows.reverse().map(row => Number(row.close_price)));
+      // 2027-01-01：歷史日收盤（訊號用的前 59 日）改 D1 daily_bars 為主
+      // （getDailyBars：DESC 列、已去重），Neon market_price_bars 只當
+      // 備援；兩邊都失敗時降級成 insufficient_history，不再整支 503——
+      // 舊版 Neon 一掛，這支連 D1 報價本身好好的也跟著 503。
+      let closes = null;
+      if (d1DailyConfigured()) {
+        try {
+          const bars = await getDailyBars(code, 62);
+          if (bars && bars.length) {
+            closes = bars
+              .filter((r) => String(r.trade_date).slice(0, 10) < quote.trade_day && Number(r.close_price) > 0)
+              .slice(0, 59)
+              .map((r) => Number(r.close_price))
+              .reverse();
+          }
+        } catch { closes = null; }
+      }
+      if (closes == null) {
+        try {
+          const history = await q(`SELECT DISTINCT ON (trade_date) close_price
+            FROM market_price_bars
+            WHERE symbol = $1 AND asset_type IN ('stock', 'etf') AND market IN ('TWSE', 'TPEx')
+              AND trade_date < $2::date AND close_price > 0
+            ORDER BY trade_date DESC, (source_name = 'twse_STOCK_DAY_ALL') DESC, fetched_at DESC NULLS LAST
+            LIMIT 59`, [code, quote.trade_day]);
+          closes = history.rows.reverse().map((row) => Number(row.close_price));
+        } catch { closes = null; }
+      }
+      if (closes) intraday = evaluateIntradaySignals(price, closes);
     }
     return json({ ok: true, source: "db", code, current_price: price, quoted_at: quote.quoted_at,
       stale: !quote.fresh, signals: { intraday: intraday || {} },
