@@ -58,53 +58,29 @@ const STAT_PIG_SIZE = '0.4 MB';
  * 十種風格圖鑑：每隻在 /images/characters/<id>-styles/ 有 style-01~10.webp
  * （小男孩 boy 依站主裁決不列入本頁選單）。 */
 const ROSTER51 = [
-    { id: 'arsonist', emoji: '🔥', name: '縱火犯', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v6/models/dance/arsonist-dance.glb', target: '0.01m 0.83m -0.06m', orbit: '0deg 82deg 4.09m', anim: 'Pajama Dance' },
     { id: 'ashen', emoji: '⚔️', name: '阿燼', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/ashen-dance.glb', target: '0.00m 0.81m -0.11m', orbit: '0deg 82deg 4.07m', anim: 'Pajama Dance' },
-    { id: 'assassin', emoji: '🗡️', name: '刺客', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/assassin-dance.glb', target: '0.00m 0.84m -0.06m', orbit: '0deg 82deg 4.16m', anim: 'Pajama Dance' },
-    { id: 'bartender', emoji: '🍸', name: '飲品師', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/bartender-dance.glb', target: '0.00m 0.84m -0.02m', orbit: '0deg 82deg 4.14m', anim: 'Pajama Dance' },
-    { id: 'berserker', emoji: '🪓', name: '狂戰士', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/berserker-dance.glb', target: '-0.00m 0.79m -0.11m', orbit: '0deg 82deg 4.03m', anim: 'Pajama Dance' },
     { id: 'bodyguard', emoji: '🕶️', name: '保鑣', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/bodyguard-dance.glb', target: '0.00m 0.75m 0.01m', orbit: '0deg 82deg 3.69m', anim: 'Pajama Dance' },
-    { id: 'bomb', emoji: '🎈', name: '橡膠人', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/bomb-dance.glb', target: '0.01m 0.82m -0.01m', orbit: '0deg 82deg 4.07m', anim: 'Pajama Dance' },
     { id: 'butcher', emoji: '🔪', name: '屠夫', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v42/models/butcher.glb', target: '0.00m 0.76m 0.01m', orbit: '0deg 82deg 3.74m', anim: 'idle' },
     { id: 'chair', emoji: '🪑', name: '斷腿椅子', src: '/3d-gallery/chair-hull.glb', target: '0.04m 0.92m 0.11m', orbit: '0deg 82deg 4.58m', anim: '' },
     { id: 'chef', emoji: '👨‍🍳', name: '廚師', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/chef-dance.glb', target: '-0.06m 0.00m 0.01m', orbit: '0deg 82deg 2.5m', anim: 'Pajama Dance' },
-    { id: 'chemist', emoji: '🧪', name: '化學家', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/chemist-dance.glb', target: '0.00m 0.78m -0.00m', orbit: '0deg 82deg 3.84m', anim: 'Pajama Dance' },
-    { id: 'climber', emoji: '🧗', name: '攀岩者', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/climber-dance.glb', target: '0.00m 0.84m -0.02m', orbit: '0deg 82deg 4.18m', anim: 'Pajama Dance' },
-    { id: 'courier', emoji: '📮', name: '郵差', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/courier-dance.glb', target: '0.00m 0.79m 0.02m', orbit: '0deg 82deg 3.89m', anim: 'Pajama Dance' },
     { id: 'detective', emoji: '🔍', name: '私家偵探', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/detective-dance.glb', target: '0.00m 0.90m -0.00m', orbit: '0deg 82deg 4.44m', anim: 'Pajama Dance' },
     { id: 'diver', emoji: '🤿', name: '潛水員', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/diver-dance.glb', target: '-0.06m 0.79m 0.03m', orbit: '0deg 82deg 3.92m', anim: 'Pajama Dance' },
     { id: 'exorcist', emoji: '📿', name: '還魂師', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/exorcist-dance.glb', target: '-0.00m 0.72m -0.12m', orbit: '0deg 82deg 3.58m', anim: 'Pajama Dance' },
     { id: 'fatty', emoji: '🎮', name: '肥宅', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/fatty-dance.glb', target: '0.00m 0.74m -0.04m', orbit: '0deg 82deg 3.69m', anim: 'Pajama Dance' },
-    { id: 'fatty2', emoji: '🎧', name: '肥宅二號', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/fatty2-dance.glb', target: '0.00m 0.77m -0.02m', orbit: '0deg 82deg 3.81m', anim: 'Pajama Dance' },
-    { id: 'gambler', emoji: '🎲', name: '賭徒', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/gambler-dance.glb', target: '0.00m 0.77m 0.01m', orbit: '0deg 82deg 3.79m', anim: 'Pajama Dance' },
     { id: 'geneFreak', emoji: '🧬', name: '基因怪人', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v39/models/geneFreak.glb', target: '0.00m 0.90m -0.03m', orbit: '0deg 82deg 4.44m', anim: 'idle' },
-    { id: 'gourmet', emoji: '🍽️', name: '老饕', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/gourmet-dance.glb', target: '0.00m 0.77m -0.01m', orbit: '0deg 82deg 3.82m', anim: 'Pajama Dance' },
     { id: 'hacker', emoji: '💻', name: '駭客', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v40/models/hacker.glb', target: '0.00m 0.42m 0.00m', orbit: '0deg 82deg 2.1m', anim: 'idle' },
     { id: 'herbalist', emoji: '🌿', name: '草藥師', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/herbalist-dance.glb', target: '0.00m 0.72m -0.04m', orbit: '0deg 82deg 3.56m', anim: 'Pajama Dance' },
-    { id: 'hunter', emoji: '🏹', name: '獵人', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/hunter-dance.glb', target: '0.04m 0.77m -0.03m', orbit: '0deg 82deg 3.79m', anim: 'Pajama Dance' },
-    { id: 'janitor', emoji: '🧹', name: '清潔工', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/janitor-dance.glb', target: '0.04m 0.78m -0.01m', orbit: '0deg 82deg 3.86m', anim: 'Pajama Dance' },
     { id: 'leader', emoji: '🎖️', name: '團長', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v40/models/leader.glb', target: '0.05m 0.76m -0.10m', orbit: '0deg 82deg 3.83m', anim: 'idle' },
-    { id: 'locker', emoji: '🗄️', name: '空的鐵櫃', src: '/3d-gallery/locker-detail.glb', target: '0.00m 1.00m -0.01m', orbit: '0deg 82deg 4.92m', anim: '' },
-    { id: 'lucky', emoji: '🍀', name: '幸運兒', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/lucky-dance.glb', target: '0.00m 0.87m 0.03m', orbit: '0deg 82deg 4.32m', anim: 'Pajama Dance' },
-    { id: 'medic', emoji: '🩺', name: '醫官', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/medic-dance.glb', target: '0.00m 0.76m 0.00m', orbit: '0deg 82deg 3.74m', anim: 'Pajama Dance' },
-    { id: 'mediocre', emoji: '👑', name: '庸才', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/mediocre-dance.glb', target: '0.01m 0.81m -0.03m', orbit: '0deg 82deg 3.99m', anim: 'Pajama Dance' },
-    { id: 'merc', emoji: '🎯', name: '雇傭兵', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/merc-dance.glb', target: '0.00m 0.91m -0.01m', orbit: '0deg 82deg 4.52m', anim: 'Pajama Dance' },
-    { id: 'miner', emoji: '⛏️', name: '礦工', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/miner-dance.glb', target: '0.13m 0.89m -0.00m', orbit: '0deg 82deg 4.42m', anim: 'Pajama Dance' },
     { id: 'paramedic', emoji: '🚑', name: '急救員', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v39/models/paramedic.glb', target: '0.00m 0.88m 0.01m', orbit: '0deg 82deg 4.34m', anim: 'idle' },
     { id: 'qing', emoji: '👼', name: '晴', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v39/models/qing.glb', target: '0.01m 1.07m -0.00m', orbit: '0deg 82deg 5.3m', anim: 'idle' },
-    { id: 'quilt', emoji: '🛏️', name: '發霉棉被', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v31/models/quilt.glb', target: '0.00m 0.99m 0.00m', orbit: '0deg 82deg 4.91m', anim: 'idle' },
     { id: 'runner', emoji: '🏃', name: '馬拉松跑者', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v39/models/runner.glb', target: '0.00m 0.86m -0.05m', orbit: '0deg 82deg 4.29m', anim: 'idle' },
     { id: 'scavenger', emoji: '🎒', name: '拾荒者', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/scavenger-dance.glb', target: '0.00m 0.75m -0.06m', orbit: '0deg 82deg 3.72m', anim: 'Pajama Dance' },
     { id: 'sentinel', emoji: '🛡️', name: '哨兵', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/sentinel-dance.glb', target: '-0.22m 0.83m 0.07m', orbit: '0deg 82deg 4.16m', anim: 'Pajama Dance' },
     { id: 'shade', emoji: '🌑', name: '暗影使者', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v40/models/shade.glb', target: '0.00m 0.88m -0.06m', orbit: '0deg 82deg 4.46m', anim: 'idle' },
     { id: 'sniper', emoji: '🔭', name: '狙擊手', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v39/models/sniper.glb', target: '-0.14m 0.82m 0.07m', orbit: '0deg 82deg 4.04m', anim: 'idle' },
-    { id: 'sock', emoji: '🧦', name: '一雙襪子', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v31/models/sock.glb', target: '0.00m 0.99m -0.01m', orbit: '0deg 82deg 4.91m', anim: 'idle' },
     { id: 'survivor', emoji: '🏕️', name: '求生教官', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v39/models/survivor.glb', target: '0.00m 0.74m -0.02m', orbit: '0deg 82deg 3.65m', anim: 'idle' },
     { id: 'tamer', emoji: '🦁', name: '馴獸師', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v39/models/tamer.glb', target: '0.00m 0.89m -0.00m', orbit: '0deg 82deg 4.42m', anim: 'idle' },
-    { id: 'tin', emoji: '🥫', name: '過期罐頭', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v31/models/tin.glb', target: '0.00m 0.99m -0.00m', orbit: '0deg 82deg 4.91m', anim: 'idle' },
-    { id: 'torch', emoji: '🔦', name: '壞掉的手電筒', src: '/3d-gallery/torch-detail.glb', target: '0.00m 0.99m -0.01m', orbit: '0deg 82deg 4.9m', anim: '' },
     { id: 'trucker', emoji: '🚚', name: '貨車司機', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v39/models/trucker.glb', target: '0.00m 0.81m 0.07m', orbit: '0deg 82deg 4.03m', anim: 'idle' },
-    { id: 'tycoon', emoji: '💰', name: '富豪', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v38/models/tycoon.glb', target: '0.00m 0.76m -0.02m', orbit: '0deg 82deg 3.75m', anim: 'idle' },
     { id: 'vampire', emoji: '🧛', name: '吸血鬼', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v41/models/vampire.glb', target: '-0.01m 0.42m 0.00m', orbit: '0deg 82deg 2.1m', anim: 'idle' },
     { id: 'veteran', emoji: '🎒', name: '鐵血老兵', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@v39/models/veteran.glb', target: '0.00m 0.73m -0.04m', orbit: '0deg 82deg 3.6m', anim: 'idle' },
     { id: 'witch', emoji: '🧙‍♀️', name: '女巫', src: 'https://cdn.jsdelivr.net/gh/123lai1234-create/ddd-models@gallery-v5/models/dance/witch-dance.glb', target: '-0.06m 1.03m -0.00m', orbit: '0deg 82deg 5.12m', anim: 'Pajama Dance' },
@@ -156,7 +132,7 @@ const STYLE10 = [
  * boy（小男孩）依站主裁決不列入。 */
 const MASCOT_ART = [
     ['corgi', '香菇柯基'], ['robot', '綠機器人'], ['philosopher', '哲學家'], ['cat', '黑貓'],
-    ['crystal', '水晶怪'], ['pig', '小豬'], ['boss', '老大'], ['pangpang', '胖胖星人'],
+    ['crystal', '水晶怪'], ['boss', '老大'], ['pangpang', '胖胖星人'],
 ];
 const ART_JSON = JSON.stringify({
     dirs: Object.fromEntries([
@@ -173,7 +149,7 @@ const ART_JSON = JSON.stringify({
 
 <Base
     title="3D Mascot | 3D 人偶展示"
-    description="3D 人偶展示 — 一個展示區切換 79 隻角色（8 隻人偶＋51 隻圖鑑角色＋睡衣四隻＋卡片人偶 16 隻）的真 3D 模型與十種風格圖鑑，頁面下方另有新立繪牆、2D 紙娃娃與三視圖設計稿（原 /3d-gallery 已併入本頁），可旋轉縮放、切換骨架動畫。人偶：香菇柯基、綠機器人、哲學家、黑貓、水晶怪、小豬、老大、胖胖星人。"
+    description="3D 人偶展示 — 一個展示區切換 44 隻角色（7 隻人偶＋27 隻圖鑑角色＋睡衣四隻＋卡片人偶 6 隻）的真 3D 模型與八種風格圖鑑，頁面下方另有新立繪牆、2D 紙娃娃與三視圖設計稿（原 /3d-gallery 已併入本頁），可旋轉縮放、切換骨架動畫。人偶：香菇柯基、綠機器人、哲學家、黑貓、水晶怪、老大、胖胖星人。"
     bodyPage="index"
     pageStyles={["/styles/index.css"]}
     pageScripts={["/scripts/app-config.js"]}
@@ -202,10 +178,6 @@ const ART_JSON = JSON.stringify({
                 淺藍多面體小怪，黑眼睛、小嘴微笑 ——
                 用 Blender 程序化建模，沒有用到照片或 AI 生成。滑鼠拖曳可以旋轉、滾輪縮放。
             </p>
-            <p class="subtitle char-subtitle" data-char="pig" hidden>
-                粉紅身體、橢圓豬鼻、垂耳捲尾的小豬，黑珠眼睛帶白高光 ——
-                用 Blender 程序化建模，沒有用到照片或 AI 生成。滑鼠拖曳可以旋轉、滾輪縮放。
-            </p>
             <p class="subtitle char-subtitle" data-char="boss" hidden>老大 · 黑西裝、墨鏡與毛領大衣。此為重建測試版，可直接在右下角按 🔄 切換使用。</p>
             <p class="subtitle char-subtitle" data-char="pangpang" hidden>胖胖星人 · 扁圓身形、薄荷綠外皮與黃色觸角。</p>
             <p class="subtitle char-subtitle" data-char="roster" hidden></p>
@@ -218,13 +190,12 @@ const ART_JSON = JSON.stringify({
         <div class="char-switcher">
             <label class="char-switcher-label" for="charSelect">🎭 選擇角色</label>
             <select id="charSelect" class="char-select" aria-label="選擇角色">
-                <optgroup label="🧸 人偶（8 隻）">
+                <optgroup label="🧸 人偶（7 隻）">
                 <option value="corgi" data-id="corgi" data-group="doll" data-artdir="/images/characters/corgi-styles/" data-src="/models/mascot-3d.glb" data-orbit="0deg 82deg 2.8m" data-target="0m 0m 0m" data-tris={STAT_TRIS} data-mats={STAT_MATS} data-size={STAT_SIZE} data-engine="TRELLIS.2" data-title="🍄 香菇柯基 · 真 3D 模型" selected>🍄 香菇柯基</option>
                 <option value="robot" data-id="robot" data-group="doll" data-artdir="/images/characters/robot-styles/" data-src="/models/character-robot.glb" data-orbit="0deg 82deg 5.2m" data-target="0m 1.0m 0m" data-tris={STAT_ROBOT_TRIS} data-mats={STAT_ROBOT_MATS} data-size={STAT_ROBOT_SIZE} data-engine="Blender 程序化" data-title="🤖 綠機器人 · 真 3D 模型">🤖 綠機器人</option>
                 <option value="philosopher" data-id="philosopher" data-group="doll" data-artdir="/images/characters/philosopher-styles/" data-src="/models/character-philosopher.glb" data-orbit="0deg 82deg 5.2m" data-target="0m 1.0m 0m" data-tris={STAT_PHILOSOPHER_TRIS} data-mats={STAT_PHILOSOPHER_MATS} data-size={STAT_PHILOSOPHER_SIZE} data-engine="Blender 程序化" data-title="🧙 哲學家 · 真 3D 模型">🧙 哲學家</option>
                 <option value="cat" data-id="cat" data-group="doll" data-artdir="/images/characters/cat-styles/" data-src="/models/character-cat.glb" data-orbit="0deg 82deg 5.2m" data-target="0m 1.0m 0m" data-tris={STAT_CAT_TRIS} data-mats={STAT_CAT_MATS} data-size={STAT_CAT_SIZE} data-engine="Blender 程序化" data-title="🐈‍⬛ 黑貓 · 真 3D 模型">🐈‍⬛ 黑貓</option>
                 <option value="crystal" data-id="crystal" data-group="doll" data-artdir="/images/characters/crystal-styles/" data-src="/models/character-crystal.glb" data-orbit="0deg 82deg 5.2m" data-target="0m 1.0m 0m" data-tris={STAT_CRYSTAL_TRIS} data-mats={STAT_CRYSTAL_MATS} data-size={STAT_CRYSTAL_SIZE} data-engine="Blender 程序化" data-title="💎 水晶怪 · 真 3D 模型">💎 水晶怪</option>
-                <option value="pig" data-id="pig" data-group="doll" data-artdir="/images/characters/pig-styles/" data-src="/models/character-pig.glb" data-orbit="0deg 82deg 5.2m" data-target="0m 1.0m 0m" data-tris={STAT_PIG_TRIS} data-mats={STAT_PIG_MATS} data-size={STAT_PIG_SIZE} data-engine="Blender 程序化" data-title="🐷 小豬 · 真 3D 模型">🐷 小豬</option>
                 <option value="boss" data-id="boss" data-group="doll" data-artdir="/images/characters/boss-styles/" data-src="/models/character-boss-v1.glb" data-orbit="0deg 82deg 5.2m" data-target="0m 1.0m 0m" data-tris={STAT_BOSS_TRIS} data-mats={STAT_BOSS_MATS} data-size={STAT_BOSS_SIZE} data-engine="重建測試版" data-title="🕶️ 老大 · 重建測試版">🕶️ 老大（重建測試）</option>
                 <option value="pangpang" data-id="pangpang" data-group="doll" data-artdir="/images/characters/pangpang-styles/" data-src="/models/character-pangpang.glb" data-orbit="20deg 82deg 5.2m" data-target="0m 1.05m 0m" data-tris="77.4 K" data-mats="6" data-size="0.3 MB" data-engine="Blender 程序化" data-title="胖胖星人 · 原創扁圓版">胖胖星人</option>
                 </optgroup>
@@ -249,9 +220,11 @@ const ART_JSON = JSON.stringify({
 
         <!-- 風格切換（2026-12-31 合併）：十種風格——右側／下方圖鑑圖是該風格的正式圖，viewer 同步套上最接近的即時渲染處理（不改模型本體） -->
         <div class="style-switcher">
-            <label class="style-switcher-label" for="styleSelect">🎨 風格（十種）</label>
+            <label class="style-switcher-label" for="styleSelect">🎨 風格（八種）</label>
             <select id="styleSelect" class="style-select" aria-label="選擇風格">
-                {STYLE10.map((s, i) => (
+                {/* anime/cel 的即時 SVG 色版化濾鏡 QC 未過（2027-01-02 普查：輸出崩壞），
+                    先從即時預覽選單停用；STYLE10／STYLE_ORDER 與圖鑑圖對應不動 */}
+                {STYLE10.filter((s) => s.value !== 'anime' && s.value !== 'cel').map((s, i) => (
                     <option value={s.value} selected={i === 0}>{s.label}</option>
                 ))}
             </select>
@@ -394,10 +367,6 @@ const ART_JSON = JSON.stringify({
             帶 20 根骨頭的骨架。原本的漸層色轉 GLB 帶不過去，改用平均藍色。
             拖曳 = 旋轉，滾輪 = 縮放。
         </p>
-        <p class="mascot-3d-hint char-hint" data-char="pig" hidden>
-            💡 這隻是<b>用 Blender 程序化建模</b>的：粉紅圓胖身體、橢圓豬鼻、垂耳、捲尾，
-            帶 20 根骨頭的骨架。拖曳 = 旋轉，滾輪 = 縮放。
-        </p>
 
 
         <!-- ── 以下四區 2026-12-31 由 /3d-gallery 併入（該頁已改轉址到本頁）── -->
@@ -536,14 +505,6 @@ const ART_JSON = JSON.stringify({
             </p>
         </div>
 
-        <div class="mascot-3d-info char-info" data-char="pig" hidden>
-            <h3>這隻小豬是怎麼做的？</h3>
-            <p>
-                用 Blender 程序化建模：粉紅圓胖身體、橢圓豬鼻加兩個鼻孔、垂耳、捲尾、黑珠眼睛，
-                全部用參數化幾何拼出來，沒有用到照片或 AI 生成。
-                轉 GLB 時用 Draco 壓縮。
-            </p>
-        </div>
 
 
     </div>
@@ -595,7 +556,7 @@ const ART_JSON = JSON.stringify({
         } catch (_) { motions = null; }
 
         /* ── 骨架動畫（ANIM_CHARS 名單內的 GLB 都有 skin + Idle/Wave/Bow，
-         * 另加 Dance/Jump/Run/Cheer 四段；pig 只有 Dance/Run）──
+         * 另加 Dance/Jump/Run/Cheer 四段；柯基僅 Idle 可用，見 CLIP_LACKING）──
          * 2026-12-31 改下拉選單：選動作即播放、選單停在目前動作；
          * 自動輪播（待機 6s → 揮手 → 待機 5.5s → 鞠躬 → 循環）只留一個開關鈕。
          * prefers-reduced-motion 時不自動播，只留下拉手動觸發。 */
@@ -606,8 +567,9 @@ const ART_JSON = JSON.stringify({
         const reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
         const CLIP_MS = { Wave: 2600, Bow: 3100, Dance: 3550, Jump: 2150, Run: 3000, Cheer: 2700 };
         const CLIP_REPS = { Run: 3 };
-        /* 缺少該段動畫的角色（pig 的蹄綁在靜止骨上，Jump/Cheer 不做） */
-        const CLIP_LACKING = { Jump: new Set(['pig']), Cheer: new Set(['pig']) };
+        /* 缺少／停用該段動畫的角色：柯基僅 Idle 通過 QC（2027-01-02 普查，
+         * 其餘六段動畫全數變形），Wave/Bow/Dance/Jump/Run/Cheer 對柯基全停用，只留 Idle */
+        const CLIP_LACKING = { Wave: new Set(['corgi']), Bow: new Set(['corgi']), Dance: new Set(['corgi']), Jump: new Set(['corgi']), Run: new Set(['corgi']), Cheer: new Set(['corgi']) };
         function charHasClip(name) { const s = CLIP_LACKING[name]; return !s || !s.has(currentCharId); }
         const IDLE_BEFORE_WAVE = 6000;
         const IDLE_BEFORE_BOW = 5500;
@@ -619,7 +581,7 @@ const ART_JSON = JSON.stringify({
          * 減少動態偏好時預設關。 */
         let carouselOn = !reducedMotion;
         /* 有骨架＋三段動畫（Idle/Wave/Bow）的角色：骨架動畫系統只對這些角色啟用 */
-        const ANIM_CHARS = new Set(['corgi', 'robot', 'philosopher', 'cat', 'crystal', 'pig', 'boss', 'pangpang']);
+        const ANIM_CHARS = new Set(['corgi', 'robot', 'philosopher', 'cat', 'crystal', 'boss', 'pangpang']);
         function charHasAnim(id) { return ANIM_CHARS.has(id); }
 
         function animLater(fn, ms) { animTimers.push(setTimeout(fn, ms)); }
@@ -645,6 +607,8 @@ const ART_JSON = JSON.stringify({
             animLater(() => { if (token === animToken) after(); }, CLIP_MS[name] || 2500);
         }
         function scheduleCarousel() {
+            /* 缺 Wave/Bow 的角色（柯基其餘動作 QC 未過）不輪播，只留待機 */
+            if (!charHasClip('Wave') || !charHasClip('Bow')) return;
             const token = animToken;
             animLater(() => {
                 if (token !== animToken) return;
@@ -671,9 +635,11 @@ const ART_JSON = JSON.stringify({
             animToken++;
             animClear();
             playIdle();
-            if (carouselOn) {
+            if (carouselOn && charHasClip('Wave')) {
                 if (animNote) animNote.textContent = '自動輪播中：待機擺動 → 揮手 → 待機 → 鞠躬';
                 scheduleCarousel();
+            } else if (carouselOn) {
+                if (animNote) animNote.textContent = '這隻目前只有待機動畫可用（其餘動作未通過 QC、已停用）';
             } else if (animNote) {
                 animNote.textContent = '自動輪播已暫停，用下拉選單選動作播放';
             }
@@ -720,7 +686,9 @@ const ART_JSON = JSON.stringify({
             animToken++;
             animClear();
             if (carouselOn) {
-                if (animNote) animNote.textContent = '自動輪播中：待機擺動 → 揮手 → 待機 → 鞠躬';
+                if (animNote) animNote.textContent = charHasClip('Wave')
+                    ? '自動輪播中：待機擺動 → 揮手 → 待機 → 鞠躬'
+                    : '這隻目前只有待機動畫可用（其餘動作未通過 QC、已停用）';
                 scheduleCarousel();
             } else {
                 if (animNote) animNote.textContent = '自動輪播已暫停，用下拉選單選動作播放';
@@ -730,8 +698,9 @@ const ART_JSON = JSON.stringify({
         function refreshAnimButtons() {
             if (!animSelect) return;
             Array.from(animSelect.options).forEach((o) => {
-                if (o.value === 'Jump' || o.value === 'Cheer') o.disabled = !charHasClip(o.value);
-                // 跳舞 clip 已於 2026-12-31 修復複驗通過（頭部限幅＋sink 修正），重新啟用
+                /* Idle 以外一律照 CLIP_LACKING 決定可不可按：柯基只剩 Idle；
+                   其餘角色僅缺段才停用（跳舞 clip 已於 2026-12-31 修復複驗通過） */
+                if (o.value !== 'Idle') o.disabled = !charHasClip(o.value);
             });
             const sel = animSelect.selectedOptions[0];
             if (sel && sel.disabled) setAnimSelect('Idle');
@@ -972,11 +941,9 @@ const ART_JSON = JSON.stringify({
             original: { filter: '', note: '原始Q版（主風格）：左邊是 3D 模型本體，旁邊是這個風格的正式圖鑑圖。' },
             toon3d:   { filter: 'saturate(1.3) contrast(1.06) brightness(1.04)', note: '3D卡通：提高飽和與亮度，近似 Pixar 風的乾淨立體感（渲染近似），旁邊是正式圖鑑圖。' },
             watercolor:{ filter: 'url(#styleWatercolor) saturate(1.12) contrast(0.94) brightness(1.06)', grain: true, stage: 'washi', note: '手繪水彩：邊緣以亂流位移暈開成滲色感，舞台換成米白紙色＋紙紋噪點（部分瀏覽器不支援 SVG 濾鏡時效果較弱）。' },
-            anime:    { filter: 'url(#styleCel) saturate(1.45) contrast(1.1) brightness(1.02)', note: '日系動漫：色階壓成賽璐璐色塊＋高飽和，並以膨脹遮罩描深色輪廓邊（部分瀏覽器不支援 SVG 濾鏡時只剩色彩效果）。' },
             clay:     { filter: 'saturate(0.85) contrast(0.92) brightness(1.08)', note: '黏土手作：霧面柔色、降低對比，像手捏黏土定格（渲染近似），旁邊是正式圖鑑圖。' },
             pixel:    { filter: 'saturate(1.22) contrast(1.06)', pixel: 168, note: '像素風：低解析取樣再放大，8-bit 經典遊戲的顆粒感，旁邊是正式圖鑑圖。' },
             sketch:   { filter: 'grayscale(0.85) contrast(1.25) brightness(1.15)', note: '手繪線稿：去色＋高反差近似鉛筆線條（渲染近似），旁邊是正式圖鑑圖。' },
-            cel:      { filter: 'url(#stylePosterize) saturate(1.4) contrast(1.1)', note: '賽璐璐美式：色階壓平＋鮮明飽和的美式卡通色塊感，旁邊是正式圖鑑圖。' },
             realism:  { filter: 'contrast(1.1) saturate(0.92) brightness(0.98)', note: '3D擬真：壓低飽和、拉高對比的電影感（渲染近似，模型本體不變），旁邊是正式圖鑑圖。' },
             inkwash:  { filter: 'url(#styleWatercolor) sepia(0.3) saturate(0.75) contrast(0.96) brightness(1.06)', grain: true, stage: 'washi', note: '國風水墨：暖灰色調＋邊緣暈開＋紙紋，近似水墨留白意境（渲染近似），旁邊是正式圖鑑圖。' },
         };
