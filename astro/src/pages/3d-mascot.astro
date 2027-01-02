@@ -3,11 +3,11 @@ import Base from '../layouts/Base.astro';
 
 const MODEL_URL = '/models/mascot-3d.glb';
 // 真實數據 —— 由 scripts/sync-mascot-stats.mjs 直接解析 public/models/mascot-3d.glb 得出，不要手填。
-// 解析結果：130,862 tris / 3 materials / 2,789,728 bytes
-// 大小用截尾（2.6 MB）；改用另一種請加 --round 後重跑。
-const STAT_TRIS = '131 K';
+// 解析結果：113,006 tris / 3 materials / 5,276,384 bytes
+// 大小用截尾（5.0 MB）；改用另一種請加 --round 後重跑。
+const STAT_TRIS = '113 K';
 const STAT_MATS = '3';
-const STAT_SIZE = '2.6 MB';
+const STAT_SIZE = '5.0 MB';
 
 // 真實數據 —— 由 scripts/sync-mascot-stats.mjs 直接解析 public/models/character-robot.glb 得出，不要手填。
 // 解析結果：116,704 tris / 4 materials / 611,804 bytes
@@ -567,9 +567,9 @@ const ART_JSON = JSON.stringify({
         const reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
         const CLIP_MS = { Wave: 2600, Bow: 3100, Dance: 3550, Jump: 2150, Run: 3000, Cheer: 2700 };
         const CLIP_REPS = { Run: 3 };
-        /* 缺少／停用該段動畫的角色：柯基僅 Idle 通過 QC（2027-01-02 普查，
-         * 其餘六段動畫全數變形），Wave/Bow/Dance/Jump/Run/Cheer 對柯基全停用，只留 Idle */
-        const CLIP_LACKING = { Wave: new Set(['corgi']), Bow: new Set(['corgi']), Dance: new Set(['corgi']), Jump: new Set(['corgi']), Run: new Set(['corgi']), Cheer: new Set(['corgi']) };
+        /* 缺少／停用該段動畫的角色：柯基經兩工次修復後 Wave/Bow/Jump/Run/Cheer
+         * 已通過 S7 普查 QC（2027-01-02），僅 Dance 因軀幹扭轉側殼摺疊殘留未過，續停用 */
+        const CLIP_LACKING = { Dance: new Set(['corgi']) };
         function charHasClip(name) { const s = CLIP_LACKING[name]; return !s || !s.has(currentCharId); }
         const IDLE_BEFORE_WAVE = 6000;
         const IDLE_BEFORE_BOW = 5500;
