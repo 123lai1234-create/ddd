@@ -40,6 +40,14 @@
   #overMain{margin-top:24vh;font-weight:900;font-size:min(54px,10vw)}
   #overLine{margin-top:16px;font-weight:700;font-size:min(20px,3.8vw);color:var(--paper)}
   #overAgain{margin-top:10px;font-weight:700;font-size:min(20px,3.8vw);color:var(--paper)}
+  /* ===== 戰次過場 ===== */
+  #roundOv{position:absolute;inset:0;background:rgba(8,14,18,.45);display:none;z-index:8;text-align:center}
+  #roundNo{margin-top:20vh;font-weight:900;font-size:min(30px,6vw);color:var(--amber);letter-spacing:.3em}
+  #roundName{display:inline-block;margin-top:10px;font-weight:900;font-size:min(64px,12vw);color:#fdf6e0;
+    -webkit-text-stroke:2px var(--red);paint-order:stroke fill;transform:rotate(-2deg);letter-spacing:.04em;
+    text-shadow:0 4px 0 rgba(5,9,12,.45)}
+  #roundFoe{margin-top:12px;font-weight:900;font-size:min(26px,5vw);color:#fdf6e0}
+  #roundSub{margin-top:8px;font-weight:700;font-size:min(19px,3.6vw);color:rgba(244,234,210,.95)}
   /* ===== 對手台詞泡泡 ===== */
   #introBubble{position:absolute;display:none;z-index:5;background:#fdf6e0;color:#12242e;font-weight:900;
     font-size:19px;padding:9px 16px;border:3px solid #0a1418;border-radius:12px;transform:translate(-50%,-100%)}
@@ -104,7 +112,7 @@
   <div id="finText"><span id="finMain"></span><span id="finSeal">決</span><br><span id="finSub"></span></div>
   <div id="titleOv">
     <span id="titleMain">雨傘對決</span><span id="titleSeal">傘</span>
-    <div id="titleSub">51 隻版 3D — 收傘是刀，開傘是盾</div>
+    <div id="titleSub">51 隻版 3D — 三戰制：同學 → 車輪戰 → 六年級王</div>
     <div id="titleHow">← → 移動　J 砍　K 開傘格擋（剛開傘的瞬間＝完美格擋彈反）<br>
     L 按住蓄水、放開潑水　空白鍵 跳　紅光攻擊擋不住，要跳開！<br>
     把對方打到站不穩，靠近按 J 出決勝招　晴天娃娃 5 個全暗＝濕透落敗</div>
@@ -115,6 +123,12 @@
     <div id="overMain"></div>
     <div id="overLine"></div>
     <div id="overAgain">點一下再來一場</div>
+  </div>
+  <div id="roundOv">
+    <div id="roundNo"></div><br>
+    <span id="roundName"></span>
+    <div id="roundFoe"></div>
+    <div id="roundSub"></div>
   </div>
   <div id="introBubble">來決勝負！</div>
   <div id="hudBL">
@@ -146,7 +160,7 @@
   </div>
 </div>
 <div id="rotHint">📱 橫放手機更好玩</div>
-<script type="importmap">{ "imports": { "three": "/games/rain-duel/lib/three.module.min.js" } }</script>
+<script type="importmap">{ "imports": { "three": "./lib/three.module.min.js" } }</script>
 <script type="module">
 import * as THREE from 'three';
 
@@ -178,6 +192,7 @@ function onResize(){
   camera.updateProjectionMatrix();
 }
 let camZ = 9;
+let camZdyn = 9; // 對戰鏡頭動態距離（依兩人距離推拉，平滑趨近 camZ 上限）
 addEventListener('resize', onResize);
 
 /* 燈光：陰天漫射＋主光（給 clearcoat 拉高光）＋路燈暖點光 */
@@ -770,7 +785,7 @@ function beep(f, d, type, v){ try{ if(!AC) AC = new (window.AudioContext||window
   g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + (d||0.08)); o.stop(AC.currentTime + (d||0.08)); }catch(e){} }
 
 /* ================= 狀態 ================= */
-let state = 'title'; // title | intro | fight | finisher | finisherE | over
+let state = 'title'; // title | round | intro | fight | finisher | finisherE | over
 let overWin = false, finT = 0, finKind = 0, shake = 0, slowmo = 1, introT = 0, overT = 0;
 let flipProp = null; // 敗者被翻開的傘
 const keys = {};
@@ -782,17 +797,63 @@ addEventListener('keydown', e => { keys[e.code] = true;
 addEventListener('keyup', e => { keys[e.code] = false; });
 
 function mkFighter(x, kind, name, isPlayer){
-  return { x, y:0, vy:0, hp:100, stagger:0, water:0, face: isPlayer?1:-1,
+  return { x, y:0, vy:0, hp:100, hpMax:100, stagger:0, water:0, face: isPlayer?1:-1,
     kind, name, isPlayer, state:'idle', t:0, atkCd:0, blockT:-9, charge:false,
     hitFlash:0, downT:0, aiT:1.2, aiMode:'approach', splash:null, wet:0,
-    walkPh:0, windup:0, beaten:false, atkAnim:0 };
+    walkPh:0, windup:0, beaten:false, atkAnim:0, dmgMul:1, spdMul:1, aiMul:1 };
 }
 let P, E;
-function reset(){
-  P = mkFighter(268, 'player', '黃雨衣', true);
-  E = mkFighter(692, 'kenta', '阿健', false);
-  E.face = -1; state = 'intro'; introT = 0; finT = 0; shake = 0; flipProp = null; overT = 0;
+
+/* ================= 三戰制（SPEC 里程碑 2） =================
+   第 1 戰 同學・阿健（教學：血少、攻輕、腳步慢）
+   → 第 2 戰 車輪戰（阿明、阿花接力；玩家血量延續，空檔 +20 回復）
+   → 第 3 戰 六年級王・阿龍（血厚、攻重、腳步快、反應快、體型放大）。
+   每戰之間走 'round' 過場（第 X 戰＋對手名），再進 'intro' 台詞泡泡。 */
+const BATTLES = [
+  { name:'同學・阿健', line:'來決勝負！', hp:80, dmg:0.7, spd:0.85, ai:0.8, scale:1,
+    sub:'教學戰——先熟悉收傘砍、開傘擋' },
+  { wheel:[
+      { name:'同學・阿明', line:'車輪戰第一個是我！', hp:90, dmg:0.9, spd:0.95, ai:0.95, scale:1 },
+      { name:'同學・阿花', line:'下一個換我！', hp:100, dmg:1.0, spd:1.0, ai:1.05, scale:1 },
+    ], sub:'一個接一個上，撐住別被耗光' },
+  { name:'六年級王・阿龍', line:'六年級的我，可不一樣！', hp:140, dmg:1.25, spd:1.12, ai:1.25, scale:1.14,
+    sub:'全校最強——血厚、攻重、腳步快' },
+];
+let battle = 1, wheelIdx = 0, pendingNext = false, roundT = 0;
+function foeCfg(){ const b = BATTLES[battle-1]; return b.wheel ? b.wheel[wheelIdx] : b; }
+function roundText(){
+  const b = BATTLES[battle-1], c = foeCfg();
+  if (b.wheel) return { no:`第 ${battle} 戰`, name:`車輪戰 第 ${wheelIdx+1} 人`, foe:c.name, sub:b.sub };
+  return { no:`第 ${battle} 戰`, name:c.name, foe:'', sub:b.sub };
 }
+function spawnFoe(){
+  const c = foeCfg();
+  E = mkFighter(692, 'kenta', c.name, false);
+  E.hp = c.hp; E.hpMax = c.hp; E.dmgMul = c.dmg; E.spdMul = c.spd; E.aiMul = c.ai;
+  E.face = -1;
+  const sc = c.scale || 1;
+  rigE.root.scale.setScalar(sc);
+  mirE.scale.set(sc, -sc, sc); // 倒影根節點 syncMirror 不複製 scale，要自己同步
+  document.getElementById('introBubble').textContent = c.line;
+}
+function startBattle(n){
+  battle = n; wheelIdx = 0;
+  P = mkFighter(268, 'player', '黃雨衣', true);
+  spawnFoe();
+  state = 'round'; roundT = 0; introT = 0; finT = 0; shake = 0; flipProp = null; overT = 0; pendingNext = false;
+}
+function advanceBattle(){
+  pendingNext = false; flipProp = null;
+  const b = BATTLES[battle-1];
+  if (b.wheel && wheelIdx < b.wheel.length - 1){
+    wheelIdx++;
+    const hp = Math.min(100, P.hp + 20); // 車輪戰空檔喘口氣
+    P = mkFighter(268, 'player', '黃雨衣', true); P.hp = hp;
+    spawnFoe();
+    state = 'round'; roundT = 0; introT = 0; finT = 0; shake = 0; overT = 0;
+  } else startBattle(battle + 1);
+}
+function reset(){ startBattle(1); }
 reset(); state = 'title';
 
 /* ================= 環境粒子 ================= */
@@ -808,14 +869,14 @@ function srand(i){ const v = Math.sin(i*127.1+311.7)*43758.5453; return v - Math
 const touch = {left:false, right:false, atk:false, def:false, chg:false, jmp:false};
 function bindBtn(id, key){
   const el = document.getElementById(id);
-  const on = e => { e.preventDefault(); touch[key]=true; if (key==='atk') atkBuf = true; if (key==='jmp') jmpBuf = true; startIfTitle(); if(state==='over' && overT>1) reset(); };
+  const on = e => { e.preventDefault(); touch[key]=true; if (key==='atk') atkBuf = true; if (key==='jmp') jmpBuf = true; startIfTitle(); if(state==='over' && overT>1 && !pendingNext) reset(); };
   const off = e => { e.preventDefault(); touch[key]=false; };
   el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off);
   el.addEventListener('pointerleave', off); el.addEventListener('pointercancel', off);
 }
 bindBtn('btnL','left'); bindBtn('btnR','right'); bindBtn('btnAtk','atk');
 bindBtn('btnDef','def'); bindBtn('btnChg','chg'); bindBtn('btnJmp','jmp');
-cv.addEventListener('pointerdown', ()=>{ startIfTitle(); if(state==='over' && overT>1) reset(); });
+cv.addEventListener('pointerdown', ()=>{ startIfTitle(); if(state==='over' && overT>1 && !pendingNext) reset(); });
 function startIfTitle(){ if(state==='title'){ reset(); } }
 const IN = {
   left: ()=> keys['ArrowLeft']||keys['KeyA']||touch.left,
@@ -865,6 +926,8 @@ function defeat(loser, winner){
   loser.hp = 0; loser.beaten = true; loser.state = 'beaten';
   flipProp = { x: loser.x, y: GROUND-190, vx: (loser.x<winner.x?-1:1)*70, vy: -330, rot: 0, vr: 7, landed:false };
   state = 'over'; overWin = winner.isPlayer; overT = 0;
+  // 三戰制：玩家獲勝且還有下一戰/下一位車輪戰對手 → over 停留後自動進下一場
+  pendingNext = winner.isPlayer && battle < BATTLES.length;
   sparks.push({x:loser.x, y:GROUND-270, txt:'傘翻了!', col:'#ffffff', t:0, big:true});
   beep(180,0.4,'sawtooth',0.08); shake = 9;
 }
@@ -872,7 +935,7 @@ function tryAttack(f, foe){
   if (f.atkCd>0 || f.state==='down' || f.beaten) return;
   if (foe.state==='down' && dist(f,foe)<150){ if (f.isPlayer) startFinisher(); else startFinisherE(); return; }
   f.state='atk'; f.t=0.24; f.atkCd=0.34; f.atkAnim=1;
-  if (dist(f,foe)<128 && Math.abs(f.y-foe.y)<56) dealHit(f, foe, 6, 22, 15);
+  if (dist(f,foe)<128 && Math.abs(f.y-foe.y)<56) dealHit(f, foe, Math.round(6*f.dmgMul), 22, 15);
   else beep(300,0.04,'square',0.02);
 }
 function fireSplash(f, foe){
@@ -886,8 +949,9 @@ function startFinisherE(){ state='finisherE'; finT=0; finKind = Math.floor(Math.
 const FIN_TXT = ['傘柄勾腳！','跳踩水坑！','開傘顏面！'];
 const FIN_SUB = ['勾住腳踝——一屁股坐進水坑！','高高跳起，踩進水坑濺他一身！','開傘貼臉——水花噴他滿臉！'];
 function endFinisher(att, def){
-  def.hp -= 34; def.wet = 1; def.stagger = 0; def.state='idle'; def.downT=0;
-  sparks.push({x:def.x, y:GROUND-260, txt:'-34', col:'#ff6b5e', t:0, big:true});
+  const finDmg = Math.round(34*att.dmgMul);
+  def.hp -= finDmg; def.wet = 1; def.stagger = 0; def.state='idle'; def.downT=0;
+  sparks.push({x:def.x, y:GROUND-260, txt:'-'+finDmg, col:'#ff6b5e', t:0, big:true});
   burst(def.x, GROUND-60, 22);
   shake = 11; slowmo = 1; state='fight'; beep(70,0.35,'sawtooth',0.09);
   if (def.hp<=0) defeat(def, att);
@@ -899,7 +963,7 @@ function aiStep(dt){
   if (f.state==='down' || f.beaten || state!=='fight') return;
   if (f.windup>0){
     f.windup -= dt;
-    if (f.windup<=0 && dist(f,foe)<132 && foe.y===0) dealHit(f, foe, 12, 38, 22, {unblockable:true});
+    if (f.windup<=0 && dist(f,foe)<132 && foe.y===0) dealHit(f, foe, Math.round(12*f.dmgMul), 38, 22, {unblockable:true});
     else if (f.windup<=0) beep(300,0.05,'square',0.02);
     if (f.windup<=0){ f.state='atk'; f.t=0.24; f.atkAnim=1; }
     return;
@@ -911,12 +975,12 @@ function aiStep(dt){
     if (d>128) f.aiMode = r<0.72?'approach':(f.water>=100?'splash':'charge');
     else if (r<0.10){ f.aiMode='windup'; f.windup=0.55; f.state='windup'; beep(1200,0.09,'square',0.05); f.aiT=0.9; return; }
     else f.aiMode = r<0.55?'attack':(r<0.68?'block':(r<0.82?'retreat':'wait'));
-    f.aiT = 0.5 + Math.random()*0.6;
+    f.aiT = (0.5 + Math.random()*0.6)/f.aiMul;
     if (f.aiMode==='splash' && f.water>=100){ fireSplash(f, foe); f.aiMode='wait'; }
   }
   f.charge = (f.aiMode==='charge');
-  if (f.aiMode==='approach' && d>108){ f.x -= 122*dt; f.walkPh += dt*9; }
-  if (f.aiMode==='retreat' && d<170){ f.x += 98*dt; f.walkPh += dt*9; }
+  if (f.aiMode==='approach' && d>108){ f.x -= 122*f.spdMul*dt; f.walkPh += dt*9; }
+  if (f.aiMode==='retreat' && d<170){ f.x += 98*f.spdMul*dt; f.walkPh += dt*9; }
   if (f.aiMode==='attack' && d<128) tryAttack(f, foe);
   if (f.aiMode==='block'){ if (f.state!=='block'){ f.state='block'; f.blockT=perfNow(); } }
   else if (f.state==='block') f.state='idle';
@@ -930,8 +994,9 @@ function step(now){
   cloudOff += rdt*4;
   nextBolt -= rdt; if (nextBolt<=0){ lightning = 0.14; nextBolt = 7 + Math.random()*9; }
   lightning = Math.max(0, lightning - rdt);
+  if (state==='round'){ roundT += rdt; if (roundT>2.2){ state='intro'; introT = 0; } }
   if (state==='intro'){ introT += rdt; if (introT>1.5) state='fight'; }
-  if (state==='over') overT += rdt;
+  if (state==='over'){ overT += rdt; if (pendingNext && overT>2.4) advanceBattle(); }
   if (state==='fight'){
     const mv = (IN.right()?1:0) - (IN.left()?1:0);
     if (P.state!=='down' && !P.beaten){
@@ -960,9 +1025,9 @@ function step(now){
         const s = f.splash; s.x += s.dir*350*dt; s.t += dt;
         const foe = f===P?E:P;
         if (Math.abs(s.x-foe.x)<52 && foe.y===0){
-          if (foe.state==='block'){ foe.hp-=6; foe.stagger+=10; sparks.push({x:foe.x,y:GROUND-190,txt:'潑到 -6',col:'#8fd0ff',t:0}); if (foe.hp<=0) defeat(foe, f); }
-          else { foe.hp-=16; foe.stagger+=25; foe.wet=Math.min(1,foe.wet+0.3); foe.hitFlash=0.2;
-            sparks.push({x:foe.x,y:GROUND-200,txt:'潑水 -16',col:'#8fd0ff',t:0}); burst(foe.x, GROUND-120, 12); checkDown(foe); if (foe.hp<=0) defeat(foe, f); }
+          if (foe.state==='block'){ const chip = Math.round(6*f.dmgMul); foe.hp-=chip; foe.stagger+=10; sparks.push({x:foe.x,y:GROUND-190,txt:'潑到 -'+chip,col:'#8fd0ff',t:0}); if (foe.hp<=0) defeat(foe, f); }
+          else { const sdmg = Math.round(16*f.dmgMul); foe.hp-=sdmg; foe.stagger+=25; foe.wet=Math.min(1,foe.wet+0.3); foe.hitFlash=0.2;
+            sparks.push({x:foe.x,y:GROUND-200,txt:'潑水 -'+sdmg,col:'#8fd0ff',t:0}); burst(foe.x, GROUND-120, 12); checkDown(foe); if (foe.hp<=0) defeat(foe, f); }
           f.splash=null; beep(120,0.2,'sawtooth',0.07); shake=Math.max(shake,5);
         } else if (s.t>1.4 || s.x<0 || s.x>W) f.splash=null;
       }
@@ -1005,7 +1070,7 @@ function step(now){
 
 /* ================= DOM HUD ================= */
 const $ = id => document.getElementById(id);
-function dollFrac(f, i){ const left = f.hp - i*20; return left>=20 ? 0 : left<=0 ? 1 : 1-left/20; }
+function dollFrac(f, i){ const per = f.hpMax/5; const left = f.hp - i*per; return left>=per ? 0 : left<=0 ? 1 : 1-left/per; }
 function buildDolls(el){
   for (let i=0;i<5;i++){
     const d = document.createElement('div'); d.className = 'doll';
@@ -1036,7 +1101,7 @@ function toScreen(x, y, z){
   return { x: (_v3.x*0.5 + 0.5)*innerWidth, y: (-_v3.y*0.5 + 0.5)*innerHeight };
 }
 function updateTag(T, rig, f){
-  const p = toScreen(rig.root.position.x, rig.root.position.y + 2.98, 0);
+  const p = toScreen(rig.root.position.x, rig.root.position.y + 2.35, 0);
   T.el.style.left = p.x + 'px'; T.el.style.top = p.y + 'px';
   T.nm.textContent = f.name;
   T.sb.style.display = (f.stagger > 0 && !f.beaten) ? 'block' : 'none';
@@ -1087,7 +1152,7 @@ function updateHUD(){
   $('titleGo').style.opacity = 0.72 + Math.sin(performance.now()/280)*0.28;
   const bub = $('introBubble');
   if (state === 'intro'){
-    const p = toScreen(wx(E.x) - 0.4, 3.35, 0);
+    const p = toScreen(wx(E.x) - 0.4, 2.68, 0);
     bub.style.display = 'block'; bub.style.left = p.x + 'px'; bub.style.top = p.y + 'px';
   } else bub.style.display = 'none';
   const fin = (state === 'finisher' || state === 'finisherE');
@@ -1104,12 +1169,28 @@ function updateHUD(){
   $('flash').style.opacity = Math.min(0.55, Math.max(0, flash));
   hemi.intensity = 0.95 + lightning*2.4;
   $('overBig').style.display = (state === 'over' && overT <= 0.9) ? 'block' : 'none';
-  const showOver = state === 'over' && overT > 0.9;
+  const showOver = state === 'over' && overT > 0.9 && !pendingNext;
   $('overOv').style.display = showOver ? 'block' : 'none';
   if (showOver){
-    $('overMain').textContent = overWin ? '對方濕透了！你贏了' : '你濕透了…';
-    $('overMain').style.color = overWin ? '#ffd94d' : '#ff9d5c';
-    $('overLine').textContent = overWin ? '「下次…我會帶大家一起來！」' : '';
+    if (overWin){ // 第 3 戰獲勝＝三戰全勝
+      $('overMain').textContent = '三戰全勝！全校制霸';
+      $('overMain').style.color = '#ffd94d';
+      $('overLine').textContent = '六年級王：「嗚…我的傘法，輸給了你…」';
+    } else {
+      $('overMain').textContent = '你濕透了…';
+      $('overMain').style.color = '#ff9d5c';
+      $('overLine').textContent = `倒在第 ${battle} 戰，再接再厲！`;
+    }
+  }
+  // 戰次過場
+  const showRound = state === 'round';
+  $('roundOv').style.display = showRound ? 'block' : 'none';
+  if (showRound){
+    const rt = roundText();
+    $('roundNo').textContent = rt.no;
+    $('roundName').textContent = rt.name;
+    $('roundFoe').textContent = rt.foe;
+    $('roundSub').textContent = rt.sub;
   }
 }
 
@@ -1182,10 +1263,19 @@ function draw(){
   const midX = (wx(P.x) + wx(E.x))/2;
   const fin = (state === 'finisher' || state === 'finisherE');
   const port = camera.aspect < 1;
+  // 對戰鏡頭動態推拉：依兩人距離決定距離——貼身時拉近到角色佔畫面
+  // 約 5-6 成，兩人拉開時自動退遠確保都在框內（格鬥遊戲慣例），平滑趨近。
+  const sepW = Math.abs(wx(P.x) - wx(E.x));
+  const halfTan = Math.tan(THREE.MathUtils.degToRad(19));
+  const zNeed = (sepW/2 + 0.75)/(halfTan*camera.aspect);
+  let zTgt = port ? THREE.MathUtils.clamp(zNeed, camZ*0.55, camZ)
+                  : THREE.MathUtils.clamp(zNeed, 4.5, camZ);
+  if (state === 'intro') zTgt = camZ; // 台詞泡泡在高處，intro 先用全景寬度，開打再推近
+  camZdyn += (zTgt - camZdyn) * Math.min(1, rdt*3.2);
   if (fin){
     const k = Math.min(1, finT*1.1);
     const ang = -0.55 + Math.min(1, finT/2.2)*1.0;
-    const r = camZ*(1 - 0.52*k);
+    const r = Math.max(3.05, camZdyn*(1 - 0.55*k)); // 從動態距離再深推，推近感更明顯
     camera.position.set(
       midX + Math.sin(ang)*r*0.6 + (Math.random()-0.5)*shake*0.012,
       (port ? 2.6 : 1.6) - k*0.3,
@@ -1195,7 +1285,7 @@ function draw(){
     camera.position.set(
       midX*0.55 + 0.9 + (Math.random()-0.5)*shake*0.015,
       (port ? 3.3 : 1.95) + (Math.random()-0.5)*shake*0.01,
-      camZ);
+      camZdyn);
     camera.lookAt(midX*0.72 + 0.3, port ? 0.72 : 1.0, 0);
   }
   updateHUD();
@@ -1210,7 +1300,11 @@ requestAnimationFrame(step);
 /* 驗證掛鉤（headless 截圖用） */
 window.__rd3 = {
   get P(){ return P; }, get E(){ return E; }, get state(){ return state; },
-  keys, checkDown, tryAttack, reset,
+  get battle(){ return battle; }, get wheelIdx(){ return wheelIdx; },
+  get pendingNext(){ return pendingNext; }, get camZdyn(){ return camZdyn; },
+  keys, checkDown, tryAttack, reset, startBattle, advanceBattle, defeat,
+  // 驗證用：直接推進狀態計時器（低 FPS 環境不必乾等過場秒數）
+  setTimers(o){ if (!o) return; if (o.roundT !== undefined) roundT = o.roundT; if (o.introT !== undefined) introT = o.introT; if (o.overT !== undefined) overT = o.overT; },
   scene, renderer, rigP, rigE, mirP, mirE, rainLayers,
 };
 /* 截圖/展示模式：?demo=1 自動開打 */
