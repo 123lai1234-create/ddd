@@ -129,6 +129,14 @@
   .pedal:active{ transform:translate(2px,2px) scale(.94); box-shadow:1px 1px 0 rgba(10,12,14,.5); filter:brightness(1.25); }
   #btn-gas{ right:calc(16px + env(safe-area-inset-right)); bottom:calc(196px + env(safe-area-inset-bottom)); background:var(--good); }
   #btn-brake{ right:calc(104px + env(safe-area-inset-right)); bottom:calc(120px + env(safe-area-inset-bottom)); background:var(--accent2); }
+  /* 上車／下車鈕（左側搖桿上方，沿用 .pedal 的按壓反饋與尺寸） */
+  #btn-ride{ left:calc(30px + env(safe-area-inset-left)); bottom:calc(238px + env(safe-area-inset-bottom)); background:var(--accent); color:var(--ink); font-size:16px; }
+
+  /* ── 模式提示（下方中央、避開左下鍵盤提示與右下時速表）：目前是騎車還是步行、E 鍵做什麼 ── */
+  #mode-hint{ position:fixed; left:50%; transform:translateX(-50%); bottom:calc(64px + env(safe-area-inset-bottom));
+    z-index:10; padding:7px 14px 8px; font-size:13.5px; font-weight:800; letter-spacing:.05em;
+    pointer-events:none; white-space:nowrap; }
+  #mode-hint b{ color:var(--accent); }
   /* 時速表在觸控時往上讓位給踏板 */
   body.touch #speedo{ bottom:calc(300px + env(safe-area-inset-bottom)); }
 
@@ -157,6 +165,7 @@
   @media (orientation:landscape) and (max-height:500px){
     #btn-gas{ bottom:calc(108px + env(safe-area-inset-bottom)); }
     #btn-brake{ bottom:calc(24px + env(safe-area-inset-bottom)); }
+    #btn-ride{ bottom:calc(178px + env(safe-area-inset-bottom)); }
     #stick{ bottom:calc(36px + env(safe-area-inset-bottom)); }
     body.touch #speedo{ bottom:calc(198px + env(safe-area-inset-bottom)); }
   }
@@ -205,12 +214,15 @@
   <div class="road" id="road-name">忠孝東路三段</div>
 </div>
 
-<div id="keys-hint" class="plaque"><b>W A S D</b>／方向鍵 騎乘　·　<b>R</b> 回校門口　·　綠圈取餐・黃柱送達　·　速限 <b>50</b>、勿闖紅燈</div>
+<div id="keys-hint" class="plaque"><b>W A S D</b>／方向鍵 移動　·　<b>E</b> 下車／上車　·　步行：<b>Shift</b> 衝刺・<b>空白鍵</b> 跳躍　·　<b>R</b> 回校門口　·　綠圈取餐・黃柱送達　·　速限 <b>50</b>、勿闖紅燈</div>
+
+<div id="mode-hint" class="plaque"><b>E</b> 下車步行</div>
 
 <div id="touch-ui">
   <div id="stick"><div class="knob"></div><div class="lbl">轉向</div></div>
   <button id="btn-gas" class="pedal" type="button">油門</button>
   <button id="btn-brake" class="pedal" type="button">煞車</button>
+  <button id="btn-ride" class="pedal" type="button">下車</button>
 </div>
 
 <div id="boot"><div class="box plaque"><h2>臺北街頭</h2><p id="boot-msg">正在鋪設街道…</p></div></div>

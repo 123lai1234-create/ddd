@@ -509,11 +509,17 @@ const frontAsm = new THREE.Group();
     new THREE.MeshBasicMaterial({ color: 0xfff3b0 }));
   headlight.position.set(0, 0.98, 0.475); headlight.rotation.x = -0.16; bike.add(headlight);
 
-  /* 騎士 */
+  /* 騎士（獨立子群組：下車步行時隱藏，改顯示 walker 角色） */
+  const rider = new THREE.Group(); bike.add(rider);
+  bike.userData.rider = rider;
+  const addR = (geo, mat, x, y, z, rx = 0) => {
+    const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.x = rx;
+    m.castShadow = true; rider.add(m); return m;
+  };
   const jacket = MAT.lambert(0x3f6f5f), pants = MAT.lambert(0x3a3f45), skin = MAT.lambert(0xe8b98d);
-  const torso = add(new THREE.BoxGeometry(0.42, 0.58, 0.24), jacket, 0, 1.34, -0.17, 0.13);
+  const torso = addR(new THREE.BoxGeometry(0.42, 0.58, 0.24), jacket, 0, 1.34, -0.17, 0.13);
   torso.castShadow = true;
-  const head = new THREE.Group(); head.position.set(0, 1.74, -0.11); bike.add(head);
+  const head = new THREE.Group(); head.position.set(0, 1.74, -0.11); rider.add(head);
   const skull = new THREE.Mesh(new THREE.SphereGeometry(0.125, 14, 12), skin); head.add(skull);
   const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.155, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.62),
     MAT.lambert(0xf2f0e9));
@@ -521,14 +527,46 @@ const frontAsm = new THREE.Group();
   const visor = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.06, 0.03), darkMat);
   visor.position.set(0, 0.01, 0.135); head.add(visor);
   for (const s of [-1, 1]) {
-    bike.add(limb(new THREE.Vector3(s * 0.25, 1.52, -0.13), new THREE.Vector3(s * 0.24, 1.18, 0.44), 0.055, jacket)); // 手臂
-    bike.add(limb(new THREE.Vector3(s * 0.11, 1.02, -0.14), new THREE.Vector3(s * 0.18, 0.64, 0.26), 0.075, pants));  // 大腿
-    bike.add(limb(new THREE.Vector3(s * 0.18, 0.64, 0.26), new THREE.Vector3(s * 0.18, 0.36, 0.0), 0.06, pants));    // 小腿
+    rider.add(limb(new THREE.Vector3(s * 0.25, 1.52, -0.13), new THREE.Vector3(s * 0.24, 1.18, 0.44), 0.055, jacket)); // 手臂
+    rider.add(limb(new THREE.Vector3(s * 0.11, 1.02, -0.14), new THREE.Vector3(s * 0.18, 0.64, 0.26), 0.075, pants));  // 大腿
+    rider.add(limb(new THREE.Vector3(s * 0.18, 0.64, 0.26), new THREE.Vector3(s * 0.18, 0.36, 0.0), 0.06, pants));    // 小腿
     const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.07, 0.26), darkMat);
-    shoe.position.set(s * 0.18, 0.33, 0.05); bike.add(shoe);
+    shoe.position.set(s * 0.18, 0.33, 0.05); rider.add(shoe);
   }
 }
 scene.add(bike);
+
+/* ── 步行角色（階段 1a：下車後操控的同一位騎士，脫安全帽版） ──
+   手腳用樞軸群組掛在肩／髖，靠 rotation.x 擺動做走路循環。 */
+const walker = new THREE.Group();
+const walkParts = {};
+{
+  const jacket = MAT.lambert(0x3f6f5f), pants = MAT.lambert(0x3a3f45),
+    skin = MAT.lambert(0xe8b98d), dark = MAT.lambert(0x26292e), hairM = MAT.lambert(0x2a2320);
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.56, 0.24), jacket);
+  torso.position.y = 1.24; torso.castShadow = true; walker.add(torso);
+  const headG = new THREE.Group(); headG.position.y = 1.66; walker.add(headG);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.125, 14, 12), skin);
+  skull.castShadow = true; headG.add(skull);
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.133, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), hairM);
+  hair.position.y = 0.018; hair.castShadow = true; headG.add(hair);
+  const mkLimb = (x, y, len, r, mat) => {
+    const g = new THREE.Group(); g.position.set(x, y, 0);
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.85, len, 8), mat);
+    m.position.y = -len / 2; m.castShadow = true; g.add(m);
+    walker.add(g); return g;
+  };
+  walkParts.armL = mkLimb(-0.27, 1.47, 0.58, 0.055, jacket);
+  walkParts.armR = mkLimb(0.27, 1.47, 0.58, 0.055, jacket);
+  walkParts.legL = mkLimb(-0.11, 0.96, 0.92, 0.075, pants);
+  walkParts.legR = mkLimb(0.11, 0.96, 0.92, 0.075, pants);
+  for (const leg of [walkParts.legL, walkParts.legR]) {
+    const sh = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.07, 0.26), dark);
+    sh.position.set(0, -0.92, 0.05); sh.castShadow = true; leg.add(sh);
+  }
+}
+walker.visible = false;
+scene.add(walker);
 
 /* ── 輸入 ─────────────────────────────────────────────── */
 const keys = new Set();
@@ -536,6 +574,7 @@ window.addEventListener('keydown', (e) => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
   keys.add(e.code);
   if (e.code === 'KeyR' && !law.arrested) resetBike();
+  if (e.code === 'KeyE' && !e.repeat && !law.arrested) toggleRide();
 });
 window.addEventListener('keyup', (e) => keys.delete(e.code));
 
@@ -567,6 +606,11 @@ if (window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window) 
   };
   bindPedal('btn-gas', 'gas');
   bindPedal('btn-brake', 'brake');
+  const rideBtn = document.getElementById('btn-ride');
+  rideBtn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (!law.arrested) toggleRide();
+  });
 }
 
 /* ── 騎乘狀態 ─────────────────────────────────────────── */
@@ -574,25 +618,134 @@ const SPAWN = { x: 60, z: 184, heading: Math.PI }; // 忠孝東路上、正對�
 const bikeState = { x: SPAWN.x, z: SPAWN.z, heading: SPAWN.heading, v: 0, steerVis: 0 };
 function resetBike() {
   bikeState.x = SPAWN.x; bikeState.z = SPAWN.z; bikeState.heading = SPAWN.heading; bikeState.v = 0;
+  if (playerState.mode === 'walk') { placePlayerBesideBike(); snapCamBehind(playerState.x, playerState.z, playerState.heading, 5.4, 2.7); syncWalkerMesh(); }
 }
 document.getElementById('btn-reset').addEventListener('click', resetBike);
 
+/* ── 步行狀態（階段 1a）：mode 'ride' 騎車／'walk' 步行 ── */
+const playerState = { mode: 'ride', x: SPAWN.x, z: SPAWN.z, heading: SPAWN.heading, y: 0, vy: 0, walkPhase: 0, speed: 0 };
+function placePlayerBesideBike() { // 下車點：車身左側 1.15 m，再用步行半徑解碰撞
+  const s = bikeState;
+  const lx = Math.cos(s.heading), lz = -Math.sin(s.heading);
+  const [px, pz] = resolveCollisions(s.x + lx * 1.15, s.z + lz * 1.15, R_WALK);
+  playerState.x = px; playerState.z = pz; playerState.heading = s.heading;
+  playerState.y = 0; playerState.vy = 0; playerState.speed = 0;
+}
+function snapCamBehind(x, z, heading, back, up) { // 切換模式時把鏡頭直接放到身後，避免大幅甩鏡
+  camPos.set(x - Math.sin(heading) * back, up, z - Math.cos(heading) * back);
+}
+function syncWalkerMesh() {
+  walker.position.set(playerState.x, playerState.y, playerState.z);
+  walker.rotation.y = playerState.heading;
+}
+function toggleRide() {
+  if (law.arrested) return;
+  const s = bikeState, p = playerState;
+  const btn = document.getElementById('btn-ride');
+  if (p.mode === 'ride') { // ── 下車 ──
+    s.v = 0; s.steerVis = 0; // 機車熄火停在原地
+    placePlayerBesideBike();
+    p.mode = 'walk';
+    bike.userData.rider.visible = false;
+    walker.visible = true;
+    syncWalkerMesh();
+    if (cops.length) despawnCops(); // 警察不追步行者：追捕中的警車散去（通緝星數保留，上車後重新追捕）
+    snapCamBehind(p.x, p.z, p.heading, 5.4, 2.7);
+    if (btn) btn.textContent = '上車';
+    toast('🚶 下車步行', 'WASD 移動・Shift 衝刺・空白鍵 跳躍', true);
+  } else { // ── 上車 ──
+    if (Math.hypot(p.x - s.x, p.z - s.z) > 2.8) { toast('🛵 離機車太遠', '走回機車旁才能上車'); return; }
+    p.mode = 'ride';
+    bike.userData.rider.visible = true;
+    walker.visible = false;
+    snapCamBehind(s.x, s.z, s.heading, 9.6, 4.3);
+    if (btn) btn.textContent = '下車';
+  }
+  refreshModeHint();
+}
+function updateWalk(dt) {
+  const p = playerState;
+  /* 相機相對方向：相機→玩家為「前」，其垂直方向為「右」 */
+  let fx = p.x - camPos.x, fz = p.z - camPos.z;
+  const fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
+  const rx = -fz, rz = fx;
+  let ix = 0, iz = 0;
+  if (keys.has('KeyW') || keys.has('ArrowUp') || touchState.gas) { ix += fx; iz += fz; }
+  if (keys.has('KeyS') || keys.has('ArrowDown') || touchState.brake) { ix -= fx; iz -= fz; }
+  if (keys.has('KeyA') || keys.has('ArrowLeft')) { ix -= rx; iz -= rz; }
+  if (keys.has('KeyD') || keys.has('ArrowRight')) { ix += rx; iz += rz; }
+  if (touchState.steer) { ix += rx * touchState.steer; iz += rz * touchState.steer; }
+  const il = Math.hypot(ix, iz);
+  const sprint = keys.has('ShiftLeft') || keys.has('ShiftRight');
+  const targetSpeed = il > 0.01 ? (sprint ? 6.4 : 3.2) : 0;
+  if (il > 0.01) {
+    ix /= il; iz /= il;
+    const diff = wrapAngle(Math.atan2(ix, iz) - p.heading);
+    p.heading += clamp(diff, -11 * dt, 11 * dt);
+  }
+  p.speed = lerp(p.speed, targetSpeed, 1 - Math.exp(-dt * 10));
+  if (p.speed > 0.05 && il > 0.01) {
+    const [nx2, nz2] = resolveCollisions(p.x + ix * p.speed * dt, p.z + iz * p.speed * dt, R_WALK);
+    p.x = nx2; p.z = nz2;
+  }
+  /* 跳躍（空白鍵） */
+  if (keys.has('Space') && p.y === 0) p.vy = 4.8;
+  if (p.y > 0 || p.vy > 0) {
+    p.vy -= 13.5 * dt;
+    p.y += p.vy * dt;
+    if (p.y <= 0) { p.y = 0; p.vy = 0; }
+  }
+  /* 走路擺動（手腳反向擺；跳躍中收腿；靜止回正） */
+  if (p.y > 0) {
+    walkParts.legL.rotation.x = lerp(walkParts.legL.rotation.x, 0.38, 0.25);
+    walkParts.legR.rotation.x = lerp(walkParts.legR.rotation.x, -0.22, 0.25);
+    walkParts.armL.rotation.x = lerp(walkParts.armL.rotation.x, 0.3, 0.25);
+    walkParts.armR.rotation.x = lerp(walkParts.armR.rotation.x, 0.3, 0.25);
+  } else if (p.speed > 0.15) {
+    p.walkPhase += dt * p.speed * 2.7;
+    const sw = Math.sin(p.walkPhase) * 0.55 * clamp(p.speed / 3.2, 0.35, 1.25);
+    walkParts.legL.rotation.x = sw; walkParts.legR.rotation.x = -sw;
+    walkParts.armL.rotation.x = -sw * 0.75; walkParts.armR.rotation.x = sw * 0.75;
+  } else {
+    for (const k of ['legL', 'legR', 'armL', 'armR'])
+      walkParts[k].rotation.x = lerp(walkParts[k].rotation.x, 0, 1 - Math.exp(-dt * 12));
+  }
+  syncWalkerMesh();
+}
+/* 模式提示牌（畫面下方中央）：顯示目前模式與 E 鍵動作 */
+const modeHintEl = document.getElementById('mode-hint');
+let modeHintTxt = '';
+function refreshModeHint() {
+  const touch = document.body.classList.contains('touch');
+  let t;
+  if (playerState.mode === 'ride') {
+    t = touch ? '點「下車」鈕下車步行' : '<b>E</b> 下車步行';
+  } else {
+    const near = Math.hypot(playerState.x - bikeState.x, playerState.z - bikeState.z) <= 2.8;
+    t = touch
+      ? (near ? '🚶 步行中 · 點「上車」鈕上車' : '🚶 步行中 · 回機車旁點「上車」')
+      : (near ? '🚶 步行中 · <b>E</b> 上車' : '🚶 步行中 · 回機車旁按 <b>E</b> 上車');
+  }
+  if (t !== modeHintTxt) { modeHintTxt = t; modeHintEl.innerHTML = t; }
+}
+
 const R_BIKE = 0.85;
-function resolveCollisions(px, pz) {
+const R_WALK = 0.38; // 步行半徑（階段 1a）：比機車小，人能貼牆走、車不行
+function resolveCollisions(px, pz, r = R_BIKE) {
   let hit = false;
   for (const c of colliders) {
     const nx = clamp(px, c.minX, c.maxX), nz = clamp(pz, c.minZ, c.maxZ);
     const dx = px - nx, dz = pz - nz, d2 = dx * dx + dz * dz;
-    if (d2 > R_BIKE * R_BIKE) continue;
+    if (d2 > r * r) continue;
     hit = true;
     if (d2 > 1e-8) {
       const d = Math.sqrt(d2);
-      px = nx + (dx / d) * R_BIKE; pz = nz + (dz / d) * R_BIKE;
+      px = nx + (dx / d) * r; pz = nz + (dz / d) * r;
     } else {
       const pl = px - c.minX, pr = c.maxX - px, pt = pz - c.minZ, pb = c.maxZ - pz;
       const m = Math.min(pl, pr, pt, pb);
-      if (m === pl) px = c.minX - R_BIKE; else if (m === pr) px = c.maxX + R_BIKE;
-      else if (m === pt) pz = c.minZ - R_BIKE; else pz = c.maxZ + R_BIKE;
+      if (m === pl) px = c.minX - r; else if (m === pr) px = c.maxX + r;
+      else if (m === pt) pz = c.minZ - r; else pz = c.maxZ + r;
     }
   }
   px = clamp(px, WORLD.minX + 6, WORLD.maxX - 6);
@@ -943,6 +1096,7 @@ document.getElementById('btn-pay').addEventListener('click', dismissArrest);
 function updateLaw(dt) {
   updateLights();
   if (law.arrested) return;
+  if (playerState.mode === 'walk') return; // 步行中：測速照相、闖紅燈、警察追捕/逮捕全不觸發（號誌燈照常輪替）
   checkCameras();
   checkRedLight(bikeState.px ?? bikeState.x, bikeState.pz ?? bikeState.z);
   const minDist = updatePolice(dt);
@@ -1158,6 +1312,11 @@ if (new URLSearchParams(location.search).has('qa')) {
   window.__TR = {
     bike: bikeState, law, cops, lights: INTERSECTIONS, cams: CAMERAS, errs,
     wallet, job, pickups: PICKUPS, dests: DESTS,
+    player: playerState, toggleRide,
+    placePlayer(x, z, h) { // 傳送玩家並把鏡頭同步放到身後（維持步行相機相對輸入的前提）
+      playerState.x = x; playerState.z = z; playerState.heading = h;
+      camPos.set(x - Math.sin(h) * 5.4, 2.7, z - Math.cos(h) * 5.4);
+    },
     setBalance(n) { wallet.balance = n; updateWalletHud(); },
     doArrest,
     get T() { return T; },
@@ -1206,6 +1365,20 @@ function animate() {
   if (law.arrested) steerIn = 0;
   steerIn = clamp(steerIn, -1, 1);
 
+  let targetFov = 58;
+  if (playerState.mode === 'walk') {
+    /* ── 步行模式：人物移動＋近距離跟隨鏡頭 ── */
+    updateWalk(dt);
+    const p = playerState;
+    const wfx = Math.sin(p.heading), wfz = Math.cos(p.heading);
+    const wtx = p.x - wfx * 5.4, wtz = p.z - wfz * 5.4;
+    const wk = 1 - Math.exp(-dt * 4.2);
+    camPos.x += (wtx - camPos.x) * wk;
+    camPos.z += (wtz - camPos.z) * wk;
+    camPos.y += (2.7 - camPos.y) * wk;
+    camera.position.copy(camPos);
+    camera.lookAt(p.x + wfx * 3.2, 1.35 + p.y, p.z + wfz * 3.2);
+  } else {
   /* 動力（街機手感） */
   const ACCEL = 10.5, MAXV = 23, MAXREV = 4.5, BRAKE = 17;
   if (throttleIn) s.v += ACCEL * dt;
@@ -1250,23 +1423,26 @@ function animate() {
   camPos.y += (up - camPos.y) * k;
   camera.position.copy(camPos);
   camera.lookAt(s.x + fx * 5.5, 1.25, s.z + fz * 5.5);
-  const targetFov = 58 + clamp(Math.abs(s.v) / MAXV, 0, 1) * 7;
+  targetFov = 58 + clamp(Math.abs(s.v) / MAXV, 0, 1) * 7;
+  }
   if (Math.abs(camera.fov - targetFov) > 0.05) {
     camera.fov = lerp(camera.fov, targetFov, 0.08);
     camera.updateProjectionMatrix();
   }
 
-  /* 太陽跟隨（陰影範圍） */
-  sun.position.set(s.x + 55, 88, s.z + 28);
-  sun.target.position.set(s.x, 0, s.z);
+  /* 太陽跟隨（陰影範圍）：跟目前操控的主體（騎車＝機車、步行＝玩家） */
+  const foc = playerState.mode === 'walk' ? playerState : s;
+  sun.position.set(foc.x + 55, 88, foc.z + 28);
+  sun.target.position.set(foc.x, 0, foc.z);
 
   /* HUD */
-  speedNum.textContent = String(Math.round(Math.abs(s.v) * 3.6));
-  const rn = roadNameAt(s.x, s.z);
+  speedNum.textContent = String(Math.round((playerState.mode === 'walk' ? playerState.speed : Math.abs(s.v)) * 3.6));
+  const rn = roadNameAt(foc.x, foc.z);
   if (roadNameEl.textContent !== rn) roadNameEl.textContent = rn;
   updateLabels();
   updateLaw(dt);
-  updateJob(dt);
+  if (playerState.mode === 'ride') updateJob(dt); // 步行時外送計時凍結（比照被逮捕期間的既有設計）
+  refreshModeHint();
 
   renderer.render(scene, camera);
   if (!booted) { booted = true; bootEl.classList.add('hide'); }
