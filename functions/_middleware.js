@@ -17,6 +17,9 @@
 //   /party、/g/*、/og/* 揪團公開頁（2026-12-29）：Pages Function 反向代理到
 //                     LINE 後端（functions/_lib/party-proxy.js），後端原本就
 //                     公開（給 LINE 爬蟲抓 OG 與匿名訪客看團），本站比照放行。
+//   /scripts、/stores、/store、/played（含裸路徑，2027-01-02 補）：同上代理
+//                     的揪團目錄／玩過清單頁；先前只放行帶尾斜線的子路徑，
+//                     裸路徑會被誤導去 /login。
 //   /party-admin      揪團管理頁殼（同上代理）：頁殼本身不含資料，資料走
 //                     /api/party-admin/*、由後端 admin session 把關（同
 //                     /line-admin 先例：gate 放行、面板自理授權）。
@@ -150,9 +153,14 @@ function isWhitelisted(pathname) {
   if (pathname.startsWith("/g/")) return true;
   if (pathname.startsWith("/s/")) return true;
   if (pathname.startsWith("/groups/")) return true;
-  if (pathname.startsWith("/scripts/")) return true;
-  if (pathname.startsWith("/stores/")) return true;
-  if (pathname.startsWith("/store/")) return true;
+  // 裸路徑也要放行（2027-01-02 修）：只寫 /scripts/ 前綴時，/scripts 本身
+  // 不匹配 → 未登入訪客被 302 到 /login，但子路徑與獨立站都正常。
+  if (pathname === "/scripts" || pathname.startsWith("/scripts/")) return true;
+  if (pathname === "/stores" || pathname.startsWith("/stores/")) return true;
+  if (pathname === "/store" || pathname.startsWith("/store/")) return true;
+  // 玩過清單 /played（v38 起，代理綁定在 functions/played/）：先前 gate
+  // 沒放行、也沒有代理綁定，本站網域點過去一律被導去登入頁。
+  if (pathname === "/played" || pathname.startsWith("/played/")) return true;
   if (pathname.startsWith("/og/")) return true;
   // 揪團 SEO sitemap（代理到 LINE 後端）：給搜尋引擎爬蟲公開讀取。
   if (pathname === "/sitemap-party.xml") return true;
