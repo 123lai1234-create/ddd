@@ -51,6 +51,7 @@
 "use strict";
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const W = 960, H = 540, GROUND = 472;
+const CS = 1.24; // v3：角色放大（對齊原作大比例構圖），僅影響繪圖
 if (window.matchMedia && matchMedia('(pointer:coarse)').matches) document.body.classList.add('coarse');
 function fit(){ const s = Math.min(innerWidth/W, innerHeight/H); cv.style.width = (W*s)+'px'; cv.style.height = (H*s)+'px'; }
 addEventListener('resize', fit); fit();
@@ -88,11 +89,13 @@ function reset(){
 reset(); state = 'title';
 
 /* ================= 環境粒子 ================= */
-const drops = [], dropsFar = [], splashes = [], ripples = [];
-for (let i=0;i<120;i++) drops.push({x:Math.random()*W, y:Math.random()*H, s:15+Math.random()*11});
-for (let i=0;i<80;i++) dropsFar.push({x:Math.random()*W, y:Math.random()*H, s:8+Math.random()*7});
+const drops = [], dropsMid = [], dropsFar = [], splashes = [], ripples = [], crowns = [];
+for (let i=0;i<150;i++) drops.push({x:Math.random()*W, y:Math.random()*H, s:17+Math.random()*13});
+for (let i=0;i<100;i++) dropsMid.push({x:Math.random()*W, y:Math.random()*H, s:10+Math.random()*8});
+for (let i=0;i<90;i++) dropsFar.push({x:Math.random()*W, y:Math.random()*H, s:7+Math.random()*6});
 const PUDDLES = [ {x:120,y:502,rx:86}, {x:330,y:516,rx:110}, {x:560,y:506,rx:74}, {x:760,y:518,rx:120}, {x:920,y:500,rx:64} ];
 let lightning = 0, nextBolt = 6 + Math.random()*7, cloudOff = 0;
+function srand(i){ const v = Math.sin(i*127.1+311.7)*43758.5453; return v - Math.floor(v); }
 
 /* ================= 輸入 ================= */
 const touch = {left:false, right:false, atk:false, def:false, chg:false, jmp:false};
@@ -267,8 +270,22 @@ function step(now){
     if (!fp.landed){ fp.vy += 900*rdt; fp.x += fp.vx*rdt; fp.y += fp.vy*rdt; fp.rot += fp.vr*rdt;
       if (fp.y>=GROUND-6){ fp.y=GROUND-6; fp.landed=true; burst(fp.x, GROUND, 7); } }
   }
-  for (const d of drops){ d.y += d.s*26*rdt; d.x -= d.s*5*rdt; if (d.y>GROUND+16){ d.y=-12; d.x=Math.random()*(W+90); if (Math.random()<0.5) splashes.push({x:d.x+Math.random()*30, y:GROUND+8+Math.random()*44, vx:(Math.random()-0.5)*36, vy:-Math.random()*44-8, t:0, life:0.28}); } }
+  for (const d of drops){ d.y += d.s*26*rdt; d.x -= d.s*5*rdt; if (d.y>GROUND+16){ d.y=-12; d.x=Math.random()*(W+90);
+    crowns.push({x:d.x+Math.random()*26, y:GROUND+6+Math.random()*46, t:0});
+    if (Math.random()<0.5) splashes.push({x:d.x+Math.random()*30, y:GROUND+8+Math.random()*44, vx:(Math.random()-0.5)*36, vy:-Math.random()*44-8, t:0, life:0.28}); } }
+  for (const d of dropsMid){ d.y += d.s*24*rdt; d.x -= d.s*4.5*rdt; if (d.y>GROUND+10){ d.y=-10; d.x=Math.random()*(W+70);
+    if (Math.random()<0.6) crowns.push({x:d.x+Math.random()*20, y:GROUND+4+Math.random()*40, t:0}); } }
   for (const d of dropsFar){ d.y += d.s*22*rdt; d.x -= d.s*4*rdt; if (d.y>GROUND){ d.y=-10; d.x=Math.random()*(W+60); } }
+  for (let i=crowns.length-1;i>=0;i--){ crowns[i].t += rdt; if (crowns[i].t>0.3) crowns.splice(i,1); }
+  // 開傘時傘緣滴水、衣襬偶爾滴水（純視覺）
+  for (const f of [P,E]){
+    if (f.beaten) continue;
+    if (f.state==='block' && Math.random()<0.35){
+      const ex = f.x + f.face*44*CS + (Math.random()<0.5?-1:1)*(70+Math.random()*46)*CS;
+      splashes.push({x:ex, y:GROUND-168, vx:(Math.random()-0.5)*20, vy:10, t:0, life:0.5});
+    }
+    if (Math.random()<0.045) splashes.push({x:f.x+(Math.random()-0.5)*44, y:GROUND-44, vx:0, vy:6, t:0, life:0.42});
+  }
   for (let i=splashes.length-1;i>=0;i--){ const s=splashes[i]; s.t+=rdt; s.vy+=620*rdt; s.x+=s.vx*rdt; s.y+=s.vy*rdt; if (s.t>s.life) splashes.splice(i,1); }
   if (Math.random()<0.35){ const p = PUDDLES[Math.floor(Math.random()*PUDDLES.length)]; ripples.push({x:p.x+(Math.random()-0.5)*p.rx*1.4, y:p.y+(Math.random()-0.5)*7, r:2, a:0.5}); }
   for (let i=ripples.length-1;i>=0;i--){ ripples[i].r += 15*rdt; ripples[i].a -= 0.55*rdt; if (ripples[i].a<=0) ripples.splice(i,1); }
@@ -278,257 +295,468 @@ function step(now){
   requestAnimationFrame(step);
 }
 
-/* ================= 繪圖：場景 ================= */
-function drawScene(){
-  // 暴風雨天空
-  ctx.fillStyle='#2e4149'; ctx.fillRect(0,0,W,H);
-  ctx.fillStyle='#26363e';
-  for (let i=0;i<5;i++){ const cx = ((i*260 + cloudOff*(0.4+i*0.13)) % (W+320)) - 160;
-    ctx.beginPath(); ctx.ellipse(cx, 26+((i*37)%40), 150, 30, 0, 0, 7); ctx.fill(); }
-  if (lightning>0){ ctx.fillStyle='rgba(230,240,255,'+(lightning*1.6)+')'; ctx.fillRect(0,0,W,300); }
-  // 遠景房屋
-  ctx.fillStyle='#22323b';
-  const houses = [[-20,150,210],[210,128,180],[430,158,230],[700,132,190],[880,150,150]];
-  for (const [hx,hy,hw] of houses){ ctx.fillRect(hx,hy,hw,GROUND-hy);
-    ctx.beginPath(); ctx.moveTo(hx-8,hy); ctx.lineTo(hx+hw/2,hy-34); ctx.lineTo(hx+hw+8,hy); ctx.closePath(); ctx.fill(); }
-  ctx.fillStyle='#ffd98a';
-  ctx.fillRect(96,196,20,26); ctx.fillRect(742,182,18,24); ctx.fillRect(508,208,16,22);
-  ctx.fillStyle='rgba(255,217,138,.13)'; ctx.fillRect(88,188,36,42); ctx.fillRect(734,174,34,40);
-  // 磚牆（中景）
-  ctx.fillStyle='#18262e'; ctx.fillRect(0,272,W,150);
-  ctx.fillStyle='#31434d'; ctx.fillRect(0,264,W,10);
-  ctx.strokeStyle='rgba(120,150,160,.16)'; ctx.lineWidth=1.5; ctx.beginPath();
-  for (let y=286; y<422; y+=22){ ctx.moveTo(0,y); ctx.lineTo(W,y); }
-  for (let x=0; x<W; x+=46){ ctx.moveTo(x,274); ctx.lineTo(x,422); }
+/* ================= 繪圖：場景（v3 加密街景） ================= */
+function drawWindow(x, y, w, h, lit, seed){
+  // 窗框＋窗格；lit=暖黃燈光（帶光暈），未亮=微反天空光
+  ctx.fillStyle='#101a20'; ctx.fillRect(x-3, y-3, w+6, h+6);
+  if (lit){
+    const g = ctx.createLinearGradient(x, y, x, y+h);
+    g.addColorStop(0,'#ffe3a1'); g.addColorStop(1,'#f5bd62');
+    ctx.fillStyle=g; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle='rgba(70,44,14,.35)'; ctx.fillRect(x, y+h*0.52, w, 2.4); ctx.fillRect(x+w*0.48, y, 2.4, h);
+    const hg = ctx.createRadialGradient(x+w/2, y+h/2, 4, x+w/2, y+h/2, 52);
+    hg.addColorStop(0,'rgba(255,214,138,.30)'); hg.addColorStop(1,'rgba(255,214,138,0)');
+    ctx.fillStyle=hg; ctx.fillRect(x-46, y-40, w+92, h+80);
+    if (seed>0.6){ ctx.fillStyle='rgba(90,58,20,.4)'; ctx.fillRect(x+w*0.55, y+h*0.18, w*0.3, h*0.34); } // 窗內人影感
+  } else {
+    const g = ctx.createLinearGradient(x, y, x+w, y+h);
+    g.addColorStop(0,'#42565f'); g.addColorStop(0.5,'#2c3e46'); g.addColorStop(1,'#22323a');
+    ctx.fillStyle=g; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle='rgba(190,215,225,.14)'; ctx.beginPath();
+    ctx.moveTo(x+2, y+h-3); ctx.lineTo(x+w*0.55, y+2); ctx.lineTo(x+w*0.8, y+2); ctx.lineTo(x+w*0.3, y+h-3); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='rgba(8,14,18,.5)'; ctx.fillRect(x, y+h*0.5, w, 2); ctx.fillRect(x+w*0.5, y, 2, h);
+  }
+}
+function drawHouse(hx, hy, hw, hh, tone, seedBase){
+  // 牆身（上下微漸層的水彩色塊，非紫藍漸變、單一灰藍色相）
+  const g = ctx.createLinearGradient(0, hy, 0, hy+hh);
+  g.addColorStop(0, tone); g.addColorStop(1, '#1a2830');
+  ctx.fillStyle=g; ctx.fillRect(hx, hy, hw, hh);
+  // 屋頂（瓦紋）
+  ctx.fillStyle='#141f26';
+  ctx.beginPath(); ctx.moveTo(hx-12, hy+4); ctx.lineTo(hx+hw/2, hy-40); ctx.lineTo(hx+hw+12, hy+4); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='rgba(150,175,185,.20)'; ctx.lineWidth=1.6; ctx.beginPath();
+  for (let r=1;r<=3;r++){ const yy = hy+4 - r*11, inset = r*(hw/2+12)/3.6;
+    ctx.moveTo(hx-12+inset, yy); ctx.lineTo(hx+hw+12-inset, yy); }
   ctx.stroke();
-  // 電線桿（黃黑警示帶）＋電線
-  ctx.fillStyle='#141f26'; ctx.fillRect(168,120,15,352);
-  ctx.save(); ctx.beginPath(); ctx.rect(168,300,15,64); ctx.clip();
-  ctx.fillStyle='#c9a227'; for (let i=0;i<4;i++){ ctx.save(); ctx.translate(175,308+i*18); ctx.rotate(0.5); ctx.fillRect(-14,0,28,8); ctx.restore(); }
+  ctx.fillStyle='rgba(190,215,225,.10)'; ctx.beginPath();
+  ctx.moveTo(hx+hw/2, hy-40); ctx.lineTo(hx+hw+12, hy+4); ctx.lineTo(hx+hw*0.72, hy+2); ctx.closePath(); ctx.fill(); // 屋頂受光面
+  // 簷下陰影＋雨水槽
+  ctx.fillStyle='rgba(0,0,0,.28)'; ctx.fillRect(hx-6, hy+4, hw+12, 7);
+  ctx.fillStyle='#0f181e'; ctx.fillRect(hx+hw-14, hy+6, 5, hh-6);
+  // 窗（依 seed 決定亮／暗）
+  const cols = Math.max(1, Math.floor(hw/74));
+  for (let c=0;c<cols;c++){
+    const wx = hx + 20 + c*((hw-52)/Math.max(1,cols-1 || 1)) * (cols>1?1:0) + (cols===1? hw/2-16 : 0);
+    drawWindow(wx, hy+34, 30, 38, srand(seedBase+c*3.1)>0.45, srand(seedBase+c*7.7));
+    if (hh>120) drawWindow(wx, hy+96, 30, 38, srand(seedBase+c*5.3+9)>0.55, srand(seedBase+c*2.9));
+  }
+  // 冷氣室外機
+  const ax = hx + hw - 52;
+  ctx.fillStyle='#39494f'; ctx.fillRect(ax, hy+hh-44, 38, 30);
+  ctx.strokeStyle='rgba(10,16,20,.6)'; ctx.lineWidth=2; ctx.strokeRect(ax, hy+hh-44, 38, 30);
+  ctx.beginPath(); ctx.arc(ax+19, hy+hh-29, 10, 0, 7); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(ax+19, hy+hh-39); ctx.lineTo(ax+19, hy+hh-19); ctx.moveTo(ax+9, hy+hh-29); ctx.lineTo(ax+29, hy+hh-29); ctx.stroke();
+}
+function drawScene(){
+  // 暴風雨天空（單色相灰藍水彩，非漸變色相漂移）
+  const sky = ctx.createLinearGradient(0,0,0,GROUND);
+  sky.addColorStop(0,'#31454f'); sky.addColorStop(0.6,'#273a43'); sky.addColorStop(1,'#22323a');
+  ctx.fillStyle=sky; ctx.fillRect(0,0,W,H);
+  // 兩層烏雲
+  for (const [par, yBase, tone, alpha] of [[0.35, 8, '#1c2a32', .8],[0.6, 34, '#3a4f59', .55]]){
+    ctx.fillStyle=tone; ctx.globalAlpha=alpha;
+    for (let i=0;i<6;i++){ const cx = ((i*230 + cloudOff*par*3 + (par>0.5?90:0)) % (W+340)) - 170;
+      ctx.beginPath(); ctx.ellipse(cx, yBase+((i*29)%26), 138, 27, 0, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(cx+58, yBase+12+((i*17)%14), 92, 20, 0, 0, 7); ctx.fill(); }
+    ctx.globalAlpha=1;
+  }
+  if (lightning>0){ ctx.fillStyle='rgba(230,240,255,'+(lightning*1.6)+')'; ctx.fillRect(0,0,W,320); }
+  // 遠景房屋（霧化一層）
+  ctx.globalAlpha=0.5;
+  drawHouse(-30, 168, 200, 130, '#2b3f49', 11);
+  drawHouse(660, 158, 210, 140, '#2b3f49', 23);
+  ctx.globalAlpha=1;
+  // 近景房屋
+  drawHouse(196, 138, 236, 160, '#2e424d', 31);
+  drawHouse(452, 150, 196, 148, '#2a3d47', 47);
+  drawHouse(872, 146, 150, 152, '#2c404b', 59);
+  // 磚牆（中景）：壓頂石＋逐塊微色差＋底部濕痕
+  ctx.fillStyle='#18262e'; ctx.fillRect(0,272,W,150);
+  for (let bx=0; bx<W; bx+=46){ for (let by=0; by<3; by++){
+    ctx.fillStyle='rgba(255,255,255,'+(srand(bx*0.37+by*13.7)*0.045)+')';
+    ctx.fillRect(bx+1, 276+by*48, 44, 46); } }
+  ctx.fillStyle='#3d525c'; ctx.fillRect(0,264,W,11);
+  ctx.fillStyle='rgba(200,225,235,.16)'; ctx.fillRect(0,264,W,3);
+  ctx.fillStyle='rgba(6,10,13,.35)'; ctx.fillRect(0,392,W,30); // 牆腳濕痕
+  ctx.strokeStyle='rgba(120,150,160,.17)'; ctx.lineWidth=1.5; ctx.beginPath();
+  for (let y=286; y<422; y+=22){ ctx.moveTo(0,y); ctx.lineTo(W,y); }
+  for (let x=0; x<W; x+=46){ ctx.moveTo(x,275); ctx.lineTo(x,422); }
+  ctx.stroke();
+  // 牆上小海報（自有圖樣：紅標頭＋橫線）
+  ctx.save(); ctx.translate(596, 318); ctx.rotate(-0.02);
+  ctx.fillStyle='#ddd6c2'; ctx.fillRect(-21,-28,42,56);
+  ctx.fillStyle='#a52a24'; ctx.fillRect(-21,-28,42,13);
+  ctx.fillStyle='rgba(30,40,48,.65)';
+  for (let i=0;i<4;i++) ctx.fillRect(-15, -6+i*9, 30-(i%2)*8, 3.4);
+  ctx.strokeStyle='rgba(10,16,20,.5)'; ctx.lineWidth=1.6; ctx.strokeRect(-21,-28,42,56);
   ctx.restore();
-  ctx.fillStyle='#141f26'; ctx.fillRect(128,132,96,9);
-  ctx.strokeStyle='rgba(10,16,20,.65)'; ctx.lineWidth=2.5; ctx.beginPath();
-  ctx.moveTo(132,138); ctx.quadraticCurveTo(480,196,958,128); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(150,142); ctx.quadraticCurveTo(500,214,958,150); ctx.stroke();
-  // 路燈光暈
-  ctx.fillStyle='#101a20'; ctx.fillRect(838,196,8,240);
-  ctx.beginPath(); ctx.moveTo(842,196); ctx.lineTo(806,196); ctx.lineTo(806,206); ctx.lineTo(842,206); ctx.closePath(); ctx.fill();
-  const lg = ctx.createRadialGradient(806,214,4, 806,214,86);
-  lg.addColorStop(0,'rgba(255,224,160,.34)'); lg.addColorStop(1,'rgba(255,224,160,0)');
-  ctx.fillStyle=lg; ctx.beginPath(); ctx.arc(806,214,86,0,7); ctx.fill();
+  // 電線桿（主）＋變壓器＋三條垂線
+  ctx.fillStyle='#131e25'; ctx.fillRect(168,108,16,364);
+  ctx.fillStyle='#1d2c34'; ctx.fillRect(150,150,52,40);
+  ctx.strokeStyle='rgba(140,170,180,.25)'; ctx.lineWidth=1.6; ctx.strokeRect(150,150,52,40);
+  ctx.save(); ctx.beginPath(); ctx.rect(168,296,16,66); ctx.clip();
+  ctx.fillStyle='#c9a227'; for (let i=0;i<4;i++){ ctx.save(); ctx.translate(176,304+i*18); ctx.rotate(0.5); ctx.fillRect(-15,0,30,8); ctx.restore(); }
+  ctx.restore();
+  ctx.fillStyle='#131e25'; ctx.fillRect(124,120,104,9);
+  ctx.strokeStyle='rgba(8,13,17,.7)'; ctx.lineWidth=2.5; ctx.beginPath();
+  ctx.moveTo(128,126); ctx.quadraticCurveTo(480,188,958,118); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(146,130); ctx.quadraticCurveTo(500,206,958,140); ctx.stroke();
+  ctx.lineWidth=1.8; ctx.beginPath(); ctx.moveTo(160,134); ctx.quadraticCurveTo(520,222,958,162); ctx.stroke();
+  // 電線桿（遠，右側細桿＋凸面鏡）
+  ctx.fillStyle='rgba(16,25,31,.85)'; ctx.fillRect(884,168,10,254);
+  ctx.fillRect(852,178,74,7);
+  ctx.fillStyle='#8a4a20'; ctx.beginPath(); ctx.arc(846,196,17,0,7); ctx.fill();
+  const mg = ctx.createRadialGradient(840,190,2, 846,196,16);
+  mg.addColorStop(0,'#cfe0e6'); mg.addColorStop(1,'#5d747f');
+  ctx.fillStyle=mg; ctx.beginPath(); ctx.arc(846,196,13.5,0,7); ctx.fill();
+  ctx.strokeStyle='#0c1418'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(846,196,15,0,7); ctx.stroke();
+  // 路燈＋光暈＋光錐裡的雨光
+  ctx.fillStyle='#0f181e'; ctx.fillRect(838,196,8,240);
+  ctx.beginPath(); ctx.moveTo(842,196); ctx.lineTo(804,196); ctx.lineTo(804,207); ctx.lineTo(842,207); ctx.closePath(); ctx.fill();
+  const lg = ctx.createRadialGradient(804,216,4, 804,216,92);
+  lg.addColorStop(0,'rgba(255,224,160,.36)'); lg.addColorStop(1,'rgba(255,224,160,0)');
+  ctx.fillStyle=lg; ctx.beginPath(); ctx.arc(804,216,92,0,7); ctx.fill();
+  ctx.fillStyle='rgba(255,230,170,.10)';
+  ctx.beginPath(); ctx.moveTo(792,214); ctx.lineTo(818,214); ctx.lineTo(852,GROUND); ctx.lineTo(758,GROUND); ctx.closePath(); ctx.fill();
   // 地面（濕柏油）
-  ctx.fillStyle='#232f36'; ctx.fillRect(0,GROUND,W,H-GROUND);
-  ctx.fillStyle='rgba(160,190,200,.05)';
-  for (let i=0;i<40;i++){ ctx.fillRect((i*173)%W, GROUND+6+((i*29)%56), 3, 2); }
-  // 水窪
-  for (const p of PUDDLES){
-    ctx.fillStyle='#3d5a66'; ctx.beginPath(); ctx.ellipse(p.x,p.y,p.rx,11,0,0,7); ctx.fill();
-    ctx.fillStyle='rgba(190,220,230,.20)'; ctx.beginPath(); ctx.ellipse(p.x,p.y-2,p.rx*0.8,7,0,0,7); ctx.fill();
+  const gg = ctx.createLinearGradient(0,GROUND,0,H);
+  gg.addColorStop(0,'#2a363e'); gg.addColorStop(0.25,'#232f36'); gg.addColorStop(1,'#1b252c');
+  ctx.fillStyle=gg; ctx.fillRect(0,GROUND,W,H-GROUND);
+  // 柏油斑點與裂縫
+  ctx.fillStyle='rgba(170,200,210,.05)';
+  for (let i=0;i<70;i++){ ctx.fillRect(srand(i*3.3)*W, GROUND+4+srand(i*7.9)*58, 2.6, 1.8); }
+  ctx.strokeStyle='rgba(8,12,15,.5)'; ctx.lineWidth=1.6; ctx.beginPath();
+  ctx.moveTo(60,GROUND+44); ctx.lineTo(120,GROUND+50); ctx.lineTo(168,GROUND+46);
+  ctx.moveTo(640,GROUND+56); ctx.lineTo(706,GROUND+60); ctx.lineTo(748,GROUND+55);
+  ctx.stroke();
+  // 路邊白線（靠牆側）
+  ctx.fillStyle='rgba(225,235,238,.34)'; ctx.fillRect(0,GROUND-3,W,4);
+  ctx.fillStyle='rgba(20,28,33,.35)'; ctx.fillRect(0,GROUND-3,150,4); ctx.fillRect(430,GROUND-3,90,4); ctx.fillRect(790,GROUND-3,120,4);
+  // 人孔蓋
+  ctx.fillStyle='#1a262d'; ctx.beginPath(); ctx.ellipse(472,GROUND+40,34,8,0,0,7); ctx.fill();
+  ctx.strokeStyle='rgba(150,180,190,.22)'; ctx.lineWidth=1.6; ctx.beginPath(); ctx.ellipse(472,GROUND+40,34,8,0,0,7); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(472,GROUND+40,22,5,0,0,7); ctx.stroke();
+  // 燈光在濕地面的拉長光痕
+  for (const [lx, col] of [[106,'255,217,138'],[752,'255,217,138'],[518,'255,217,138'],[804,'255,224,160']]){
+    const sg = ctx.createLinearGradient(0,GROUND,0,GROUND+54);
+    sg.addColorStop(0,'rgba('+col+',.17)'); sg.addColorStop(1,'rgba('+col+',0)');
+    ctx.fillStyle=sg; ctx.fillRect(lx-13, GROUND, 26, 54);
+  }
+  // 水窪（不規則邊＋天空倒映色＋高光）
+  for (let pi=0; pi<PUDDLES.length; pi++){ const p = PUDDLES[pi];
+    ctx.fillStyle='#16232b'; ctx.beginPath();
+    for (let a=0;a<=6.4;a+=0.55){ const rr = 1 + (srand(pi*31+a*7)-0.5)*0.13;
+      const px = p.x + Math.cos(a)*p.rx*rr, py = p.y + Math.sin(a)*11.5*rr;
+      if (a===0) ctx.moveTo(px,py); else ctx.lineTo(px,py); }
+    ctx.closePath(); ctx.fill();
+    const pg = ctx.createLinearGradient(p.x, p.y-11, p.x, p.y+11);
+    pg.addColorStop(0,'#49687a'); pg.addColorStop(0.55,'#38525f'); pg.addColorStop(1,'#2b4049');
+    ctx.fillStyle=pg; ctx.beginPath(); ctx.ellipse(p.x,p.y,p.rx*0.96,10.4,0,0,7); ctx.fill();
+    ctx.fillStyle='rgba(205,232,242,.20)'; ctx.beginPath(); ctx.ellipse(p.x-p.rx*0.24,p.y-3,p.rx*0.5,5.4,0,0,7); ctx.fill();
+    ctx.fillStyle='rgba(230,245,250,.13)'; ctx.beginPath(); ctx.ellipse(p.x+p.rx*0.3,p.y+3.4,p.rx*0.42,3.8,0,0,7); ctx.fill();
   }
   ctx.strokeStyle='rgba(200,230,240,.4)'; ctx.lineWidth=1.4;
   for (const r of ripples){ ctx.globalAlpha=Math.max(0,r.a); ctx.beginPath(); ctx.ellipse(r.x,r.y,r.r,r.r*0.32,0,0,7); ctx.stroke(); }
   ctx.globalAlpha=1;
+  // 地面跳水花冠
+  ctx.strokeStyle='rgba(205,235,250,.5)'; ctx.lineWidth=1.5; ctx.beginPath();
+  for (const c of crowns){ const k = c.t/0.3, r = 2.5+k*5.5, hgt = 4.5*(1-k);
+    ctx.moveTo(c.x-r, c.y); ctx.lineTo(c.x-r*0.4, c.y-hgt);
+    ctx.moveTo(c.x, c.y); ctx.lineTo(c.x, c.y-hgt-1.6);
+    ctx.moveTo(c.x+r, c.y); ctx.lineTo(c.x+r*0.4, c.y-hgt); }
+  ctx.stroke();
 }
 function drawReflection(f){
-  ctx.save(); ctx.translate(f.x, GROUND+4); ctx.scale(1,-0.42); ctx.translate(-f.x, -(GROUND+f.y));
-  ctx.globalAlpha = 0.16; drawBody(f, true); ctx.restore(); ctx.globalAlpha = 1;
+  if (f.y < -30) return; // 跳太高時倒影淡出（簡化：直接不畫）
+  ctx.save(); ctx.translate(f.x, GROUND+5); ctx.scale(1,-0.5); ctx.translate(-f.x, -(GROUND+f.y));
+  ctx.globalAlpha = 0.3; drawBody(f, true); ctx.restore(); ctx.globalAlpha = 1;
+  // 倒影上再壓一層水波橫紋，讀作「水面擾動」
+  ctx.save(); ctx.beginPath(); ctx.rect(f.x-58*CS, GROUND+2, 116*CS, 60); ctx.clip();
+  ctx.strokeStyle='rgba(24,36,43,.2)'; ctx.lineWidth=2; ctx.beginPath();
+  const wob = Math.sin(performance.now()/300 + f.x)*2;
+  for (let y=GROUND+10; y<GROUND+58; y+=9){ ctx.moveTo(f.x-58*CS, y); ctx.lineTo(f.x+58*CS, y+wob); }
+  ctx.stroke(); ctx.restore();
 }
 
-/* ================= 繪圖：傘 ================= */
+/* ================= 繪圖：傘（v3 光澤） ================= */
 function drawUmbrellaClosed(f, hx, hy, ang){
-  ctx.save(); ctx.translate(hx,hy); ctx.rotate(ang);
-  ctx.strokeStyle='#3a2e28'; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(-34,0); ctx.lineTo(58,0); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(58,0); ctx.quadraticCurveTo(70,2,68,10); ctx.stroke();
-  // 收起的傘布（細長紡錘形＋肋線＋光澤）
-  ctx.fillStyle = f.hitFlash>0 ? '#e8f2ff' : '#274b73';
-  ctx.beginPath(); ctx.moveTo(-40,0); ctx.quadraticCurveTo(8,-9.5,60,-2.5); ctx.quadraticCurveTo(30,5.5,0,6.5); ctx.quadraticCurveTo(-26,5,-40,0); ctx.closePath(); ctx.fill();
+  ctx.save(); ctx.translate(hx,hy); ctx.rotate(ang); ctx.scale(CS,CS);
+  ctx.strokeStyle='#3a2e28'; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(-36,0); ctx.lineTo(58,0); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(58,0); ctx.quadraticCurveTo(71,2,69,11); ctx.stroke(); // J 勾柄
+  ctx.fillStyle='#8f9aa2'; ctx.beginPath(); ctx.moveTo(58,-2.6); ctx.lineTo(70,0); ctx.lineTo(58,2.6); ctx.closePath(); ctx.fill(); // 金屬傘尖
+  const g = ctx.createLinearGradient(0,-10,0,8);
+  if (f.hitFlash>0){ g.addColorStop(0,'#ffffff'); g.addColorStop(1,'#cfe0f2'); }
+  else { g.addColorStop(0,'#3d6391'); g.addColorStop(0.45,'#274b73'); g.addColorStop(1,'#152740'); }
+  ctx.fillStyle=g;
+  ctx.beginPath(); ctx.moveTo(-42,0); ctx.quadraticCurveTo(8,-10,60,-2.5); ctx.quadraticCurveTo(30,6,0,7); ctx.quadraticCurveTo(-28,5.5,-42,0); ctx.closePath(); ctx.fill();
   ctx.strokeStyle='rgba(8,18,30,.55)'; ctx.lineWidth=1.8;
-  ctx.beginPath(); ctx.moveTo(-36,-2.5); ctx.quadraticCurveTo(10,-3.5,54,-2.5); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(-32,3); ctx.quadraticCurveTo(10,3.4,46,1.4); ctx.stroke();
-  ctx.fillStyle='rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(6,-4.6,26,2,-0.04,0,7); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-38,-2.6); ctx.quadraticCurveTo(10,-3.6,55,-2.4); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-34,3.2); ctx.quadraticCurveTo(10,3.6,48,1.2); ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.42)'; ctx.beginPath(); ctx.ellipse(4,-5.2,27,2.1,-0.04,0,7); ctx.fill();
+  ctx.fillStyle='rgba(10,20,32,.5)'; ctx.fillRect(-30,-5.5,5,11); // 綁帶
   ctx.restore();
 }
 function drawUmbrellaOpen(f, hx, hy){
-  ctx.save(); ctx.translate(hx,hy); ctx.rotate(f.face*-0.1);
-  ctx.strokeStyle='#3a2e28'; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(0,26); ctx.lineTo(6,-6); ctx.stroke();
-  const R = 102;
-  const g = ctx.createRadialGradient(-16,-52,10, 0,-16,R);
-  g.addColorStop(0, f.hitFlash>0?'#ffffff':'#3d6391'); g.addColorStop(0.65,'#274b73'); g.addColorStop(1,'#16283e');
+  ctx.save(); ctx.translate(hx,hy); ctx.rotate(f.face*-0.08); ctx.scale(CS,CS);
+  ctx.strokeStyle='#3a2e28'; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(0,30); ctx.lineTo(5,-8); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0,30); ctx.quadraticCurveTo(0,40,10,38); ctx.stroke(); // 勾柄
+  const R = 104;
+  const g = ctx.createRadialGradient(-18,-56,10, 0,-14,R);
+  if (f.hitFlash>0){ g.addColorStop(0,'#ffffff'); g.addColorStop(1,'#9db8d8'); }
+  else { g.addColorStop(0,'#4d76ab'); g.addColorStop(0.6,'#2a4d78'); g.addColorStop(1,'#16283e'); }
   ctx.fillStyle=g;
   ctx.beginPath(); ctx.moveTo(-R,-8);
-  ctx.quadraticCurveTo(0,-R-26,R,-8);
-  for (let i=0;i<4;i++){ const x0 = R - (i+0.5)*(2*R/4); ctx.quadraticCurveTo(x0, 4, R-(i+1)*(2*R/4), -8); }
+  ctx.quadraticCurveTo(0,-R-28,R,-8);
+  for (let i=0;i<4;i++){ const x0 = R - (i+0.5)*(2*R/4); ctx.quadraticCurveTo(x0, 5, R-(i+1)*(2*R/4), -8); }
   ctx.closePath(); ctx.fill();
   ctx.strokeStyle='rgba(8,18,30,.6)'; ctx.lineWidth=2.5; ctx.stroke();
-  ctx.strokeStyle='rgba(200,225,255,.28)'; ctx.lineWidth=1.6; ctx.beginPath();
-  for (let i=1;i<4;i++){ const x = -R + i*(2*R/4); ctx.moveTo(0,-R-20); ctx.quadraticCurveTo(x*0.8,-40,x,-9); }
+  ctx.strokeStyle='rgba(200,225,255,.30)'; ctx.lineWidth=1.6; ctx.beginPath();
+  for (let i=1;i<4;i++){ const x = -R + i*(2*R/4); ctx.moveTo(0,-R-22); ctx.quadraticCurveTo(x*0.8,-42,x,-9); }
   ctx.stroke();
-  ctx.fillStyle='rgba(255,255,255,.4)'; ctx.beginPath(); ctx.ellipse(-30,-64,34,10,-0.5,0,7); ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.5)'; ctx.beginPath(); ctx.ellipse(-33,-68,37,10.5,-0.5,0,7); ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.28)'; ctx.beginPath(); ctx.ellipse(28,-52,20,6,-0.35,0,7); ctx.fill();
+  ctx.fillStyle='#8f9aa2'; ctx.beginPath(); ctx.arc(0,-R-26,4,0,7); ctx.fill(); // 傘頂珠
   ctx.restore();
 }
 function drawFlippedUmbrella(x, y, rot){
-  ctx.save(); ctx.translate(x,y); ctx.rotate(rot);
-  ctx.strokeStyle='#3a2e28'; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(4,-44); ctx.stroke();
-  ctx.fillStyle='#1d3654';
-  ctx.beginPath(); ctx.moveTo(-44,-40); ctx.quadraticCurveTo(0,-16,46,-40); ctx.quadraticCurveTo(22,-58,0,-50); ctx.quadraticCurveTo(-22,-58,-44,-40); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle='rgba(210,230,250,.5)'; ctx.lineWidth=1.6; ctx.beginPath();
-  for (let i=-1;i<=1;i++){ ctx.moveTo(i*20,-44); ctx.lineTo(i*30,-64); }
+  ctx.save(); ctx.translate(x,y); ctx.rotate(rot); ctx.scale(1.18,1.18);
+  ctx.strokeStyle='#3a2e28'; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(4,-46); ctx.stroke();
+  const g = ctx.createRadialGradient(-8,-34,6, 0,-40,52);
+  g.addColorStop(0,'#33517a'); g.addColorStop(1,'#16283e');
+  ctx.fillStyle=g;
+  ctx.beginPath(); ctx.moveTo(-46,-40); ctx.quadraticCurveTo(0,-14,48,-40); ctx.quadraticCurveTo(24,-60,0,-52); ctx.quadraticCurveTo(-24,-60,-46,-40); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='rgba(210,230,250,.55)'; ctx.lineWidth=1.7; ctx.beginPath();
+  for (let i=-2;i<=2;i++){ ctx.moveTo(i*4,-46); ctx.lineTo(i*21,-40-Math.abs(i)*3); }
   ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(-16,-44,13,4,-0.4,0,7); ctx.fill();
   ctx.restore();
 }
 
-/* ================= 繪圖：角色 ================= */
+/* ================= 繪圖：角色（v3 大比例＋光澤雨衣） ================= */
+function drawBoot(cx, swing, bootCol, flash){
+  ctx.save(); ctx.translate(swing,0);
+  ctx.fillStyle = flash>0 ? '#fff' : bootCol;
+  ctx.beginPath();
+  ctx.moveTo(cx-10,-33); ctx.lineTo(cx+10,-33); ctx.lineTo(cx+10,-14);
+  ctx.lineTo(cx+23,-14); ctx.quadraticCurveTo(cx+28,-14,cx+28,-6);
+  ctx.quadraticCurveTo(cx+28,-1,cx+21,-1); ctx.lineTo(cx-10,-1);
+  ctx.quadraticCurveTo(cx-13,-1,cx-13,-8); ctx.lineTo(cx-13,-26);
+  ctx.quadraticCurveTo(cx-13,-33,cx-10,-33); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='rgba(8,14,18,.55)'; ctx.lineWidth=2; ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.5)'; ctx.fillRect(cx-8,-30,5,15); // 筒身高光
+  ctx.fillStyle='rgba(255,255,255,.28)'; ctx.beginPath(); ctx.ellipse(cx+16,-11,6,2.2,0,0,7); ctx.fill(); // 鞋頭光
+  ctx.restore();
+}
 function drawBody(f, ghost){
   const x = f.x, base = GROUND + f.y;
   const bob = (f.state==='idle' && !f.beaten) ? Math.sin(performance.now()/340 + (f.isPlayer?0:2))*2.2 : 0;
   const walkSwing = (Math.abs(f.walkPh)>0.01 && (f.aiMode==='approach'||f.aiMode==='retreat'||f.isPlayer)) ? Math.sin(f.walkPh)*7 : 0;
-  ctx.save(); ctx.translate(x, base + bob); ctx.scale(f.face,1);
+  ctx.save(); ctx.translate(x, base + bob); ctx.scale(f.face*CS, CS);
   if (f.beaten){
     // 坐進水窪：腿前伸、身體矮下去
-    ctx.fillStyle='rgba(140,190,205,.35)'; ctx.beginPath(); ctx.ellipse(0,4,64,10,0,0,7); ctx.fill();
-    ctx.fillStyle = f.kind==='player' ? '#e7b93c' : '#2b5fc7';
+    ctx.fillStyle='rgba(150,200,215,.4)'; ctx.beginPath(); ctx.ellipse(0,5,68,11,0,0,7); ctx.fill();
+    ctx.strokeStyle='rgba(210,240,250,.5)'; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(0,5,52,8,0,0,7); ctx.stroke();
+    const bg2 = ctx.createLinearGradient(0,-66,0,-4);
+    bg2.addColorStop(0, f.kind==='player' ? '#f2c33f' : '#3570d8'); bg2.addColorStop(1, f.kind==='player' ? '#c9932a' : '#1d4396');
+    ctx.fillStyle = bg2; // 敗北定格不用 hitFlash（over 狀態不再遞減，會永遠卡白）
     ctx.beginPath(); ctx.moveTo(-26,-64); ctx.lineTo(24,-64); ctx.lineTo(34,-6); ctx.lineTo(-34,-6); ctx.closePath(); ctx.fill();
     ctx.strokeStyle='#0a1418'; ctx.lineWidth=3; ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(-4,-46,7,16,0.1,0,7); ctx.fill();
     ctx.fillStyle='#8a5a34'; ctx.fillRect(6,-12,44,9); ctx.fillRect(-48,-12,44,9);
     ctx.fillStyle = f.kind==='player' ? '#2b5fc7' : '#7a7a3a';
-    ctx.fillRect(44,-14,16,10); ctx.fillRect(-60,-14,16,10);
-    ctx.fillStyle='#f6cf9f'; ctx.beginPath(); ctx.arc(0,-84,21,0,7); ctx.fill(); ctx.strokeStyle='#0a1418'; ctx.lineWidth=2.5; ctx.stroke();
-    if (f.kind==='kenta') drawHair(0,-92);
-    else { ctx.fillStyle='#e7b93c'; ctx.beginPath(); ctx.arc(0,-90,23,Math.PI,0); ctx.fill(); ctx.stroke(); }
+    ctx.fillRect(44,-14,17,11); ctx.fillRect(-61,-14,17,11);
+    ctx.fillStyle='rgba(255,255,255,.45)'; ctx.fillRect(46,-13,4,8); ctx.fillRect(-59,-13,4,8);
+    ctx.fillStyle='#f6cf9f'; ctx.beginPath(); ctx.arc(0,-86,22,0,7); ctx.fill(); ctx.strokeStyle='#0a1418'; ctx.lineWidth=2.5; ctx.stroke();
+    if (f.kind==='kenta') drawHair(0,-94);
+    else { ctx.fillStyle='#e7b93c'; ctx.beginPath(); ctx.arc(0,-92,24,Math.PI,0); ctx.fill(); ctx.stroke(); }
     ctx.fillStyle='#12242e'; ctx.font='bold 15px sans-serif'; ctx.textAlign='center';
-    ctx.fillText('× ×', 0, -80);
+    ctx.fillText('× ×', 0, -82);
     ctx.restore(); return;
   }
-  if (f.state==='down') ctx.rotate(0.3);
+  if (f.state==='down') ctx.rotate(0.28);
   const coat = f.kind==='player' ? '#f0bd35' : '#2b5fc7';
-  const coatDark = f.kind==='player' ? '#c9932a' : '#1d4396';
+  const coatHi = f.kind==='player' ? '#ffdc62' : '#4d84e8';
+  const coatDark = f.kind==='player' ? '#bd8620' : '#1a3c86';
   const boot = f.kind==='player' ? '#2b5fc7' : '#7a7a3a';
-  // 腿＋雨鞋
-  ctx.fillStyle='#f6cf9f';
-  ctx.save(); ctx.translate(-10+walkSwing*0.4,0); ctx.fillRect(-6,-58,11,34); ctx.restore();
-  ctx.save(); ctx.translate(10-walkSwing*0.4,0); ctx.fillRect(-5,-58,11,34); ctx.restore();
-  if (f.kind==='kenta'){ ctx.fillStyle='#263238'; ctx.fillRect(-17,-66,34,14); }
-  ctx.fillStyle = f.hitFlash>0 ? '#fff' : boot;
-  ctx.beginPath(); ctx.moveTo(-19,-30); ctx.lineTo(-19,-4); ctx.lineTo(-19+walkSwing*0.4, -4); ctx.lineTo(2+walkSwing*0.4,-4); ctx.lineTo(2,-30); ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(7,-30); ctx.lineTo(7,-4); ctx.lineTo(9-walkSwing*0.4,-4); ctx.lineTo(26-walkSwing*0.4,-4); ctx.lineTo(24,-30); ctx.closePath(); ctx.fill();
-  ctx.fillStyle='rgba(255,255,255,.4)'; ctx.fillRect(-16,-26,4,18); ctx.fillRect(10,-26,4,18);
+  // 腿
+  ctx.fillStyle='#f2c48d';
+  ctx.fillRect(-16+walkSwing*0.4,-58,11,30); ctx.fillRect(6-walkSwing*0.4,-58,11,30);
+  ctx.fillStyle='rgba(160,100,50,.25)'; ctx.fillRect(-16+walkSwing*0.4,-34,11,6); ctx.fillRect(6-walkSwing*0.4,-34,11,6);
+  if (f.kind==='kenta'){ ctx.fillStyle='#263238'; ctx.fillRect(-18,-68,36,15);
+    ctx.fillStyle='rgba(255,255,255,.14)'; ctx.fillRect(-18,-68,36,4); }
+  drawBoot(-11, walkSwing*0.4, boot, f.hitFlash);
+  drawBoot(12, -walkSwing*0.4, boot, f.hitFlash);
   // 書包（背側）
   if (f.kind==='player'){
-    ctx.fillStyle='#c0342c'; ctx.fillRect(-46,-196,26,66);
-    ctx.strokeStyle='#7e1f1a'; ctx.lineWidth=2.5; ctx.strokeRect(-46,-196,26,66);
-    ctx.beginPath(); ctx.moveTo(-46,-172); ctx.lineTo(-20,-172); ctx.stroke();
-    ctx.fillStyle='#7e1f1a'; ctx.fillRect(-36,-150,7,10);
-    // 藍色小球吊飾
+    const rg = ctx.createLinearGradient(-48,0,-18,0);
+    rg.addColorStop(0,'#8e231c'); rg.addColorStop(0.35,'#c0342c'); rg.addColorStop(0.62,'#d84a3e'); rg.addColorStop(1,'#9c2a22');
+    ctx.fillStyle = f.hitFlash>0 ? '#fff' : rg;
+    ctx.beginPath(); ctx.roundRect(-49,-199,29,69,6); ctx.fill();
+    ctx.strokeStyle='#6e1a14'; ctx.lineWidth=2.5; ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.30)'; ctx.fillRect(-45,-194,6,58);
+    ctx.strokeStyle='rgba(110,26,20,.8)'; ctx.beginPath(); ctx.moveTo(-49,-172); ctx.lineTo(-20,-172); ctx.stroke();
+    ctx.strokeStyle='#c8ccd0'; ctx.lineWidth=2.2; ctx.beginPath(); ctx.arc(-23,-138,4.4,0,7); ctx.stroke(); // 金屬環
     const sw = Math.sin(performance.now()/300)*3;
-    ctx.strokeStyle='#5b7a8c'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(-24,-132); ctx.quadraticCurveTo(-16+sw,-118,-13+sw,-108); ctx.stroke();
-    ctx.fillStyle='#3f8fd2'; ctx.beginPath(); ctx.arc(-13+sw,-102,8,0,7); ctx.fill();
-    ctx.fillStyle='rgba(255,255,255,.5)'; ctx.beginPath(); ctx.arc(-16+sw,-105,2.6,0,7); ctx.fill();
+    ctx.strokeStyle='#5b7a8c'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(-23,-134); ctx.quadraticCurveTo(-15+sw,-120,-12+sw,-110); ctx.stroke();
+    const cg2 = ctx.createRadialGradient(-15+sw,-113,1.5, -12+sw,-103,9);
+    cg2.addColorStop(0,'#8fd0ff'); cg2.addColorStop(1,'#2f7fc2');
+    ctx.fillStyle=cg2; ctx.beginPath(); ctx.arc(-12+sw,-103,8.6,0,7); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.65)'; ctx.beginPath(); ctx.arc(-15+sw,-106,2.6,0,7); ctx.fill();
   } else {
-    ctx.fillStyle='#22262b'; ctx.fillRect(-47,-192,25,60);
-    ctx.strokeStyle='#0c0e10'; ctx.lineWidth=2.5; ctx.strokeRect(-47,-192,25,60);
-    ctx.beginPath(); ctx.moveTo(-47,-168); ctx.lineTo(-22,-168); ctx.stroke();
+    const rg = ctx.createLinearGradient(-49,0,-20,0);
+    rg.addColorStop(0,'#101216'); rg.addColorStop(0.5,'#2c3138'); rg.addColorStop(1,'#14171b');
+    ctx.fillStyle = f.hitFlash>0 ? '#fff' : rg;
+    ctx.beginPath(); ctx.roundRect(-50,-195,28,63,5); ctx.fill();
+    ctx.strokeStyle='#08090b'; ctx.lineWidth=2.5; ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.20)'; ctx.fillRect(-46,-190,5,52);
+    ctx.strokeStyle='rgba(0,0,0,.7)'; ctx.beginPath(); ctx.moveTo(-50,-168); ctx.lineTo(-22,-168); ctx.stroke();
   }
-  // 雨衣身體（梯形＋光澤＋下擺反光條）
+  // 雨衣身體（曲線輪廓＋光澤，全裁切在衣身內）
+  const coatPath = new Path2D();
+  coatPath.moveTo(-20,-200);
+  coatPath.quadraticCurveTo(0,-207, 20,-200);
+  coatPath.quadraticCurveTo(27,-122, 33,-52);
+  coatPath.quadraticCurveTo(0,-43, -33,-52);
+  coatPath.quadraticCurveTo(-27,-122, -20,-200);
+  coatPath.closePath();
   const cg = ctx.createLinearGradient(-34,0,36,0);
-  cg.addColorStop(0, coatDark); cg.addColorStop(0.42, coat); cg.addColorStop(0.62, coat); cg.addColorStop(1, coatDark);
+  cg.addColorStop(0, coatDark); cg.addColorStop(0.34, coat); cg.addColorStop(0.55, coatHi); cg.addColorStop(0.78, coat); cg.addColorStop(1, coatDark);
   ctx.fillStyle = f.hitFlash>0 ? '#ffffff' : cg;
-  ctx.beginPath(); ctx.moveTo(-21,-198); ctx.lineTo(21,-198); ctx.lineTo(31,-52); ctx.lineTo(-31,-52); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle='#0a1418'; ctx.lineWidth=3; ctx.stroke();
-  ctx.fillStyle='rgba(255,255,255,.5)'; ctx.fillRect(-29,-66,58,7);
-  ctx.fillStyle='rgba(255,255,255,.30)'; ctx.beginPath(); ctx.ellipse(-8,-150,6,44,0.06,0,7); ctx.fill();
-  if (f.kind==='kenta'){ ctx.fillStyle='#fdf6e0'; for (let i=0;i<3;i++){ ctx.beginPath(); ctx.arc(14,-176+i*26,3.2,0,7); ctx.fill(); } }
-  if (f.wet>0.3){ ctx.fillStyle='rgba(24,54,84,'+(f.wet*0.30)+')'; ctx.beginPath(); ctx.moveTo(-21,-198); ctx.lineTo(21,-198); ctx.lineTo(31,-52); ctx.lineTo(-31,-52); ctx.closePath(); ctx.fill(); }
+  ctx.fill(coatPath);
+  ctx.save(); ctx.clip(coatPath);
+  if (f.hitFlash<=0){
+    const shade = ctx.createLinearGradient(0,-120,0,-44);
+    shade.addColorStop(0,'rgba(10,20,30,0)'); shade.addColorStop(1,'rgba(10,20,30,.28)');
+    ctx.fillStyle=shade; ctx.fillRect(-34,-120,68,78); // 下襬漸暗（濕重感）
+    ctx.fillStyle='rgba(255,255,255,.34)'; ctx.beginPath(); ctx.ellipse(3,-156,14.5,50,0.07,0,7); ctx.fill(); // 主高光
+    ctx.fillStyle='rgba(255,255,255,.5)'; ctx.beginPath(); ctx.ellipse(-5,-152,4.2,38,0.05,0,7); ctx.fill(); // 銳高光
+    ctx.fillStyle='rgba(255,255,255,.22)'; ctx.beginPath(); ctx.ellipse(0,-197,19,6,0,0,7); ctx.fill(); // 肩頭濕光
+    // 衣身水痕（細直線＋尾端水滴）
+    ctx.strokeStyle='rgba(255,255,255,.17)'; ctx.lineWidth=2; ctx.beginPath();
+    for (const dx of [-15, 5, 17]){ ctx.moveTo(dx,-128); ctx.lineTo(dx+1,-78); }
+    ctx.stroke();
+    ctx.fillStyle='rgba(230,245,255,.4)';
+    for (const dx of [-14, 6, 18]){ ctx.beginPath(); ctx.arc(dx,-74,2.1,0,7); ctx.fill(); }
+    // 下襬反光條（原作同款銀條）
+    const sg = ctx.createLinearGradient(0,-70,0,-62);
+    sg.addColorStop(0,'#e9eef0'); sg.addColorStop(0.5,'#aeb9be'); sg.addColorStop(1,'#dfe6e9');
+    ctx.fillStyle=sg; ctx.fillRect(-34,-70,68,7);
+    ctx.fillStyle='rgba(255,255,255,.3)'; ctx.fillRect(-34,-58,68,3);
+  }
+  if (f.wet>0.3){ ctx.fillStyle='rgba(24,54,84,'+(f.wet*0.30)+')'; ctx.fillRect(-34,-207,68,164); }
+  ctx.restore();
+  ctx.strokeStyle='#0a1418'; ctx.lineWidth=3; ctx.stroke(coatPath);
+  // 前緣輪廓光（朝對手側）
+  ctx.strokeStyle='rgba(255,246,220,.5)'; ctx.lineWidth=2.6; ctx.beginPath();
+  ctx.moveTo(19.5,-194); ctx.quadraticCurveTo(26,-122, 32,-58); ctx.stroke();
+  if (f.kind==='kenta'){ ctx.fillStyle='#fdf6e0'; for (let i=0;i<3;i++){ ctx.beginPath(); ctx.arc(13,-178+i*27,3.4,0,7); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.9)'; ctx.beginPath(); ctx.arc(12,-179+i*27,1.2,0,7); ctx.fill(); ctx.fillStyle='#fdf6e0'; } }
   // 頭
   if (f.kind==='player'){
-    // 連帽（原作主角：帽子戴著、側臉微露）
-    ctx.fillStyle='#f6cf9f'; ctx.beginPath(); ctx.arc(4,-224,24,0,7); ctx.fill();
+    // 臉（側臉微露）＋連帽
+    ctx.fillStyle='#f6cf9f'; ctx.beginPath(); ctx.arc(5,-224,25,0,7); ctx.fill();
     ctx.strokeStyle='#0a1418'; ctx.lineWidth=2.5; ctx.stroke();
-    ctx.fillStyle = f.hitFlash>0 ? '#fff' : '#f0bd35';
-    ctx.beginPath(); ctx.arc(-1,-230,29,Math.PI*0.92,Math.PI*2.02); ctx.quadraticCurveTo(28,-206,20,-204); ctx.lineTo(-24,-204); ctx.quadraticCurveTo(-28,-214,-27,-224); ctx.closePath(); ctx.fill(); ctx.stroke();
-    // 帽簷陰影＋後側暗面，讓它讀作「連帽」而不是頭盔
-    ctx.fillStyle='rgba(146,102,16,.55)'; ctx.beginPath(); ctx.arc(-13,-228,20,Math.PI*0.7,Math.PI*1.65); ctx.quadraticCurveTo(-24,-206,-16,-203); ctx.lineTo(-24,-204); ctx.quadraticCurveTo(-29,-216,-28,-228); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle='rgba(120,84,10,.8)'; ctx.lineWidth=2.4; ctx.beginPath(); ctx.arc(3,-226,25,Math.PI*1.08,Math.PI*1.92); ctx.stroke();
-    ctx.fillStyle='rgba(255,255,255,.45)'; ctx.beginPath(); ctx.ellipse(-6,-248,10,5,-0.5,0,7); ctx.fill();
-    ctx.fillStyle='#12242e'; ctx.beginPath(); ctx.arc(15,-222,2.8,0,7); ctx.fill();
-    ctx.strokeStyle='#12242e'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(10,-208); ctx.quadraticCurveTo(16,-205,21,-208); ctx.stroke();
+    ctx.fillStyle='rgba(230,120,90,.32)'; ctx.beginPath(); ctx.arc(19,-214,5.4,0,7); ctx.fill(); // 腮紅
+    const hg = ctx.createLinearGradient(-30,-256,26,-200);
+    hg.addColorStop(0,'#ffd94f'); hg.addColorStop(0.55,'#f0bd35'); hg.addColorStop(1,'#c9932a');
+    ctx.fillStyle = f.hitFlash>0 ? '#fff' : hg;
+    ctx.beginPath(); ctx.arc(-1,-230,31,Math.PI*0.9,Math.PI*2.04); ctx.quadraticCurveTo(29,-205,20,-202); ctx.lineTo(-25,-202); ctx.quadraticCurveTo(-30,-213,-29,-226); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle='rgba(146,102,16,.5)'; ctx.beginPath(); ctx.arc(-14,-229,20,Math.PI*0.72,Math.PI*1.6); ctx.quadraticCurveTo(-25,-207,-17,-202); ctx.lineTo(-25,-202); ctx.quadraticCurveTo(-30,-215,-29,-228); ctx.closePath(); ctx.fill(); // 帽內側影
+    ctx.strokeStyle='rgba(255,252,230,.75)'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(2,-228,27.5,Math.PI*1.12,Math.PI*1.86); ctx.stroke(); // 帽簷輪廓光
+    ctx.fillStyle='rgba(255,255,255,.6)'; ctx.beginPath(); ctx.ellipse(-7,-251,11,5.2,-0.5,0,7); ctx.fill(); // 帽頂強高光
+    ctx.fillStyle='#12242e'; ctx.beginPath(); ctx.arc(16,-222,3,0,7); ctx.fill();
+    ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(17,-223.4,1.1,0,7); ctx.fill();
+    ctx.strokeStyle='#12242e'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(11,-207); ctx.quadraticCurveTo(16,-204.4,21,-207.4); ctx.stroke();
   } else {
-    ctx.fillStyle='#f6cf9f'; ctx.beginPath(); ctx.arc(2,-224,25,0,7); ctx.fill();
+    ctx.fillStyle='#f6cf9f'; ctx.beginPath(); ctx.arc(2,-224,26,0,7); ctx.fill();
     ctx.strokeStyle='#0a1418'; ctx.lineWidth=2.5; ctx.stroke();
-    drawHair(2,-232);
-    // 堅定的眉眼（朝對手方向）
-    ctx.strokeStyle='#12242e'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(8,-234); ctx.lineTo(20,-230); ctx.stroke();
-    ctx.fillStyle='#12242e'; ctx.beginPath(); ctx.arc(15,-224,3,0,7); ctx.fill();
+    drawHair(2,-233);
+    ctx.strokeStyle='rgba(140,170,200,.5)'; ctx.lineWidth=2.2; ctx.beginPath(); ctx.arc(0,-240,17,Math.PI*1.15,Math.PI*1.7); ctx.stroke(); // 髮絲濕光
+    ctx.strokeStyle='#12242e'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(8,-235); ctx.lineTo(21,-231); ctx.stroke(); // 堅定眉
+    ctx.fillStyle='#12242e'; ctx.beginPath(); ctx.arc(15,-224,3.1,0,7); ctx.fill();
+    ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(16,-225.4,1.1,0,7); ctx.fill();
     ctx.strokeStyle='#12242e'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(12,-206); ctx.lineTo(21,-206); ctx.stroke();
-    ctx.fillStyle='rgba(230,120,90,.35)'; ctx.beginPath(); ctx.arc(22,-214,5,0,7); ctx.fill();
+    ctx.fillStyle='rgba(230,120,90,.35)'; ctx.beginPath(); ctx.arc(23,-214,5,0,7); ctx.fill();
   }
-  if (f.state==='down'){ ctx.fillStyle='#ffd94d'; ctx.font='bold 26px sans-serif'; ctx.textAlign='center'; ctx.fillText('💫', 6, -268); }
+  if (f.state==='down'){ ctx.fillStyle='#ffd94d'; ctx.font='bold 26px sans-serif'; ctx.textAlign='center'; ctx.fillText('💫', 6, -272); }
   ctx.restore();
 
-  // 手臂＋傘（不翻面座標，另行定位）
+  // 手臂＋傘（世界座標，另行定位）
   drawArmsAndUmbrella(f, base + bob);
 }
 function drawHair(cx, cy){
   ctx.fillStyle='#15181c'; ctx.strokeStyle='#0a0c0e'; ctx.lineWidth=2;
   ctx.beginPath();
-  const spikes = [[-24,4],[-20,-12],[-12,-4],[-10,-20],[-2,-8],[2,-24],[8,-9],[16,-20],[18,-6],[25,-12],[24,4],[12,-1],[0,2],[-12,-1]];
+  const spikes = [[-25,4],[-21,-13],[-13,-4],[-11,-21],[-2,-8],[2,-25],[9,-9],[17,-21],[19,-6],[26,-13],[25,5],[12,-1],[0,3],[-13,-1]];
   ctx.moveTo(cx+spikes[0][0], cy+spikes[0][1]);
   for (let i=1;i<spikes.length;i++) ctx.lineTo(cx+spikes[i][0], cy+spikes[i][1]);
   ctx.closePath(); ctx.fill(); ctx.stroke();
 }
 function drawArmsAndUmbrella(f, base){
-  const dir = f.face;
-  const hx = f.x + dir*26, hy = base - 148 + f.y*0; // 手的位置（世界座標）
-  const handY = GROUND + f.y - 148 + (f.state==='idle'? Math.sin(performance.now()/340 + (f.isPlayer?0:2))*2.2 : 0);
-  // 手臂
-  ctx.strokeStyle = f.kind==='player' ? '#d9a92e' : '#2450a8'; ctx.lineWidth=13; ctx.lineCap='round';
-  ctx.beginPath(); ctx.moveTo(f.x + dir*10, GROUND + f.y - 168); ctx.lineTo(hx, handY); ctx.stroke(); ctx.lineCap='butt';
-  ctx.fillStyle='#f6cf9f'; ctx.beginPath(); ctx.arc(hx, handY, 7, 0, 7); ctx.fill();
+  const dir = f.face, u = CS;
+  const feetY = GROUND + f.y + (base - (GROUND + f.y)); // = base（含 bob）
+  const shX = f.x + dir*10*u, shY = feetY - 172*u;
+  const hx = f.x + dir*27*u, hy = feetY - 150*u;
+  // 手臂（袖子同雨衣色＋高光線）
+  ctx.strokeStyle = f.kind==='player' ? '#d9a92e' : '#2450a8'; ctx.lineWidth=13*u; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(shX, shY); ctx.lineTo(hx, hy); ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,.35)'; ctx.lineWidth=3.4; ctx.beginPath();
+  ctx.moveTo(shX, shY-4*u); ctx.lineTo(hx, hy-4*u); ctx.stroke(); ctx.lineCap='butt';
+  ctx.fillStyle='#f6cf9f'; ctx.beginPath(); ctx.arc(hx, hy, 7.5, 0, 7); ctx.fill();
+  ctx.strokeStyle='rgba(10,20,24,.4)'; ctx.lineWidth=1.6; ctx.beginPath(); ctx.arc(hx, hy, 7.5, 0, 7); ctx.stroke();
   if (f.beaten) return;
-  if (f.state==='block'){ drawUmbrellaOpen(f, f.x + dir*40, GROUND + f.y - 128); return; }
+  if (f.state==='block'){ drawUmbrellaOpen(f, f.x + dir*46*u, feetY - 134*u); return; }
   if (f.state==='windup'){
-    // 紅光蓄力：傘高舉、尖端閃紅光
-    drawUmbrellaClosed(f, hx, handY-30, dir*-0.9);
+    const ang = dir*-0.95, uy = hy-26*u;
+    drawUmbrellaClosed(f, hx, uy, ang);
+    const tx = hx + Math.cos(ang)*68*u, ty = uy + Math.sin(ang)*68*u;
     const gl = 0.6 + Math.sin(performance.now()/40)*0.4;
-    ctx.fillStyle='rgba(255,60,40,'+gl+')'; ctx.beginPath(); ctx.arc(hx + dir*56, handY-58, 9+gl*4, 0, 7); ctx.fill();
-    ctx.fillStyle='rgba(255,180,150,'+gl+')'; ctx.beginPath(); ctx.arc(hx + dir*56, handY-58, 4, 0, 7); ctx.fill();
+    ctx.fillStyle='rgba(255,60,40,'+gl+')'; ctx.beginPath(); ctx.arc(tx, ty, (9+gl*4)*1.15, 0, 7); ctx.fill();
+    ctx.fillStyle='rgba(255,180,150,'+gl+')'; ctx.beginPath(); ctx.arc(tx, ty, 4.6, 0, 7); ctx.fill();
     return;
   }
   if (f.state==='atk' || f.atkAnim>0){
-    const a = f.atkAnim; // 1→0
+    const a = f.atkAnim;
     const ang = dir * (-0.7 + (1-a)*1.9);
-    // 揮砍水痕
-    ctx.strokeStyle='rgba(190,225,245,'+(0.5*a)+')'; ctx.lineWidth=10;
-    ctx.beginPath(); ctx.arc(hx, handY, 74, dir>0? -0.9+(1-a)*1.7 : Math.PI+0.9-(1-a)*1.7, dir>0? -0.9+(1-a)*1.7+0.5 : Math.PI+0.9-(1-a)*1.7-0.5, dir<0); ctx.stroke();
-    drawUmbrellaClosed(f, hx, handY, ang);
+    ctx.strokeStyle='rgba(190,225,245,'+(0.55*a)+')'; ctx.lineWidth=11;
+    ctx.beginPath(); ctx.arc(hx, hy, 80*u, dir>0? -0.9+(1-a)*1.7 : Math.PI+0.9-(1-a)*1.7, dir>0? -0.9+(1-a)*1.7+0.55 : Math.PI+0.9-(1-a)*1.7-0.55, dir<0); ctx.stroke();
+    ctx.fillStyle='rgba(220,242,255,'+(0.8*a)+')';
+    for (let i=0;i<5;i++){ const aa = (dir>0? -0.9+(1-a)*1.7 : Math.PI+0.9-(1-a)*1.7) + i*0.14*dir;
+      ctx.beginPath(); ctx.arc(hx+Math.cos(aa)*80*u, hy+Math.sin(aa)*80*u, 2.6, 0, 7); ctx.fill(); }
+    drawUmbrellaClosed(f, hx, hy, ang);
     return;
   }
   if (f.charge){
-    // 旋傘蓄水：傘在頭頂轉、水珠成環
-    const cxp = f.x, cyp = GROUND + f.y - 268;
+    const cxp = f.x, cyp = feetY - 274*u;
     ctx.strokeStyle='rgba(170,215,245,.75)'; ctx.lineWidth=4;
-    ctx.beginPath(); ctx.arc(cxp, cyp, 44+Math.sin(performance.now()/60)*3, performance.now()/90, performance.now()/90+4.4); ctx.stroke();
-    ctx.save(); ctx.translate(cxp, cyp); ctx.rotate(performance.now()/70);
+    ctx.beginPath(); ctx.arc(cxp, cyp, (44+Math.sin(performance.now()/60)*3)*u, performance.now()/90, performance.now()/90+4.4); ctx.stroke();
+    ctx.save(); ctx.translate(cxp, cyp); ctx.rotate(performance.now()/70); ctx.scale(u,u);
     ctx.fillStyle='#274b73'; ctx.beginPath(); ctx.ellipse(0,0,52,13,0,0,7); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(-12,-4,26,5,-0.1,0,7); ctx.fill();
     ctx.strokeStyle='rgba(8,18,30,.6)'; ctx.lineWidth=2; ctx.stroke(); ctx.restore();
-    ctx.strokeStyle='#3a2e28'; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(f.x, GROUND+f.y-196); ctx.lineTo(cxp, cyp); ctx.stroke();
+    ctx.strokeStyle='#3a2e28'; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(f.x, feetY-198*u); ctx.lineTo(cxp, cyp); ctx.stroke();
     return;
   }
-  drawUmbrellaClosed(f, hx, handY, dir*0.5);
+  drawUmbrellaClosed(f, hx, hy, dir*0.5);
 }
 function drawFighterFull(f){
+  // 接地陰影
+  const shScale = Math.max(0.45, 1 + f.y/520);
+  ctx.fillStyle='rgba(5,9,12,.38)'; ctx.beginPath(); ctx.ellipse(f.x, GROUND+8, 46*CS*shScale, 8.5*shScale, 0, 0, 7); ctx.fill();
   drawReflection(f);
   drawBody(f, false);
-  // 名字＋頭上條
+  // 名字＋頭上條（配合放大後的頭頂位置）
   ctx.fillStyle='#f4ead2'; ctx.font='bold 14px sans-serif'; ctx.textAlign='center';
-  ctx.fillText(f.name, f.x, GROUND-292 + f.y);
+  ctx.fillText(f.name, f.x, GROUND-368 + f.y);
   if (f.stagger>0 && !f.beaten){
-    const w=92, x=f.x-w/2, y=GROUND-284+f.y;
+    const w=92, x=f.x-w/2, y=GROUND-358+f.y;
     ctx.fillStyle='rgba(8,14,18,.8)'; ctx.fillRect(x,y,w,10);
     ctx.fillStyle='#e8862e'; ctx.fillRect(x+1.5,y+1.5,(w-3)*(f.stagger/100),7);
     ctx.strokeStyle='#060d10'; ctx.lineWidth=1.5; ctx.strokeRect(x,y,w,10);
   }
   if (f.water>1 && !f.beaten){
-    const w=92, x=f.x-w/2, y=GROUND-270+f.y;
+    const w=92, x=f.x-w/2, y=GROUND-342+f.y;
     ctx.fillStyle='rgba(8,14,18,.65)'; ctx.fillRect(x,y,w,6);
     ctx.fillStyle='#57a8d8'; ctx.fillRect(x+1,y+1,(w-2)*(f.water/100),4);
   }
@@ -541,7 +769,9 @@ function drawDoll(x, y, dmgFrac, s){
   ctx.beginPath(); ctx.moveTo(-7,0); ctx.lineTo(7,0); ctx.lineTo(4.5,14); ctx.lineTo(-4.5,14); ctx.closePath(); ctx.fill();
   ctx.strokeStyle='#0a1418'; ctx.lineWidth=1.8; ctx.beginPath(); ctx.arc(0,-7,8,0,7); ctx.stroke();
   ctx.strokeStyle='rgba(10,20,24,.5)'; ctx.beginPath(); ctx.moveTo(-7,0); ctx.lineTo(7,0); ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.85)'; ctx.beginPath(); ctx.arc(-2.8,-9.6,2,0,7); ctx.fill(); // 頭部光澤
   ctx.fillStyle='#12242e'; ctx.beginPath(); ctx.arc(-2.6,-8,1.4,0,7); ctx.arc(2.6,-8,1.4,0,7); ctx.fill();
+  ctx.strokeStyle='#a52a24'; ctx.lineWidth=1.3; ctx.beginPath(); ctx.moveTo(0,-14.5); ctx.lineTo(0,-16.5); ctx.stroke(); // 吊繩
   if (dmgFrac>0){ ctx.globalAlpha = Math.min(1, dmgFrac)*0.82; ctx.fillStyle='#3a4750';
     ctx.beginPath(); ctx.arc(0,-7,8,0,7); ctx.fill();
     ctx.beginPath(); ctx.moveTo(-7,0); ctx.lineTo(7,0); ctx.lineTo(4.5,14); ctx.lineTo(-4.5,14); ctx.closePath(); ctx.fill(); ctx.globalAlpha=1; }
@@ -551,13 +781,15 @@ function dollFrac(f, i){ const left = f.hp - i*20; return left>=20?0 : left<=0?1
 function drawHUD(){
   // 左下：傘（蓄水量）＋玩家晴天娃娃（照原作配置）
   const ux = 44, uy = H-44;
+  if (P.water>=100){ ctx.strokeStyle='rgba(140,210,255,'+(0.35+Math.sin(performance.now()/130)*0.25)+')'; ctx.lineWidth=2.4;
+    ctx.beginPath(); ctx.arc(ux, uy-8, 31+Math.sin(performance.now()/130)*2, 0, 7); ctx.stroke(); }
   ctx.save(); ctx.translate(ux,uy);
   ctx.strokeStyle='#e8eef2'; ctx.lineWidth=3;
   ctx.beginPath(); ctx.arc(0,-6,24,Math.PI,0); ctx.closePath(); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(0,-30); ctx.lineTo(0,-40); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(0,-6); ctx.lineTo(0,12); ctx.quadraticCurveTo(0,20,8,18); ctx.stroke();
   if (P.water>0){ ctx.fillStyle='rgba(87,168,216,.85)';
-    const fh = 20*(P.water/100); // 傘面內的水位高度（0..20）
+    const fh = 20*(P.water/100);
     const a = Math.asin(Math.max(-1, Math.min(1, (fh-10)/21)));
     ctx.beginPath(); ctx.arc(0,-6,21, Math.PI - a, a, false); ctx.closePath(); ctx.fill(); }
   ctx.restore();
@@ -569,7 +801,7 @@ function drawHUD(){
   ctx.fillStyle='#f4ead2'; ctx.font='bold 12px sans-serif'; ctx.textAlign='right';
   ctx.fillText(E.name, W-24, 62);
   // 下方中央提示
-  ctx.textAlign='center'; ctx.font='bold 15px sans-serif';
+  ctx.textAlign='center'; ctx.font='bold 14px sans-serif';
   let hint = '';
   if (state==='fight'){
     if (E.state==='down') hint = '對方站不穩了——靠近按 J 出決勝招！';
@@ -577,79 +809,108 @@ function drawHUD(){
     else if (P.water>=100) hint = '水蓄滿了！按住 L 再放開＝潑水';
     else hint = 'J 砍　K 開傘（攻擊到的瞬間開傘＝完美格擋）　L 蓄水　空白鍵 跳';
   }
-  if (hint){ ctx.fillStyle='rgba(8,14,18,.55)'; const tw = ctx.measureText(hint).width+28;
-    ctx.fillRect(W/2-tw/2, H-34, tw, 24);
-    ctx.fillStyle='#ffe9b0'; ctx.fillText(hint, W/2, H-17); }
+  if (hint){ ctx.fillStyle='rgba(8,14,18,.55)'; const tw = ctx.measureText(hint).width+26;
+    ctx.fillRect(W/2-tw/2, H-32, tw, 22);
+    ctx.fillStyle='#ffe9b0'; ctx.fillText(hint, W/2, H-16); }
 }
 
 /* ================= 繪圖：主流程 ================= */
+function drawRainLayer(list, col, lw, slant){
+  ctx.strokeStyle=col; ctx.lineWidth=lw; ctx.beginPath();
+  for (const d of list){ ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - d.s*slant, d.y + d.s); }
+  ctx.stroke();
+}
 function draw(){
   ctx.save();
   if (shake>0) ctx.translate((Math.random()-0.5)*shake, (Math.random()-0.5)*shake);
   drawScene();
-  // 遠層雨
-  ctx.strokeStyle='rgba(190,220,230,.22)'; ctx.lineWidth=1.4; ctx.beginPath();
-  for (const d of dropsFar){ ctx.moveTo(d.x, d.y); ctx.lineTo(d.x-3, d.y+d.s); }
-  ctx.stroke();
-  if (state==='finisher' || state==='finisherE'){
+  drawRainLayer(dropsFar, 'rgba(185,215,228,.15)', 1.2, 0.32); // 遠景雨幕
+  const fin = (state==='finisher' || state==='finisherE');
+  if (fin){
     const att = state==='finisher'?P:E, def = state==='finisher'?E:P;
-    ctx.save(); ctx.translate((att.x+def.x)/2, GROUND-120); ctx.scale(1.3,1.3); ctx.translate(-(att.x+def.x)/2, -(GROUND-120));
+    const zoom = 1.3 + Math.min(0.18, finT*0.12); // 緩推近
+    // 速度線（以兩人中點為心）
+    const cxm = (att.x+def.x)/2, cym = GROUND-150;
+    ctx.save(); ctx.strokeStyle='rgba(230,245,255,.16)'; ctx.lineWidth=2.4; ctx.beginPath();
+    for (let i=0;i<26;i++){ const aa = i/26*Math.PI*2 + finT*0.7;
+      const r0 = 120+((i*53)%60), r1 = r0+52;
+      ctx.moveTo(cxm+Math.cos(aa)*r0, cym+Math.sin(aa)*r0*0.62);
+      ctx.lineTo(cxm+Math.cos(aa)*r1, cym+Math.sin(aa)*r1*0.62); }
+    ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.translate(cxm, cym); ctx.scale(zoom,zoom); ctx.translate(-cxm, -cym);
     drawFighterFull(P); drawFighterFull(E);
     ctx.restore();
   } else { drawFighterFull(P); drawFighterFull(E); }
   if (flipProp) drawFlippedUmbrella(flipProp.x, flipProp.y, flipProp.rot);
   // 潑水波
   for (const f of [P,E]) if (f.splash){ const s=f.splash;
-    ctx.fillStyle='rgba(90,160,210,.85)'; ctx.beginPath(); ctx.ellipse(s.x, GROUND-64, 40, 26, 0, 0, 7); ctx.fill();
-    ctx.fillStyle='rgba(205,238,255,.95)';
-    for (let i=0;i<6;i++){ ctx.beginPath(); ctx.arc(s.x-24+i*10, GROUND-78+((i*17)%22), 4, 0, 7); ctx.fill(); } }
+    ctx.fillStyle='rgba(90,160,210,.85)'; ctx.beginPath(); ctx.ellipse(s.x, GROUND-88, 50, 33, 0, 0, 7); ctx.fill();
+    ctx.fillStyle='rgba(160,210,240,.5)'; ctx.beginPath(); ctx.ellipse(s.x, GROUND-96, 34, 20, 0, 0, 7); ctx.fill();
+    ctx.fillStyle='rgba(215,242,255,.95)';
+    for (let i=0;i<7;i++){ ctx.beginPath(); ctx.arc(s.x-30+i*10, GROUND-104+((i*19)%26), 4.2, 0, 7); ctx.fill(); } }
   // 水花粒子
   ctx.fillStyle='rgba(205,235,250,.85)';
   for (const s of splashes){ ctx.beginPath(); ctx.arc(s.x, s.y, 2.2, 0, 7); ctx.fill(); }
-  // 近層雨
-  ctx.strokeStyle='rgba(200,230,240,.5)'; ctx.lineWidth=2; ctx.beginPath();
-  for (const d of drops){ ctx.moveTo(d.x, d.y); ctx.lineTo(d.x-4, d.y+d.s); }
-  ctx.stroke();
-  // 火花字
+  drawRainLayer(dropsMid, 'rgba(195,225,238,.30)', 1.6, 0.36); // 中景雨絲
+  drawRainLayer(drops, 'rgba(208,236,248,.55)', 2.2, 0.42);    // 近景大雨滴
+  // 火花字（v3 角色較高，整體上移）
   for (const s of sparks){ ctx.globalAlpha = Math.max(0, 1-s.t/0.95);
     ctx.font = (s.big?'900 25px':'bold 19px') + ' sans-serif'; ctx.textAlign='center'; ctx.fillStyle=s.col;
-    ctx.strokeStyle='#0a1418'; ctx.lineWidth=5; ctx.strokeText(s.txt, s.x, s.y); ctx.fillText(s.txt, s.x, s.y); ctx.globalAlpha=1; }
+    ctx.strokeStyle='#0a1418'; ctx.lineWidth=5; ctx.strokeText(s.txt, s.x, s.y-40); ctx.fillText(s.txt, s.x, s.y-40); ctx.globalAlpha=1; }
   ctx.restore();
 
   drawHUD();
 
   if (state==='intro'){
-    // 對手嗆聲泡泡
-    const bx = E.x-40, by = GROUND-330;
+    const bx = E.x-40, by = GROUND-396;
     ctx.fillStyle='#fdf6e0'; ctx.strokeStyle='#0a1418'; ctx.lineWidth=3;
     ctx.beginPath(); ctx.roundRect(bx-86, by-30, 172, 44, 12); ctx.fill(); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(bx-8, by+14); ctx.lineTo(bx+8, by+14); ctx.lineTo(bx, by+30); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.fillStyle='#12242e'; ctx.font='900 21px sans-serif'; ctx.textAlign='center';
     ctx.fillText('來決勝負！', bx, by);
   }
-  if (state==='finisher' || state==='finisherE'){
-    ctx.fillStyle='rgba(8,14,18,.42)'; ctx.fillRect(0,0,W,H);
-    ctx.save(); ctx.translate(W/2, 196); ctx.rotate(-0.05);
-    ctx.font='900 68px "Microsoft JhengHei",sans-serif'; ctx.textAlign='center';
-    ctx.fillStyle='#fdf6e0'; ctx.strokeStyle='#a52a24'; ctx.lineWidth=12;
+  if (fin){
+    // 電影黑邊（滑入）
+    const barH = 48 * Math.min(1, finT*3.2);
+    ctx.fillStyle='#05090c'; ctx.fillRect(0,0,W,barH); ctx.fillRect(0,H-barH,W,barH);
+    if (finT<0.16){ ctx.fillStyle='rgba(255,255,255,'+(0.5-finT*3)+')'; ctx.fillRect(0,0,W,H); } // 開場閃光
+    ctx.fillStyle='rgba(8,14,18,.38)'; ctx.fillRect(0,barH,W,H-barH*2);
+    ctx.save(); ctx.translate(W/2, 188); ctx.rotate(-0.05);
+    ctx.font='900 76px "Microsoft JhengHei",sans-serif'; ctx.textAlign='center';
+    ctx.fillStyle='#fdf6e0'; ctx.strokeStyle='#a52a24'; ctx.lineWidth=13;
     const txt = state==='finisher' ? FIN_TXT[finKind] : '被反將一軍！';
-    ctx.strokeText(txt,0,0); ctx.fillText(txt,0,0); ctx.restore();
-    ctx.fillStyle='#f4ead2'; ctx.font='bold 20px sans-serif'; ctx.textAlign='center';
-    ctx.fillText(state==='finisher' ? FIN_SUB[finKind] : '對手抓住機會反擊！', W/2, 254);
+    ctx.strokeText(txt,0,0); ctx.fillText(txt,0,0);
+    // 紅印章
+    ctx.rotate(0.05); ctx.translate(txt.length*38+16, -52); ctx.rotate(0.1);
+    ctx.fillStyle='#a52a24'; ctx.fillRect(0,0,34,34);
+    ctx.fillStyle='#fdf6e0'; ctx.font='900 23px sans-serif'; ctx.fillText('決', 17, 25);
+    ctx.restore();
+    ctx.fillStyle='rgba(8,14,18,.72)'; const sub = state==='finisher' ? FIN_SUB[finKind] : '對手抓住機會反擊！';
+    ctx.font='bold 20px sans-serif'; const sw2 = ctx.measureText(sub).width+36;
+    ctx.fillRect(W/2-sw2/2, 226, sw2, 34);
+    ctx.fillStyle='#f4ead2'; ctx.textAlign='center'; ctx.fillText(sub, W/2, 250);
   }
   if (state==='title'){
-    ctx.fillStyle='rgba(8,14,18,.66)'; ctx.fillRect(0,0,W,H);
-    ctx.textAlign='center'; ctx.fillStyle='#fdf6e0';
-    ctx.font='900 60px "Microsoft JhengHei",sans-serif'; ctx.fillText('雨傘對決', W/2, 150);
+    ctx.fillStyle='rgba(8,14,18,.52)'; ctx.fillRect(0,0,W,H);
+    ctx.textAlign='center';
+    // 標題（毛筆感：粗描邊＋微傾）
+    ctx.save(); ctx.translate(W/2, 138); ctx.rotate(-0.02);
+    ctx.font='900 66px "Microsoft JhengHei",sans-serif';
+    ctx.fillStyle='#fdf6e0'; ctx.strokeStyle='#0a1418'; ctx.lineWidth=10;
+    ctx.strokeText('雨傘對決',0,0); ctx.fillText('雨傘對決',0,0);
+    ctx.fillStyle='#a52a24'; ctx.fillRect(196,-46,36,36);
+    ctx.fillStyle='#fdf6e0'; ctx.font='900 24px sans-serif'; ctx.fillText('傘', 214, -19);
+    ctx.restore();
     ctx.font='bold 19px sans-serif'; ctx.fillStyle='#e8a33d';
-    ctx.fillText('51 隻版 — 收傘是刀，開傘是盾', W/2, 190);
-    ctx.fillStyle='#f4ead2'; ctx.font='17px sans-serif';
-    ctx.fillText('← → 移動　J 砍　K 開傘格擋（剛開傘的瞬間＝完美格擋彈反）', W/2, 250);
-    ctx.fillText('L 按住蓄水、放開潑水（蓄滿才潑得出去）　空白鍵 跳', W/2, 280);
-    ctx.fillText('紅光攻擊擋不住，要跳開！把對方打到站不穩，靠近按 J 出決勝招', W/2, 310);
-    ctx.fillText('晴天娃娃 5 個全暗＝濕透落敗，敗者的傘會被翻過去', W/2, 340);
+    ctx.fillText('51 隻版 — 收傘是刀，開傘是盾', W/2, 182);
+    ctx.fillStyle='rgba(244,234,210,.92)'; ctx.font='16px sans-serif';
+    ctx.fillText('← → 移動　J 砍　K 開傘格擋（剛開傘的瞬間＝完美格擋彈反）', W/2, 232);
+    ctx.fillText('L 按住蓄水、放開潑水　空白鍵 跳　紅光攻擊擋不住，要跳開！', W/2, 260);
+    ctx.fillText('把對方打到站不穩，靠近按 J 出決勝招　晴天娃娃 5 個全暗＝濕透落敗', W/2, 288);
     ctx.font='bold 22px sans-serif'; ctx.fillStyle='#ffd94d';
-    ctx.fillText('點一下 / 按任意鍵開始', W/2, 404);
+    ctx.globalAlpha = 0.72 + Math.sin(performance.now()/280)*0.28;
+    ctx.fillText('點一下 / 按任意鍵開始', W/2, 350);
+    ctx.globalAlpha = 1;
   }
   if (state==='over'){
     if (overT>0.9){
@@ -662,8 +923,8 @@ function draw(){
       if (overWin) ctx.fillText('點一下再來一場', W/2, 314);
     } else {
       ctx.save(); ctx.translate(W/2, 190); ctx.rotate(-0.05);
-      ctx.font='900 72px "Microsoft JhengHei",sans-serif'; ctx.textAlign='center';
-      ctx.fillStyle='#fdf6e0'; ctx.strokeStyle='#a52a24'; ctx.lineWidth=12;
+      ctx.font='900 76px "Microsoft JhengHei",sans-serif'; ctx.textAlign='center';
+      ctx.fillStyle='#fdf6e0'; ctx.strokeStyle='#a52a24'; ctx.lineWidth=13;
       ctx.strokeText('傘翻了！',0,0); ctx.fillText('傘翻了！',0,0); ctx.restore();
     }
   }
