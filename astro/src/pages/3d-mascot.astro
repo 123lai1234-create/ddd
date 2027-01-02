@@ -187,7 +187,7 @@ const ART_JSON = JSON.stringify({
     bodyPage="index"
     pageStyles={["/styles/index.css"]}
     pageScripts={["/scripts/app-config.js"]}
-    headInline={`<script>self.ModelViewerElement=self.ModelViewerElement||{};self.ModelViewerElement.meshoptDecoderLocation="/scripts/meshopt_decoder.js";</script><script type="module" src="/scripts/model-viewer.min.js"></script>`}
+    headInline={`<script>self.ModelViewerElement=self.ModelViewerElement||{};self.ModelViewerElement.meshoptDecoderLocation="/scripts/meshopt_decoder.js";self.ModelViewerElement.dracoDecoderLocation="/scripts/draco/";</script><script type="module" src="/scripts/model-viewer.min.js"></script>`}
 >
     <div class="mascot-3d-page">
         <header class="mascot-3d-head">
@@ -312,6 +312,8 @@ const ART_JSON = JSON.stringify({
                 alt="🍄 香菇柯基 · 真 3D 模型"
                 camera-orbit="0deg 82deg 2.8m"
                 camera-target="0m 0m 0m"
+                min-camera-orbit="auto auto 0.5m"
+                max-camera-orbit="auto auto 12m"
                 camera-controls
                 field-of-view="30deg"
                 shadow-intensity="0.7"
@@ -811,7 +813,7 @@ const ART_JSON = JSON.stringify({
             const w = viewer.clientWidth || 640;
             const h = viewer.clientHeight || 480;
             const aspect = Math.max(0.3, w / Math.max(1, h));
-            const fill = 0.78;
+            const fill = 0.62;
             const distH = (size.y / 2) / Math.tan(fov / 2) / fill;
             const distW = (size.x / 2) / (Math.tan(fov / 2) * aspect) / fill;
             return Math.max(distH, distW, 1.1);
@@ -1402,8 +1404,8 @@ const ART_JSON = JSON.stringify({
     .mascot-3d-stage {
         position: relative;
         width: 100%;
-        height: clamp(360px, 68vh, 680px);
-        margin: 1.75rem 0;
+        height: clamp(320px, 56vh, 600px);
+        margin: 1rem 0;
         border-radius: 18px;
         overflow: hidden;
         isolation: isolate;
@@ -1838,7 +1840,7 @@ const ART_JSON = JSON.stringify({
         display: flex;
         gap: 1.25rem;
         align-items: stretch;
-        margin: 1.75rem 0;
+        margin: 1rem 0;
     }
 
     .showcase-main .mascot-3d-stage {
@@ -1937,7 +1939,22 @@ const ART_JSON = JSON.stringify({
         left: 18px;
     }
 
-    @media (max-width: 900px) {
+    /* 寬螢幕：角色與風格兩個下拉併成一列，舞台提早開始，第一屏看得到整隻 */
+    @media (min-width: 721px) {
+        .char-switcher,
+        .style-switcher {
+            display: inline-flex;
+            width: calc(50% - 0.9rem);
+            vertical-align: top;
+        }
+
+        .char-switcher { margin-right: 1.1rem; }
+
+        .char-switcher .char-select,
+        .style-switcher .style-select { flex: 1 1 auto; min-width: 0; }
+    }
+
+    @media (max-width: 720px) {
         .showcase-main {
             flex-direction: column;
         }
