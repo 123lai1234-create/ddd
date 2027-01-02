@@ -31,11 +31,11 @@ const ATTACKS = {
 // roster (PIXEL_GUESTS in chatbot-main.js). Accent colors double as the
 // select-screen color chips and the HP bar colors.
 const ROSTER = {
-  vampire: { zh: '吸血鬼', en: 'VAMPIRE', accent: 0xe23b3b, css: '#e23b3b', file: './assets/vampire-fight3.glb' },
-  hacker: { zh: '黑客', en: 'HACKER', accent: 0x35d46a, css: '#35d46a', file: './assets/hacker-fight3.glb' },
-  leader: { zh: '團長', en: 'LEADER', accent: 0xffc233, css: '#ffc233', file: './assets/leader-fight3.glb' },
-  sniper: { zh: '狙擊手', en: 'SNIPER', accent: 0x19b8a6, css: '#19b8a6', file: './assets/sniper-fight3.glb' },
-  veteran: { zh: '鐵血老兵', en: 'VETERAN', accent: 0xff7a29, css: '#ff7a29', file: './assets/veteran-fight3.glb' },
+  vampire: { zh: '吸血鬼', en: 'VAMPIRE', accent: 0xe23b3b, css: '#e23b3b', file: './assets/vampire-fight4.glb' },
+  hacker: { zh: '黑客', en: 'HACKER', accent: 0x35d46a, css: '#35d46a', file: './assets/hacker-fight4.glb' },
+  leader: { zh: '團長', en: 'LEADER', accent: 0xffc233, css: '#ffc233', file: './assets/leader-fight4.glb' },
+  sniper: { zh: '狙擊手', en: 'SNIPER', accent: 0x19b8a6, css: '#19b8a6', file: './assets/sniper-fight4.glb' },
+  veteran: { zh: '鐵血老兵', en: 'VETERAN', accent: 0xff7a29, css: '#ff7a29', file: './assets/veteran-fight4.glb' },
 };
 const ROSTER_IDS = Object.keys(ROSTER);
 
@@ -324,6 +324,19 @@ function updateEffects(dt) {
     const fx = effects[i];
     fx.t += dt;
     const p = fx.t / fx.duration;
+    if (fx.sheet) {
+      const idx = Math.min(fx.entry.frames - 1, Math.floor(fx.t * fx.entry.fps * fx.entry.def.speed));
+      const col = idx % fx.entry.cols;
+      const row = Math.floor(idx / fx.entry.cols);
+      fx.tex.offset.set(col / fx.entry.cols, 1 - (row + 1) / fx.rows);
+      if (p >= 1) {
+        scene.remove(fx.sprite);
+        fx.tex.dispose();
+        fx.sprite.material.dispose();
+        effects.splice(i, 1);
+      }
+      continue;
+    }
     fx.group.scale.setScalar(1 + p * 2.3 * fx.scale);
     fx.group.rotation.z += dt * 5;
     fx.group.traverse((child) => {
@@ -334,6 +347,59 @@ function updateEffects(dt) {
       effects.splice(i, 1);
     }
   }
+}
+
+// --- pixelfx sprite-sheet effects (MIT, github.com/patch-gg/pixelfx) ---
+// Sheets are pre-rendered from the pixelfx library and played back as
+// three.js sprites in front of the fighters. If a sheet has not loaded
+// yet the spawn is skipped, so the game never breaks on a slow network.
+const SHEET_FX = {
+  spark: { file: 'hit-spark', height: 0.62, speed: 1, maxFrames: 16 },
+  crit: { file: 'crit-hit', height: 0.95, speed: 1, maxFrames: 28 },
+  boom: { file: 'small-explosion', height: 1.75, speed: 1.35, maxFrames: 58 },
+  pow: { file: 'cartoon-pow', height: 1.05, speed: 1, maxFrames: 33 },
+  circle: { file: 'magic-circle-cast', height: 2.35, speed: 1.5, maxFrames: 118 },
+};
+const sheetFxCache = {};
+function loadSheetFx(kind) {
+  if (sheetFxCache[kind]) return sheetFxCache[kind];
+  const def = SHEET_FX[kind];
+  const entry = { def, ready: false, frames: 0, cols: 1, fw: 1, fh: 1, pivot: [0.5, 0.5], fps: 30, texture: null };
+  sheetFxCache[kind] = entry;
+  fetch(`./assets/fx/${def.file}.json`)
+    .then((r) => r.json())
+    .then((data) => {
+      const meta = data.meta.pixelfx;
+      entry.frames = Math.min(meta.frames, def.maxFrames);
+      entry.cols = meta.columns;
+      entry.fw = meta.frameSize[0];
+      entry.fh = meta.frameSize[1];
+      entry.fps = meta.fps || 30;
+      entry.pivot = [meta.pivot[0] / entry.fw, 1 - meta.pivot[1] / entry.fh];
+      entry.texture = new THREE.TextureLoader().load(`./assets/fx/${def.file}.png`, () => { entry.ready = true; });
+      entry.texture.colorSpace = THREE.SRGBColorSpace;
+      entry.texture.magFilter = THREE.NearestFilter;
+    })
+    .catch(() => {});
+  return entry;
+}
+Object.keys(SHEET_FX).forEach(loadSheetFx);
+
+function spawnSheetEffect(kind, x, y, scale = 1) {
+  const entry = loadSheetFx(kind);
+  if (!entry.ready || !entry.texture) return;
+  const rows = Math.ceil(entry.frames / entry.cols);
+  const tex = entry.texture.clone();
+  tex.needsUpdate = true;
+  tex.repeat.set(1 / entry.cols, 1 / rows);
+  tex.offset.set(0, 1 - 1 / rows);
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+  const h = entry.def.height * scale;
+  sprite.scale.set(h * (entry.fw / entry.fh), h, 1);
+  sprite.center.set(entry.pivot[0], entry.pivot[1]);
+  sprite.position.set(x, y, 0.55);
+  scene.add(sprite);
+  effects.push({ sheet: true, sprite, tex, entry, rows, t: 0, duration: entry.frames / (entry.fps * entry.def.speed) });
 }
 
 function makeInput() {
@@ -584,6 +650,7 @@ class Fighter {
       flash.style.opacity = '0.28';
       window.setTimeout(() => { flash.style.opacity = '0'; }, 90);
       spawnHitEffect(this.x + this.facing * 0.72, 1.12, this.accent, 1.65, '必殺！');
+      spawnSheetEffect('circle', this.x, 0.02, 1);
     }
     this.state = 'attack';
     this.stateT = 0;
@@ -612,10 +679,16 @@ class Fighter {
     attacker.energy = Math.min(100, attacker.energy + (blocked ? Math.round(def.energyOnHit / 2) : def.energyOnHit));
     const impactX = (this.x + attacker.x) / 2;
     spawnHitEffect(impactX, 1.08 + this.y, blocked ? 0xd8d2bd : this.accent, blocked ? 0.75 : (def.heavy ? 1.2 : 0.9), blocked ? '格擋' : (def.heavy ? '重擊！' : '命中'));
+    if (!blocked) {
+      if (def === ATTACKS.special) spawnSheetEffect('boom', impactX, 0.35 + this.y, 1.15);
+      else if (def.heavy) spawnSheetEffect('crit', impactX, 1.08 + this.y, 1);
+      else spawnSheetEffect('spark', impactX, 1.08 + this.y, 1);
+    }
     this.x += attacker.facing * def.knockback * (blocked ? 0.35 : 1);
     this.x = THREE.MathUtils.clamp(this.x, ARENA.minX, ARENA.maxX);
 
     if (this.hp <= 0) {
+      spawnSheetEffect('pow', impactX, 1.3 + this.y, 1.3);
       this.startDown(true);
       game.finishRound(attacker, 'K.O.');
       return;
